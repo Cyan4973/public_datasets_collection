@@ -1,0 +1,110 @@
+manifest_version = 1
+dataset_id = "stembank26_eels_highloss_spectrum_images_f32"
+name = "STEM-Bank-26 High-Loss EELS Spectrum Images (Gatan DM4, 2048 x 0.25 eV), Native Float32"
+description = "70 complete STEM electron energy-loss spectrum images (one per acquisition session, 2019-2024) from the STEM-Bank-26 archive: per scan position a 2048-channel high-loss EELS spectrum at 0.25 eV/channel, stored by Gatan DigitalMicrograph as dark-subtracted float32 counts."
+homepage = "https://huggingface.co/buckets/ghollyer/STEM-Bank-26"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "G. Hollyer, E. Stach et al., STEM-Bank-26: An Open Dataset of Analytical Scanning Transmission Electron Microscopy Images and Spectra, arXiv:2610.36086 (2026). Data: https://huggingface.co/buckets/ghollyer/STEM-Bank-26"
+notes = "The bucket itself carries no LICENSE/README at its root. The dataset paper (arXiv:2610.36086v1, section 5 Availability) states: 'The full dataset and codebase is available at https://huggingface.co/buckets/ghollyer/STEM-Bank-26 and at the Materials Data Facility (https://www.materialsdatafacility.org/) under a CC BY 4.0 license.' download.sh fetches the arXiv HTML and requires that sentence. Attribution required."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Original DM4 files published by the dataset authors in their public Hugging Face storage bucket (mirrored at the Materials Data Facility). Materials-science specimens (battery electrolytes, catalysts, oxides); no human subjects."
+usage_notes = "Only the numeric spectrum-image Data arrays are emitted. Folders whose names contain personal-name tokens are excluded from the selection so no names appear in pins, index or samples; DM4 operator initials and other tags are never emitted."
+
+[[origins]]
+id = "stembank26_bucket"
+name = "Hugging Face storage bucket ghollyer/STEM-Bank-26"
+url = "https://huggingface.co/buckets/ghollyer/STEM-Bank-26"
+type = "bucket"
+notes = "Public anonymous bucket (93,536 files, 904 GB on 2026-11-30). Files are served through /resolve/<path>, which 302-redirects to a signed Xet CDN URL; the redirect carries x-xet-hash and x-linked-size headers."
+
+[[origins]]
+id = "arxiv"
+name = "arXiv:2610.36086 (dataset paper)"
+url = "https://arxiv.org/abs/2610.36086"
+type = "website"
+notes = "Carries the CC BY 4.0 grant for the bucket contents."
+
+[[resources]]
+id = "eels_inventory_csv"
+origin = "stembank26_bucket"
+url = "https://huggingface.co/buckets/ghollyer/STEM-Bank-26/resolve/_archive_inventory/metric_csvs/eels_dispersion_ev_per_channel.csv"
+type = "table_export"
+version = "tree API 2026-11-30, xetHash 2f6c8f57babf587a4b91bba133973e3ff2c99f40d602c09419db66c9566a5f29"
+access = "Direct public download through the /resolve/ redirect."
+size_bytes = 2128971
+sha256 = "7d200892209e23a0879c45f9c963715e8297566f73da33beb78cfba90f34a3fe"
+local_path = "downloads/stembank26_eels_highloss_spectrum_images_f32/eels_dispersion_ev_per_channel.csv"
+notes = "Authors' inventory of all 7,698 EELS spectrum images (path, title, dispersion, data_shape, dtype, session). The selection rule is re-applied to it at download, build and verify time and must reproduce scripts/pins.tsv exactly."
+
+[[resources]]
+id = "highloss_si_dm4"
+origin = "stembank26_bucket"
+url = "https://huggingface.co/buckets/ghollyer/STEM-Bank-26/resolve/data/<bucket_path from scripts/pins.tsv>"
+type = "file"
+version = "70 objects pinned by bucket path, size and xetHash from the bucket tree API (2026-11-30)"
+access = "Direct public download through the /resolve/ redirect, re-resolved on every attempt (the signed CDN URL is never pinned)."
+size_bytes = 649924939
+sha256 = ""
+local_path = "downloads/stembank26_eels_highloss_spectrum_images_f32/dm4/"
+notes = "Whole-file SHA-256 is not published (the bucket exposes Xet Merkle hashes only); download.sh checks x-xet-hash and x-linked-size of every redirect against the pins, validates the DM4 structure, and records whole-file and payload SHA-256 in source_inventory.json."
+
+[[resources]]
+id = "arxiv_html"
+origin = "arxiv"
+url = "https://arxiv.org/html/2610.36086v1"
+type = "file"
+version = "v1"
+access = "Direct public download."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/stembank26_eels_highloss_spectrum_images_f32/arxiv_2610.36086v1.html"
+notes = "License evidence; validated by the presence of the Availability sentence, not by checksum."
+
+[local_paths]
+downloads = "downloads/stembank26_eels_highloss_spectrum_images_f32/"
+index = "index/stembank26_eels_highloss_spectrum_images_f32/"
+samples = "samples/stembank26_eels_highloss_spectrum_images_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/stembank26_eels_highloss_spectrum_images_f32/samples.jsonl"
+summary = "Select one high-loss EELS spectrum image per acquisition session from the authors' inventory (title 'EELS Spectrum Image (high-loss)', 0.25 eV/channel, 2048 channels, float32, 400-2000 scan positions, HQ dark correction applied, smallest qualifying cube per session), download the 70 pinned DM4 files, locate the single 3-D float32 ImageList entry with a pure-stdlib DM4 tag-tree reader, and copy its Data array verbatim as one raw little-endian float32 sample."
+deterministic_notes = "Selection rule and personal-name exclusion live in scripts/stembank.py and, together with the committed discovery tail probe scripts/tail_probe.tsv (HQ-dark-correction flag of all 235 metadata-qualified candidates), must reproduce scripts/pins.tsv from the sha256-pinned inventory CSV. Each DM4 is checked against its pinned size and xetHash and validated: little-endian tag values, exactly one 3-D image with Dimensions [X, Y, 2048], DataType 2 / float32, image Name 'EELS Spectrum Image (high-loss)', energy calibration 0.25 eV/channel, spectrometer dispersion 0.25 when tagged, HQ dark correction recorded as applied, not flagged as the dual-EELS low-loss partner, all values finite, at least 1,000 distinct values and modal fraction <= 0.5. Samples are written in pin order; verify.sh re-locates the Data array in every source DM4 and compares bytes, SHA-256, statistics, index fields and manifest totals. Floors: 154,480,640 values, median 2,127,872 values per sample."
+
+[[series]]
+id = "eels_highloss_si_f32"
+description = "High-loss EELS spectrum images: 2048 energy channels x scan Y x scan X dark-subtracted detector counts."
+semantic_meaning = "For each scan position of a STEM spectrum image, the electron energy-loss spectrum recorded by the high-loss half of a Gatan dual-EELS acquisition: 2048 channels at 0.25 eV/channel (a 512 eV window whose start energy varies by acquisition, typically chosen around Li/C/N/O/F/transition-metal core-loss edges), in gain-normalized, HQ-dark-subtracted counts. The power-law background and ionization edges vary along energy; specimen structure varies across the scan."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Bit-exact copy of the DigitalMicrograph float32 Data array. Values are integer-like counts minus a per-channel float dark reference, so every energy plane shares one fractional offset; they are kept as stored (no de-offsetting, rounding or re-scaling)."
+source_resources = ["eels_inventory_csv", "highloss_si_dm4"]
+source_format = "Gatan DigitalMicrograph 4 (DM4) spectrum-image file"
+source_field = "ImageList entry with 3-D ImageData (Dimensions [scan X, scan Y, 2048 energy channels], DataType 2 = float32): ImageData/Data"
+filtering = "Inventory rows with title 'EELS Spectrum Image (high-loss)', dispersion 0.25 eV/channel, data_shape 2048xYxX, float32 and 400 <= X*Y <= 2000 scan positions, excluding folders with personal-name tokens and the 12 candidates without HQ dark correction (raw integer counts, scripts/tail_probe.tsv); per acquisition session the smallest qualifying cube (ties by path). Low-loss partners, single-range SIs, aligned/binned derivatives, other dispersions and the 2-D thumbnail images are excluded."
+missing_value_policy = "No missing-value convention exists in the source; NaN or Inf anywhere in a selected cube is fatal in download, build and verify (none expected). Negative values are legitimate (dark-subtracted noise) and kept."
+conversion = "Locate the Data array of the single 3-D float32 image in the DM4 tag tree and copy its bytes unchanged (little-endian float32, file byte order flag 1). Native DM order is kept: scan X fastest, then scan Y, then energy channel (C-order shape [2048, Y, X]); one sample per DM4 file."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 spectrum-image cube"
+sample_geometry = "eels_spectrum_image_energy_by_scan_y_by_scan_x"
+sample_rank = 3
+sample_axes = ["energy_channel", "scan_y", "scan_x"]
+natural_record_kind = "eels_spectrum_image_acquisition"
+sample_count = 70
+total_size_bytes = 617922560
+output_path = "samples/stembank26_eels_highloss_spectrum_images_f32/eels_highloss_si_f32/"
+measurement_type = "eels_spectrum_image"
+instrument_line = "gatan_gif_quantum_us1000_dual_eels_stem"
+archive_collection = "huggingface.co/buckets/ghollyer/STEM-Bank-26"

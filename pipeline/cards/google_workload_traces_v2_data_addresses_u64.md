@@ -1,0 +1,26 @@
+# Google Workload Traces v2 (DynamoRIO drmemtrace, Google data-centre workload 'bravo.a'): Per-Thread Data-Memory Access Virtual Addresses (TRACE_TYPE_READ/WRITE addr), Native UInt64
+
+- Candidate id: `google_workload_traces_v2_data_addresses_u64`
+- Width: uint64
+- Quantity: Virtual address (addr_t, u64) of every data load and store in a thread's instruction/memory trace, from trace_entry_t records whose type is TRACE_TYPE_READ (0) or TRACE_TYPE_WRITE (1). Values look like 0x7f09cf280d60 (about 47 significant bits), with stack, heap and mmap regions plus fine-grained stride and locality structure.
+- Source: https://dynamorio.org/google_workload_traces.html
+- Resources: https://storage.googleapis.com/storage/v1/b/external-traces-v2/o, https://storage.googleapis.com/external-traces-v2/README.txt, https://storage.googleapis.com/external-traces-v2/LICENSE.txt, https://storage.googleapis.com/external-traces-v2/arizona/trace/16362031984258116688.1372657.memtrace.zip
+- License: BSD-3-Clause (LICENSE.txt at the root of the trace bucket)
+- License evidence: https://storage.googleapis.com/external-traces-v2/LICENSE.txt
+- License quote: Copyright (c) 2025 Google LLC. ... Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met: * Redistributions of source code must retain the above copyright notice ... * Redistributions in binary form must reproduce the above copyright notice ...
+- Natural record: One traced thread: one <uuid>.<tid>.memtrace.zip, with its chunk.NNNN members concatenated in order. Emit that thread's full sequence of data-access addresses.
+- Estimated samples: 40
+- Estimated primary values: 40,000,000
+- Estimated download bytes: 450,000,000
+- Estimated primary bytes: 320,000,000
+- Decode path: Bucket objects are anonymously readable and listable via the GCS JSON API. download.sh lists bravo.a/trace/ with curl and selects a pinned set of about 40 thread zips with compressed size 5-20 MB (1,446 bravo.a threads are under 100 MB). It downloads them with curl -C - and pins sizes and md5Hash from the listing. build.sh opens each zip with the stdlib zipfile module (members are plain deflate). It walks chunk.0000.. as packed 12-byte little-endian trace_entry_t records (struct '<HHQ': type, size, addr) and keeps addr where type is 0 or 1. Output is array('Q'). Probe: the first 10.5 MB of inflated chunk.0000 parsed cleanly as 872k records with types 10 (instr) 503k, 0 (read) 152k, 1 (write) 80k, plus 28 (marker), 47-49 (encodings) and others. About 22% of records are data addresses, so a 10 MB compressed thread holds about 1M addresses (8 MB out).
+- Novelty kind: new_modality
+- Measurement type: memory_access_address_trace
+- Instrument line: dynamorio_drmemtrace_google_wsc
+- Archive collection: google_external_traces_v2_gcs
+- Novelty evidence: novelty.py --url on the bucket: only same-host matches (other storage.googleapis.com recipes such as GenCast and Open Buildings), no path match. Terms drmemtrace, 'memory address', dynamorio, champsim: no hits in recipes, registry, ledger or downstream. --type memory_access_address_trace and --archive google_workload_traces: 0 and 0. The vocabulary has no CPU or memory trace type. The nearest are event_camera_addresses (sensor pixel x/y u16) and photon_event_attributes.
+- Homogeneity: One workload (bravo.a), one capture tool (drmemtrace), one quantity: data virtual address in bytes. Instruction-fetch PCs (type 10) and markers are excluded, so the series is data addresses only. Reads and writes are interleaved in program order, the natural memory-reference stream. Mixing other workloads (arizona, sierra.*) is not recommended in this family.
+- Risks: (1) The judge may read virtual addresses as identifiers rather than magnitudes. Counter-argument: byte positions in a linear address space with meaningful order and strides, the standard numeric input of cache and prefetch simulators. They are not bytecode: the instruction encodings (types 47-49) are excluded. (2) The license file is BSD-3-Clause, whose wording targets 'source and binary forms'. It is the bucket's only license and covers the traces, but the judge may want the DynamoRIO page to restate it (that page did not, as far as I could read). (3) Per-thread sizes vary a lot (0 to 3.6 GB), so the builder must pin a size band and state it. (4) The Alibaba candidate in this batch is also an address-like u64 stream. Byte statistics should differ (0x7f.. prefix and 8-byte granularity here versus 4096-aligned disk offsets), but whichever is built second could hit zlsim against the first.
+- Probe evidence: GCS JSON list of external-traces-v2 succeeded anonymously: 12 workloads and thousands of memtrace.zip files (bravo.a 1,680 threads, median 3 MB). Range read of the central directory of arizona/...1372657.memtrace.zip (48,478,098 B) found members chunk.0000 (deflate, 33.3 MB to 171.8 MB) and chunk.0001. A 2 MB head range inflated to 10.5 MB and parsed as '<HHQ' records, giving addresses 0x7f09cf280d60, 0x7f09cf280d70, ... README.txt and LICENSE.txt were fetched. One-byte range GET on bravo.a/aux/info.textproto returned 206.
+
+Proposed by the autocollect scout on 2026-11-30 (transcript `.data/pipeline/logs/scout_64bit/scout.20261130_064217_105210.jsonl`).

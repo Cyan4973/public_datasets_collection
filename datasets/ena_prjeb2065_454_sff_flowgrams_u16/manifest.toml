@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "ena_prjeb2065_454_sff_flowgrams_u16"
+name = "ENA PRJEB2065 Roche/454 SFF Pyrosequencing Flowgrams UInt16"
+description = "Native uint16 Roche/454 pyrosequencing flowgrams (400 nucleotide flows per read, 100 x estimated homopolymer length) from 15 original submitted SFF region files, each from a distinct PicoTiterPlate run, of the MPI-EVA Neandertal draft genome study (ENA PRJEB2065 / ERP000119)."
+homepage = "https://www.ebi.ac.uk/ena/browser/view/PRJEB2065"
+
+[license]
+name = "INSDC open data policy (no use restrictions)"
+spdx = "LicenseRef-INSDC-no-restrictions"
+url = "https://www.insdc.org/policy"
+citation = "Green RE et al. (2010) A draft sequence of the Neandertal genome. Science 328:710-722. Data: ENA study PRJEB2065 (ERP000119), Max Planck Institute for Evolutionary Anthropology."
+notes = "INSDC Policy 2: 'Specifically, no use restrictions or licensing requirements will be included in any sequence data records, and no restrictions or licensing fees will be placed on the redistribution or use of the database by any party.' ENA submitted files of PRJEB2065 are public since 2010-05-10."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Original submitter SFF files served anonymously by the European Nucleotide Archive (ftp.sra.ebi.ac.uk vol1/run). Source material is ancient DNA from ~38,000-year-old Neandertal bones (Vindija Vi33.16 / Vi33.26 extracts) with some microbial and modern-human contamination."
+usage_notes = "Only numeric flowgram intensities are emitted. Read names, base calls, qualities, flow indices, clip points and the SFF index block are parsed for validation only and are not stored."
+
+[[origins]]
+id = "ena"
+name = "European Nucleotide Archive (EMBL-EBI)"
+url = "https://www.ebi.ac.uk/ena/browser/view/PRJEB2065"
+type = "data_portal"
+notes = "Study PRJEB2065: 1,193 submitted .sff region files across 266 454 runs plus Illumina runs (not used)."
+
+[[resources]]
+id = "ena_filereport"
+origin = "ena"
+url = "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=PRJEB2065&result=read_run&fields=run_accession,library_name,sample_accession,instrument_model,submitted_ftp,submitted_bytes,submitted_md5&format=tsv"
+type = "api_query_result"
+version = "fetched 2026-11-29"
+access = "Public anonymous ENA Portal API."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/ena_prjeb2065_454_sff_flowgrams_u16/filereport_PRJEB2065.tsv"
+notes = "Used only to cross-check that every pinned file is still listed with the same run, submitted_bytes, submitted_md5 and instrument_model '454 GS FLX Titanium'. Its size varies with ENA formatting, so it is not pinned."
+
+[[resources]]
+id = "sff_region_files"
+origin = "ena"
+url = "https://ftp.sra.ebi.ac.uk/vol1/run/ERR011/"
+type = "file"
+version = "ENA submitted files, public 2010-05-10"
+access = "Direct anonymous HTTPS (HTTP fallback for transient 403 pages) from ftp.sra.ebi.ac.uk; resumable curl."
+size_bytes = 1247965011
+sha256 = ""
+local_path = "downloads/ena_prjeb2065_454_sff_flowgrams_u16/"
+notes = "15 files pinned in sources.tsv with ENA submitted_md5, submitted_bytes, read count and index block offset/length. Selection: among PRJEB2065 runs labelled '454 GS FLX Titanium', the smallest .sff region file of each distinct PicoTiterPlate (7-character SFF name prefix), the 15 smallest such plates (56.8-94.3 MB each)."
+
+[local_paths]
+downloads = "downloads/ena_prjeb2065_454_sff_flowgrams_u16/"
+filtered = "filtered/ena_prjeb2065_454_sff_flowgrams_u16/"
+index = "index/ena_prjeb2065_454_sff_flowgrams_u16/"
+samples = "samples/ena_prjeb2065_454_sff_flowgrams_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ena_prjeb2065_454_sff_flowgrams_u16/samples.jsonl"
+summary = "Fetch 15 pinned SFF v1 region files, strictly decode the SFF common header and every read record, keep only the 400 big-endian uint16 flowgram values per read, and emit one little-endian uint16 [read, flow] matrix per region file."
+deterministic_notes = "Pinned file list, sizes, ENA MD5s, read counts and index offsets live in sources.tsv. download.sh rejects HTML/non-SFF payloads (magic check on partial files), size or MD5 mismatches, and any header other than SFF v1 / 400 flows / flowgram format 1 / flow order TACG x100 / key TCAG / pinned read count / index block at file tail. build.sh validates read header lengths, zero padding, clip points, flow_index_per_base reach <= 400, read-name region prefixes and exact end-of-reads == index offset; samples keep file read order. verify.sh re-decodes each file with an independent streaming reader and requires byte equality, plus sha256, min/max, shape, homopolymer quantization and nondegeneracy checks."
+
+[[series]]
+id = "sff_flowgram_u16"
+description = "Per-read Roche/454 pyrosequencing flowgrams: 400 nucleotide-flow light-intensity values per read for every read of one SFF region file."
+semantic_meaning = "Normalized pyrosequencing light signal per nucleotide flow (flow order TACG repeated 100 times) for each PicoTiterPlate well/read, in units of 0.01 incorporated bases (100 = one base, 200 = 2-mer homopolymer, ~0-30 = no incorporation noise)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "SFF flowgram_format_code 1 stores each flow value natively as a big-endian uint16 (hundredths of a base). Only byte order changes to little-endian; values, read order and flow order are untouched. Flows after the end of short ancient-DNA reads are kept: they are genuine instrument signal (residual noise), part of the stored 400-flow vector."
+source_resources = ["sff_region_files"]
+source_format = "Roche/454 Standard Flowgram Format (SFF) version 1"
+source_field = "read data section flowgram_values (number_of_flows x uint16, flowgram_format_code 1)"
+filtered_input_path = "filtered/ena_prjeb2065_454_sff_flowgrams_u16/build_stats.json"
+filtering = "All reads of each of the 15 pinned region files; all 400 flows per read. Read names, bases, quality scores, flow indices, clip points and index blocks are excluded."
+missing_value_policy = "No values are dropped or imputed; SFF flowgrams have no missing-value sentinel. Any malformed header or read record, non-SFF payload, wrong flow count/format, size or MD5 mismatch, or read-count drift is fatal."
+conversion = "Parse SFF common header (>I4sQIIHHHB + flow chars + key, padded to 8), then per read: read header (>HHIHHHH + name, padded to 8) and data section (400 x >H flowgram, then flow_index/bases/quals of number_of_bases bytes each, padded to 8). Concatenate the 400 uint16 flowgram values of every read in file order and write them as little-endian uint16: one sample per region file, row-major [read, flow]."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 matrix"
+sample_geometry = "read_by_flow_matrix"
+sample_rank = 2
+sample_axes = ["read", "flow"]
+natural_record_kind = "sff_region_file_flowgram_matrix"
+sample_count = 15
+total_size_bytes = 869977600
+output_path = "samples/ena_prjeb2065_454_sff_flowgrams_u16/sff_flowgram_u16/"

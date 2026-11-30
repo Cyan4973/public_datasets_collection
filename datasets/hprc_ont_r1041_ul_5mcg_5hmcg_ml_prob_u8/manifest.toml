@@ -1,0 +1,115 @@
+manifest_version = 1
+dataset_id = "hprc_ont_r1041_ul_5mcg_5hmcg_ml_prob_u8"
+name = "HPRC ONT R10.4.1 Ultra-Long Reads: Per-CpG 5mC / 5hmC Base-Modification Probabilities (dorado 0.9.1 sup@v5.0.0, BAM ML tag, uint8)"
+description = "Per-read, per-CpG modified-base likelihoods written by the ONT dorado 0.9.1 basecaller (dna_r10.4.1_e8.2_400bps_sup@v5.0.0 with the 5mCG_5hmCG@v3 modbase model) into the BAM ML (B:C) array, split by the MM blocks into a 5mC series (C+m?) and a 5hmC series (C+h?). One sample per read and modification, from reads with at least 1,000 CpG calls in fixed 56 MiB prefixes of the flowcell-1 modBAM of each of the 66 individuals in the UCSC HPRC Year-3 R10.4.1 ultra-long submission on the CC0 AWS Open Data bucket s3://human-pangenomics."
+homepage = "https://registry.opendata.aws/hpgp-data/"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "Human Pangenome Reference Consortium, Human PanGenomics Project (AWS Open Data: s3://human-pangenomics), submission 9C2CC113-CBD3-47C7-B741-37550879BA49--UCSC_HPRC_NANOPORE_YEAR3_R10."
+notes = "The AWS Open Data registry entry for the bucket (awslabs/open-data-registry datasets/hpgp-data.yaml, resource arn:aws:s3:::human-pangenomics) states: License: \"[Creative Commons CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/deed.en)\". download.sh re-fetches that entry and requires the CC0 line and the bucket ARN on every run. Same evidence as the accepted hprc_revio_fiberseq_hifi_pulse_width_u8."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Human lymphoblastoid cell-line DNA from openly released 1000 Genomes / HPRC samples (HG00140 ... NA20905). Only the ML probability arrays are emitted. Bases, quality values, read names, run IDs, pod5 file names, channel numbers and timestamps never reach samples or the index; the index records only the public sample ID, file ordinal, record ordinal, read length and per-sample value statistics."
+usage_notes = "One submission, one basecaller build (dorado 0.9.1+c8c2c9f), one basecall model (dna_r10.4.1_e8.2_400bps_sup@v5.0.0), one modbase model (5mCG_5hmCG@v3), one flowcell chemistry (R10.4.1 ultra-long, PromethION). The 4 dorado0.9.5 and 5 dorado1.1.1 BAMs of the submission are excluded."
+
+[[origins]]
+id = "aws_hpgp"
+name = "Human PanGenomics Project on AWS Open Data (s3://human-pangenomics, us-west-2)"
+url = "https://registry.opendata.aws/hpgp-data/"
+type = "bucket"
+notes = "Anonymous HTTPS access via https://human-pangenomics.s3.us-west-2.amazonaws.com/. discover.sh lists the submission prefix with anonymous S3 ListObjectsV2 (461 keys on 2026-11-30: 153 BAMs, 144 of them dorado0.9.1_sup5.0.0_5mCG_5hmCG covering 66 individuals) and pins the first such key per individual (always flowcell 1) with size and ETag in scripts/bams.tsv."
+
+[[resources]]
+id = "modbam_prefixes"
+origin = "aws_hpgp"
+url = "https://human-pangenomics.s3.us-west-2.amazonaws.com/submissions/9C2CC113-CBD3-47C7-B741-37550879BA49--UCSC_HPRC_NANOPORE_YEAR3_R10/<individual>/sup5.0.0_5mCG_5hmCG/<run>.bam"
+type = "bounded_byte_range_selection"
+version = "66 objects pinned by full size and S3 ETag in scripts/bams.tsv (LastModified 2025-08-01/02); full objects 20.2-109.3 GB each, 4.32 TB total"
+access = "Anonymous HTTPS range requests for bytes 0-58720255 (first 56 MiB) of each BGZF-compressed BAM, resumed by offset ranges; HEAD request checks size and ETag first; one-byte range GET liveness check."
+size_bytes = 3875536896
+sha256 = ""
+local_path = "downloads/hprc_ont_r1041_ul_5mcg_5hmcg_ml_prob_u8/<ordinal>_<individual>.prefix_58720256.bam"
+notes = "The .md5 sidecars and S3 ETags describe whole objects, not prefixes. Each prefix's SHA-256 is recorded in downloads/<id>/prefix_inventory.tsv and re-checked by build.sh and verify.sh. The truncated final BGZF block and the truncated final BAM record of each prefix are dropped."
+
+[[resources]]
+id = "aws_registry_entry"
+origin = "aws_hpgp"
+url = "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/hpgp-data.yaml"
+type = "file"
+version = "fetched at download time"
+access = "Anonymous HTTPS."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/hprc_ont_r1041_ul_5mcg_5hmcg_ml_prob_u8/hpgp-data.yaml"
+notes = "License evidence only (CC0 1.0 for arn:aws:s3:::human-pangenomics); not a sample source."
+
+[local_paths]
+downloads = "downloads/hprc_ont_r1041_ul_5mcg_5hmcg_ml_prob_u8/"
+filtered = "filtered/hprc_ont_r1041_ul_5mcg_5hmcg_ml_prob_u8/"
+index = "index/hprc_ont_r1041_ul_5mcg_5hmcg_ml_prob_u8/"
+samples = "samples/hprc_ont_r1041_ul_5mcg_5hmcg_ml_prob_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/hprc_ont_r1041_ul_5mcg_5hmcg_ml_prob_u8/samples.jsonl"
+summary = "For each of the 66 pinned flowcell-1 modBAMs (one per individual), fetch a fixed 56 MiB prefix, inflate complete BGZF blocks (CRC/ISIZE checked), require the header contract (single @PG dorado 0.9.1+c8c2c9f 'basecaller sup@v5.0.0,5mCG_5hmCG'; every @RG PL:ONT with basecall_model=dna_r10.4.1_e8.2_400bps_sup@v5.0.0 and modbase_models=..._5mCG_5hmCG@v3, SM/LB naming the individual's flowcell 1; no reference sequences), walk complete records, skip secondary/supplementary records, split ML by the MM blocks in the order the MM string gives them, keep reads with at least 1,000 CpG calls, and write the C+m and C+h ML values unchanged as one uint8 sample each."
+deterministic_notes = "Objects pinned by key, size and ETag; fixed prefix length; prefix SHA-256 recorded at download and re-checked. Pure-stdlib BGZF/BAM parser adapted from the accepted hprc_revio_fiberseq_hifi_pulse_width_u8 recipe, with an MM/ML splitter self-tested on synthetic prefixes built from the real headers and records of all 66 files plus edge cases (secondary 0x100 and supplementary 0x800 flags, C+hm? multi-code block, ML one value short, MN != l_seq, MM positions beyond the C count, reversed block order C+m?;C+h?, '.' mode, constant 5hmC arrays, reads with 999 calls, truncated tails). Every complete record of every prefix is considered in physical order, so the realized count is fixed by the prefixes. verify.sh re-derives every sample with an independent gzip-member inflater, aux walker, MM splitter and C counter, checks that the MM positions of the first 3 kept reads per file land on CpG sites (>= 99%), and compares bytes, order, index fields, scope (66 files and 66 individuals per series), floors and manifest totals."
+
+[[series]]
+id = "ont_cpg_5mc_ml_prob_u8"
+description = "Per-CpG 5-methylcytosine likelihoods along one ONT R10.4.1 ultra-long read, as the native uint8 ML values of the read's C+m? MM block (dorado 0.9.1, sup@v5.0.0, 5mCG_5hmCG@v3)."
+semantic_meaning = "For each CpG cytosine of the read (in SEQ order, i.e. the sequenced strand 5' to 3'), the modbase model's probability that the C is 5mC, quantized by dorado to uint8: value v encodes probability in [v/256, (v+1)/256). The model calls every CpG (mode '?'), so the array has one value per CpG of the read. In LCL DNA the distribution is bimodal (mostly near 255 in methylated CpG-poor regions, near 0 in CpG islands)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "ML is the SAM-spec native 8-bit quantized likelihood array written by the basecaller; values are emitted exactly as stored, only split from the 5hmC block that shares the same ML array."
+source_resources = ["modbam_prefixes"]
+source_format = "ONT unaligned modBAM (BGZF), dorado 0.9.1 basecaller output, SAM optional-field MM/ML base-modification tags"
+source_field = "BAM aux tag ML (B:C uint8 array), the entries belonging to the MM block 'C+m?' (5mC), located by counting that block's skip entries in MM order"
+filtered_input_path = "filtered/hprc_ont_r1041_ul_5mcg_5hmcg_ml_prob_u8/ingest_stats.json"
+filtering = "Every complete BAM record of the 66 pinned 56 MiB prefixes, in file order then record order. Secondary/supplementary records (flag & 0x900) are skipped and counted. Length selection of whole reads: only reads with at least 1,000 CpG calls (len of the C+m block, equal to the C+h block) are kept, realized kept read length median 131 kb (min 7.2 kb, a CpG-dense read); 14,881 of 174,912 valid reads kept, carrying 50.7% of calls; shorter reads are counted and dropped, never concatenated. Constant arrays are dropped and counted."
+missing_value_policy = "No values are filled, removed or recoded inside an array. A read whose MM/ML pair is malformed or unexpected is skipped whole and counted by reason in ingest_stats.json: MM not exactly one single-code C+h block and one single-code C+m block, non-integer skips, len(ML) != total MM entries, MN != l_seq, C+h and C+m listing different positions, or MM positions beyond the C count of SEQ. A missing or unknown read group, a header outside the contract, or aligned input skips the file (and verify.sh then fails the claimed 66-file scope)."
+conversion = "Copy the C+m slice of the ML payload bytes (after the B, C subtype and uint32 count) of each kept record unchanged into one raw uint8 file. Endianness is irrelevant for 8-bit values."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 ML probability array"
+sample_geometry = "per_cpg_call_along_read_1d"
+sample_rank = 1
+sample_axes = ["cpg_call"]
+natural_record_kind = "ont_read_bam_record_modbase_ml_block"
+sample_count = 14881
+total_size_bytes = 28719956
+output_path = "samples/hprc_ont_r1041_ul_5mcg_5hmcg_ml_prob_u8/ont_cpg_5mc_ml_prob_u8/"
+
+[[series]]
+id = "ont_cpg_5hmc_ml_prob_u8"
+description = "Per-CpG 5-hydroxymethylcytosine likelihoods along one ONT R10.4.1 ultra-long read, as the native uint8 ML values of the read's C+h? MM block (dorado 0.9.1, sup@v5.0.0, 5mCG_5hmCG@v3)."
+semantic_meaning = "For each CpG cytosine of the read (same positions as the 5mC series), the modbase model's probability that the C is 5hmC, quantized to uint8 (v encodes [v/256, (v+1)/256)). 5hmC is rare in lymphoblastoid cells, so the values concentrate near 0 with a long tail; this is the measured quantity, not fill."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "ML native 8-bit quantized likelihoods, emitted exactly as stored; only split from the 5mC block of the same ML array."
+source_resources = ["modbam_prefixes"]
+source_format = "ONT unaligned modBAM (BGZF), dorado 0.9.1 basecaller output, SAM optional-field MM/ML base-modification tags"
+source_field = "BAM aux tag ML (B:C uint8 array), the entries belonging to the MM block 'C+h?' (5hmC), located by counting that block's skip entries in MM order"
+filtered_input_path = "filtered/hprc_ont_r1041_ul_5mcg_5hmcg_ml_prob_u8/ingest_stats.json"
+filtering = "Same reads as the 5mC series (same record walk, same skips, same >= 1,000 CpG-call length selection of whole reads). Constant arrays are dropped and counted per series, so the two series can differ by such reads."
+missing_value_policy = "Same as the 5mC series: values preserved as stored; malformed or unexpected MM/ML pairs skip the whole read and are counted by reason; structural header violations skip the file."
+conversion = "Copy the C+h slice of the ML payload bytes of each kept record unchanged into one raw uint8 file."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 ML probability array"
+sample_geometry = "per_cpg_call_along_read_1d"
+sample_rank = 1
+sample_axes = ["cpg_call"]
+natural_record_kind = "ont_read_bam_record_modbase_ml_block"
+sample_count = 14881
+total_size_bytes = 28719956
+output_path = "samples/hprc_ont_r1041_ul_5mcg_5hmcg_ml_prob_u8/ont_cpg_5hmc_ml_prob_u8/"

@@ -1,0 +1,130 @@
+manifest_version = 1
+dataset_id = "nasa_pds_m2020_sherloc_raman_spectra_u16"
+name = "Mars 2020 SHERLOC Deep-UV Raman/Fluorescence Raw Active-Frame CCD Spectra on Mars (ERA EDR, 3 CCD regions x 2148 channels per laser point), Native 16-bit Counts as uint16"
+description = "153 raw Mars 2020 Perseverance SHERLOC ERA products (raw active-frame science spectra, PDS4 data_raw collection), one per sol for 153 sols between sol 11 and sol 1855: in each sol, the middle ERA product (file-name order) among those of at most 10,000,000 CSV bytes. Each product's three ACTIVE_SPECTRA_REGION tables (laser points x 2148 ASCII integer CCD counts) are emitted unchanged as little-endian uint16 [laser_point, 2148] matrices, one sample per product and region, in three per-region series."
+homepage = "https://pds-geosciences.wustl.edu/missions/mars2020/sherloc.htm"
+
+[license]
+name = "NASA PDS public data (NASA SMD open scientific data policy)"
+spdx = "LicenseRef-NASA-PDS"
+url = "https://science.nasa.gov/researchers/science-data/science-information-policy/"
+citation = "Beegle, L. (2021). Mars 2020 SHERLOC Bundle. NASA Planetary Data System, doi:10.17189/1522643. Preserve mission, instrument and product IDs."
+notes = "NASA Science Mission Directorate policy: 'It is Science Mission Directorate (SMD) policy, consistent with NASA and Federal policies, that information produced from SMD-funded scientific research activities be made publicly available.' The bundle is archived anonymously at the PDS Geosciences Node. SHERLOC is a NASA JPL instrument. The bundle carries no explicit CC/PD licence text and no stated restriction; rights rest on the NASA PDS public archive, the same basis as the accepted nasa_pds_msl_chemcam_libs_edr_spectra_u16 and nasa_pds_m2020_supercam_libs_mic_audio_i16."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official PDS4 bundle urn:nasa:pds:mars2020_sherloc (collection data_raw) served by the PDS Geosciences Node (Washington University in St. Louis). No mirrors."
+usage_notes = "Robotic in-situ deep-UV spectroscopy of Martian rocks and regolith. No people or personal data."
+
+[[origins]]
+id = "pds_geosciences_sherloc"
+name = "PDS Geosciences Node: Mars 2020 SHERLOC bundle, data_raw collection"
+url = "https://pds-geosciences.wustl.edu/m2020/urn-nasa-pds-mars2020_sherloc/data_raw/"
+type = "data_portal"
+version = "Bundle MD5 manifest urn-nasa-pds-mars2020_sherloc.md5 dated 2026-08-11 (8,524,971 bytes, sha256 c1a43c20268a6083ea1c6ea8161bb65c319296bc1c5533b14f99edb4dcd2eea1): 696 data_raw ERA products over 155 sol directories (sol_00011-sol_01855)"
+notes = "Anonymous HTTPS. The host answers wrong names with an HTTP 200 HTML page, so download.sh checks size and bundle-manifest MD5 of every file and decodes every product against its label."
+
+[[resources]]
+id = "sherloc_era_products"
+origin = "pds_geosciences_sherloc"
+url = "https://pds-geosciences.wustl.edu/m2020/urn-nasa-pds-mars2020_sherloc/data_raw/"
+type = "pinned_pds4_product_selection"
+version = "153 ERA products (CSV + PDS4 label) pinned in sources.tsv (sha256 a0311d54249ec52f1f715db70d57718b2f069c0c95553fa1d4802be4bb262c6b)"
+access = "Direct anonymous HTTPS GET of data_raw/sol_NNNNN/SS__*ERA__*.CSV and the matching .xml, resumable (curl -C -), 4 in parallel."
+size_bytes = 375496224
+sha256 = "a0311d54249ec52f1f715db70d57718b2f069c0c95553fa1d4802be4bb262c6b"
+local_path = "downloads/nasa_pds_m2020_sherloc_raman_spectra_u16/"
+notes = "size_bytes = 351,879,597 CSV bytes + 23,616,627 label bytes. The sha256 identifies sources.tsv, produced by discover.sh (metadata only: bundle MD5 manifest, 155 sol directory listings for sizes, and the 153 selected labels for region records/offsets). sources.tsv pins URL, size and bundle MD5 of each CSV and label, plus the label's records and byte offset of each region table."
+
+[local_paths]
+downloads = "downloads/nasa_pds_m2020_sherloc_raman_spectra_u16/"
+filtered = "filtered/nasa_pds_m2020_sherloc_raman_spectra_u16/"
+index = "index/nasa_pds_m2020_sherloc_raman_spectra_u16/"
+samples = "samples/nasa_pds_m2020_sherloc_raman_spectra_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nasa_pds_m2020_sherloc_raman_spectra_u16/samples.jsonl"
+summary = "Fetch 153 pinned SHERLOC ERA products and labels, validate size/MD5 and the label region tables, decode ACTIVE_SPECTRA_REGION_1/2/3 (N laser points x 2148 ASCII integers each) and emit each region of each product as one little-endian uint16 [laser_point, 2148] sample."
+deterministic_notes = "Selection (discover.sh, scripts/sherloc.py select/pin): candidates = every data_raw\\sol_NNNNN\\SS__*ERA__*.CSV entry of the bundle MD5 manifest (696; the six ERA2 variant files of sols 739 and 935 and all ERB/ERP/ECA/ECB/ESP/EPA/EXH/ECH/ESH products are excluded); sizes from the sol directory listings; products above 10,000,000 bytes (103 detail maps of 10-38 MB, mostly 1296 points) are excluded so a few scans do not dominate; in each of the 153 remaining sols the middle product (index len//2 in file-name order) is taken. Labels must carry title 'SHERLOC_SPEC ERA', the CSV file_name, and three Table_Delimited 'ACTIVE SPECTRA REGION n' with CRLF/Comma delimiters and 2148 ASCII_Integer values per record (either one Group_Field_Delimited of 2148 repetitions, or, in four early labels, 2148 explicit Field_Delimited R{n}_CHANNEL_i). Decode: at the label byte offset, the previous two lines must be 'ACTIVE_SPECTRA_REGION_n:' and 'Rn_Channel_0,...,Rn_Channel_2147'; exactly 'records' lines of 2148 unsigned decimal integers <= 65535 follow and the next line must not be another spectrum. Quality policy (build and verify): a region sample with zero records or fewer than 64 distinct values is dropped and logged; none is patched or clipped. Output order = sources.tsv ordinal, then region. verify.sh re-derives every sample by walking all CSV lines (not the label offsets), cross-checks (records, offset) with a regex scan of the label, byte-compares, and checks index fields and manifest totals."
+
+[[series]]
+id = "sherloc_era_region1_counts_u16"
+description = "SHERLOC ERA active-frame spectra, CCD region 1: one 2148-channel raw CCD readout per laser point of a scan, all points of one product as a row-major [laser_point, 2148] matrix (1 to 300 points; mostly 25, 50 or 100)."
+semantic_meaning = "Uncalibrated 16-bit CCD counts of deep-UV (248.6 nm) laser-induced Raman scattering and fluorescence from a Martian target, accumulated over the shots of one laser point, read out from CCD row band 1 (row binning set per scan in SRLCSPECGENERALSOH_CONFIG_CCD_REGIONS). Dark frame not subtracted, no wavelength or response calibration."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The PDS4 label declares the region table as 2148 ASCII_Integer values per record; the instrument ADC output is 16-bit (values observed up to ~61,500). Values are stored unchanged as uint16; only the ASCII serialization is replaced."
+source_resources = ["sherloc_era_products"]
+source_format = "PDS4 Table_Delimited (PDS DSV 1, CRLF/Comma) inside the multi-table SHERLOC ERA EDR CSV"
+source_field = "ACTIVE SPECTRA REGION 1 / R1_CHANNEL (2148 x ASCII_Integer per laser-point record)"
+filtered_input_path = "filtered/nasa_pds_m2020_sherloc_raman_spectra_u16/build_summary.json"
+filtering = "Only ERA (raw active frame, science mode) products; only the ACTIVE_SPECTRA_REGION_1 table is emitted for this series. State-of-health tables are read for nothing but structure checks."
+missing_value_policy = "The region tables have no fill value; every channel of every record is emitted unchanged, including the few leading channels that read 0 (masked CCD columns). Empty fields, signs, non-digits, values above 65535, wrong value counts or record counts that disagree with the label are fatal in download, build and verify. Region samples failing the quality policy are dropped and listed in build_summary.json; verify recomputes the same rule."
+conversion = "Parse each record line with split(','), int(), require 2148 values in 0..65535, write array('H') little-endian in record order (laser-point-major). One sample file per product and region; no cropping, averaging, dark subtraction or concatenation across products."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 row-major matrix [laser_point, ccd_channel]"
+sample_geometry = "spectrum_stack_2d"
+sample_rank = 2
+sample_axes = ["laser_point", "ccd_channel"]
+natural_record_kind = "sherloc_era_product_region_table"
+sample_count = 153
+total_size_bytes = 44270280
+output_path = "samples/nasa_pds_m2020_sherloc_raman_spectra_u16/sherloc_era_region1_counts_u16/"
+
+[[series]]
+id = "sherloc_era_region2_counts_u16"
+description = "SHERLOC ERA active-frame spectra, CCD region 2: one 2148-channel raw CCD readout per laser point, all points of one product as a row-major [laser_point, 2148] matrix."
+semantic_meaning = "Uncalibrated 16-bit CCD counts of deep-UV laser-induced Raman scattering and fluorescence, read out from CCD row band 2 (typically a much wider row sum than region 1, hence much higher count levels). Dark frame not subtracted, no calibration."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "PDS4 ASCII_Integer, 2148 values per record; stored unchanged as uint16."
+source_resources = ["sherloc_era_products"]
+source_format = "PDS4 Table_Delimited (PDS DSV 1, CRLF/Comma) inside the multi-table SHERLOC ERA EDR CSV"
+source_field = "ACTIVE SPECTRA REGION 2 / R2_CHANNEL (2148 x ASCII_Integer per laser-point record)"
+filtered_input_path = "filtered/nasa_pds_m2020_sherloc_raman_spectra_u16/build_summary.json"
+filtering = "Only ERA products; only the ACTIVE_SPECTRA_REGION_2 table is emitted for this series."
+missing_value_policy = "Same as sherloc_era_region1_counts_u16: no fill value, everything emitted unchanged, malformed input fatal, quality-policy drops logged and re-checked by verify."
+conversion = "Same as sherloc_era_region1_counts_u16 for region 2."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 row-major matrix [laser_point, ccd_channel]"
+sample_geometry = "spectrum_stack_2d"
+sample_rank = 2
+sample_axes = ["laser_point", "ccd_channel"]
+natural_record_kind = "sherloc_era_product_region_table"
+sample_count = 153
+total_size_bytes = 44270280
+output_path = "samples/nasa_pds_m2020_sherloc_raman_spectra_u16/sherloc_era_region2_counts_u16/"
+
+[[series]]
+id = "sherloc_era_region3_counts_u16"
+description = "SHERLOC ERA active-frame spectra, CCD region 3: one 2148-channel raw CCD readout per laser point, all points of one product as a row-major [laser_point, 2148] matrix."
+semantic_meaning = "Uncalibrated 16-bit CCD counts of deep-UV laser-induced Raman scattering and fluorescence, read out from CCD row band 3. Dark frame not subtracted, no calibration."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "PDS4 ASCII_Integer, 2148 values per record; stored unchanged as uint16."
+source_resources = ["sherloc_era_products"]
+source_format = "PDS4 Table_Delimited (PDS DSV 1, CRLF/Comma) inside the multi-table SHERLOC ERA EDR CSV"
+source_field = "ACTIVE SPECTRA REGION 3 / R3_CHANNEL (2148 x ASCII_Integer per laser-point record)"
+filtered_input_path = "filtered/nasa_pds_m2020_sherloc_raman_spectra_u16/build_summary.json"
+filtering = "Only ERA products; only the ACTIVE_SPECTRA_REGION_3 table is emitted for this series."
+missing_value_policy = "Same as sherloc_era_region1_counts_u16: no fill value, everything emitted unchanged, malformed input fatal, quality-policy drops logged and re-checked by verify."
+conversion = "Same as sherloc_era_region1_counts_u16 for region 3."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 row-major matrix [laser_point, ccd_channel]"
+sample_geometry = "spectrum_stack_2d"
+sample_rank = 2
+sample_axes = ["laser_point", "ccd_channel"]
+natural_record_kind = "sherloc_era_product_region_table"
+sample_count = 153
+total_size_bytes = 44270280
+output_path = "samples/nasa_pds_m2020_sherloc_raman_spectra_u16/sherloc_era_region3_counts_u16/"

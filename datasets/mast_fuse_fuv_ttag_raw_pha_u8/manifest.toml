@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "mast_fuse_fuv_ttag_raw_pha_u8"
+name = "FUSE FUV Raw Time-Tag Photon Pulse Heights, Detector Segment 1A (uint8)"
+description = "Per-photon 5-bit pulse-height amplitudes (PHA, 0-31) from the Far Ultraviolet Spectroscopic Explorer delay-line microchannel-plate detector segment 1A, one sample per raw time-tag exposure in photon arrival order, 445 exposures from 445 science observations (1999-2007), decoded from the MAST FUSE raw TTAG FITS event lists."
+homepage = "https://archive.stsci.edu/missions-and-data/fuse"
+
+[license]
+name = "Public domain / CC0 (NASA mission data hosted at MAST)"
+spdx = "CC0-1.0"
+url = "https://archive.stsci.edu/publishing/data-use"
+citation = "Far Ultraviolet Spectroscopic Explorer (NASA/Johns Hopkins University), raw time-tag photon event files, Mikulski Archive for Space Telescopes (MAST), Space Telescope Science Institute."
+notes = "The MAST Data Use Policy states: 'Most data hosted at MAST are in the public domain. Per NASA policy, they are licensed under CC0 and therefore do not have restrictions on use.' The only collections it lists as not in the public domain are the Digitized Sky Survey and the Guide Star Catalogs (plus CC BY 4.0 community HLSPs); FUSE mission data are none of these, and FUSE ended in 2007 so no exclusive-access period applies. download.sh re-fetches the policy page and fails if the public-domain/CC0 sentence disappears or the restricted list starts naming FUSE. Same rights basis as the accepted mast_iue_swp_raw_image_u8. Acknowledge FUSE, MAST and STScI."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official MAST FUSE archive files over anonymous HTTPS; far-ultraviolet photon events of astronomical targets."
+usage_notes = "Only the PHA column of the photon event list is emitted. FITS header text (which includes principal-investigator names in PR_INV_L/PR_INV_F) is never written to samples, index rows or sources.tsv; only program ID, observation date/time, exposure time, aperture, IUE-style object class and astronomical target name are kept as metadata."
+
+[[origins]]
+id = "mast_fuse"
+name = "MAST Far Ultraviolet Spectroscopic Explorer archive"
+url = "https://archive.stsci.edu/missions-and-data/fuse"
+type = "data_portal"
+notes = "Files: https://archive.stsci.edu/missions/fuse/data/<obs>/<obs><exp>1attagfraw.fit.gz. Format: FUSE Data Handbook, 'The Science Data Files' (https://archive.stsci.edu/fuse/DH_Final/Science_Data_Files.html), Table 4.6: raw TTAG HDU 2 photon event list with TIME (float, s), X (short, 0-16383), Y (short, 0-1023), PHA (byte, 0-31)."
+
+[[resources]]
+id = "fuse_1a_raw_ttag_selection"
+origin = "mast_fuse"
+url = "https://archive.stsci.edu/missions/fuse/data/"
+type = "file"
+version = "445 raw TTAG files (OPUS-written, archive Last-Modified 2013), resolved 2026-11-30 by discover.py --strata 450"
+access = "Anonymous HTTPS. download.sh fetches the exact files in sources.tsv (URL, compressed size, gzip CRC32 and ISIZE, NEVENTS pinned per file), decodes each one and rejects any payload whose FITS headers or event table fail the homogeneity requirements."
+size_bytes = 583184876
+sha256 = ""
+local_path = "downloads/mast_fuse_fuv_ttag_raw_pha_u8/ttag/"
+notes = "Per-file pins live in sources.tsv (URL, compressed size, gzip CRC32 = CRC of the decompressed FITS file, ISIZE, NEVENTS, ETag, Last-Modified). The SHA-256 of each .fit.gz is recorded in download_plan.tsv at download time and enforced by build.sh and verify.sh. size_bytes is the sum of the 445 compressed files."
+
+[[resources]]
+id = "mast_data_use_policy"
+origin = "mast_fuse"
+url = "https://archive.stsci.edu/publishing/data-use"
+type = "file"
+version = "fetched at download time"
+access = "Anonymous HTTPS; semantically checked for the public-domain/CC0 sentence and the not-public-domain collections list."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/mast_fuse_fuv_ttag_raw_pha_u8/evidence/mast_data_use.html"
+notes = "Rights evidence only; not a sample source. Size varies with site template, so it is not pinned."
+
+[local_paths]
+downloads = "downloads/mast_fuse_fuv_ttag_raw_pha_u8/"
+filtered = "filtered/mast_fuse_fuv_ttag_raw_pha_u8/"
+index = "index/mast_fuse_fuv_ttag_raw_pha_u8/"
+samples = "samples/mast_fuse_fuv_ttag_raw_pha_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/mast_fuse_fuv_ttag_raw_pha_u8/samples.jsonl"
+summary = "Fetch 445 pinned FUSE segment-1A raw TTAG FITS files, gunzip with CRC/ISIZE checks, validate primary and EVENTS headers, and emit the PHA column (byte 8 of each 9-byte event row) in file (arrival) order as one raw uint8 sample per exposure."
+deterministic_notes = "discover.py listed the 5,905 observation directories under /missions/fuse/data/, dropped program prefixes M (calibration/maintenance/detector characterisation) and S (sky background and science verification), leaving 4,493 science directories (prefixes A-I guest-investigator cycles, P/Q PI-team time, U re-observations, X early-release, Z project-scientist/observatory programs). It split them in sorted order into 450 equal strata and, in each, walked forward to the first directory holding a segment-1A raw TTAG file that passed a header probe (32 KiB range GET inflated to the primary and EVENTS headers, plus an 8-byte suffix GET of the gzip trailer); within a directory the lowest exposure number qualifying is taken, so there is at most one exposure per observation. 5 strata had only histogram-mode data and yielded nothing; no file failed the 5,000-event minimum. Segment 1A must be at operating high voltage for the whole exposure: DET1HVAL and DET1HVAH (minimum and maximum detector-1 MCP-A HV bias setting during the exposure) must both lie in 100-255 (science settings 127-164; 70 is the reduced SAA/safe level; 0-1 is off). The rule was tightened twice: the first download attempt found b03203010011 (DET1HVAL=0, DET1HVAH=1) with a two-valued 15/16 PHA stream, and the first build found 12 exposures held at the reduced level throughout (70/70, 69/70) whose PHA streams are 73-99.7% a single value (electronic stim pulses at fixed X near 0/16383, Y~768, essentially no photons), plus 20 exposures ramped from 70 to full HV, one at 93-116 and one with a corrupt HV card (16777216/0). With the final rule discovery skipped 113 exposures, and exactly those 34 picks were replaced (by a later exposure in the same observation or the next directory of the stratum). Header requirements: primary SIMPLE=T, NAXIS=0, TELESCOP=FUSE, INSTRUME=FUV, FILETYPE='RAW PHOTON ADDRESS', INSTMODE=TTAG, DETECTOR=1A, EXP_STAT=0, 100 <= DET1HVAL <= DET1HVAH <= 255, FILENAME matching the pinned file; EVENTS BINTABLE with EXTNAME=EVENTS, NAXIS1=9, TFIELDS=4, TTYPE/TFORM = TIME 1E, X 1I, Y 1I, PHA 1B, PCOUNT=0, no TSCAL4/TZERO4/TNULL4, NAXIS2 = NEVENTS = pinned count; zero FITS padding after the table; a BINTABLE good-time-interval HDU 3. Samples are sorted by file name. verify.sh re-inflates every file with a streaming decompressor, re-parses the headers with an independent card reader (including the 100-255 DET1HVAL/DET1HVAH rule), unpacks every 9-byte row with struct (checking X 0-16383, Y 0-1023, PHA 0-31), byte-compares each sample with the re-derived column, and checks index rows, counts, totals, per-sample degeneracy backstop (>= 20 distinct values, mode share <= 0.95; stim pulses at PHA 15/16 make the observed maximum 0.88 in short faint exposures), duplicate streams, the 1999-2007 year coverage and the aggregate 0-31 alphabet."
+
+[[series]]
+id = "fuse_1a_ttag_raw_pha_u8"
+description = "Per-photon pulse-height amplitude (0-31) of every event recorded by FUSE detector segment 1A during one raw time-tag exposure, in arrival order."
+semantic_meaning = "Digitised charge-cloud amplitude of each detected photon event (and detector background/stim-pulse event) on the FUSE far-ultraviolet delay-line double-MCP detector 1, segment A, as recorded on board before any CALFUSE screening. The distribution is a gain curve shaped by MCP voltage and gain sag over the mission, with low-amplitude noise events at 0-3."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The EVENTS column PHA is stored as an unsigned FITS byte (TFORM 1B) with no scaling; the FUSE Data Handbook documents it as 'Pulse height (0-31)'. Values are copied unchanged. Only 5 of 8 bits are used; this is the native on-board resolution."
+source_resources = ["fuse_1a_raw_ttag_selection"]
+source_format = "gzip-compressed FITS: empty primary HDU, BINTABLE photon event list EVENTS (TIME 1E, X 1I, Y 1I, PHA 1B), BINTABLE good-time intervals"
+source_field = "EVENTS table column PHA (TTYPE4 = 'PHA', TFORM4 = '1B'), pulse height 0-31"
+filtered_input_path = "filtered/mast_fuse_fuv_ttag_raw_pha_u8/ingest_stats.json"
+filtering = "445 exposures, one per observation directory, from 450 strata of the 4,493 non-calibration FUSE observation directories; segment 1A, time-tag mode only (histogram-mode files and segments 1B/2A/2B excluded); 1999-2007; 419 distinct target names; apertures LWRS 404, MDRS 36, RFPT 3, HIRS 2. Segment 1A at operating HV throughout the exposure. All events in each file are kept, including electronic stim-pulse (about 1e4 per exposure at PHA 15/16) and out-of-aperture/background events, which the raw file does not flag."
+missing_value_policy = "Every event row of every selected file is kept; nothing is masked, screened, filled or dropped (no CALFUSE pulse-height, burst, SAA or limb screening is applied). Exposures with segment 1A HV off, at the reduced level or ramping (DET1HVAL/DET1HVAH outside 100-255) are excluded at selection time, not filtered at build time. Any gzip/CRC/ISIZE mismatch, header deviation, NAXIS2/NEVENTS disagreement, PHA outside 0-31, nonzero FITS padding, degenerate stream or duplicate stream fails the recipe rather than being skipped."
+conversion = "Gunzip each raw TTAG file, parse the 2,880-byte FITS header blocks of the primary HDU and the EVENTS extension, and take byte 8 (PHA) of each 9-byte big-endian row in stored order (photon arrival order; verify.sh reports any TIME decreases); write the NAXIS2 bytes unchanged as one raw uint8 sample per exposure. TIME, X and Y are not emitted."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 per-photon pulse heights"
+sample_geometry = "variable_length_photon_event_sequence"
+sample_rank = 1
+sample_axes = ["photon_event_arrival_order"]
+natural_record_kind = "fuse_segment_1a_raw_time_tag_exposure"
+sample_count = 445
+total_size_bytes = 115115574
+output_path = "samples/mast_fuse_fuv_ttag_raw_pha_u8/fuse_1a_ttag_raw_pha_u8/"

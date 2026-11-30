@@ -1,0 +1,26 @@
+# LibriVox Hi-Res Audiobooks by Geoffrey Edwards (Internet Archive): 192 kHz Mono IEEE Float32 Read-Speech Chapter Recordings (W64/WAV), Native Float32
+
+- Candidate id: `internetarchive_librivox_hires_speech_f32`
+- Width: float32
+- Quantity: Studio read-speech acoustic pressure waveform: normalized IEEE float32 PCM samples (WAVE format tag 3), mono, 192,000 Hz. Each value is one audio sample of one recorded LibriVox chapter or section.
+- Source: https://archive.org/details/pseudodionysius
+- Resources: https://archive.org/download/pseudodionysius/divinenames_40_dionysius.w64, https://archive.org/download/pseudodionysius/divinenames_29_dionysius.w64, https://archive.org/download/buddhistpsalms/buddhistpsalms_05_shinran.WAV, https://archive.org/download/pseudodionysius/divinenames_39_dionysius.w64, https://archive.org/download/buddhistpsalms/buddhistpsalms_11_shinran.w64, https://archive.org/download/buddhistpsalms/buddhistpsalms_12_shinran.w64, https://archive.org/download/pseudodionysius/divinenames_20_dionysius.w64, https://archive.org/metadata/pseudodionysius, https://archive.org/metadata/buddhistpsalms, https://archive.org/advancedsearch.php?q=uploader%3A%22edwards.geoffrey%40gmail.com%22+AND+mediatype%3Aaudio&fl[]=identifier&rows=400&output=json
+- License: Public Domain (Creative Commons Public Domain Mark 1.0); LibriVox recordings are dedicated to the public domain
+- License evidence: https://archive.org/metadata/pseudodionysius
+- License quote: licenseurl: https://creativecommons.org/publicdomain/mark/1.0/ ; description: "High-resolution WAV64 version of the LibriVox.org public domain audiobook." (the buddhistpsalms, yiking and kojiki items carry the same PD-mark licenseurl)
+- Natural record: One complete LibriVox chapter or section recording, i.e. one .w64 or .WAV file. It is mono, so the whole file is one float32 channel. Header chunks are stripped and only the data chunk is emitted.
+- Estimated samples: 7
+- Estimated primary values: 228,000,000
+- Estimated download bytes: 914,000,000
+- Estimated primary bytes: 913,000,000
+- Decode path: curl the files whole (resumable, -C -). Pure stdlib parse: Sony Wave64 ('riff' GUID; 16-byte chunk GUIDs + uint64 sizes, chunks 8-byte aligned) or RIFF WAVE with a JUNK chunk (buddhistpsalms_05 .WAV). Read 'fmt ': require tag=3 (IEEE float), channels=1, rate=192000, bits=32. Copy the 'data' payload as little-endian float32 unchanged. Checked by 256-byte range GETs on 3 files: fmt tag 3, ch 1, sr 192000, bits 32.
+- Novelty kind: new_modality
+- Measurement type: pcm_audio
+- Instrument line: librivox_edwards_192k_float_studio_speech
+- Archive collection: internet_archive_librivox_hires
+- Novelty evidence: novelty.py --list-width 32 shows no audio family at 32 bits, local or downstream. pcm_audio has 11 members, all 8- or 16-bit (librispeech, musopen piano, esc50, nsynth, MIMII, ...). The only 32-bit acoustic family is aalto_arni_room_impulse_response_f32, which holds 2.4 s RIR decays, not continuous speech. novelty.py --url archive.org/details/pseudodionysius reports same host only (internetarchive_advancedsearch metadata, musopen 16-bit piano). No librivox or w64 hits in recipes, registry or ledger. The data is genuinely float-processed, not a widened integer: in a 256 KB mid-file probe of divinenames_40, only 2.7% of values lie on the 24-bit lattice, 65,512 of 65,536 values are distinct, there are no exact zeros, rms is 0.064, the range is -0.32..0.24 and exponent bytes spread over 106-123.
+- Homogeneity: One reader (Geoffrey Edwards), one 192 kHz/32-bit-float mono production chain, one material (read English speech). Only use files whose byte rate is exactly 768,000 B/s (153 such files across 18 items) and verify fmt tag 3 per file. Exclude this reader's 24-bit/192 kHz (576 kB/s, 140 files) and 16-bit/44.1 kHz (88 kB/s, 137 files) uploads: they are different regimes. Prefer the 2024-2026 works (pseudodionysius, buddhistpsalms, yiking, kojiki) so the setup matches.
+- Risks: (1) Sample count is low. Chapters are 76-330 MB each, so the 1 GB cap allows only about 7 whole natural records. Do not truncate or tile; take the 7 smallest float chapters (about 913 MB). (2) Byte-level breadth is unproven: float32 oversampled speech could land near gwosc_event_strain_f32, zenodo_spica_urban_das_f32 or the Aalto RIR f32. Above 20 kHz the content is mostly the noise floor. (3) Items carry the uploader's Public Domain Mark, backed by LibriVox's blanket PD dedication. The source texts are public-domain translations. (4) The W64 format needs a small custom parser, and it must handle the RIFF/JUNK variant too.
+- Probe evidence: advancedsearch uploader:edwards.geoffrey@gmail.com gave 82 items. archive.org/metadata on all 82 listed 482 .w64/.wav files; byte-rate grouping gave 153 files at 768 kB/s. Range GET 0-255 on divinenames_40, buddhistpsalms_11 and iching_52: HTTP 206, riff/wave GUIDs, fmt tag=3 ch=1 sr=192000 bits=32. A 256 KB mid-file range decoded as natural speech floats. HEAD of buddhistpsalms_05_shinran.WAV: 302 then 200, Content-Length 129030244, RIFF/WAVE/JUNK header.
+
+Proposed by the autocollect scout on 2026-11-30 (transcript `.data/pipeline/logs/scout_32bit/scout.20261130_071232_230815.jsonl`).

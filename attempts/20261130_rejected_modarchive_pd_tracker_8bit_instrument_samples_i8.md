@@ -1,0 +1,44 @@
+# modarchive_pd_tracker_8bit_instrument_samples_i8
+
+- Date: 2026-11-30
+- Status: rejected
+- Candidate dataset: The Mod Archive Public Domain MOD/XM instrument samples. These are native 8-bit signed PCM instrument waveforms from the 210 ProTracker MOD and FastTracker 2 XM modules listed under the Public Domain license with a registered artist. After repair cycle 1, 42 modules were rights-excluded, leaving 965 samples and 17,155,217 int8 values.
+- Source: https://modarchive.org/index.php?request=view_by_license&query=publicdomain (module pages, plus anonymous downloads from api.modarchive.org/downloads.php?moduleid=N). License evidence: https://modarchive.org/index.php?faq-licensing
+- Why it looked promising:
+  - It is native 8-bit signed music and instrument PCM, which the corpus does not have at 8 bits; the only 8-bit pcm_audio is asterisk mu-law and fsdd u8 speech.
+  - It decodes with pure stdlib.
+  - Every module page reads "Licensed under the Public Domain license".
+  - zlsim gave OK, with the nearest family at distance 0.0655.
+- Failure class: rights. An artist-level PD attribution does not cover the emitted objects, the instrument samples.
+- What happened:
+  - Judge 1 found modules whose own text declared third-party samples and requested a pinned exclusion list, SHA-256 and window-containment propagation, and removal of name fields from the index.
+  - The builder read the text of all 210 modules, excluded 42, and propagated by SHA-256 and 24-byte-window containment. The result was 965 samples.
+  - Gate and verify pass.
+  - Judge 2 then audited the kept output for copies that are not byte-identical. The screen leaks, and the excluded set itself shows the attribution is unreliable for the payload.
+- Evidence:
+  - Base rate: 42 of 210 modules (20%) self-declare third-party sample material. This includes The Prodigy and Robert Miles records, commercial sample CDs including '(c) 1998 MAZ Sample-CD', the ST-01/ST-06 disks, other artists' modules, samplefocus.com, a YouTube rip, film dialogue and TV, game and BBC audio.
+  - Concentration on artists with demonstrated borrowing:
+    - JAM supplies 46.3% of kept values and has 13 of 76 modules excluded.
+    - m0d supplies 30.6% and has 6 of 27 excluded.
+    - Byte-identical propagation shows their kits recur across modules: 37 drops trace to 53288, m0d's Robert Miles "Children" remix, 18 to JAM's Prodigy- and film-named modules, and 5 JAM 'Samplepack' samples sit in Drozerix modules.
+  - Leaks past the byte-level screen. A 64-bin envelope correlation > 0.97 was followed by Pearson correlation after linear resampling, with an unrelated-pair control of 0.001. It found 14 kept samples (407,303 values, 2.4%) that match excluded-module samples with r >= 0.90:
+    - 195325 slots 12, 20 and 22 match 196631's 'mainlooplow_r8b', 'introp1low_r8b222' and 'introp2low_r82222b' as 2x-rate copies (r 0.999 to 1.000). 195325 has the same song text as 196631 ("my tribute to neon rave batman"). 5 of its samples (326,640 values) remain, although the README states propagation removes them all.
+    - JAM 176289:57.1 matches 184799:6, a module that says 'Samples from Hilander's "Everything Counts"' (r 0.904).
+    - JAM 205121:4.1 and Beyond 176185:9.1 both match 177402:3.1, a module with rip-convention names (r 0.995 and 0.994).
+    - JAM 208417:2.1 matches 170040:59.1, a 'Samplepack / Really ripped' module (r 0.984).
+    - JAM 178279:20.1 matches 178277:11.1, whose text says 'all samples ... ripped from different !RANDALL! modules' (r 0.946).
+    - m0d 53282:11 matches 53288:12 as a 2x copy (r 0.9999). m0d 66153:12 matches 53285:1 (r 0.942).
+    - Drozerix 201039:12, :21 and :24 and 213325:10 match samples from 209692, the 'old FL sample' module (r 0.978 to 1.000).
+  - Stock samples demonstrably circulate between artists (JAM, Drozerix, Beyond, Kupororeal/Hilander). Material from outside the 210-module set cannot be matched at all, so screening on explicit admissions plus in-set propagation cannot yield positive rights evidence for the remaining samples.
+  - Technical checks that passed:
+    - Gate PASS with no warnings. verify.sh passed in the judge's own run.
+    - An independent decoder reproduced all 965 samples byte-for-byte.
+    - Order-0 entropy is 7.00 bits, values are symmetric about 0, and median lag-1 autocorrelation is 0.87 for MOD and 0.88 for XM.
+    - No text-as-sample slots are kept: the m0d README slots are 948 bytes, under the floor.
+    - Name fields with e-mails and a postal address are excluded from the index.
+- Logs:
+  - `.data/logs/modarchive_pd_tracker_8bit_instrument_samples_i8/verify.latest.log`
+  - `.data/pipeline/logs/modarchive_pd_tracker_8bit_instrument_samples_i8/` (builder, judge, driver_build and zlsim_gate logs)
+  - Judge scratch scripts: `/tmp/autocollect/modarchive_pd_tracker_8bit_instrument_samples_i8/scripts/` (mydecode.py, check.py, resample_scan.py, stage2.py)
+- Decision: rejected. The artists' module-level PD attributions do not establish rights to the instrument-sample payload. A stronger in-set screen would not change that, and limiting the recipe to modules that claim self-made samples would be a different and thin recipe.
+- Retry conditions: retry 8-bit instrument or tracker PCM only from a source with sample-level provenance under an explicit permissive license, such as a CC0 or CC BY sample library with per-sample authorship. Do not re-screen the same Mod Archive PD MOD/XM set, and do not treat artist-level module PD attributions as covering the instrument samples.

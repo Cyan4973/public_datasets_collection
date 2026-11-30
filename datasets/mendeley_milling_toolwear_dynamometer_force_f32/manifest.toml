@@ -1,0 +1,152 @@
+manifest_version = 1
+dataset_id = "mendeley_milling_toolwear_dynamometer_force_f32"
+name = "Milling Tool-Wear Dynamometer Process Forces (Mendeley zpxs87bjt8 v3), Float32"
+description = "Three-component table-dynamometer process forces (Fx, Fy, Fz in N, 25 kHz) of 297 shoulder-milling runs in cast iron, 33 runs per tool for nine TiN-TiAlN carbide end mills worn from new to end of life (flank wear VB 3-160 um) on three 5-axis machining centers. Native float32 HDF5 arrays emitted unchanged, one sample per run and axis."
+homepage = "https://data.mendeley.com/datasets/zpxs87bjt8/3"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Stiehl, T. (2023). Multivariate time series data of milling processes with varying tool wear and machine tools. Mendeley Data, V3. https://doi.org/10.17632/zpxs87bjt8.3 ; data article: https://doi.org/10.1016/j.dib.2023.109574"
+notes = "The Mendeley Data public API record (https://data.mendeley.com/public-api/datasets/zpxs87bjt8, version 3, DOI 10.17632/zpxs87bjt8.3) carries data_licence short_name 'CC BY 4.0', full_name 'Creative Commons Attribution 4.0 International', url http://creativecommons.org/licenses/by/4.0. download.sh re-fetches that record and fails unless the licence, version and DOI still match. Credit Tobias Stiehl / Leibniz Universitat Hannover (IFW) and indicate that the force arrays were extracted from the HDF5 files unchanged."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Mendeley Data deposit by the dataset author, fetched anonymously via the public-files endpoint (302 to a public S3 object); each file is matched to the sha256 published in the API record. Content is machine-tool process forces only; no people or personal identifiers."
+usage_notes = "Industrial machining research data under CC BY 4.0; emitted unchanged as float32 force waveforms for numeric compression research."
+
+[[origins]]
+id = "mendeley_data_zpxs87bjt8"
+name = "Mendeley Data: Multivariate time series data of milling processes with varying tool wear and machine tools"
+url = "https://data.mendeley.com/datasets/zpxs87bjt8/3"
+type = "data_portal"
+notes = "Version 3 (published 2023-11-05). 6,419 files (6,418 run .h5 + filelist.csv), 10,621,168,188 bytes. Public API: https://data.mendeley.com/public-api/datasets/zpxs87bjt8 (per-file id, size, sha256, download_url)."
+
+[[resources]]
+id = "api_record"
+origin = "mendeley_data_zpxs87bjt8"
+url = "https://data.mendeley.com/public-api/datasets/zpxs87bjt8"
+type = "api_query_result"
+version = "dataset version 3"
+access = "Anonymous GET, ~4.6 MB JSON."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/mendeley_milling_toolwear_dynamometer_force_f32/api_record.json"
+notes = "Not hash-pinned because every call returns a fresh per-file download_expiry_time; instead download.sh checks id, version 3, DOI 10.17632/zpxs87bjt8.3, CC BY 4.0, 6,419 files, and re-derives runs.tsv from it (file ids, sizes, sha256) with scripts/select_runs.py, requiring a byte-exact match."
+
+[[resources]]
+id = "filelist_csv"
+origin = "mendeley_data_zpxs87bjt8"
+url = "https://data.mendeley.com/public-files/datasets/zpxs87bjt8/files/01d97477-db7e-480d-b448-1e6c3fc8fe08/file_downloaded"
+type = "file"
+version = "dataset version 3"
+access = "Anonymous GET (302 to public S3)."
+size_bytes = 241722
+sha256 = "a9d974cdadf6a00a847dd8ac05bd6ef65a08f927e32fa7356b3ae982f896b5cb"
+local_path = "downloads/mendeley_milling_toolwear_dynamometer_force_f32/filelist.csv"
+notes = "Label table (filename, machine, tool, run, cumulated_tool_contact_time, wear) for all 6,418 runs; input of the deterministic selection."
+
+[[resources]]
+id = "run_h5_selection"
+origin = "mendeley_data_zpxs87bjt8"
+url = "https://data.mendeley.com/public-files/datasets/zpxs87bjt8/files/<file_id>/file_downloaded"
+type = "exact_file_selection"
+version = "dataset version 3"
+access = "Anonymous GETs of the 297 file ids listed in runs.tsv (302 to public S3)."
+size_bytes = 492084664
+sha256 = ""
+local_path = "downloads/mendeley_milling_toolwear_dynamometer_force_f32/runs/"
+notes = "Per-file size and sha256 (from the API record) are pinned in runs.tsv. Selection: per tool (T1-T9), runs sorted by run number, 33 runs at rank positions round(i*(n-1)/32), i=0..32 - first run, last run and evenly spaced runs between, hence spread over machines (99 runs each), tools and the full wear range."
+
+[local_paths]
+downloads = "downloads/mendeley_milling_toolwear_dynamometer_force_f32/"
+index = "index/mendeley_milling_toolwear_dynamometer_force_f32/"
+samples = "samples/mendeley_milling_toolwear_dynamometer_force_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/mendeley_milling_toolwear_dynamometer_force_f32/samples.jsonl"
+summary = "Fetch the API record, filelist.csv and the 297 pinned run HDF5 files; decode /signals_sensor/force_sensor_{x,y,z} with a pure-stdlib HDF5 reader (scripts/mill_h5.py); emit each axis of each run unchanged as raw little-endian float32."
+deterministic_notes = "runs.tsv is re-derived at download time from the API record and filelist.csv and must match byte for byte; every file is checked against its pinned size and sha256 and its HDF5 labels must equal the pinned labels. build.sh and verify.sh first run a synthetic HDF5 self-test (compact and dense link groups, two-level chunk B-tree, deflate and shuffle+deflate, lookup3 vectors). Samples are written in runs.tsv order (tool, run). Missing values: NaN/Inf are fatal (none expected). verify.sh re-decodes every run, requires byte equality with each sample, checks the 25 kHz time axis length, recomputes min/max/unique counts from stored float32, rejects constant, low-diversity (<10% unique), stuck (250+ identical consecutive values) or <10 N range samples and duplicates, and checks floors, the 1 GB cap and manifest totals."
+
+[[series]]
+id = "force_sensor_x_f32"
+description = "Dynamometer process force, X axis (feed direction component with large positive DC), N, 25 kHz."
+semantic_meaning = "Cutting force component Fx in newtons measured by the table dynamometer during one shoulder-milling run; strongly periodic tooth-passing waveform whose mean level grows with flank wear."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Upstream stores the force as IEEE float32 (HDF5 chunked, deflate); values are copied bit-exactly."
+source_resources = ["run_h5_selection"]
+source_format = "hdf5_v0_chunked_deflate_float32"
+source_field = "/signals_sensor/force_sensor_x"
+filtering = "All 297 runs of runs.tsv; the full recorded array of each run. time_sensor and the 500 Hz /signals_machine group are not emitted."
+missing_value_policy = "No missing values upstream; any NaN or Inf is a fatal build/verify error."
+conversion = "Dataset of shape (1, n) float32 little-endian decoded from deflate chunks and written unchanged as n float32 LE values (n = 110,250 on M1, 112,850 on M2, 111,150 on M3 except one run with 111,000; ~4.4-4.5 s at 25 kHz; exact n per run recorded as value_count in the index)."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous numeric array"
+sample_geometry = "source_record_measurement"
+sample_rank = 1
+sample_axes = ["time"]
+natural_record_kind = "milling_run_force_channel"
+sample_count = 297
+total_size_bytes = 132362400
+output_path = "samples/mendeley_milling_toolwear_dynamometer_force_f32/force_sensor_x_f32/"
+
+[[series]]
+id = "force_sensor_y_f32"
+description = "Dynamometer process force, Y axis, N, 25 kHz."
+semantic_meaning = "Cutting force component Fy in newtons measured by the table dynamometer during one shoulder-milling run; periodic tooth-passing waveform near zero mean for sharp tools, offset growing with wear."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Upstream stores the force as IEEE float32 (HDF5 chunked, deflate); values are copied bit-exactly."
+source_resources = ["run_h5_selection"]
+source_format = "hdf5_v0_chunked_deflate_float32"
+source_field = "/signals_sensor/force_sensor_y"
+filtering = "All 297 runs of runs.tsv; the full recorded array of each run. time_sensor and the 500 Hz /signals_machine group are not emitted."
+missing_value_policy = "No missing values upstream; any NaN or Inf is a fatal build/verify error."
+conversion = "Dataset of shape (1, n) float32 little-endian decoded from deflate chunks and written unchanged as n float32 LE values (n per run recorded as value_count in the index)."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous numeric array"
+sample_geometry = "source_record_measurement"
+sample_rank = 1
+sample_axes = ["time"]
+natural_record_kind = "milling_run_force_channel"
+sample_count = 297
+total_size_bytes = 132362400
+output_path = "samples/mendeley_milling_toolwear_dynamometer_force_f32/force_sensor_y_f32/"
+
+[[series]]
+id = "force_sensor_z_f32"
+description = "Dynamometer process force, Z axis (axial), N, 25 kHz."
+semantic_meaning = "Cutting force component Fz in newtons measured by the table dynamometer during one shoulder-milling run; periodic tooth-passing waveform with small offset."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Upstream stores the force as IEEE float32 (HDF5 chunked, deflate); values are copied bit-exactly."
+source_resources = ["run_h5_selection"]
+source_format = "hdf5_v0_chunked_deflate_float32"
+source_field = "/signals_sensor/force_sensor_z"
+filtering = "All 297 runs of runs.tsv; the full recorded array of each run. time_sensor and the 500 Hz /signals_machine group are not emitted."
+missing_value_policy = "No missing values upstream; any NaN or Inf is a fatal build/verify error."
+conversion = "Dataset of shape (1, n) float32 little-endian decoded from deflate chunks and written unchanged as n float32 LE values (n per run recorded as value_count in the index)."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous numeric array"
+sample_geometry = "source_record_measurement"
+sample_rank = 1
+sample_axes = ["time"]
+natural_record_kind = "milling_run_force_channel"
+sample_count = 297
+total_size_bytes = 132362400
+output_path = "samples/mendeley_milling_toolwear_dynamometer_force_f32/force_sensor_z_f32/"

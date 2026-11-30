@@ -1,0 +1,26 @@
+# Rosetta MIDAS Atomic Force Microscope: Comet 67P Dust-Particle Topography Images (Z-Sensor Height Channel, BCR-STM Files, Escort+Extension Phases ESC1-EXT3), Native Int16
+
+- Candidate id: `nasa_pds_rosetta_midas_afm_topography_i16`
+- Width: int16
+- Quantity: Atomic-force-microscope surface height (z-sensor channel 'zs', 0.164 nm per bit) of cometary dust particles collected on MIDAS targets in orbit around 67P/Churyumov-Gerasimenko; raster images 224x224 to 512x512 pixels.
+- Source: https://pdssbn.astro.umd.edu/holdings/ro-c-midas-3-esc1-samples-v3.0/
+- Resources: https://pdssbn.astro.umd.edu/holdings/ro-c-midas-3-esc1-samples-v3.0/data/img/, https://pdssbn.astro.umd.edu/holdings/ro-c-midas-3-esc2-samples-v3.0/data/img/, https://pdssbn.astro.umd.edu/holdings/ro-c-midas-3-esc3-samples-v3.0/data/img/, https://pdssbn.astro.umd.edu/holdings/ro-c-midas-3-esc4-samples-v3.0/data/img/, https://pdssbn.astro.umd.edu/holdings/ro-c-midas-3-ext1-samples-v3.0/data/img/, https://pdssbn.astro.umd.edu/holdings/ro-c-midas-3-ext2-samples-v3.0/data/img/, https://pdssbn.astro.umd.edu/holdings/ro-c-midas-3-ext3-samples-v3.0/data/img/, https://pdssbn.astro.umd.edu/holdings/ro-c-midas-3-esc1-samples-v3.0/data/img/img_1432523_1435400_001_zs.lbl
+- License: NASA PDS public archive (PDS Small Bodies Node). Rosetta/MIDAS is an ESA mission whose data were publicly released and are served anonymously by NASA PDS SBN with no stated restriction
+- License evidence: https://science.nasa.gov/researchers/science-data/science-information-policy/
+- License quote: It is Science Mission Directorate (SMD) policy, consistent with NASA and Federal policies, that information produced from SMD-funded scientific research activities be made publicly available.
+- Natural record: One MIDAS image product img_*_zs.img: one AFM raster scan of the z-sensor (topography) channel, 224x224 to 512x512 int16 (~50k-262k values).
+- Estimated samples: 700
+- Estimated primary values: 40,000,000
+- Estimated download bytes: 85,000,000
+- Estimated primary bytes: 80,000,000
+- Decode path: curl each *_zs.img (+ .lbl) listed in the 7 comet-phase v3.0 volumes' data/img/ directories (745 zs files, 81.3 MB). Each file is a 2048-byte ASCII BCR-STM header (fileformat = bcrstm, xpixels, ypixels, bit2nm = 0.164, intelmode = 1, meaning little-endian), followed by xpixels*ypixels int16 LE (PDS label: BCR_IMAGE at record 2, SAMPLE_TYPE LSB_INTEGER, 16 bits, SCALING_FACTOR 0.164). Parse the header with string ops and verify the file size = 2048 + 2*x*y. -32768 is the no-data value: drop images that are entirely (or mostly) -32768 and declare the missing-value policy. Keep only the 'zs' channel. Ignore ph/s1/s2/m1-m3/mk/dc (other channels and masks).
+- Novelty kind: new_modality
+- Measurement type: afm_topography
+- Instrument line: Rosetta MIDAS (Micro-Imaging Dust Analysis System) atomic force microscope
+- Archive collection: nasa_pds_sbn_rosetta_midas
+- Novelty evidence: novelty.py --url ro-c-midas-3-esc1-samples-v3.0 --terms midas 'atomic force' afm rosetta: no URL or recipe match. The only hits are unrelated DFT 'atomic forces' (nims_mdr, rmd17) and contact_engineering_afm_nanoscope_height_maps_f64, which was screened out at 64 bits because it was a widened, plane-detrended f64 field of int16/int32 Nanoscope codes. This candidate is exactly the native int16 AFM code stream that rejection asked for. --type afm_topography: 0 members. The nearest 16-bit family type is dem_elevation_raster (SRTM, MOLA terrain), a different physical scale and generation process (piezo-scanned nanometre topography with line-scan artifacts on flat targets).
+- Homogeneity: One instrument (MIDAS AFM), one channel (z-sensor height), one unit (0.164 nm/bit), one target environment (67P coma dust on MIDAS targets), consistent processing level (RDR v3.0) across the 7 comet-phase volumes. Image sizes vary (224-512 px), which is fine for per-image samples. Exclude cruise, asteroid-flyby, ground-calibration and level-5 volumes.
+- Risks: (1) Some scans are entirely -32768 fill (failed or aborted scans; the first sampled esc1 image was 100% fill). The recipe must drop or flag these, and partial fill could trip single-value dominance. (2) Rights: ESA instrument data mirrored on NASA PDS SBN with no explicit CC/PD text, a weaker basis than NASA-instrument PDS recipes. (3) Total volume is modest (~80 MB, ~40M values): well above floors, slightly under the ~100 MB downstream target. (4) Possible zlsim proximity to DEM i16 families is unlikely but unmeasured.
+- Probe evidence: SBN holdings list ro-c-midas-3-{esc1..esc4,ext1..ext3}-samples-v3.0. Parsed data/img listings: zs counts 94/91/74/92/78/126/190 = 745 files, 81.3 MB (other channels: ph 674, s1 545, s2 319, mk 225...). HEAD: Content-Length 102400 (= 2048 + 224*224*2), Accept-Ranges bytes. Label: BCR_IMAGE LINES 224, LINE_SAMPLES 224, SAMPLE_BITS 16, LSB_INTEGER, SCALING_FACTOR 0.164. Header text: 'fileformat = bcrstm, xpixels = 224, ypixels = 224, bit2nm = 0.164000, intelmode = 1'. esc1 img_..._001_zs is 100% -32768 (failed scan). ext3 img_1622223_1624607_085_zs is 320x320, 0% fill, range 319-8461, 7,957 distinct values.
+
+Proposed by the autocollect scout on 2026-11-30 (transcript `.data/pipeline/logs/scout_16bit/scout.20261130_075617_283860.jsonl`).

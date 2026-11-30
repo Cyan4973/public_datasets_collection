@@ -1,0 +1,93 @@
+manifest_version = 1
+dataset_id = "fomo_navtech_cir304h_radar_polar_u8"
+name = "FoMo Forêt Montmorency Navtech CIR-304H Spinning FMCW Radar Polar Power Scans (400 azimuths x 6848 range bins) UInt8"
+description = "Raw polar power scans from the Navtech CIR-304H 76-77 GHz FMCW mechanically spinning radar on the FoMo Clearpath Warthog UGV (Norlab, Université Laval) in the Forêt Montmorency boreal research forest, 12 deployments Nov 2024 - Nov 2025: 118 whole 360-degree scans (2 per trajectory, 59 trajectories), each emitted as the native 400 x 6848 uint8 azimuth-major power matrix decoded from the published Oxford-convention polar PNG."
+homepage = "https://registry.opendata.aws/fomo-norlab/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Boxan et al. FoMo: A multi-season dataset for robot navigation in Forêt Montmorency. The International Journal of Robotics Research, 2026. doi:10.1177/02783649261491481 (arXiv:2603.08433)."
+notes = "The bucket root object s3://fomo-dataset/LICENSE.txt (2,286 bytes, SHA-256 d6e2f89847dfbf4b9673ecb697710ba1a3a5e0328c616c13b79d52869b992de1, LastModified 2026-11-25) states: 'This dataset is licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0)', copyright 2026 Matej Boxan, Gabriel Jeanson, Alexander Krawciw, Effie Daum, Xinyuan Qiao, Sven Lilge, Timothy D. Barfoot and Francois Pomerleau (Norlab, Université Laval; University of Toronto Robotics Institute). download.sh fetches it on every run and fails unless the SHA-256 and the CC BY 4.0 sentence still match. The AWS Open Data Registry entry (github.com/awslabs/open-data-registry datasets/fomo-norlab.yaml) states the same licence. Attribution: cite the IJRR paper and link the licence."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official data owners' AWS Open Data bucket (s3://fomo-dataset, us-west-2, anonymous HTTPS). Radar power returns of forest trails, snow, gravel roads and a quarry; no imagery, audio or personal data is downloaded."
+usage_notes = "Samples contain only 8-bit radar power values. Cite the FoMo IJRR paper and the CC BY 4.0 licence."
+
+[[origins]]
+id = "fomo_s3"
+name = "FoMo dataset AWS Open Data bucket"
+url = "https://fomo-dataset.s3.amazonaws.com/"
+type = "bucket"
+notes = "Anonymous S3 REST (ListObjectsV2 + GET). Layout data/<deployment>/<trajectory>/navtech/<16-digit microsecond timestamp>.png; sizes.json at the root lists 12 deployments and 60 trajectories, each with a navtech sensor."
+
+[[resources]]
+id = "license_txt"
+origin = "fomo_s3"
+url = "https://fomo-dataset.s3.amazonaws.com/LICENSE.txt"
+type = "file"
+version = "LastModified 2026-11-25T14:53:53Z, ETag 5393b11b88660cbbd576f17cd5a366c7"
+access = "Anonymous HTTPS GET."
+size_bytes = 2286
+sha256 = "d6e2f89847dfbf4b9673ecb697710ba1a3a5e0328c616c13b79d52869b992de1"
+local_path = "downloads/fomo_navtech_cir304h_radar_polar_u8/LICENSE.txt"
+notes = "Licence evidence, checked by download, build and verify."
+
+[[resources]]
+id = "navtech_scan_pngs"
+origin = "fomo_s3"
+url = "https://fomo-dataset.s3.amazonaws.com/data/<deployment>/<trajectory>/navtech/<timestamp_us>.png  (118 pinned keys in scripts/fomo_pins.py)"
+type = "file"
+version = "Objects as listed 2026-11-30 (navtech PNGs LastModified 2026-03)"
+access = "Anonymous HTTPS GET, resumable (curl -C -)."
+size_bytes = 141038598
+sha256 = ""
+local_path = "downloads/fomo_navtech_cir304h_radar_polar_u8/<deployment>/<trajectory>/<timestamp_us>.png"
+notes = "Per-object size and ETag (MD5 of the single-part object) are pinned in scripts/fomo_pins.py and enforced by download, build and verify. 118 objects, 1,161,873-1,229,987 bytes each."
+
+[local_paths]
+downloads = "downloads/fomo_navtech_cir304h_radar_polar_u8/"
+filtered = "filtered/fomo_navtech_cir304h_radar_polar_u8/"
+index = "index/fomo_navtech_cir304h_radar_polar_u8/"
+samples = "samples/fomo_navtech_cir304h_radar_polar_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/fomo_navtech_cir304h_radar_polar_u8/samples.jsonl"
+summary = "Fetch LICENSE.txt and 118 pinned Navtech scan PNGs (2 per trajectory) from the anonymous FoMo S3 bucket, decode each 6859 x 400 8-bit grayscale PNG with a strict pure-stdlib decoder, check the Oxford metadata columns (int64 timestamp, u16 encoder, zero pad), drop those 11 columns, and emit the 400 x 6848 uint8 power matrix of each scan as one raw sample."
+deterministic_notes = "Selection (scripts/discover.py, run once 2026-11-30; result pinned in scripts/fomo_pins.py): for each trajectory in sizes.json, t_first/t_last = first/last navtech key (last found by bisecting ListObjectsV2 start-after on the 16-digit timestamp); picks = first key at or after t_first + 1/3 and t_first + 2/3 of the span (avoids stationary start/end segments). All 120 picks had IHDR 6859x400 depth 8 colour 0 interlace 0 by range GET. Trajectory 2025-04-15/red_2025-04-15-51-56 is excluded: its PNGs (~2.46 MB) decode to scrambled content (random metadata columns, encoders > 5600, no range fall-off, all 256 values) and fail the metadata check, so 59 of 60 trajectories (all 12 deployments) remain. download.sh: pinned size + MD5 == ETag, full decode and metadata check before rename from .part. Build and verify, fatal: IHDR not exactly (6859, 400, 8, 0, 0, 0, 0), bad chunk CRC, PLTE/tRNS/unknown critical chunk, interrupted IDAT run, inflated length != 400*(1+6859) or trailing zlib data, filter type > 4, pad column != 0, row-0 timestamp more than 1 s from the filename, non-increasing azimuth timestamps, encoder >= 5600 or a step of 0 or > 28 modulo 5600, constant scan, fewer than 32 distinct values, a single value above 50 % of the scan, duplicate payloads. scripts/selftest.py round-trips 211 synthetic PNGs (filters 0-4 fixed and mixed per row, IDAT split into 3-17 chunks, ancillary chunks, a full-size 6859x400 synthetic scan with Oxford metadata) through both decoders and checks 12 malformed-input rejections plus 3 bad-metadata rejections; build.sh and verify.sh run it first. verify.sh re-decodes every scan with an independent chunk walker and flat-buffer unfilter, byte-compares every sample, recomputes every index field and statistic, and checks the sample directory and the manifest counts."
+
+[[series]]
+id = "navtech_polar_power_u8"
+description = "Navtech CIR-304H spinning FMCW radar received power, one full 360-degree scan per sample, 400 azimuths x 6848 range bins."
+semantic_meaning = "Each value is the 8-bit received power code that the Navtech CIR-304H radar reports for one (azimuth, range bin) cell of one revolution (4 Hz rotation, 400 azimuths per revolution, encoder step 14 of 5600). Rows are azimuths in scan order; columns are range bins from the sensor outwards. Values follow the sensor's own logarithmic power scaling (observed 0..~160; scans use 112-150 distinct codes, with the range-dependent noise floor near codes 6-20 and bright returns from trees, snow banks and terrain)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The FoMo PNGs store the radar's native 8-bit power codes losslessly as 8-bit grayscale pixels (Oxford RobotCar / Navtech polar convention). Decoding only inflates and unfilters the PNG and drops the 11 leading metadata columns; no rescaling, thresholding, resampling or Cartesian projection."
+source_resources = ["navtech_scan_pngs"]
+source_format = "PNG, 8-bit grayscale, 6859 x 400, Oxford/Navtech polar radar convention (11 metadata columns + 6848 power bins per azimuth row)"
+source_field = "per-azimuth received power range bins (PNG columns 11..6858 of every row of navtech/<timestamp>.png)"
+filtered_input_path = "filtered/fomo_navtech_cir304h_radar_polar_u8/ingest_stats.json"
+filtering = "2 whole scans per trajectory at 1/3 and 2/3 of its radar time span, for 59 of the 60 trajectories (12 deployments 2024-11-21 .. 2025-11-03; trajectories blue/green/magenta/orange/red/yellow where recorded). The corrupt trajectory 2025-04-15/red_2025-04-15-51-56 is excluded (see deterministic_notes). Per row, PNG columns 0-7 (little-endian int64 azimuth timestamp, microseconds), 8-9 (little-endian uint16 encoder) and 10 (zero pad) are validated and dropped; they are not emitted. Every power bin of every kept scan is emitted."
+missing_value_policy = "No missing-value sentinels: every cell is a stored power code, and 0 (6.7-9.4 % of cells, mostly in the near-range blind zone and the noise floor) is kept as data. Malformed PNGs, metadata inconsistent with the Oxford layout, degenerate scans and duplicate payloads are fatal in build and verify alike; nothing is dropped or imputed."
+conversion = "Walk the PNG chunks (CRC checked), concatenate the IDAT run, zlib-inflate to exactly 400*(1+6859) bytes, undo the per-row filter (0 none, 1 sub, 2 up, 3 average, 4 Paeth; 1 byte per pixel), validate the 11 metadata columns, and write columns 11..6858 of the 400 rows (azimuth-major, scan order) as one raw uint8 sample of 2,739,200 bytes. 8-bit values need no byte-order change."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 polar radar power matrix"
+sample_geometry = "fixed_400_azimuth_x_6848_range_bin_polar_scan"
+sample_rank = 2
+sample_axes = ["azimuth", "range_bin"]
+sample_shape = [400, 6848]
+natural_record_kind = "navtech_radar_full_revolution_polar_scan"
+sample_count = 118
+total_size_bytes = 323225600
+output_path = "samples/fomo_navtech_cir304h_radar_polar_u8/navtech_polar_power_u8/"
+measurement_type = "scanning_radar_polar_scan"
+instrument_line = "navtech_cir304h_77ghz_fmcw_spinning_radar"
+archive_collection = "fomo-dataset.s3.amazonaws.com"

@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "ilrs_edc_lageos1_fullrate_slr_time_of_flight_f64"
+name = "ILRS Full-Rate Satellite Laser Ranging to LAGEOS-1, 2021 EDC Daily CRD Files: Two-Way Time of Flight Float64"
+description = "All LAGEOS-1 full-rate CRD data archived by the ILRS EUROLAS Data Center (EDC) for 2021 (fr_crd directory; EDC's fr_crd_v2 directory starts in 2022): every two-way laser time-of-flight value (CRD record 10, seconds) in 364 of the 365 EDC daily files (20210912 excluded: a mislabelled non-LAGEOS pass), one float64 sample per daily file."
+homepage = "https://edc.dgfi.tum.de/en/data/"
+
+[license]
+name = "ILRS data: not copyrighted, citation requested"
+spdx = "LicenseRef-ILRS-not-copyrighted"
+url = "https://ilrs.gsfc.nasa.gov/about/cite.html"
+citation = "Pearlman, M.R., Noll, C.E., Pavlis, E.C. et al. The ILRS: approaching 20 years and planning for the future. J Geod 93, 2161-2180 (2019). https://doi.org/10.1007/s00190-019-01241-1"
+notes = "ILRS statement (checked by download.sh): 'The ILRS components are funded by their respective institutions. The data and products are not copyrighted; however, in the event that you publish data or results using these data, we request that you include the following citation: Pearlman et al. (2019).' This is a no-copyright statement with a citation request, not a formal licence document. EDC (DGFI-TUM) is an official ILRS Data Center; please also include SLR as a keyword in publications, as ILRS asks."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ILRS Data Center archive (EUROLAS Data Center, DGFI-TUM, Munich) serving station-submitted full-rate CRD files; no mirrors."
+usage_notes = "Geodetic tracking measurements of a passive retroreflector satellite; only the numeric time-of-flight field is emitted."
+
+[[origins]]
+id = "ilrs_edc_dgfi_tum"
+name = "ILRS EUROLAS Data Center (EDC), DGFI-TUM"
+url = "https://edc.dgfi.tum.de/pub/slr/data/fr_crd/lageos1/2021/"
+type = "data_portal"
+notes = "Anonymous HTTPS directory of daily (lageos1_YYYYMMDD.frd.gz) and monthly (lageos1_YYYYMM.frd.gz) CRD full-rate files. The server ignores HTTP Range requests. For 2021 fr_crd is EDC's only full-rate archive; EDC fr_crd_v2/lageos1/ begins in 2022 (153 daily files covering Aug-Dec 2022), and by 2023 most stations submit only there."
+
+[[resources]]
+id = "edc_lageos1_fr_crd_2021_daily"
+origin = "ilrs_edc_dgfi_tum"
+url = "https://edc.dgfi.tum.de/pub/slr/data/fr_crd/lageos1/2021/"
+type = "file"
+version = "EDC listing as of 2026-11-30 (per-file listing mtimes recorded in sources.tsv)"
+access = "Direct public download of the 364 daily files lageos1_2021MMDD.frd.gz listed in sources.tsv (every day of 2021 except 20210912); whole-file refetch on failure (no Range support)."
+size_bytes = 800538794
+sha256 = ""
+local_path = "downloads/ilrs_edc_lageos1_fullrate_slr_time_of_flight_f64/files/"
+notes = "Per-file sizes are pinned from the EDC listing in sources.tsv; EDC publishes no checksums, so download.sh records per-file SHA-256 into downloads/<id>/sha256.tsv after validation. Smallest daily file lageos1_20210106 (40,988 B), largest lageos1_20210218 (8,728,353 B). The 12 monthly aggregates lageos1_2021MM.frd.gz duplicate the dailies and are not downloaded."
+
+[[resources]]
+id = "ilrs_cite_page"
+origin = "ilrs_edc_dgfi_tum"
+url = "https://ilrs.gsfc.nasa.gov/about/cite.html"
+type = "file"
+version = "fetched at download time"
+access = "Public web page; download.sh requires the 'data and products are not copyrighted' statement."
+size_bytes = 15541
+sha256 = ""
+local_path = "downloads/ilrs_edc_lageos1_fullrate_slr_time_of_flight_f64/ilrs_cite.html"
+notes = "License/citation evidence only."
+
+[local_paths]
+downloads = "downloads/ilrs_edc_lageos1_fullrate_slr_time_of_flight_f64/"
+filtered = "filtered/ilrs_edc_lageos1_fullrate_slr_time_of_flight_f64/"
+index = "index/ilrs_edc_lageos1_fullrate_slr_time_of_flight_f64/"
+samples = "samples/ilrs_edc_lageos1_fullrate_slr_time_of_flight_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ilrs_edc_lageos1_fullrate_slr_time_of_flight_f64/samples.jsonl"
+summary = "Fetch the 364 pinned 2021 LAGEOS-1 daily CRD full-rate files from EDC fr_crd (all LAGEOS-1 full-rate data EDC archives for 2021), validate them as LAGEOS-1 full-rate two-way CRD, and emit the record-10 time-of-flight field of each file, in file order, as one raw little-endian float64 sample."
+deterministic_notes = "sources.tsv pins file names and sizes from the EDC listing; download.sh re-checks the live listing, refetches whole files (no Range), and fully decodes each file (gzip CRC, H1 CRD first record, H3 lageos1 with ILRS id 7603901, SIC 1155 and NORAD 8820 compared numerically because some stations zero-pad them, H4 data type 0 and range type 2 compared as integers (GLSL writes '00'), H9 trailer, every TOF finite in [0.035, 0.070] s). build.sh self-tests the parser on synthetic CRD v1/v2 input, then parses each time of flight with Python float() (no rounding or lattice snapping) and packs it as '<d'. verify.sh re-derives every sample with a separate decoder (raw zlib, byte-level split, struct packing) and byte-compares; it also checks index fields, min/max, distinct-value counts, floors and manifest totals."
+
+[[series]]
+id = "lageos1_fullrate_two_way_time_of_flight_f64"
+description = "Per-shot two-way laser time of flight to LAGEOS-1 from every station pass archived in EDC's 2021 full-rate files, one sample per EDC daily file."
+semantic_meaning = "Two-way time of flight in seconds of individual full-rate laser returns (single-photon or multi-photon detections) from the LAGEOS-1 retroreflector satellite (about 5,900 km altitude), as reported by each ILRS station after its own system-delay calibration; about 0.040-0.063 s depending on elevation."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "CRD record 10 field 3 is an ASCII decimal number of seconds written with 12 (1 ps) or occasionally 13 decimals. It is parsed with float() to the nearest IEEE-754 binary64, the native numeric precision of the field; no rescaling, rounding or lattice snapping."
+source_resources = ["edc_lageos1_fr_crd_2021_daily"]
+source_format = "ILRS Consolidated Laser Ranging Data format (CRD v1, v2 accepted), full-rate data, gzip-compressed daily concatenation of station pass files"
+source_field = "record type 10 (range record), field 3 'time of flight' in seconds"
+filtered_input_path = "filtered/ilrs_edc_lageos1_fullrate_slr_time_of_flight_f64/ingest_stats.json"
+filtering = "364 of the 365 daily 2021 files in EDC fr_crd (all LAGEOS-1 full-rate data archived by EDC for 2021; EDC fr_crd_v2 starts in 2022). lageos1_20210912.frd.gz is excluded whole because its CHAL pass at line 17372 is labelled lageos1 but has 41,795 times of flight of 0.1315-0.1353 s (another target); every record-10 line in file order (all stations and passes of that day), including verbatim upstream duplicate lines (counted per file in ingest_stats.json). Records 11/20/30/40/50/60 and headers are not emitted. All filter flags are kept (CRD flag 0 unknown, 1 noise, 2 data); per-file flag counts are recorded in ingest_stats.json. Monthly aggregates and other satellites are excluded."
+missing_value_policy = "No values are dropped or imputed. A record-10 time of flight that is non-numeric, non-finite or outside [0.035, 0.070] s, a pass whose H3 is not lageos1 with ILRS id 7603901, SIC 1155 and NORAD 8820 (compared as integers), an H4 that is not full rate (data type 0) with two-way ranges (range type 2), compared as integers, a missing leading H1 or H9 trailer, or a file with no record 10 is fatal in download, build and verify alike."
+conversion = "gzip -> ASCII lines -> lines whose first token is '10' -> float(token 3) -> array('d') little-endian -> samples/<id>/<series>/lageos1_YYYYMMDD.bin; one sample per daily file, values in file order."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian IEEE-754 float64 array"
+sample_geometry = "observation_sequence_in_file_order"
+sample_rank = 1
+sample_axes = ["range_record"]
+natural_record_kind = "ilrs_crd_fullrate_daily_file_lageos1"
+sample_count = 364
+total_size_bytes = 528335432
+output_path = "samples/ilrs_edc_lageos1_fullrate_slr_time_of_flight_f64/lageos1_fullrate_two_way_time_of_flight_f64/"

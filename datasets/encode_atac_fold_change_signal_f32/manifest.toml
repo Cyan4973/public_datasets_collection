@@ -1,0 +1,85 @@
+manifest_version = 1
+dataset_id = "encode_atac_fold_change_signal_f32"
+name = "ENCODE ATAC-seq Fold-Change-over-Control Signal, chr22 (float32 bigWig values)"
+description = "Native float32 MACS2 fold-enrichment values of chr22 from 50 ENCODE ATAC-seq fold-change bigWig tracks (one per-replicate track per experiment, one experiment per distinct biosample), range-fetched from the public ENCODE S3 bucket and decoded from bigWig bedGraph sections."
+homepage = "https://www.encodeproject.org/"
+
+[license]
+name = "ENCODE Data Use Policy for External Users (no restrictions)"
+spdx = "LicenseRef-ENCODE-Data-Use-Policy"
+url = "https://www.encodeproject.org/help/citing-encode/"
+citation = "ENCODE Project Consortium. An integrated encyclopedia of DNA elements in the human genome. Nature 489, 57-74 (2012); Luo et al., New developments on the Encyclopedia of DNA Elements (ENCODE) data portal, Nucleic Acids Res 48, D882-D889 (2020). Cite the file accessions in sources.tsv."
+notes = "The citing-encode page states: 'External data users may freely download, analyze and publish results based on any ENCODE data without restrictions.' download.sh re-fetches the page JSON and fails if this sentence is absent. This is a policy statement, not a CC licence; the same ENCODE policy backs the accepted encode_methylation_pct_u8 recipe."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Processed, public ENCODE signal tracks (released, open-access); the payload is an aggregate chromatin-accessibility enrichment ratio per genomic interval, not reads or genotypes. Donor-derived tissues and 1000 Genomes lymphoblastoid lines are among the biosamples, but fold-change tracks carry no individual-level identifying sequence."
+usage_notes = "Only float32 fold-change values are emitted; interval coordinates, zoom levels and metadata are used for validation only."
+
+[[origins]]
+id = "encode_portal"
+name = "ENCODE Portal search API"
+url = "https://www.encodeproject.org/search/?type=File&file_format=bigWig&assay_title=ATAC-seq&output_type=fold+change+over+control&assembly=GRCh38&status=released&lab.title=ENCODE+Processing+Pipeline"
+type = "api"
+notes = "Used once by discover.sh (2026-11-30) to resolve and freeze sources.tsv: 793 matching files -> 636 per-replicate tracks -> 464 experiments -> 206 distinct biosample terms -> 50 picked at even file-size ranks."
+
+[[origins]]
+id = "encode_public_s3"
+name = "ENCODE public S3 bucket (AWS Open Data)"
+url = "https://encode-public.s3.amazonaws.com/"
+type = "bucket"
+notes = "Anonymous HTTPS; each file's cloud_metadata.url from the ENCODE file object. Byte ranges served with HTTP 206 and Content-Range."
+
+[[resources]]
+id = "atac_fc_bigwig_chr22_ranges"
+origin = "encode_public_s3"
+url = "https://encode-public.s3.amazonaws.com/"
+type = "file"
+version = "50 ENCFF accessions pinned in sources.tsv (file_size + md5sum frozen 2026-11-30)"
+access = "Per file: byte range [0, fullDataOffset+8) (header, zoom headers, chrom B+ tree, data count), the full-resolution R-tree index [fullIndexOffset, first zoom dataOffset), and the contiguous chr22 data-block span located by the R-tree. Each response must be HTTP 206 with Content-Range total equal to the pinned file_size."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/encode_atac_fold_change_signal_f32/"
+notes = "Whole files are 99 MB - 5.3 GB (62.3 GB for the 50); only about 2% is fetched. The whole-file md5sum cannot validate a partial fetch, so download.sh checks Content-Range totals, parses the header/chrom tree/R-tree, requires every data block in the file to tile the data section with single-chromosome blocks, and decompresses every chr22 block checking chromId, section type 1, itemCount vs payload length, and interval order. Per-part sha256 values are recorded in download_plan.tsv. The parser was checked against one whole file (ENCFF096NDM, md5 2048b865c06a4dd217ffc7bc70e0b3bd matched) during authoring."
+
+[local_paths]
+downloads = "downloads/encode_atac_fold_change_signal_f32/"
+filtered = "filtered/encode_atac_fold_change_signal_f32/"
+index = "index/encode_atac_fold_change_signal_f32/"
+samples = "samples/encode_atac_fold_change_signal_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/encode_atac_fold_change_signal_f32/samples.jsonl"
+summary = "Range-fetch header, R-tree index and the chr22 block span of 50 pinned ENCODE ATAC-seq fold-change bigWigs; zlib-decompress every chr22 bedGraph section and emit its float32 item values in genomic order, one sample per file."
+deterministic_notes = "Selection (scripts/select_files.py, frozen in sources.tsv): released GRCh38 ATAC-seq bigWig, output_type 'fold change over control', lab ENCODE Processing Pipeline; per-replicate step atac-seq-signal-generation-step-v-1-0 only (pooled tracks excluded); one file per experiment (lowest biological replicate, technical replicate, accession); one experiment per biosample term name (lowest ENCSR); 50 of the 206 representatives at even (file_size, accession) ranks. Chromosome fixed to chr22 for every file. Only type-1 (bedGraph) sections are accepted; types 2/3 are fatal. verify.sh re-derives every sample with an independent parser (top-down R-tree overlap query + struct.iter_unpack) and compares bytes, sha256, counts, min/max, zero and mode fractions, and rejects constant or degenerate samples."
+
+[[series]]
+id = "atac_fold_change_chr22_f32"
+description = "ENCODE ATAC-seq MACS2 fold-enrichment over control, chr22, per bedGraph interval."
+semantic_meaning = "Fold enrichment of Tn5 insertion pileup over the MACS2 local-lambda control for each consecutive constant-value interval of chr22 (dimensionless ratio >= 0), one ENCODE ATAC-seq per-replicate track per sample."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The bigWig stores each bedGraph value as IEEE-754 binary32 (MACS2 writes 5-decimal text that bedGraphToBigWig parses to float32); these stored binary32 values are emitted unchanged."
+source_resources = ["atac_fc_bigwig_chr22_ranges"]
+source_format = "UCSC bigWig v4 (zlib-compressed bedGraph data sections, R-tree indexed)"
+source_field = "bedGraph section item value (float32) of the full-resolution data blocks for chromId(chr22)"
+filtered_input_path = "filtered/encode_atac_fold_change_signal_f32/ingest_stats.json"
+filtering = "Keep all full-resolution items of chr22 from each of the 50 pinned files; zoom-level summaries, other chromosomes, and interval start/end coordinates are not emitted."
+missing_value_policy = "bigWig has no missing-value sentinel; bases not covered by any interval are simply absent (covered_bp is recorded per sample). NaN, infinite or negative values, non-bedGraph sections, wrong chromId, itemCount/payload mismatches, overlapping or out-of-order intervals, or blocks outside the planned span are fatal; nothing is dropped or imputed."
+conversion = "zlib-decompress each chr22 data block in file-offset (= genomic) order, read the 24-byte section header, read itemCount <IIf records and keep the float; write the values as little-endian float32, one file per bigWig."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 array"
+sample_geometry = "genomic_interval_signal_1d"
+sample_rank = 1
+sample_axes = ["chr22_bedgraph_interval"]
+natural_record_kind = "encode_atac_fold_change_bigwig_chromosome_track"
+sample_count = 50
+total_size_bytes = 618494796
+output_path = "samples/encode_atac_fold_change_signal_f32/atac_fold_change_chr22_f32/"

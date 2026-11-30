@@ -1,0 +1,26 @@
+# OOI Regional Cabled Array Axial Seamount Bottom Pressure-Tilt (BOTPT) Paroscientific Nano-Resolution 20 Hz Seafloor Bottom Pressure (psia), Float64
+
+- Candidate id: `ooi_rca_axial_botpt_nano_bottom_pressure_f64`
+- Width: float64
+- Quantity: Absolute seafloor bottom pressure in psia (~2250 psia at ~1500 m depth) from the Paroscientific Nano-Resolution pressure sensor ('NANO,P' records), 20 Hz, printed with 6 decimals (1e-6 psia resolution, 10 significant digits). Used for volcanic inflation/deflation geodesy of Axial Seamount plus tides and ocean signals.
+- Source: https://rawdata.oceanobservatories.org/files/RS03CCAL/MJ03F/BOTPTA301/
+- Resources: https://rawdata.oceanobservatories.org/files/RS03CCAL/MJ03F/BOTPTA301/2023/01/BOTPTA301_10.31.6.5_9338_20230101T0000_UTC.dat, https://rawdata.oceanobservatories.org/files/RS03CCAL/MJ03F/BOTPTA301/2023/06/BOTPTA301_10.31.6.5_9338_20230615T0000_UTC.dat, https://rawdata.oceanobservatories.org/files/RS03ECAL/MJ03E/BOTPTA302/, https://rawdata.oceanobservatories.org/files/RS03INT2/MJ03D/BOTPTA303/, https://rawdata.oceanobservatories.org/files/RS03ASHS/MJ03B/BOTPTA304/
+- License: OOI Data Use Policy (NSF Ocean Observatories Initiative): broad written grant plus mandatory NSF/OOI acknowledgement; same terms already accepted for ooi_ce02shbp_vel3d_adv_amplitude_correlation_u8 and ooi_ce04osps_optaa_acs_spectral_counts_u16
+- License evidence: https://oceanobservatories.org/data-policy/
+- License quote: all OOI data will be made publicly available, free of charge ... The User is granted the right to use OOI data and web sites for any legal and non-prohibited purpose whatsoever ... to access, link to and use, create derivative works, publish, distribute, disseminate, transfer, or copy. (Data Use Policy sec. 4.1, policy PDF sha256 52dc5db1... as cited in accepted OOI manifests)
+- Natural record: One UTC-day raw BOTPT log file (BOTPTA30x_..._YYYYMMDDT0000_UTC.dat) from one instrument; primary series = the 'NANO,P' pressure column for that day (~1,728,000 values at 20 Hz). Sample count 12-16 days (e.g. the 15th of each month of 2023 from BOTPTA301, optionally the same days from A302/A303 which share sensor model, unit and 1e-6 psia lattice).
+- Estimated samples: 14
+- Estimated primary values: 24,000,000
+- Estimated download bytes: 1,450,000,000
+- Estimated primary bytes: 193,000,000
+- Decode path: curl the daily .dat files (plain ASCII lines, CRLF). Python stdlib: split lines on ',', keep rows with f[0]=='NANO' and f[1]=='P' (5 fields: tag, mode, 'YYYY/MM/DD HH:MM:SS.fff', pressure_psia, sensor_temperature_C), float(f[3]) -> struct.pack('<d'). Interleaved LILY/IRIS/HEAT tilt/heat lines and 'NANO,V' verify lines are skipped. Optional auxiliary: timestamps; optional second series: NANO sensor temperature column (9 decimals).
+- Novelty kind: new_modality
+- Measurement type: seafloor_bottom_pressure
+- Instrument line: Paroscientific Nano-Resolution quartz pressure sensor in OOI BOTPT-A bottom pressure-tilt package (Axial Seamount, RCA)
+- Archive collection: ooi_rawdata
+- Novelty evidence: novelty.py --url .../BOTPTA301/ --terms botpt 'bottom pressure' axial nano: no URL, recipe, registry, ledger or downstream matches (only unrelated 'axial'/'nano' word hits). --type seafloor_bottom_pressure: 0 families; vocabulary has water_level (tide gauges, STOFS model) and borehole_strain but no seafloor geodetic pressure. Only OOI precedents are the u8 VEL3D and u16 OPTAA recipes (different instruments, different sites).
+- Homogeneity: Single sensor model (Paroscientific Nano-Resolution in OOI BOTPT-A package), single unit (psia), single decimal lattice (1e-6 psia), single cadence (20 Hz), all at Axial Seamount caldera depths (~2250 psia). Keep only 'NANO,P' rows; do not mix tilt (LILY/IRIS, microradians) or HEAT channels into the primary series.
+- Risks: (1) Values originate as decimal ASCII; justify f64 by precision: 10 significant digits at a 1e-6 psia step, while a float32 round trip errs up to 1.2e-4 psia, about 25% of the median 20 Hz step (~4.5e-4 psia). (2) Byte-level similarity: a tide-dominated smooth series might land near existing f64 water-level families (NOAA tides, STOFS); the 20 Hz sensor noise on a 1e-6 lattice should differ, but this is unproven. (3) Extraction ratio is about 14% (102 MB ASCII -> 13.8 MB f64 per day); absolute kept signal is large. (4) Occasional short/partial day files (11-27 MB) exist; build should require near-complete days. (5) rawdata server occasionally slow; use resumable curl.
+- Probe evidence: Directory listing live: BOTPTA301 years 2014-2026; 2023/01 has 30 daily files, 2023/06 29, 2024/06 35, mostly 101-102 MB each. One-byte range GET with -L on BOTPTA301_..._20230615T0000_UTC.dat -> 206, Content-Length 106627335. Range-fetched the first 30 KB of the 20230101 file: 487 'NANO,P' lines at 0.05 s cadence (e.g. 'NANO,P,2023/01/01 00:00:00.150,2252.969311,2.698195890'), with interleaved LILY (25), IRIS (22) and HEAT (8) lines. In that window: 486 values, 463 distinct, range 2252.963802-2252.973305, median |delta| 449e-6 psia, max float32 round-trip error 1.2e-4 psia. Sibling instruments BOTPTA302/303/304 are listed at RS03ECAL, RS03INT2 and RS03ASHS.
+
+Proposed by the autocollect scout on 2026-11-29 (transcript `.data/pipeline/logs/scout_64bit/scout.20261129_222354_446615.jsonl`).

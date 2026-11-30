@@ -1,0 +1,100 @@
+manifest_version = 1
+dataset_id = "canoe_oculus_m3000d_imaging_sonar_polar_u8"
+name = "CANOE Aquatic Navigation Dataset: Oculus M3000d Forward-Looking Imaging-Sonar Polar Frames (378 range bins x 512 beams) UInt8"
+description = "Native 8-bit echo-intensity frames from the Oculus M3000d 1.2 MHz multibeam forward-looking imaging sonar on the UTIAS CANOE survey canoe (lake and reservoir, Ontario, August 2025). 567 frames spread evenly in time over all 8 published sequences, at least 10 s apart, one raw uint8 polar frame (378 range bins x 512 beams) per sample."
+homepage = "https://registry.opendata.aws/canoe/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://raw.githubusercontent.com/utiasASRL/pycanoe/main/DATA_LICENSE.md"
+citation = "CANOE dataset, University of Toronto Institute for Aerospace Studies (UTIAS) Autonomous Space Robotics Lab; https://registry.opendata.aws/canoe/ ; documentation https://github.com/utiasASRL/pycanoe (DATA_REFERENCE.md)."
+notes = "pycanoe DATA_LICENSE.md (290 bytes, SHA-256 8b05060e93a889bfa0ba6c4ef70553ba03866ffba636db331bd87362ece96043 on 2026-11-29): 'The CANOE dataset is licensed under a Creative Commons Attribution 4.0 International Public License (\"CC BY 4.0\").' download.sh re-fetches the file on every run and fails unless that sentence is still present. The AWS Open Data Registry entry lists the same licence. Attribution required."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official UTIAS bucket s3://canoe-data registered on the AWS Open Data Registry, read anonymously over HTTPS; no mirrors. Sonar frames are underwater acoustic echo intensities (water column, lake/reservoir bottom, shoreline structures); they contain no people or personal information. Camera, lidar and GNSS data of the same dataset are not downloaded."
+usage_notes = "Samples contain only sonar echo codes. The index keeps the S3 key, sequence name and microsecond timestamp for provenance. Attribute the CANOE dataset (CC BY 4.0)."
+
+[[origins]]
+id = "canoe_s3"
+name = "CANOE dataset bucket (AWS Open Data Registry)"
+url = "https://canoe-data.s3.us-west-2.amazonaws.com/"
+type = "bucket"
+notes = "Anonymous public S3 bucket in us-west-2, one prefix per sequence canoe-YYYY-MM-DD-HH-MM/ with a sonar/<microsecond timestamp>.png folder. Eight sequences as of 2026-11-29; the registry says more may be added, so the frame list is pinned in scripts/pins.tsv rather than read from the live listing."
+
+[[origins]]
+id = "pycanoe"
+name = "pycanoe dev kit (utiasASRL/pycanoe on GitHub)"
+url = "https://github.com/utiasASRL/pycanoe"
+type = "repository"
+notes = "DATA_LICENSE.md (licence) and DATA_REFERENCE.md (sensor and file-format reference; SHA-256 51d36525227977def692b47d46049da61d833c563f407a050c190b7df3cdd943, 19,126 bytes on 2026-11-29). pycanoe/utils/utils.py load_sonar() documents the frame layout: raw_data[:2,:].transpose().view(np.int16) are the per-beam bearings, raw_data[2:,:] the 378 range bins."
+
+[[resources]]
+id = "data_license"
+origin = "pycanoe"
+url = "https://raw.githubusercontent.com/utiasASRL/pycanoe/main/DATA_LICENSE.md"
+type = "file"
+version = "main as of 2026-11-29"
+access = "Anonymous HTTPS."
+size_bytes = 290
+sha256 = "8b05060e93a889bfa0ba6c4ef70553ba03866ffba636db331bd87362ece96043"
+local_path = "downloads/canoe_oculus_m3000d_imaging_sonar_polar_u8/DATA_LICENSE.md"
+notes = "Licence evidence; content checked for the CC BY 4.0 sentence on every download."
+
+[[resources]]
+id = "sonar_frames"
+origin = "canoe_s3"
+url = "https://canoe-data.s3.us-west-2.amazonaws.com/<sequence>/sonar/<timestamp_us>.png  (567 pinned keys in scripts/pins.tsv)"
+type = "file"
+version = "Objects as listed 2026-11-29 (S3 LastModified 2026-02-14)"
+access = "Anonymous HTTPS GET per object."
+size_bytes = 55350785
+sha256 = ""
+local_path = "downloads/canoe_oculus_m3000d_imaging_sonar_polar_u8/<sequence>/<timestamp_us>.png"
+notes = "567 PNGs, 71,210-128,591 bytes each. Each pinned with its exact size and MD5 (the S3 ETag of a single-part upload), checked by download, build and verify. Frames per sequence: 80 each for canoe-2025-08-20-16-07, -08-20-18-07, -08-21-11-31, -08-21-14-08, -08-28-14-13, -08-28-14-50, -08-28-16-15; 7 for canoe-2025-08-21-19-16 (its sonar folder spans only 72 s). Selection procedure in scripts/discover.py."
+
+[local_paths]
+downloads = "downloads/canoe_oculus_m3000d_imaging_sonar_polar_u8/"
+filtered = "filtered/canoe_oculus_m3000d_imaging_sonar_polar_u8/"
+index = "index/canoe_oculus_m3000d_imaging_sonar_polar_u8/"
+samples = "samples/canoe_oculus_m3000d_imaging_sonar_polar_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/canoe_oculus_m3000d_imaging_sonar_polar_u8/samples.jsonl"
+summary = "Fetch 567 pinned sonar PNGs (8 sequences, evenly spaced in time, >= 10 s apart) and the licence text, decode each 512x380 8-bit grayscale PNG with a strict pure-stdlib decoder, check that rows 0-1 carry the pinned 130-degree bearing table, and emit rows 2-379 (378 range bins x 512 beams) as one raw uint8 sample per frame."
+deterministic_notes = "Selection (scripts/discover.py, run once on 2026-11-29; output pinned in scripts/pins.tsv): for each of the 8 sequences, first and last sonar timestamps found by S3 ListObjectsV2 start-after probing; n = min(80, floor(span / 10 s)) targets at the centres of n equal time bins; each target resolves to the first key after it; resulting spacing 78 s, 177 s, 79 s, 148 s, 10.3 s, 16.4 s, 14.2 s and 17.0 s per sequence (in bucket order), no recording gaps hit. download.sh fetches exactly the pinned keys and checks size, MD5, PNG signature and IHDR (512, 380, depth 8, colour type 0, compression 0, filter 0, interlace 0); invalid files are deleted and the run fails. build: chunk CRCs checked, PLTE/tRNS/unknown critical chunks and non-consecutive IDAT rejected, zlib stream must end exactly at 380 x 513 bytes, filters 0-4 undone; rows 0-1 decoded as little-endian int16 bearings per column (row 0 low byte, row 1 high byte, 0.01 degree units) must equal the pinned table (SHA-256 8d9829b38aa3586e06739654d0c5e22fd81576f893eeba0d580d6490eaf597b6, -6500 .. +6500) or the build fails; rows 2-379 written unchanged. Deterministic degenerate rule shared by build and verify: a frame with fewer than 16 distinct codes or a modal code above 90 % is skipped and listed in ingest_stats.json (more than 5 % skipped is fatal); duplicate payloads are fatal. scripts/selftest.py round-trips synthetic PNGs through both decoders with filter types 0-4 fixed, cycled and random per row, split IDAT and ancillary chunks, including full 512x380 frames with a synthetic bearing table, and checks 14 malformed-input rejections; build.sh and verify.sh run it first. verify.sh re-derives every sample with an independent PNG reader and flat-buffer unfilter, byte-compares, recomputes every index field and statistic, checks the sample directory against the index, requires all 8 sequences, and checks the manifest sample_count and total_size_bytes."
+
+[[series]]
+id = "oculus_m3000d_polar_frame_u8"
+description = "Forward-looking imaging-sonar polar frames from the Oculus M3000d on the CANOE canoe, one frame per sample: 378 range bins x 512 beams of native 8-bit echo intensity."
+semantic_meaning = "Each value is the 8-bit echo-intensity code the Oculus M3000d (1.2 MHz, 130-degree horizontal fan, 512 beams, 30 m maximum range, about 14 Hz) reports for one beam and one range bin. Codes follow the sonar's nonlinear gain ladder: 0 plus 142 levels from 47 to 254 (47, 59, 67, 73, 78, 83, ... then every integer from about 157 to 254); 255 does not occur and 254 is saturation. Row 0 of a sample is the nearest range bin (near-field ringing, typically saturated), row 377 the farthest (about 30 m); columns run from -65 degrees (port) to +65 degrees (starboard) at the non-uniform beam spacing given by the bearing table."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The CANOE release stores each sonar ping as an 8-bit grayscale PNG whose pixel values are the sonar's own 8-bit beam/range codes (pycanoe load_sonar reads them with cv2.IMREAD_GRAYSCALE and only rescales by 1/255 for display). Decoding inflates and unfilters the PNG and writes those codes unchanged: no rescaling, polar-to-Cartesian warping, cropping or resampling. Only the two embedded bearing rows are removed."
+source_resources = ["sonar_frames"]
+source_format = "PNG (512 x 380, 8-bit grayscale, non-interlaced) sonar/<timestamp_us>.png objects of the CANOE S3 sequences"
+source_field = "PNG IDAT pixel raster rows 2-379 (378 range bins x 512 beams of echo intensity); rows 0-1 (int16 per-beam bearing table) are checked and excluded"
+filtered_input_path = "filtered/canoe_oculus_m3000d_imaging_sonar_polar_u8/ingest_stats.json"
+filtering = "567 frames pinned from 8 sequences (80 per sequence, 7 from the 72 s canoe-2025-08-21-19-16 sonar folder), evenly spaced in time and at least 10 s apart so that consecutive kept frames are not near-duplicates of the ~14 Hz stream. All sequences share the same IHDR, bearing table and code ladder (checked on every frame). Every value of rows 2-379 is emitted."
+missing_value_policy = "No missing-value sentinels: 0 is the sonar's lowest echo code (below the 47 floor of the ladder; more frequent at far range) and is kept as data, as is the 254 saturation code. Malformed PNGs, size/MD5 mismatches, a changed bearing table and duplicate payloads are fatal in build and verify alike; frames failing the shared degenerate rule (fewer than 16 distinct codes or modal code above 90 %) are skipped, never patched."
+conversion = "Inflate and unfilter the PNG (filter types 0-4, 1 byte per pixel), drop rows 0-1 (bearing table), and write rows 2-379 top row first as one raw uint8 sample per frame (sample_shape [378, 512], 193,536 values). 8-bit values need no byte-order change."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 sonar polar frame"
+sample_geometry = "fixed_378x512_range_by_beam_polar_frame"
+sample_rank = 2
+sample_axes = ["range_bin", "beam"]
+sample_shape = [378, 512]
+natural_record_kind = "oculus_m3000d_sonar_ping_frame_png"
+sample_count = 567
+total_size_bytes = 109734912
+output_path = "samples/canoe_oculus_m3000d_imaging_sonar_polar_u8/oculus_m3000d_polar_frame_u8/"
+measurement_type = "imaging_sonar_frame"
+instrument_line = "oculus_m3000d_multibeam_imaging_sonar"
+archive_collection = "canoe-data.s3.us-west-2.amazonaws.com"

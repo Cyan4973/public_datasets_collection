@@ -1,0 +1,26 @@
+# DGFI-TUM EOT20 Global Empirical Ocean Tide Model (SEANOE): 1/8-Degree Ocean-Tide Constituent Amplitude (and In-Phase/Quadrature) Grids for 17 Constituents, Native Float64
+
+- Candidate id: `seanoe_eot20_ocean_tide_constituent_grids_f64`
+- Width: float64
+- Quantity: Ocean tide harmonic constants (cm) per tidal constituent (2N2, J1, K1, K2, M2, M4, MF, MM, N2, O1, P1, Q1, S1, S2, SA, SSA, T2) on a 2881 x 1441 global 0.125-degree grid, estimated by residual tidal analysis of 11 altimetry missions (1992-2019) against FES2014b
+- Source: https://www.seanoe.org/data/00683/79489/
+- Resources: https://www.seanoe.org/data/00683/79489/data/85762.zip
+- License: CC-BY-4.0
+- License evidence: https://www.seanoe.org/data/00683/79489/
+- License quote: SEANOE landing page schema.org record: "license":"https://creativecommons.org/licenses/by/4.0/" ... "the final eot20 version is provided open access and should be used for all applications" (DOI 10.17882/79489; cite Hart-Davis, Piccioni, Dettmering et al. 2021)
+- Natural record: One constituent's ocean-tide NetCDF4 file (ocean_tides/<C>_ocean_eot20.nc), one 2881x1441 grid per variable; 17 constituent files -> 17 samples per series. Recommended primary: 'amplitude' (cm); alternatives are 'real'/'imag' (cm, signed). Load-tide files (load_tides.zip) are a different quantity; exclude them or keep as a separate series.
+- Estimated samples: 17
+- Estimated primary values: 70,500,000
+- Estimated download bytes: 2,330,678,793
+- Estimated primary bytes: 564,000,000
+- Decode path: curl the single 2.33 GB outer zip (resumable). Python stdlib zipfile opens the outer zip, then the inner ocean_tides.zip (1.207 GB member, deflate) streamed via zipfile on the member file object, then each <C>_ocean_eot20.nc (deflate, ~133 MB uncompressed). Each .nc is netCDF-4/HDF5 (netcdf 4.7.4, hdf5 1.10.6) with float64 variables lat, lon, amplitude, phase, real, imag. Values sit as raw little-endian doubles (the zip compresses ~12x mostly over land and polar zeros), suggesting contiguous unfiltered layout. A small pure-stdlib HDF5 object-header / data-layout reader (as in prior HDF5 recipes) locates the variable's contiguous address, or chunk B-tree with deflate if chunked. Mask land/fill cells (0.0 or _FillValue) by policy, with an auxiliary mask if needed.
+- Novelty kind: new_quantity
+- Measurement type: ocean_tide_harmonic_constants
+- Instrument line: Multi-mission satellite radar altimetry (TOPEX, Jason-1/2/3, ERS, Envisat, SARAL, CryoSat-2, Sentinel-3 and others) residual tidal analysis, DGFI-TUM EOT20 model
+- Archive collection: seanoe
+- Novelty evidence: novelty.py --url https://www.seanoe.org/data/00683/79489/ --terms EOT20 'ocean tide' 'tidal constituent': no URL, recipe, registry, ledger, downstream or downstream-registry matches. --type ocean_tide_harmonic_constants --archive seanoe: 0 and 0. The vocabulary has water_level time series (tide gauges, STOFS) and gravity harmonics, but no gridded tidal harmonic constants; no SEANOE-archived recipe exists.
+- Homogeneity: One model, one unit (cm), one grid and one generation process across 17 constituents. Constituent amplitudes span about 2 orders of magnitude (M2 up to metres; minor constituents mm-cm), but this is one physical quantity on one scale, like a multi-band raster. Keep amplitude as the single primary series. Do not mix in phase (degrees) or load tide; if real/imag are emitted, keep them as separate same-unit series.
+- Risks: (1) Very smooth fields (consecutive longitudes differ by ~1e-3 relative, e.g. 2.448032746, 2.445009608, 2.442840898), so the zlsim gate could find them compression-equivalent to an existing smooth f64 gridded family (gravity harmonics, GIA stress, MDPL2) — the main risk. (2) Land/polar cells appear stored as 0.0 (an early Antarctic window was all 0.0), so samples need masking or the zero-dominance flag fires. (3) Above |66| deg latitude the values are FES2014b fill, not EOT20 solution; document it or restrict latitudes. (4) The netCDF global attribute says license 'None'; the CC BY 4.0 grant comes from the SEANOE record. (5) Single 2.33 GB archive containing a nested zip; streaming decode needed. (6) Amplitude is derived (sqrt(re^2+im^2)) from the fitted in-phase/quadrature terms; 'real'/'imag' are the more native choice if the judge objects.
+- Probe evidence: One-byte range GET with -L on 85762.zip -> 206, content-length 2330678793. Range-read central directory (last 64 KB): two members, load_tides.zip (cs 1124321518, us 1125296467) and ocean_tides.zip (cs 1206356971, us 1207143982, local header offset 1124321562). Range-read 3 MB at that offset and inflated: first member ocean_tides/K2_ocean_eot20.nc starts with \x89HDF. Header strings: variables amplitude, phase, imag, real, lat, lon with _FillValue/units; long_name 'Ocean tide amplitude component at K2 frequency'. Load-tide file header: 'DGFI-TUM global empirical ocean tide model EOT20', geospatial resolution 0.125, netcdf=4.7.4 hdf5=1.10.6. Aligned float64 values found in the decompressed data, e.g. 2.448032746407879, 2.4450096083202153, ...
+
+Proposed by the autocollect scout on 2026-11-29 (transcript `.data/pipeline/logs/scout_64bit/scout.20261129_222354_446615.jsonl`).

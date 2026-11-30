@@ -1,0 +1,103 @@
+manifest_version = 1
+dataset_id = "ncei_itrdb_tree_ring_width_um_u16"
+name = "NOAA NCEI ITRDB Raw Total Ring-Width Measurements, 0.001-mm Tucson Files, uint16"
+description = "Annual total ring widths of individual tree cores in native integer micrometres, one sample per ITRDB site measurement file (one published study), from every regional ITRDB measurement directory, restricted to files whose end-of-series markers are all -9999 (0.001 mm precision)."
+homepage = "https://www.ncei.noaa.gov/products/paleoclimatology/tree-ring"
+
+[license]
+name = "Per study: Creative Commons Zero v1.0 Universal or Creative Commons Attribution 4.0 International (as declared by NCEI per study; legacy studies undeclared, see notes)"
+spdx = "CC0-1.0 OR CC-BY-4.0"
+url = "https://www.ncei.noaa.gov/access/paleo-search/"
+citation = "Cite each original contributor/study as NCEI requests, e.g. 'Wiles, G.; Wilson, R.J.S.; D'Arrigo, R.D. (2010-02-10): NOAA/WDS Paleoclimatology - Wiles - Rock Tor - TSME - ITRDB AK091. NOAA National Centers for Environmental Information. https://doi.org/10.25921/wmh0-jd27'. Collection: International Tree-Ring Data Bank (ITRDB), NOAA/WDS Paleoclimatology, https://www.ncei.noaa.gov/products/paleoclimatology/tree-ring. Each index row carries source_url, study_code and data_license_url; the study code resolves to investigators and DOI via https://www.ncei.noaa.gov/access/paleo-search/."
+notes = "Verified per study from NCEI paleo-search metadata (dataLicenseUrl, pinned in sources.tsv): of the 1,894 kept files, 18 belong to studies declaring CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/) and 22 to studies declaring CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); files of studies declaring any other license would be excluded (none found). The other 1,854 kept files belong to legacy studies that declare no dataLicenseUrl: their NCEI ISO metadata (e.g. noaa-tree-8602 for AK091) lists accessConstraints 'None', liability disclaimers and a citation request, and the catalog.data.gov records harvested from NCEI for legacy ITRDB studies AK078 and AK091 declare CC0 1.0 (checked for those two only). NCEI's ITRDB contribution guide (https://www.ncei.noaa.gov/pub/data/paleo/templates/contributing-itrdb.pdf) offers only CC0 (required for US federal datasets, preferred otherwise) or CC BY 4.0; legacy studies predate the per-study license field. Attribution for CC BY 4.0 studies is carried per sample (index fields source_url, study_code, data_license_url, license_spdx, license_basis). The measurements readme asks users to cite the original contributor."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA NCEI World Data Service for Paleoclimatology HTTPS archive; no mirrors. Only numeric ring widths, series start years and ring counts are emitted; header text (site names, contributor names, occasional e-mail addresses in software comments) is not copied into samples or sidecars."
+usage_notes = "Tree-ring growth measurements; no human subjects."
+
+[[origins]]
+id = "ncei_paleo_itrdb"
+name = "NOAA NCEI Paleoclimatology - ITRDB raw measurements"
+url = "https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/"
+type = "website"
+notes = "Apache directory tree; one plain-text Tucson .rwl file per site (study) in regional subdirectories."
+
+[[resources]]
+id = "itrdb_total_width_rwl_selection"
+origin = "ncei_paleo_itrdb"
+url = "https://www.ncei.noaa.gov/pub/data/paleo/treering/measurements/"
+type = "file"
+version = "Directory listings and NCEI paleo-search study metadata resolved 2026-11-30 (discover.sh); 6,635 files pinned with exact listing sizes, last-modified times, study code, study dataLicenseUrl and declared variable in sources.tsv"
+access = "Direct anonymous HTTPS GET of each pinned file (batched curl, throttled, per-file size check)."
+size_bytes = 404169894
+sha256 = ""
+local_path = "downloads/ncei_itrdb_tree_ring_width_um_u16/rwl/"
+notes = "Regions: africa, asia, atlantic, australia, centralamerica, europe, southamerica, northamerica/{canada,mexico,usa}. Only plain total-ring-width names ^[a-z]+[0-9]+\\.rwl$ are pinned (the build further requires the declared variable 'physical property>width>total ring width'); earlywood/latewood/density/other suffix variants and -noaa template files excluded. NCEI publishes no checksums; download.sh records SHA-256 of every fetched file in downloads/<id>/download_manifest.tsv, and the index carries source_sha256 per sample. Special collections (miramont2025, schoenauer2025, vothrurup2026, zhao2018, supplemental, correlation-stats) are not included."
+
+[local_paths]
+downloads = "downloads/ncei_itrdb_tree_ring_width_um_u16/"
+filtered = "filtered/ncei_itrdb_tree_ring_width_um_u16/"
+index = "index/ncei_itrdb_tree_ring_width_um_u16/"
+samples = "samples/ncei_itrdb_tree_ring_width_um_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ncei_itrdb_tree_ring_width_um_u16/samples.jsonl"
+summary = "Fetch the pinned ITRDB total-ring-width Tucson files, strictly parse each one, keep files whose every series ends with the -9999 (0.001 mm) marker, whose NCEI-declared variable is total ring width, whose study license is CC0 1.0, CC BY 4.0 or undeclared (legacy), and that pass scale, quantity (series CV) and duplicate/subset screens, and emit one little-endian uint16 micrometre sample per site file plus an int32 series-layout auxiliary."
+deterministic_notes = "Files are processed in sources.tsv order (region, filename). Strict Tucson parse: optional header lines only before the first data line; any later unparseable line, year discontinuity inside a series (duplicated/missing decade lines, shifted columns, split series), repeated series id, series without end marker, negative placeholder value (-999, -1, ...) or value above 65535 rejects the file, logged with reason in filtered/<id>/file_status.jsonl. Precision filter: all end markers -9999; any 999 marker (0.01 mm) or mixed markers rejects the file. Metadata: files no paleo-search study lists (no_metadata), whose declared variable is not exactly 'physical property>width>total ring width' (declared_not_trw), or whose study license is neither CC0 1.0 nor CC BY 4.0 (license_other) are excluded. Scale plausibility: files whose whole-file median is below 100 um are excluded as suspected mislabeled 0.01-mm files. Quantity plausibility: files whose median per-series coefficient of variation (population stdev/mean, series with >= 20 rings) is below 0.20 are excluded (suspect_quantity). Exact duplicate payloads across directories are dropped (first kept). Subset/update dedup: remaining files are taken in descending value count (ties in sources.tsv order) and a file is excluded (near_duplicate) when >= 80% of its series with >= 20 rings have an exact value sequence already present in a retained file; output stays in sources.tsv order. verify.sh re-classifies all files, re-derives each sample byte-for-byte, cross-checks with a second regex-token decoder, re-checks declared variable, license and the CV and near-duplicate rules from the stored samples, and checks index fields, min/max, layout sums, non-constancy, >=16 distinct values, global fraction of values above 255 (>= 0.60) and manifest totals."
+
+[[series]]
+id = "itrdb_ring_width_um_u16"
+description = "Raw annual total ring widths of tree cores/radii in micrometres, one sample per ITRDB site measurement file."
+semantic_meaning = "Width of each annual growth ring measured along a core or radius, in integer micrometres (0.001 mm), for every measured series of one ITRDB site, series after series in file order, each series in calendar order from its first measured year."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The Tucson file stores integer counts of 0.001 mm; they are stored unchanged as uint16 (observed source maxima stay below 65,535; larger values reject the file)."
+source_resources = ["itrdb_total_width_rwl_selection"]
+source_format = "ITRDB Tucson decadal ring-width text format (.rwl)"
+source_field = "decadal ring-width value fields (columns 13-72) of total-ring-width series"
+filtered_input_path = "filtered/ncei_itrdb_tree_ring_width_um_u16/file_status.jsonl"
+filtering = "Keep plain total-ring-width site files that parse strictly, whose end markers are all -9999, whose NCEI-declared variable is exactly total ring width, whose study license is CC0 1.0, CC BY 4.0 or undeclared, whose median is >= 100 um, whose median per-series CV is >= 0.20, and that are neither an exact duplicate nor an >= 80% subset (by long-series value sequences) of a retained file. All series of a kept file are emitted; nothing is dropped inside a kept file."
+missing_value_policy = "End-of-series markers (-9999) are removed. Zero widths (locally absent rings) are genuine measurements and kept. Negative placeholders (-999, -1, etc.), values above 65535, missing markers and format defects reject the whole file; values are never imputed or dropped inside a kept file."
+conversion = "Parse each 6-character integer field, remove the final -9999 marker of each series, concatenate the series of one file in file order, and write as little-endian uint16. Per-series boundaries are preserved in the auxiliary layout series and in file_status.jsonl (series id, start year, ring count)."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array"
+sample_geometry = "site_measurement_file_ring_width_series_sequence"
+sample_rank = 1
+sample_axes = ["series_then_year"]
+natural_record_kind = "itrdb_site_measurement_file"
+sample_count = 1894
+total_size_bytes = 32343396
+output_path = "samples/ncei_itrdb_tree_ring_width_um_u16/itrdb_ring_width_um_u16/"
+
+[[series]]
+id = "itrdb_series_layout_i32"
+description = "Per-file series layout: (first year, ring count) for each series of the matching primary sample."
+semantic_meaning = "Alignment metadata: for each series in file order, its first measured calendar year (negative for BCE) and its number of rings; ring counts sum to the primary sample length."
+role = "auxiliary"
+representation_class = "native_numeric"
+representation_notes = "Bookkeeping only; does not count toward acceptance."
+source_resources = ["itrdb_total_width_rwl_selection"]
+source_format = "ITRDB Tucson decadal ring-width text format (.rwl)"
+source_field = "series id / decade year columns"
+filtered_input_path = "filtered/ncei_itrdb_tree_ring_width_um_u16/file_status.jsonl"
+filtering = "Same kept files as the primary series."
+missing_value_policy = "Same as the primary series."
+conversion = "Interleaved int32 pairs (start_year, ring_count), little-endian, one pair per series."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw little-endian int32 pairs"
+sample_geometry = "series_layout_pairs"
+sample_rank = 1
+sample_axes = ["series_pair"]
+natural_record_kind = "itrdb_site_measurement_file_series_layout"
+sample_count = 1894
+total_size_bytes = 666624
+output_path = "samples/ncei_itrdb_tree_ring_width_um_u16/itrdb_series_layout_i32/"

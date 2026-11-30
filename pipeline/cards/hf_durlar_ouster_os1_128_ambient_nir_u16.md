@@ -1,0 +1,26 @@
+# DurLAR (Durham, CC BY 4.0): Ouster OS1-128 Automotive LiDAR Panoramic Ambient Near-Infrared Images (2048x128, 16-bit PNG), Native UInt16, Every 5th Frame of 5 Drives
+
+- Candidate id: `hf_durlar_ouster_os1_128_ambient_nir_u16`
+- Width: uint16
+- Quantity: Passive near-infrared (~850 nm) ambient/background-light image from the SPAD receiver of a roof-mounted Ouster OS1-128 lidar on a driving car. Each pixel is one beam (128 rows) by one azimuth column (2048). It is published as a 16-bit grayscale level, with a dimensionless intensity that rises with ambient NIR photon flux.
+- Source: https://huggingface.co/datasets/l1997i/DurLAR_S
+- Resources: https://huggingface.co/datasets/l1997i/DurLAR_S/resolve/291a3db12ad1d76a82f1bb0b5a8fd65cd5faa1fc/DurLAR_20211012_S/ambient/data/0000000300.png, https://huggingface.co/api/datasets/l1997i/DurLAR_S/tree/main/DurLAR_20210716_S/ambient/data?limit=1000, https://huggingface.co/api/datasets/l1997i/DurLAR_S, https://github.com/l1997i/DurLAR
+- License: CC-BY-4.0
+- License evidence: https://huggingface.co/datasets/l1997i/DurLAR_S/resolve/main/README.md
+- License quote: license: cc-by-4.0 (dataset card YAML; the HF API cardData.license is 'cc-by-4.0' and the repo is not gated. The GitHub Apache-2.0 badge covers the code only.)
+- Natural record: One lidar frame (one 360 degree revolution at 10 Hz), stored as one 2048x128 16-bit grayscale PNG = 262,144 uint16 values. Emit one sample per frame, row-major (beam x azimuth) as published.
+- Estimated samples: 600
+- Estimated primary values: 157,286,400
+- Estimated download bytes: 291,000,000
+- Estimated primary bytes: 314,572,800
+- Decode path: curl each PNG from a revision-pinned HF resolve URL, pinned by the LFS sha256 oid from the tree API. Decode with a pure-stdlib 16-bit grayscale PNG decoder: parse IHDR (verify 2048x128, bit depth 16, colour type 0, non-interlaced), concatenate IDAT, zlib-decompress, undo per-scanline filters 0-4 with bpp=2, read big-endian uint16 and write little-endian uint16. This is the same decoder pattern as the accepted tum_rgbd_depth_u16 and polyhaven displacement recipes. Validated in probes: partial decodes of IHDR plus the first rows of 4 frames across 4 drives all parse.
+- Novelty kind: new_modality
+- Measurement type: lidar_ambient_nir_image
+- Instrument line: ouster_os1_128_spad_lidar
+- Archive collection: huggingface_datasets
+- Novelty evidence: `novelty.py --url https://huggingface.co/datasets/l1997i/DurLAR_S --terms DurLAR ouster ambient near-infrared`: no URL match. No DurLAR or Ouster match in recipes, the registry, the ledger or the downstream corpus; the only 'ambient' hits are unrelated (ambientCG, acoustic). `--type lidar_ambient_nir_image` finds 0 families. The existing 16-bit lidar families are aerial point attributes (intensity, scan angle, RGB) and NCLT Velodyne xyz coordinates. None is a raster of passive solar-background NIR seen through a lidar SPAD receiver: a low-resolution 360 degree panorama with per-beam row structure, sky saturation and road and urban texture.
+- Homogeneity: One sensor unit (one Ouster OS1-128 on one Durham research car) and one published product (ambient/data PNG). Fixed 2048x128 geometry and one 16-bit encoding throughout. Use every 5th frame (0.5 s apart) of the 600 consecutive frames in each of the 5 DurLAR_S drives (2021-07-16, 2021-09-01, 2021-10-12, 2021-12-08, 2021-12-09). The drives differ only in season and illumination, which is the natural variability of the quantity. Do not mix in the reflec/ PNGs (a different quantity, and hollow) or the camera images.
+- Risks: (1) Probably a normalised representation, not raw photon counts. In 70-row prefixes, 0 and 65535 each take about 7-12% of pixels, the value lattice is irregular (gcd 1, 3.6k-31k distinct values) and quantiles span the full range. That looks like a per-frame contrast stretch with clipping (e.g., ouster-sdk auto-exposure scaled to 16 bit). The PNGs are still the source's pinned published product, not a local remap, but the judge may call it a derived representation. (2) The 0 and 65535 clipping shares are visible but well below dominance. (3) Consecutive 10 Hz frames are similar, hence the every-5th-frame subsampling. (4) PNG compresses only ~1.1x, so the download is about equal to primary bytes (~291 MB for 600 frames). (5) The reflectivity channel in the same release is 8-bit-in-16 (36 distinct values) and must not be included.
+- Probe evidence: HF API: l1997i/DurLAR_S has license cc-by-4.0, gated False, 15,041 files, 5 drives x 600 ambient PNGs. Per-drive ambient totals are 279/293/298/302/287 MB, files 412-512 KB, revision sha 291a3db12ad1d76a82f1bb0b5a8fd65cd5faa1fc. HEAD on a resolve URL gives 200 with x-linked-size 472964. IHDR reads 2048x128, bit depth 16, colour type 0. Capped partial decodes (<=250 KB each) were run on 20211012 #300, 20211208 #500, 20211209 #400 and 20210716 #200: min 0, max 65535, 3,666-30,890 distinct values in the first 31-70 rows, low-byte-zero fraction 1-10% (not hollow). The reflec PNG has only 36 distinct values, so it is excluded. timestamp.txt shows 10 Hz frames.
+
+Proposed by the autocollect scout on 2026-11-30 (transcript `.data/pipeline/logs/scout_16bit/scout.20261130_030256_021847.jsonl`).

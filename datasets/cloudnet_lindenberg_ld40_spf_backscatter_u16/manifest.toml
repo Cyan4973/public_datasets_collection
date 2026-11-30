@@ -1,0 +1,104 @@
+manifest_version = 1
+dataset_id = "cloudnet_lindenberg_ld40_spf_backscatter_u16"
+name = "ACTRIS Cloudnet Lindenberg (DWD) Vaisala LD40 'SPF' Ceilometer Raw Six-Hour Backscatter Profile Files, Native Integer Backscatter Codes as UInt16"
+description = "Native integer backscatter profiles of the single DWD Vaisala (Impulsphysik) LD40 lidar ceilometer 'SPF' at the Lindenberg Meteorological Observatory (MOL-RAO), as written by the instrument into raw ASCII .BSC files archived by ACTRIS Cloudnet. Each sample is one complete 12:00-17:59 UTC file: its 360 one-minute profiles over the contiguous backscatter range gates 0-762 (0-7,620 m at 10 m), stored as a little-endian uint16 time x range matrix of 360 x 763. The file's gates 763-835 hold a fixed block of instrument status words and gates 836-1300 only a noise floor of at most 36; neither is emitted. One file per half-month of 2006-2013 (184 files; the half-months of the March-July 2010 instrument outage are absent)."
+homepage = "https://cloudnet.fmi.fi/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "ACTRIS Cloudnet raw instrument data from Lindenberg (MOL-RAO, German Meteorological Service DWD), Vaisala LD40 ceilometer 'SPF', instrument PID https://hdl.handle.net/21.12132/3.a0dac4c969e74e3e, retrieved from the ACTRIS Cloud remote sensing data centre unit (CLU), https://cloudnet.fmi.fi/."
+notes = "docs.cloudnet.fmi.fi, section 'License': 'Cloudnet data is licensed under a Creative Commons Attribution 4.0 international licence.' followed by the CC BY 4.0 summary (attribution, link to the licence, indicate changes). The statement is portal-wide; no separate terms are published for the raw-files API, whose files are served anonymously next to the products. The same licence text is the precedent of the accepted cloudnet_lindenberg_chm15k_beta_raw_f32. Changes made: ASCII integers re-encoded as binary uint16, values unchanged; only range gates 0-762 of each profile are kept."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ACTRIS Cloudnet data portal (cloudnet.fmi.fi, operated by FMI) raw-files API and download endpoint; anonymous HTTPS. Vertically pointing ceilometer backscatter; no personal content."
+usage_notes = "Public CC BY 4.0 geophysical measurements suitable for training with attribution retained."
+
+[[origins]]
+id = "cloudnet_portal"
+name = "ACTRIS Cloudnet data portal (FMI)"
+url = "https://cloudnet.fmi.fi/"
+type = "api"
+notes = "Raw-files API https://cloudnet.fmi.fi/api/raw-files (documented at https://docs.cloudnet.fmi.fi/api/data-portal.html): uuid, filename, measurementDate, size, MD5 checksum, status, instrument and downloadUrl for every uploaded instrument file."
+
+[[resources]]
+id = "raw_files_listing"
+origin = "cloudnet_portal"
+url = "https://cloudnet.fmi.fi/api/raw-files?instrument=ld40"
+type = "api_query_result"
+version = "Listing as of 2026-11-30 (17,351 records; SPF files created 2026-10-02)"
+access = "Authoring-time only (discover.sh); about 18.9 MB of JSON. Not fetched by download.sh."
+size_bytes = 0
+sha256 = ""
+local_path = ""
+notes = "Selection documented in discover.sh; its output sources.tsv (sha256 924e05f9...) is pinned in scripts/ld40.py."
+
+[[resources]]
+id = "raw_file_records"
+origin = "cloudnet_portal"
+url = "https://cloudnet.fmi.fi/api/raw-files/{uuid}"
+type = "api_query_result"
+version = "Per-file records, re-fetched on every download.sh run"
+access = "184 anonymous GETs of about 2 KB each."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/cloudnet_lindenberg_ld40_spf_backscatter_u16/meta/"
+notes = "Each record must match the sources.tsv pin (uuid, filename, measurementDate, size, md5) and show status processed, site lindenberg, instrument uuid a0dac4c9-69e7-4e3e-8387-2f4bc55330d2, pid https://hdl.handle.net/21.12132/3.a0dac4c969e74e3e, serialNumber SPF, instrumentId ld40. Serves as the liveness check because the download endpoint ignores HTTP Range."
+
+[[resources]]
+id = "ld40_spf_bsc_files"
+origin = "cloudnet_portal"
+url = "https://cloudnet.fmi.fi/api/download/raw/{uuid}/SPF_{YYYYMMDD}_1200.BSC"
+type = "file"
+version = "Raw LD40 .BSC files as uploaded to Cloudnet (12:00 UTC six-hour files, 2006-01-01 .. 2013-12-15)"
+access = "184 anonymous HTTPS GETs fetched whole (no Range support); each validated by size, MD5 and a full structural decode."
+size_bytes = 519634952
+sha256 = ""
+local_path = "downloads/cloudnet_lindenberg_ld40_spf_backscatter_u16/bsc/"
+notes = "Per-file uuid, filename, size (2,824,103 bytes each) and MD5 pinned in sources.tsv. Excluded: the second Lindenberg LD40 unit 'MIR' (instrument 58d89298-...), short SPF files (2,816,280 bytes = 359 profiles, and smaller fragments), larger variants and files with status other than processed."
+
+[local_paths]
+downloads = "downloads/cloudnet_lindenberg_ld40_spf_backscatter_u16/"
+filtered = "filtered/cloudnet_lindenberg_ld40_spf_backscatter_u16/"
+index = "index/cloudnet_lindenberg_ld40_spf_backscatter_u16/"
+samples = "samples/cloudnet_lindenberg_ld40_spf_backscatter_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/cloudnet_lindenberg_ld40_spf_backscatter_u16/samples.jsonl"
+summary = "Check 184 pinned Cloudnet raw-file records, fetch the 184 LD40 'SPF' 12:00 UTC .BSC files whole, validate size + MD5 + decode, then parse and validate each file's 360 x 1301 zero-padded 5-digit integers (including the fixed zero gates of the status block at gates 763-835) and emit gates 0-762 of every profile as one raw little-endian uint16 360 x 763 matrix per file in native time-major order."
+deterministic_notes = "sources.tsv (slot, date, uuid, filename, size, md5) is produced by discover.sh from the 2026-11-30 raw-files listing and pinned by SHA-256 in scripts/ld40.py. Selection: for each half-month of 2006-2013 (slots starting on the 1st and 15th), the first day >= slot start within that half-month that has a processed SPF_YYYYMMDD_1200.BSC of exactly 2,824,103 bytes; 139 slots take the nominal day, 45 a later day, 8 slots (2010-03-01 .. 2010-07-15 except 2010-04-15 and 2010-05-01) have no eligible file and are absent. Each file must be exactly 361 lines of 7,821 bytes + CRLF; line 0 must equal the header 'DATE     TIME  ' + the 1301 gate heights 00000..13000 step 10 (identical in all files); data rows must carry the file's date (DD.MM.YY) and minute stamps that start at 12:00, end at 17:59 and advance by 0, 1 or 2 minutes per row (the instrument's minute-resolution stamps jitter around the minute boundary, so some files show a skipped stamp next to a repeated one, e.g. 14:20 14:22 14:22 14:23; with 360 rows over 12:00..17:59 skips and repeats balance; SPF_20080102_1200.BSC has 25 repeats; the count is recorded per sample as timestamp_repeats); each value is a 5-digit decimal field followed by a space; any non-digit token or value > 65535 is fatal; in every row the status-block gates 763-766, 769-778, 780, 781, 793, 794 and 802-835 must be exactly 0 (true in all 66,240 rows; guards against a shifted layout). Only gates 0-762 are emitted. Build decodes by fixed-width byte slicing; verify decodes independently via text lines, whitespace tokens and regex, and compares bytes. A synthetic self-test (valid file plus negative cases: >65535, non-digit, negative, wrong date, 3-minute step, backward step, first stamp not 12:00, last stamp not 17:59, non-digit minute, 359 rows, altered gate lattice, non-zero value at status-block gates 763, 770 and 835; plus a jittered file with skip+repeat that must decode) runs before download validation, build and verify. Samples are sorted by date. Expected: 184 samples of 360 x 763 = 274,680 values (549,360 bytes), 50,541,120 values / 101,082,240 bytes total."
+
+[[series]]
+id = "lindenberg_ld40_spf_backscatter_u16"
+description = "Six-hour raw backscatter matrices (12:00-17:59 UTC) of the DWD Lindenberg Vaisala LD40 ceilometer 'SPF', as native integer codes from the instrument's .BSC files."
+semantic_meaning = "Range-resolved backscatter signal of a vertically pointing Vaisala/Impulsphysik LD40 near-infrared lidar ceilometer at Lindenberg, Germany (52.208 N, 14.118 E, 104 m), one profile per minute, range gates 0-762 (0 to 7,620 m at 10 m). The instrument writes non-negative integer backscatter codes; the physical scaling is not stated in the file and is not applied. Realized in the emitted window: per-file maximum 138-20,641 (median 2,372), no value above 32,767, 154 of 184 files exceed 255; signal (aerosol, boundary layer, cloud) lies mostly below about 4 km, the noise floor is at most 219 above 4 km and at most 30 from 7,000 m up; zero is the noise floor and the modal value in 180 files (1 in the other 4), with noise floors in 2013 more often at exactly 0 (median per-file zero fraction 0.339 in 2013 vs 0.227-0.264 in 2006-2012)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source values are already integers (zero-padded 5-digit ASCII fields). They are parsed and stored unchanged as uint16; no scaling, offset, clipping, masking or reordering. Each profile is cut to its contiguous backscatter range gates 0-762; the trailing status block and noise-only gates are not emitted."
+source_resources = ["raw_file_records", "ld40_spf_bsc_files"]
+source_format = "Vaisala LD40 raw backscatter ASCII .BSC file (header line of gate heights, then one 'DD.MM.YY HH:MM' line per minute with 1301 fixed-width integers, CRLF line ends)"
+source_field = "per-gate integer backscatter values of the 360 one-minute profile lines, columns 00000..07620 m (range gates 0-762); columns 07630..08350 m are an embedded status block and 08360..13000 m noise floor, both validated and not emitted"
+filtered_input_path = "filtered/cloudnet_lindenberg_ld40_spf_backscatter_u16/ingest_stats.json"
+filtering = "Only the 184 pinned 12:00 UTC files of the single unit 'SPF' are used. All 360 profiles of each file are kept, each truncated to its first 763 range gates (0-7,620 m). Dropped: gates 763-835 (7,630-8,350 m), a fixed-position, source-undocumented block of instrument status words present in every row of every file (53-56 always-zero gates plus about 20 slots carrying values of 6,000-51,579, the source of every value above 21,951 in the raw file), and gates 836-1300 (8,360-13,000 m), which never exceed 36 in any row of any file (pure noise floor); keeping them would require either a gapped range axis or emitting the status block. The timestamp columns are validated and not emitted."
+missing_value_policy = "The format has no fill or missing-value code in the pinned files: every file must hold exactly 360 one-minute profiles of 1301 integers stamped 12:00..17:59 (minute stamps may repeat or skip by one minute because of stamp jitter, never jump by more; short files are excluded at selection). Any non-integer token, value > 65535, wrong row count, wrong timestamp, altered header or non-zero value at the status block's always-zero gates is fatal (no clipping, no repair). Each sample must also be non-constant, have at least 50 distinct values (realized 85-5,317, median 811; 38 genuine clear-sky files have fewer than 200), a most-frequent-value share below 0.90, differing first and last profiles, and no two samples may be identical. Zero is a genuine measured value (noise floor) and is kept; the per-sample zero fraction and modal-value share are recorded in the index. Build and verify apply the same rules."
+conversion = "Parse and validate each data line's 1301 fields as decimal integers, keep the first 763 (range gates 0-762, 0-7,620 m) and pack them in row-major order (row = one-minute profile in time order 12:00..17:59, column = range gate from 0 m upward) into a raw little-endian uint16 array of 360 x 763 = 274,680 values (549,360 bytes) per file. Values unchanged."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 time x range matrix"
+sample_geometry = "360_profiles_1min_x_763_range_gates_10m_0_to_7620m"
+sample_rank = 2
+sample_axes = ["time", "range"]
+natural_record_kind = "ld40_raw_six_hour_bsc_file_backscatter_matrix"
+sample_count = 184
+total_size_bytes = 101082240
+output_path = "samples/cloudnet_lindenberg_ld40_spf_backscatter_u16/lindenberg_ld40_spf_backscatter_u16/"
+measurement_type = "atmospheric_lidar_backscatter"
+instrument_line = "vaisala_ld40_ceilometer"
+archive_collection = "cloudnet.fmi.fi"

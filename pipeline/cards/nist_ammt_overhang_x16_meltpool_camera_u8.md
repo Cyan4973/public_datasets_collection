@@ -1,0 +1,26 @@
+# NIST AMMT Overhang Part X16 Laser Powder-Bed-Fusion Coaxial Melt-Pool Camera Frames (Mikrotron EOSens 3CL, 120x120, 8-bit) UInt8
+
+- Candidate id: `nist_ammt_overhang_x16_meltpool_camera_u8`
+- Width: uint8
+- Quantity: Coaxial (through-laser-optics) high-speed camera image of the incandescent melt pool and its surroundings during laser powder-bed fusion of nickel superalloy 625: 8-bit radiance counts, 20 us integration, up to 10 kHz, 8 um pixels (0.96 mm field of view)
+- Source: https://data.nist.gov/od/id/mds2-2309
+- Resources: https://data.nist.gov/rmm/records?@id=ark:/88434/mds2-2309, https://data.nist.gov/od/ds/ark:/88434/mds2-2309/MPMcameraTIF_L076-100.zip, https://data.nist.gov/od/ds/ark:/88434/mds2-2309/MPMcameraTIF_L001-025.zip, https://data.nist.gov/od/ds/ark:/88434/mds2-2309/OverhangX16_In-situData_UserNotes.pdf, https://pmc.ncbi.nlm.nih.gov/articles/PMC10871811/
+- License: US Government work (NIST), public domain in the US; NIST open license
+- License evidence: https://www.nist.gov/open/license
+- License quote: "Pursuant to title 17 United States Code Section 105, works of NIST employees are not subject to copyright protection in the United States". The record metadata (data.nist.gov rmm) for mds2-2309 gives license https://www.nist.gov/open/license and accessLevel public.
+- Natural record: One 120x120 melt-pool camera frame (14,400 uint8 values) from the per-layer ImageJ TIF stack MPMcamera_L0xxx.tif (big-endian TIFF; 8 bits/sample; 57,746 frames for layer 76; contiguous strips from offset 1,204,041).
+- Estimated samples: 15,000
+- Estimated primary values: 216,000,000
+- Estimated download bytes: 40,000,000
+- Estimated primary bytes: 216,000,000
+- Decode path: For each pinned zip (10 MPMcameraTIF_Lxxx-yyy.zip files, 25 layers each), range-GET the last 64 KiB and parse the EOCD and central directory with stdlib struct. Members are ZIP method 9 (Deflate64), not zip64. Pin a few layer members per zip, then range-GET the local header plus a bounded prefix of each member's compressed stream (about 2.5-4 MB, about 7:1 ratio). Inflate with a small pure-Python Deflate64 decoder (deflate with a 64 KiB window, length code 285 = 3 + 16 extra bits, distance codes 30-31). `unzip -p` in /usr/bin (USE_DEFLATE64) can serve as an independent cross-check. Parse the big-endian TIFF IFD (tags 256/257/258/273/279) and slice the contiguous 14,400-byte frames. Drop laser-off frames (max < about 20) and the trailing partial frame. Simpler alternative: take one or two complete members (about 118-130 MB download, 840 MB decompressed each) and cap the frame count.
+- Novelty kind: new_modality
+- Measurement type: am_meltpool_monitoring_image
+- Instrument line: NIST Additive Manufacturing Metrology Testbed (AMMT) coaxial melt-pool camera, Mikrotron EOSens 3CL1
+- Archive collection: NIST Public Data Repository (data.nist.gov, mds2-2309)
+- Novelty evidence: novelty.py --url https://data.nist.gov/od/id/mds2-2309 --terms 'melt pool' 'powder bed' additive AMMT: no URL, recipe, registry, ledger, downstream or downstream-registry match. No additive-manufacturing or process-monitoring camera family exists at any width. The closest vocabulary types (terrestrial_camera_frame u16, thermal_camera_image u16, em_counting_frame u8, spot_diffraction u8) are different physical processes. Proposed measurement_type: am_meltpool_monitoring_image.
+- Homogeneity: One build (Overhang Part X16, IN625), one Mikrotron camera with fixed 120x120 window, 8-bit depth and 20 us integration. Every TIF stack has the same geometry and the same laser-scan process, so one series is enough. Do not mix in the X4 dataset (mds2-2233, a different part and a 33 GB single zip) or the 6 GB layer-camera TIFs (a different camera and modality).
+- Risks: (1) Background dominance: in the probed frames 83.9% of pixels are 0 and 0.44% are saturated at 255. That is a genuine dark-field melt-pool image, but the judge must accept a sample dominated by one value. (2) Byte-level breadth is uncertain: a sparse bright blob on black could sit near em_counting_frame (K2) or SPED u8 in zlsim. The blob is spatially compact, saturated and smoothly falling off, unlike Poisson counting frames, but this is not measured. (3) Deflate64 needs either a pure-Python decoder or the system unzip; mark needs_tooling if neither is acceptable. Truncated-member decoding must be implemented cleanly (stop at a frame boundary, no CRC check on partial members), or use complete members. (4) data.nist.gov serves multi-GB files; range requests work (206).
+- Probe evidence: rmm API listed mds2-2309 with license https://www.nist.gov/open/license and per-layer-range MPMcameraTIF zips of 3.07-5.74 GB. A range GET of the last 65,536 bytes of MPMcameraTIF_L076-100.zip returned 206; EOCD shows 25 entries, all method 9 (Deflate64), about 115-131 MB compressed and about 830-865 MB uncompressed each (MPMcamera_L0076..L0100.tif). A range GET of the first 3 MB, wrapped as a single-entry zip and piped through `unzip -p`, yielded an 'MM*' TIFF: 120x120, 8 bit, 57,746 frames, strips at 1,204,041. Over 1,305 decoded frames: frame 0 is laser-off (max 11); frames 100-1304 have max 255, mean about 5, and about 300-400 px >50.
+
+Proposed by the autocollect scout on 2026-11-29 (transcript `.data/pipeline/logs/scout_8bit/scout.20261129_215134_781521.jsonl`).

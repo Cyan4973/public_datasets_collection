@@ -1,0 +1,117 @@
+manifest_version = 1
+dataset_id = "deepmind_opfdata_case500_acopf_solutions_f64"
+name = "DeepMind OPFData (GridOpt) case500_goc AC-OPF Solutions Float64"
+description = "IPOPT AC optimal-power-flow solution vectors (bus voltage angle/magnitude and branch active/reactive power flows) for 3,900 load-perturbed instances of the PGLib pglib_opf_case500_goc grid, as published by DeepMind in OPFData/GridOpt release 1, kept as native float64."
+homepage = "https://storage.googleapis.com/gridopt-dataset/README"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://storage.googleapis.com/gridopt-dataset/LICENSE"
+citation = "DeepMind Technologies Limited, OPFData / GridOpt dataset release 1 (2024), technical report arXiv:2406.07234; base grid PGLib-OPF pglib_opf_case500_goc (cite the sources in the pglib-opf file headers, as the GridOpt README asks)."
+notes = "The bucket LICENSE object reads: 'Copyright 2024 DeepMind Technologies Limited. Grid Opt License. Licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0)'. It also states that GridOpt is a synthetic dataset, not intended for or validated for real-world use. download.sh stores the LICENSE text beside the payload and fails if the CC BY 4.0 grant disappears."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official public DeepMind Google Cloud Storage bucket gridopt-dataset, anonymous access, object pinned by GCS generation 1713959852406713. Solver output for a synthetic benchmark grid; no people, places of residence, or operational utility data."
+usage_notes = "Synthetic solver material: the publisher disclaims real-world validity. Only solution vectors are emitted; grid input features (loads, limits, costs, impedances) are not emitted."
+
+[[origins]]
+id = "gridopt_gcs"
+name = "DeepMind GridOpt / OPFData public bucket"
+url = "https://storage.googleapis.com/storage/v1/b/gridopt-dataset/o?prefix=dataset_release_1/"
+type = "bucket"
+notes = "dataset_release_1 = load perturbations only (10 PGLib grids x 20 shards). The N-1 topology-perturbation release is not used."
+
+[[resources]]
+id = "case500_goc_shard0_prefix"
+origin = "gridopt_gcs"
+url = "https://storage.googleapis.com/gridopt-dataset/dataset_release_1/pglib_opf_case500_goc_0.tar.gz"
+type = "shard"
+version = "GCS generation 1713959852406713 (2024-04-24T11:57:32Z); full object 1,203,343,027 bytes, md5Hash BHReYVYuVEOcCW7DxSPpEA=="
+access = "Anonymous HTTPS byte-range GET of bytes 0-334999999 with x-goog-if-generation-match; resumable by range arithmetic."
+size_bytes = 335000000
+sha256 = "ed294fcaa7a3233a7d8867b8ade0b9ca900bec0d8b65d4c68297ca0cea5e4cc8"
+local_path = "downloads/deepmind_opfdata_case500_acopf_solutions_f64/pglib_opf_case500_goc_0.tar.gz.prefix335000000"
+notes = "Fixed-length leading prefix of the gzip-compressed tar shard; deliberately NOT a complete gzip stream (gzip -t would fail by design). The prefix sha256 is pinned in download.sh and scripts/opfdata.py; it holds exactly 4,175 complete example members (pinned), the cut tail member being group_0/example_13755.json. Validated by gzip magic, exact length, object generation/size headers, and a semantic parse of the first example."
+
+[[resources]]
+id = "license"
+origin = "gridopt_gcs"
+url = "https://storage.googleapis.com/gridopt-dataset/LICENSE"
+type = "file"
+version = "2024"
+access = "Anonymous HTTPS GET."
+size_bytes = 895
+sha256 = "9d4fe4d061562f10c59d718d44ed263164db8e180f4ab8208d77d80e06562fa3"
+local_path = "downloads/deepmind_opfdata_case500_acopf_solutions_f64/LICENSE.txt"
+notes = "License evidence only; not a numeric source."
+
+[local_paths]
+downloads = "downloads/deepmind_opfdata_case500_acopf_solutions_f64/"
+filtered = "filtered/deepmind_opfdata_case500_acopf_solutions_f64/"
+index = "index/deepmind_opfdata_case500_acopf_solutions_f64/"
+samples = "samples/deepmind_opfdata_case500_acopf_solutions_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/deepmind_opfdata_case500_acopf_solutions_f64/samples.jsonl"
+summary = "Fetch a fixed 335,000,000-byte prefix of the pinned case500_goc shard 0, inflate it incrementally, walk the tar members, parse each complete example_<N>.json, and emit one bus-voltage and one branch-flow float64 vector per solved instance for the first 3,900 usable instances in tar member order."
+deterministic_notes = "Tar member order is the archive's own order, which is lexical by file name (example_0, example_1, example_10, example_100, example_1000, example_10000, ...), not numeric; it is kept as is and recorded per sample (tar_position, example_id). The cut tail member at the prefix end is dropped. Build uses a custom streaming ustar walker (pax x/g and GNU L/K aware); verify re-derives every sample independently via the stdlib tarfile stream reader and compares bytes exactly. Every instance must share one grid topology (identical ac_line/transformer senders and receivers). Consecutive emitted instances must not be near-duplicates (per pair: branch median relative difference >= 0.02, va median relative difference >= 0.002, identical-value fraction <= 0.10; across pairs: median branch relative difference >= 0.05). Realized: 7,800 primary samples (3,900 per series), 15,256,800 values; 1,000 values per bus sample and 2,912 per branch sample (pooled median 1,956)."
+
+[[series]]
+id = "bus_voltage_angle_magnitude_f64"
+description = "AC-OPF optimal bus voltage state per solved instance."
+semantic_meaning = "For each of the 500 buses in grid order, the IPOPT optimal voltage angle va (radians) followed by voltage magnitude vm (per unit), interleaved as stored in solution.nodes.bus."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "JSON numbers are the shortest round-trip decimal repr of the solver's float64 values; parsing them yields the exact source doubles, written unchanged."
+source_resources = ["case500_goc_shard0_prefix"]
+source_format = "gzip-compressed POSIX tar of per-instance OPFData JSON documents"
+source_field = "solution.nodes.bus ([va, vm] per bus, 500 rows)"
+filtered_input_path = "filtered/deepmind_opfdata_case500_acopf_solutions_f64/example_status.tsv"
+filtering = "Complete group_0/example_<N>.json members in tar order until 3,900 instances have been emitted; skipped instances (see missing_value_policy) are listed in example_status.tsv."
+missing_value_policy = "The release publishes only solved instances and has no solver status flag (metadata holds only the objective). An instance is skipped in both build and verify when metadata.objective is missing, non-finite or <= 0, when any emitted solution value is non-finite or non-numeric, or when any bus vm lies outside its grid [vmin, vmax] by more than 1e-4 p.u. Skips above 1% are fatal. Structural deviations (row counts, topology changes, invalid JSON in a complete member) are fatal. No values are imputed."
+conversion = "json.loads (NaN/Infinity tokens mapped to NaN and then rejected) -> Python float64 -> struct '<d' row-major [bus][va,vm]; one sample file per instance."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw little-endian float64 vector"
+sample_geometry = "bus_by_voltage_component"
+sample_rank = 2
+sample_axes = ["bus", "va_vm"]
+natural_record_kind = "solved_acopf_instance_bus_voltage_solution"
+sample_count = 3900
+total_size_bytes = 31200000
+output_path = "samples/deepmind_opfdata_case500_acopf_solutions_f64/bus_voltage_angle_magnitude_f64/"
+
+[[series]]
+id = "branch_power_flow_f64"
+description = "AC-OPF optimal branch power flows per solved instance."
+semantic_meaning = "For the 536 AC lines then the 192 transformers in grid order, the IPOPT optimal active and reactive power at the from end and the to end [pf, qf, pt, qt], in per unit on the 100 MVA base."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "JSON numbers are the shortest round-trip decimal repr of the solver's float64 values; parsing them yields the exact source doubles, written unchanged."
+source_resources = ["case500_goc_shard0_prefix"]
+source_format = "gzip-compressed POSIX tar of per-instance OPFData JSON documents"
+source_field = "solution.edges.ac_line.features then solution.edges.transformer.features ([pf, qf, pt, qt] per branch, 536 + 192 rows)"
+filtered_input_path = "filtered/deepmind_opfdata_case500_acopf_solutions_f64/example_status.tsv"
+filtering = "Same instances as bus_voltage_angle_magnitude_f64 (paired by sample_seq and example_id)."
+missing_value_policy = "Same instance-level skip policy as bus_voltage_angle_magnitude_f64, applied identically in build and verify; no values are imputed."
+conversion = "json.loads -> Python float64 -> struct '<d' row-major [ac_line rows, then transformer rows][pf,qf,pt,qt]; one sample file per instance."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw little-endian float64 vector"
+sample_geometry = "branch_by_flow_component"
+sample_rank = 2
+sample_axes = ["branch", "pf_qf_pt_qt"]
+natural_record_kind = "solved_acopf_instance_branch_flow_solution"
+sample_count = 3900
+total_size_bytes = 90854400
+output_path = "samples/deepmind_opfdata_case500_acopf_solutions_f64/branch_power_flow_f64/"

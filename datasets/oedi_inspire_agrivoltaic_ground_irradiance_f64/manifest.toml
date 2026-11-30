@@ -1,0 +1,102 @@
+manifest_version = 1
+dataset_id = "oedi_inspire_agrivoltaic_ground_irradiance_f64"
+name = "NREL InSPIRE U.S. Agrivoltaics Ground Irradiance (configuration 01, float64)"
+description = "Simulated hourly ground-level irradiance under a ground-mounted agrivoltaic PV array at 10 inter-row positions, one full simulated year (8760 h x 10 positions, native float64) per NSRDB grid point, for 480 grid points from 12 stride-selected zarr chunks of the InSPIRE v1.0 configuration_01 store."
+homepage = "https://data.openei.org/submissions/8568"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "U.S. Agrivoltaics Irradiance Database. National Renewable Energy Laboratory (InSPIRE project), Open Energy Data Initiative submission 8568, DOI 10.25984/3363762."
+notes = "OEDI submission 8568 declares license https://creativecommons.org/licenses/by/4.0/ in its JSON-LD and license badge; its only data resource is s3://oedi-data-lake/inspire/agrivoltaics_irradiance/. Attribute NREL / InSPIRE and cite the DOI."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NREL simulation output hosted on the public, anonymous OEDI S3 data lake; no mirrors."
+usage_notes = "Physical simulation output on a geographic weather grid; no personal or sensitive data."
+
+[[origins]]
+id = "oedi_data_lake"
+name = "Open Energy Data Initiative data lake (AWS S3, oedi-data-lake)"
+url = "https://oedi-data-lake.s3.amazonaws.com/inspire/agrivoltaics_irradiance/v1.0/"
+type = "bucket"
+notes = "Anonymous HTTPS access; zarr v2 directory stores configuration_01.zarr ... configuration_11.zarr, objects last modified 2026-02-19."
+
+[[resources]]
+id = "ground_irradiance_zarr_metadata"
+origin = "oedi_data_lake"
+url = "https://oedi-data-lake.s3.amazonaws.com/inspire/agrivoltaics_irradiance/v1.0/configuration_01.zarr/ground_irradiance/.zarray"
+type = "file"
+version = "v1.0 (S3 object 2026-02-19)"
+access = "Direct public download."
+size_bytes = 371
+sha256 = "db313a65d2cf4c1128a7bb16102aafbb0475d503cfdf811812eee98994ea59a0"
+local_path = "downloads/oedi_inspire_agrivoltaic_ground_irradiance_f64/ground_irradiance.zarray"
+notes = "dtype <f8, shape [523385, 8760, 10], chunks [40, 8760, 10], C order, Blosc lz4 clevel 5 byte-shuffle, fill NaN. gid/.zarray (321 B, sha256 05537d80...) is fetched alongside."
+
+[[resources]]
+id = "gid_index_chunks"
+origin = "oedi_data_lake"
+url = "https://oedi-data-lake.s3.amazonaws.com/inspire/agrivoltaics_irradiance/v1.0/configuration_01.zarr/gid/"
+type = "file"
+version = "v1.0 (S3 objects 2026-02-19)"
+access = "Direct public download of chunks gid/0 ... gid/7; sizes, ETags and SHA-256 pinned in sources.tsv."
+size_bytes = 44975
+sha256 = ""
+local_path = "downloads/oedi_inspire_agrivoltaic_ground_irradiance_f64/"
+notes = "int32 NSRDB gid per zarr row (523,385 strictly increasing values, 18316 ... 1465865); used only to name samples."
+
+[[resources]]
+id = "ground_irradiance_chunks"
+origin = "oedi_data_lake"
+url = "https://oedi-data-lake.s3.amazonaws.com/inspire/agrivoltaics_irradiance/v1.0/configuration_01.zarr/ground_irradiance/"
+type = "shard"
+version = "v1.0 (S3 objects 2026-02-19)"
+access = "Direct public download of 12 chunk objects <k>.0.0 with k = 545 + 1090*i, i = 0..11; exact sizes and S3 ETags (8 MiB multipart MD5) pinned in sources.tsv."
+size_bytes = 151657702
+sha256 = ""
+local_path = "downloads/oedi_inspire_agrivoltaic_ground_irradiance_f64/"
+notes = "Each object is one Blosc1/LZ4 frame holding 40 gids x 8760 h x 10 positions of <f8 (28,032,000 B raw). Store has 13,085 chunks (165.5 GB); the fixed stride spans the whole gid range."
+
+[local_paths]
+downloads = "downloads/oedi_inspire_agrivoltaic_ground_irradiance_f64/"
+filtered = "filtered/oedi_inspire_agrivoltaic_ground_irradiance_f64/"
+index = "index/oedi_inspire_agrivoltaic_ground_irradiance_f64/"
+samples = "samples/oedi_inspire_agrivoltaic_ground_irradiance_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/oedi_inspire_agrivoltaic_ground_irradiance_f64/samples.jsonl"
+summary = "Download 12 pinned zarr chunks of ground_irradiance plus the gid index, decode Blosc1/LZ4 + byte-shuffle in pure Python, and emit one raw little-endian float64 [8760, 10] sample per NSRDB grid point."
+deterministic_notes = "Chunk indices are fixed (545 + 1090*i, i = 0..11, over 13,085 chunks); sizes and S3 ETags are verified on download and SHA-256 recorded in download_plan.tsv. The decoder (scripts/blosc_lz4.py) was self-tested against the lz4 CLI and synthetic Blosc frames (split/unsplit, raw streams, memcpyed, short final block) and requires every block to consume exactly its byte range. Samples are written in zarr row order, named by NSRDB gid; verify re-decodes all chunks, re-applies the NaN policy, and checks bytes, index, totals, degeneracy and float64 width honesty."
+
+[[series]]
+id = "ground_irradiance_f64"
+description = "Hourly simulated ground-level irradiance (W/m2) at 10 positions across the inter-row space of an agrivoltaic PV array, configuration 01, one full year per NSRDB grid point."
+semantic_meaning = "ground_irradiance[gid, time, distance]: irradiance reaching the ground under/between PV rows, simulated by NREL (InSPIRE) from NSRDB 2001 weather; inner axis = 10 inter-row positions, so each hour is a 10-point across-row shading profile."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Values are the stored <f8 zarr elements, decoded losslessly and written byte-for-byte; no rounding, scaling or transposition."
+source_resources = ["ground_irradiance_zarr_metadata", "gid_index_chunks", "ground_irradiance_chunks"]
+source_format = "zarr v2 array, Blosc1 LZ4 byte-shuffled chunks"
+source_field = "configuration_01.zarr/ground_irradiance"
+filtered_input_path = "filtered/oedi_inspire_agrivoltaic_ground_irradiance_f64/build_stats.json"
+filtering = "Only ground_irradiance of configuration_01 is emitted; the other 10 configurations and all NSRDB input or SAM output variables (ghi, dni, temp_air, poa_*, ...) are excluded. All 40 rows of each pinned chunk are candidates."
+missing_value_policy = "A gid containing any NaN (zarr fill) is excluded entirely, whether all-NaN or partial; infinities are fatal. Night-time exact zeros (about 52% of values) are real model output and are kept."
+conversion = "Blosc1 frame -> per-block LZ4 streams -> inverse 8-byte shuffle -> little-endian float64 C-order [40, 8760, 10]; each gid's contiguous [8760, 10] slab (700,800 bytes) is written unchanged as samples/.../gid_<nsrdb_gid>.bin."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array, C order [8760 hours, 10 inter-row positions]"
+sample_geometry = "hourly_time_by_inter_row_position_grid"
+sample_rank = 2
+sample_axes = ["hour_of_2001", "inter_row_position"]
+natural_record_kind = "nsrdb_grid_point_annual_ground_irradiance_profile"
+sample_count = 480
+total_size_bytes = 336384000
+output_path = "samples/oedi_inspire_agrivoltaic_ground_irradiance_f64/ground_irradiance_f64/"

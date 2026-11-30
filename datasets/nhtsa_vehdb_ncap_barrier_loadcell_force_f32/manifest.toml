@@ -1,0 +1,97 @@
+manifest_version = 1
+dataset_id = "nhtsa_vehdb_ncap_barrier_loadcell_force_f32"
+name = "NHTSA NCAP Frontal Rigid-Barrier Load-Cell Force Time Histories Float32"
+description = "Per-cell longitudinal impact-force time histories (BARRIER FX, newtons, 10 kHz, -30..+300 ms) from the 176-cell Advanced Research Load Cell Barrier in NHTSA NCAP 35 mph full-frontal rigid-barrier crash tests run by KARCO Engineering (38 tests, model years 2013-2019), decoded from the official UDS-1992 float32 curve files."
+homepage = "https://nrd.api.nhtsa.dot.gov/nhtsa/vehicle/swagger-ui/index.html"
+
+[license]
+name = "U.S. Government work (public domain, 17 USC 105)"
+spdx = "LicenseRef-US-Public-Domain"
+url = "https://catalog.data.gov/dataset/vehicle-crash-test-database"
+citation = "National Highway Traffic Safety Administration, Vehicle Crash Test Database (NHTSA Research Data, nrd.api.nhtsa.dot.gov), New Car Assessment Program frontal tests."
+notes = "Federal NCAP test data produced for NHTSA. The data.gov / DOT entry for the Vehicle Crash Test Database (identifier https://data.transportation.gov/api/views/ubt8-8i5i) lists accessLevel public, rights [\"public\"], publisher National Highway Traffic Safety Administration; its license field is empty, so the grant rests on 17 USC 105 (same basis as the accepted nhtsa_fars_2022_crash_tables_f64). Preserve NHTSA attribution and test numbers."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NHTSA static distribution (nrd-static.nhtsa.dot.gov) resolved through the official NHTSA vehicle-database API; no mirrors. Only barrier-wall load-cell force channels are emitted; no anthropomorphic-dummy, vehicle, or personal data."
+usage_notes = "Public U.S. government engineering test data, appropriate for reproducible numeric collection."
+
+[[origins]]
+id = "nhtsa_nrd_api"
+name = "NHTSA Research Data vehicle-database API"
+url = "https://nrd.api.nhtsa.dot.gov/nhtsa/vehicle/api/v1"
+type = "api"
+notes = "by-search (test listing), vehicle-documents/test-no/<n> (udsFiles URL), get-barrier-info/<n> (barrier description). Fetched by download.sh as small provenance documents."
+
+[[origins]]
+id = "nhtsa_nrd_static"
+name = "NHTSA Research Data static UDS distribution"
+url = "https://nrd-static.nhtsa.dot.gov/compress/uds/vehdb/"
+type = "bucket"
+notes = "One UDS-1992 zip per test under v<NN000>/v<NNN00>/v<NNNNN>UDS.zip; the naive v<n>/v<n> path returns 403, so URLs are taken from the documents API."
+
+[[resources]]
+id = "test_listing"
+origin = "nhtsa_nrd_api"
+url = "https://nrd.api.nhtsa.dot.gov/nhtsa/vehicle/api/v1/vehicle-database-test-results/by-search?testNoFrom=9000&testNoTo=11000&count=2500"
+type = "api_query_result"
+version = "live (validated, not hash-pinned)"
+access = "Public anonymous JSON API."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/nhtsa_vehdb_ncap_barrier_loadcell_force_f32/api/search_9000_11000.json"
+notes = "Second shard testNoFrom=7000&testNoTo=8999&count=2500 is stored as search_7000_8999.json (pages cap near 2,500 rows). Used to confirm each pinned test is NEW CAR ASSESSMENT TEST / VEHICLE INTO BARRIER / impactAngle 0, lab and model year. Per-test docs_<n>.json and barrier_<n>.json are stored beside it and must match sources.tsv (udsFiles URL; LOAD CELL BARRIER, ADVANCED RESEARCH LOAD CELL BARRIER, RIGID, angle 0)."
+
+[[resources]]
+id = "uds_zips"
+origin = "nhtsa_nrd_static"
+url = "https://nrd-static.nhtsa.dot.gov/compress/uds/vehdb/"
+type = "archive"
+version = "S3 object versions as of 2026-11-30 (Last-Modified 2021-12-19 .. 2023-10-25)"
+access = "Direct public download, one zip per test; URLs, sizes, MD5 (single-part S3 ETag) pinned in sources.tsv; SHA-256 recorded in download_plan.tsv and re-checked by build."
+size_bytes = 128453840
+sha256 = ""
+local_path = "downloads/nhtsa_vehdb_ncap_barrier_loadcell_force_f32/uds/"
+notes = "38 zips (tests 8204..10681), see sources.tsv. Each holds ~630 UDS-1992 curve files (one per channel); 176 are BARRIER FX load-cell channels."
+
+[local_paths]
+downloads = "downloads/nhtsa_vehdb_ncap_barrier_loadcell_force_f32/"
+filtered = "filtered/nhtsa_vehdb_ncap_barrier_loadcell_force_f32/"
+index = "index/nhtsa_vehdb_ncap_barrier_loadcell_force_f32/"
+samples = "samples/nhtsa_vehdb_ncap_barrier_loadcell_force_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nhtsa_vehdb_ncap_barrier_loadcell_force_f32/samples.jsonl"
+summary = "Download 38 pinned NCAP UDS zips, decode the UDS-1992 512-byte record stream of every member, keep AS-MEASURED BARRIER FX load-cell curves of the Advanced Research Load Cell Barrier with the -300..2999 x 100 us window, and emit each curve as one little-endian float32 sample."
+deterministic_notes = "sources.tsv pins test list, URLs, sizes and MD5; download.sh checks size, MD5, API provenance, zip CRCs and UDS semantics; build re-checks SHA-256 against download_plan.tsv. Members are processed in name order, samples ordered by test then (row, column). Selection: sensor FORCE, axis XG, units NEWTONS, attachment 'LOAD CELL ROW r COLUMN c', comment exactly 'BARRIER FX' (a trailing comma tolerated), status AS MEASURED, barrier comment ADVANCED RESEARCH LOAD CELL BARRIER, first/last point -300/2999, increment float32 1e-4 s. Curves with non-finite values, |F| > 1e6 N, constant values, or peak |F| < 500 N are excluded and tallied identically by build and verify. verify.sh re-decodes all zips with an independent implementation and compares bytes, index fields, aggregate SHA-256, exclusion tallies and manifest totals."
+
+[[series]]
+id = "barrier_fx_f32"
+description = "Longitudinal (XG) impact force on one load cell of the rigid load-cell barrier wall during a full-vehicle 35 mph frontal NCAP crash."
+semantic_meaning = "Force in newtons measured by one of the 176 cells (11 rows x 16 columns) of the Advanced Research Load Cell Barrier, sampled every 100 us from -30 ms to +299.9 ms around first contact, as published by NHTSA with status AS MEASURED (test 10000 declares a 2900 Hz DAS pre-filter)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "UDS-1992 stores each curve as IEEE-754 binary32 (big-endian 'SUN' format); values are byte-swapped to little-endian without arithmetic. They are engineering-unit DAS readings (ADC count x per-channel non-dyadic scale, ~9.7-11.3 N step), see README for distinct-value statistics."
+source_resources = ["uds_zips"]
+source_format = "NHTSA UDS-1992 curve file (512-byte records: file header, CURVE HDR, Y DATA records of 125 float32) inside per-test zip"
+source_field = "Y DATA float32 samples of curves with sensor type FORCE, axis XG, units NEWTONS, comment BARRIER FX"
+filtered_input_path = "filtered/nhtsa_vehdb_ncap_barrier_loadcell_force_f32/build_stats.json"
+filtering = "Only the 38 KARCO-run NCAP frontal tests whose barrier is the ADVANCED RESEARCH LOAD CELL BARRIER and whose barrier channels use the -300..2999 point window at 100 us. Moment (MY/MZ), dummy, vehicle and other channels are skipped. Annotated (e.g. 'CHANNEL FAILED') or non-AS-MEASURED curves are excluded."
+missing_value_policy = "No values are dropped or imputed inside a curve. Whole curves are excluded if any value is non-finite, any |F| exceeds 1e6 N, the curve is constant, or its peak |F| is below 500 N (baseline-only cell); the same tallies are recomputed by verify.sh."
+conversion = "Parse 512-byte records, concatenate Y DATA payloads (125 float32 per record), take exactly last-first+1 = 3300 values, require zero padding after them, convert big-endian to little-endian float32 bit-exactly, one file per curve."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw little-endian float32 time series"
+sample_geometry = "one_load_cell_force_time_history"
+sample_rank = 1
+sample_axes = ["time"]
+natural_record_kind = "nhtsa_uds_crash_test_channel_curve"
+sample_count = 6614
+total_size_bytes = 87304800
+output_path = "samples/nhtsa_vehdb_ncap_barrier_loadcell_force_f32/barrier_fx_f32/"

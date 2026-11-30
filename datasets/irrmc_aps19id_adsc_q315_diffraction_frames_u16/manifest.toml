@@ -1,0 +1,102 @@
+manifest_version = 1
+dataset_id = "irrmc_aps19id_adsc_q315_diffraction_frames_u16"
+name = "IRRMC CSGID Protein-Crystal X-ray Diffraction Frames, APS 19-ID ADSC Quantum 315r SN 914, UInt16"
+description = "40 native uint16 3072x3072 raw X-ray diffraction images (one rotation frame per crystal/project) from 40 Center for Structural Genomics of Infectious Diseases (CSGID) structure-determination datasets collected 2008-2012 on the single ADSC Quantum 315r CCD (serial 914, 2x2 hardware binning) at APS SBC beamline 19-ID. The frames are decoded from SMV .img members at the head of the IRRMC project tarballs, fetched as bounded byte-range prefixes."
+homepage = "https://proteindiffraction.org/"
+
+[license]
+name = "Creative Commons CC0 1.0 Universal Public Domain Dedication"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "Integrated Resource for Reproducibility in Macromolecular Crystallography (IRRMC), https://proteindiffraction.org/ (Grabowski M, et al. Acta Cryst D72:1181-1193 (2016); Grabowski M, et al. IUCrJ 6:1-13 (2019)). Per-dataset DOIs (10.18430/...) are listed in scripts/projects.tsv and in every index row."
+notes = "IRRMC home page: 'Data downloaded from IRRMC may be freely used under the Creative Commons license CC0 ( Public Domain Dedication Waiver).' download.sh fetches the home page and fails if that sentence disappears. IRRMC asks users to credit the resource and cite dataset DOIs. That is a request, not a licence condition."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official IRRMC data server (data.proteindiffraction.org, University of Virginia), anonymous HTTPS with byte ranges; no mirrors. Protein crystals of bacterial/pathogen proteins; no human-subject material."
+usage_notes = "Samples hold only detector pixel values. The SMV header contains beamline log fields (e.g. a generic beamline account name and the original file path), which are validated but never copied into samples or index rows."
+
+[[origins]]
+id = "irrmc"
+name = "Integrated Resource for Reproducibility in Macromolecular Crystallography (proteindiffraction.org)"
+url = "https://proteindiffraction.org/"
+type = "data_portal"
+notes = "Raw diffraction image archive of PDB depositions by the structural-genomics centres. The search 'beamline=19-ID' returned 608 projects on 2026-11-30, 385 of them CSGID .tar.bz2 tarballs under https://data.proteindiffraction.org/csgid/."
+
+[[resources]]
+id = "irrmc_home"
+origin = "irrmc"
+url = "https://proteindiffraction.org/"
+type = "file"
+version = "fetched at download time"
+access = "Anonymous HTML; must contain the CC0 sentence."
+size_bytes = 24134
+sha256 = ""
+local_path = "downloads/irrmc_aps19id_adsc_q315_diffraction_frames_u16/irrmc_home.html"
+notes = "Licence evidence only. Size is indicative, not enforced."
+
+[[resources]]
+id = "project_pages"
+origin = "irrmc"
+url = "https://proteindiffraction.org/project/<project>/"
+type = "file"
+version = "fetched at download time"
+access = "Anonymous HTML, one per pinned project; must name the project, carry its pinned DOI and download URL, and list a dataset with equipment '19-ID at APS'."
+size_bytes = 680000
+sha256 = ""
+local_path = "downloads/irrmc_aps19id_adsc_q315_diffraction_frames_u16/pages/<project>.html"
+notes = "Metadata only; about 17 KB each. Size is indicative."
+
+[[resources]]
+id = "tarball_prefixes"
+origin = "irrmc"
+url = "https://data.proteindiffraction.org/csgid/<project>.tar.bz2"
+type = "other"
+version = "40 archives pinned in scripts/projects.tsv by URL, archive size (Content-Range total), Last-Modified, ETag, first .img member name and size, SMV date/distance/oscillation/exposure/wavelength"
+access = "Range GETs from byte 0. The prefix grows from 6 MiB in 1 MiB steps (cap 24 MiB) until the first .img tar member decodes completely. Every chunk must be an exact 206 Content-Range whose total equals the pinned archive size."
+size_bytes = 279969792
+sha256 = ""
+local_path = "downloads/irrmc_aps19id_adsc_q315_diffraction_frames_u16/<project>.tar.bz2.prefix"
+notes = "The 40 archives total 60.2 GB. Only 6, 7 or 8 MiB is fetched from each (realized 2026-11-29: 15/23/2 projects, 279,969,792 B in total). The IDP tarballs are single-stream bzip2. Decoding loops BZ2Decompressor over unused_data so pbzip2 multi-stream files work too. Prefix lengths and SHA-256 of prefix and decoded frame were written to filtered/<id>/realized_pins.tsv by the first build and copied into projects.tsv. download.sh, build.sh and verify.sh enforce them."
+
+[local_paths]
+downloads = "downloads/irrmc_aps19id_adsc_q315_diffraction_frames_u16/"
+filtered = "filtered/irrmc_aps19id_adsc_q315_diffraction_frames_u16/"
+index = "index/irrmc_aps19id_adsc_q315_diffraction_frames_u16/"
+samples = "samples/irrmc_aps19id_adsc_q315_diffraction_frames_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/irrmc_aps19id_adsc_q315_diffraction_frames_u16/samples.jsonl"
+summary = "Range-fetch a bounded bzip2 prefix of 40 pinned CSGID project tarballs, decode the first tar member (an ADSC SMV .img), validate the SMV header against one exact detector regime, and emit the 3072x3072 uint16 pixel block unchanged as one raw little-endian sample per crystal (40 samples, 754,974,720 bytes)."
+deterministic_notes = "discover.sh documents the selection. The CSGID .tar.bz2 links from the IRRMC 'beamline=19-ID' search are byte-sorted (385) and every third is probed with a 458,752-byte range (129). Projects whose first .img header matches the regime exactly are kept (56). Forty are taken at positions floor((2k+1)*56/80). The regime: HEADER_BYTES=6144, DIM=2, TYPE=unsigned_short, SIZE1=SIZE2=3072, BIN=2x2, BIN_TYPE=HW twice, PIXEL_SIZE=0.102588, DETECTOR_SN=914, CCD=TH7899, CREV=1, ADC=fast, UNIF_PED=1500, IMAGE_PEDESTAL=40, BEAMLINE_NAME=ID19_, BYTE_ORDER=big_endian then little_endian, member size 18,880,512. download.sh additionally checks the CC0 sentence, each project page (name, DOI, URL, '19-ID at APS'), exact 206 Content-Ranges, tar header checksums, the pinned first .img member name and size, the SMV header against the regime and the pinned per-frame values (DATE, DISTANCE, OSC_RANGE, TIME, WAVELENGTH), padding after the closing brace, and completeness of the member. build.sh and verify.sh reject each frame unless: at least 256 distinct values; modal and zero fractions at most 0.5; median between 41 and 4000 ADU (above the 40 ADU pedestal); maximum at least 1000 with at least 20 pixels above 1000; little-endian neighbour difference at least 10x smaller than the byte-swapped reading; at most 64 constant rows; no duplicate frame. verify.sh re-derives every frame with bz2.BZ2File and the tarfile module, re-parses the header with its own regex, byte-compares the samples, recomputes statistics and index fields, checks that the sample directory matches the index, and checks manifest sample_count and total_size_bytes. Samples are written in project-name order."
+
+[[series]]
+id = "adsc_q315r_sn914_diffraction_frame_u16"
+description = "Raw rotation-method X-ray diffraction images of protein crystals, one 3072x3072 frame per CSGID project, from the ADSC Quantum 315r CCD serial 914 at APS 19-ID."
+semantic_meaning = "Each value is the 16-bit reading of one 2x2 hardware-binned pixel (102.588 um) of the 3x3-module ADSC Quantum 315r fibre-optic-taper CCD (TH7899 chips), with a 40 ADU offset (IMAGE_PEDESTAL=40). Each frame integrates 1-10 s of 12.66-12.69 keV (0.977-0.980 A) synchrotron X-rays while the crystal rotates 0.5-1 degree, at 162-420 mm from the crystal. Content: Bragg reflections from a protein crystal, solvent and ice rings, a beam-stop shadow and smooth diffuse background. Strong reflections saturate at 65535. Some pixels read zero, mostly at the detector margins. These are the corrected images as written by the ADSC software (CREV=1), not dark frames."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Every frame header declares TYPE=unsigned_short, SIZE1=SIZE2=3072, HEADER_BYTES=6144. It also declares BYTE_ORDER twice: big_endian first, little_endian second. The pixel statistics settle this as little-endian (see README): read as LE, the frames have a background just above the 40 ADU pedestal and small neighbour differences; read as BE, the median and neighbour differences jump by two orders of magnitude. build.sh and verify.sh record this evidence per frame and require the 10x ratio. Samples are bytes 6144..18,880,511 of the member, unchanged."
+source_resources = ["tarball_prefixes"]
+source_format = "ADSC SMV diffraction image (6144-byte ASCII '{ KEY=VALUE; }' header + 3072x3072 unsigned 16-bit raster), first .img member of a bzip2-compressed GNU tar project archive"
+source_field = "SMV image raster after HEADER_BYTES (SIZE1 fast x SIZE2 slow, TYPE=unsigned_short): CCD counts per binned pixel"
+filtered_input_path = "filtered/irrmc_aps19id_adsc_q315_diffraction_frames_u16/ingest_stats.json"
+filtering = "Only CSGID .tar.bz2 projects found by the IRRMC 'beamline=19-ID' search. Only detector serial 914 in the single regime above. Other serials (e.g. SN 458, also seen at 19-ID), software-binned (BIN_TYPE=SW), CREV=0, unbinned 6144x6144 frames, CBF/Pilatus data and other formats are excluded. One frame per project: the first .img member in tar order (any frame of the sweep, not necessarily the first exposure), so each sample is a different crystal. Consecutive frames of one sweep would be near-duplicates. Every pixel of each kept frame is emitted, with no crop or mask."
+missing_value_policy = "There are no missing-value sentinels. Zero is a real reading (mostly detector margins) and stays in place, as do sub-pedestal values. 65535 is real saturation of strong Bragg spots and stays in place (count recorded per frame as saturated_65535). Fatal, identically in build and verify: any size, Content-Range, bz2, tar checksum or SMV-regime deviation; a truncated member; a constant frame; fewer than 256 distinct values; a modal or zero fraction above 0.5; a median outside 41-4000; no signal above 1000; weak byte-order evidence; more than 64 constant rows; a duplicate frame."
+conversion = "Decode the bzip2 prefix (BZ2Decompressor over unused_data until the member end is covered), walk the GNU tar headers (checksum-verified, PaxHeaders skipped) to the first regular .img member, parse and validate the SMV header, and write member bytes HEADER_BYTES..end (3072 rows of 3072 uint16, slow axis first, little-endian as stored) as one raw sample. No byte swap, rescaling, pedestal subtraction, flip or crop."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 X-ray diffraction frame"
+sample_geometry = "xray_diffraction_detector_frame_2d"
+sample_rank = 2
+sample_shape = [3072, 3072]
+sample_axes = ["detector_slow_y", "detector_fast_x"]
+natural_record_kind = "rotation_method_smv_diffraction_frame"
+sample_count = 40
+total_size_bytes = 754974720
+output_path = "samples/irrmc_aps19id_adsc_q315_diffraction_frames_u16/adsc_q315r_sn914_diffraction_frame_u16/"

@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "noaa_psl_hmt_parsivel_raw_dsd_velocity_counts_u8"
+name = "NOAA PSL HMT-West OTT Parsivel Raw Drop Velocity x Diameter Count Matrices UInt8"
+description = "Native OTT Parsivel telegram field 93 (32 fall-velocity x 32 drop-diameter particle-count matrix per 10-s record) for every wet station-hour of the NOAA PSL Hydrometeorology Testbed (HMT-West) raw disdrometer archive at Alta, Brownsville and Blue Canyon, California, Nov 2007 - Jan 2008."
+homepage = "https://downloads.psl.noaa.gov/psd2/data/realtime/DisdrometerParsivel/Raw/"
+
+[license]
+name = "US Government work, public domain (NOAA Physical Sciences Laboratory)"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://psl.noaa.gov/disclaimer/"
+citation = "Data provided by the NOAA/OAR/PSL, Boulder, Colorado, USA, from their Web site at https://psl.noaa.gov/"
+notes = "PSL disclaimer: 'The information on government servers are in the public domain, unless specifically annotated otherwise, and may be used freely by the public so long as you do not 1) claim it is your own ..., 2) use it in a manner that implies an endorsement or affiliation with NOAA, or 3) modify it in content and then present it as official government material.' Acknowledgement requested. No annotation restricts the DisdrometerParsivel directory. download.sh re-fetches the disclaimer and fails if the public-domain sentence disappears."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA PSL data server; instrument telegrams logged by PSL at HMT-West field sites. No mirrors."
+usage_notes = "Physical particle counts from a laser optical disdrometer; no personal content."
+
+[[origins]]
+id = "psl_realtime"
+name = "NOAA PSL realtime instrument archive (HMT-West)"
+url = "https://downloads.psl.noaa.gov/psd2/data/realtime/DisdrometerParsivel/Raw/"
+type = "data_portal"
+notes = "Apache directory tree <station>/<year>/<doy>/<site><yyy><doy><hh>_raw.zip, static since 2008-2013 (directory mtimes 2013-05-13, file mtimes Nov 2007 - Jan 2008)."
+
+[[resources]]
+id = "parsivel_raw_hourly_zips"
+origin = "psl_realtime"
+url = "https://downloads.psl.noaa.gov/psd2/data/realtime/DisdrometerParsivel/Raw/"
+type = "file"
+version = "listing walked 2026-11-30 (discover.sh); file list, exact sizes, Last-Modified and sha256 pinned in sources.tsv"
+access = "Direct anonymous HTTPS download of each hourly zip."
+size_bytes = 6745453
+sha256 = ""
+local_path = "downloads/noaa_psl_hmt_parsivel_raw_dsd_velocity_counts_u8/"
+notes = "Every hourly zip under ata/2007, bbd/2007, blu/2007 and blu/2008. czc/2010 (one day, a different instrument serial, stored as bare .txt rather than zip) is excluded. size_bytes is the sum of pinned file sizes; per-file sizes and sha256 are in sources.tsv."
+
+[[resources]]
+id = "psl_disclaimer"
+origin = "psl_realtime"
+url = "https://psl.noaa.gov/disclaimer/"
+type = "file"
+version = "fetched at download time"
+access = "Direct public download; checked for the public-domain sentence."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/noaa_psl_hmt_parsivel_raw_dsd_velocity_counts_u8/psl_disclaimer.html"
+notes = "License evidence only; HTML page changes over time so it is not checksum-pinned."
+
+[local_paths]
+downloads = "downloads/noaa_psl_hmt_parsivel_raw_dsd_velocity_counts_u8/"
+filtered = "filtered/noaa_psl_hmt_parsivel_raw_dsd_velocity_counts_u8/"
+index = "index/noaa_psl_hmt_parsivel_raw_dsd_velocity_counts_u8/"
+samples = "samples/noaa_psl_hmt_parsivel_raw_dsd_velocity_counts_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/noaa_psl_hmt_parsivel_raw_dsd_velocity_counts_u8/samples.jsonl"
+summary = "Download every pinned hourly Parsivel raw-telegram zip, parse each 10-s record, check that no count anywhere exceeds 255, and emit one uint8 sample per wet station-hour holding that hour's valid field-93 count matrices in native record order."
+deterministic_notes = "sources.tsv pins every file URL, exact size, Last-Modified and sha256 (all 422 files). download.sh validates size, sha256, zip CRC, single member name, Parsivel header and header date/hour vs file name. build.sh scans all hours before emitting; any count > 255 aborts the build (no clipping, no value-based dropping). Records whose last token is not exactly 1024 unsigned integers are skipped and counted. Hours with fewer than 30 non-empty records are dropped as dry. Samples are written in sources.tsv order (station, year, doy, hour). verify.sh re-derives every sample with a second byte-level parser and compares bytes, sha256, shapes, counts and manifest totals."
+
+[[series]]
+id = "parsivel_raw_velocity_diameter_counts_u8"
+description = "OTT Parsivel raw-data field 93: particle counts per fall-velocity class x drop-diameter class, per 10-s record, for one station-hour."
+semantic_meaning = "Number of hydrometeors (rain drops, snow or mixed-phase particles) detected by the 650 nm laser sheet in each of 32 velocity classes x 32 equivalent-diameter classes during one 10-s interval. Each sample stacks the hour's logged records in native time order. PSL's logger wrote only telegrams with at least one particle (no all-zero record exists in the archive), so a sample has 30-360 records and dry 10-s slots are absent rather than zero-filled."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The instrument reports field 93 as decimal integers (native range 0-999). Every value in the pinned population is checked to be <= 255 and stored unchanged as uint8."
+source_resources = ["parsivel_raw_hourly_zips"]
+source_format = "zip-wrapped OTT Parsivel ASCII telegram log (one 10-s record per line)"
+source_field = "field 93 raw data: last whitespace token of each record, 1024 comma-separated integer counts (32 velocity classes x 32 diameter classes, diameter fastest)"
+filtered_input_path = "filtered/noaa_psl_hmt_parsivel_raw_dsd_velocity_counts_u8/ingest_stats.json"
+filtering = "All hourly zips at ata/2007, bbd/2007, blu/2007, blu/2008. A station-hour is emitted when it has at least 30 valid records with a non-zero count (since the logger dropped dry telegrams, this equals at least 30 logged records, i.e. 5 wet minutes); drier hours (209 of 422, holding 1,204 of 56,468 records) are dropped and listed in ingest_stats.json. Scalar fields and the field 90/91 float lists are not emitted."
+missing_value_policy = "Records whose last token is not exactly 1024 unsigned decimal integers (truncated, garbled or blank lines) are skipped and counted per hour (skipped_records in the index); the hour keeps its remaining valid records and valid_records is recorded. Zeros are genuine empty velocity/diameter bins, not fill. No sentinel exists in field 93. Any count > 255 aborts the build."
+conversion = "int() of each of the 1024 tokens, stored as one uint8 byte each, records concatenated in file order: sample shape [valid_records, 32 velocity, 32 diameter], C order."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 count tensor"
+sample_geometry = "station_hour_by_10s_record_velocity_diameter_histogram"
+sample_rank = 3
+sample_axes = ["record_10s", "velocity_class", "diameter_class"]
+natural_record_kind = "parsivel_station_hour_raw_telegram_file"
+sample_count = 213
+total_size_bytes = 56590336
+output_path = "samples/noaa_psl_hmt_parsivel_raw_dsd_velocity_counts_u8/parsivel_raw_velocity_diameter_counts_u8/"

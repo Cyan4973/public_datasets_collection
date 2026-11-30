@@ -1,0 +1,81 @@
+manifest_version = 1
+dataset_id = "noaa_ngs_gravd_airborne_full_field_gravity_f64"
+name = "NOAA NGS GRAV-D Airborne Full-Field Gravity (1 Hz BETA blocks), Float64"
+description = "Full-field airborne gravity at flight altitude (mGal, 0.01 mGal lattice) from NOAA NGS GRAV-D survey blocks, one little-endian float64 sample per contiguous 1 Hz segment of each survey flight line, from the latest BETA release of 53 pure-1 Hz blocks."
+homepage = "https://geodesy.noaa.gov/GRAV-D/data_products.shtml"
+
+[license]
+name = "U.S. Government Public Domain"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.fisheries.noaa.gov/inport/item/39698"
+citation = "NOAA National Geodetic Survey, GRAV-D Science Team: Gravity for the Redefinition of the American Vertical Datum (GRAV-D) airborne gravity data, block releases BETA1/BETA2; archived at NCEI, doi:10.25921/cjc9-bh63."
+notes = "Work product of NOAA/NGS, a U.S. federal agency (17 U.S.C. 105). The FGDC/ISO metadata shipped inside 52 of the 53 block zips state 'Access_Constraints: None' (download.sh checks this; AS07 ships no metadata file) and 'Use_Constraints: Must read and fully comprehend the metadata prior to use, acknowledgment of the Originator when using the data set as a source, data should not be used beyond the limits of the source scale'. Acknowledge NOAA NGS GRAV-D. Same public-domain basis as the accepted NOAA CORS and CO-OPS recipes."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA NGS public FTP-over-HTTPS tree geodesy.noaa.gov/pub/grav-d; no mirrors."
+usage_notes = "Geophysical survey measurements (gravity along aircraft flight lines); no personal data."
+
+[[origins]]
+id = "noaa_ngs_grav_d"
+name = "NOAA National Geodetic Survey GRAV-D data products"
+url = "https://geodesy.noaa.gov/pub/grav-d/"
+type = "mirrorless_archive"
+notes = "Apache directory listing with one directory per survey block (64 blocks as of 2026-11-30); each holds NGS_GRAVD_Block_<B>_BETA<n>.zip data releases plus *_images.zip."
+
+[[resources]]
+id = "gravd_block_zips"
+origin = "noaa_ngs_grav_d"
+url = "https://geodesy.noaa.gov/pub/grav-d/"
+type = "archive"
+version = "Latest BETA release per block as listed 2026-11-30 (BETA2 for AS01, AS03, CS01-CS04, EN01, EN02, EN04-EN06, EN09, ES04, PN01, TS01; BETA1 otherwise); zip names, sizes, main-member CRC32 and sizes pinned in sources.tsv"
+access = "Direct public download of the 53 zips <base>/<BLOCK>/<zip_name> listed in sources.tsv; resumable curl (-C -, stall-bounded)."
+size_bytes = 198595865
+sha256 = ""
+local_path = "downloads/noaa_ngs_gravd_airborne_full_field_gravity_f64/zips/"
+notes = "NGS publishes no checksums; per-zip byte size, SHA-256 (recorded at the first download 2026-11-30 and pinned) and the main data member's CRC32/compressed/uncompressed sizes (read from the central directory by range request) are pinned in sources.tsv; download.sh rejects any mismatch and rewrites downloads/<id>/sha256.tsv. Excluded blocks: 20 Hz AS08, AS09, CS09, CS10, ES10, MS05; mixed 1 Hz/20 Hz AS06, ES07, MS01, PN03; finer 0.0001 mGal lattice CS08. Supplement members (cross/transit lines), PDFs, KML and image zips are not used."
+
+[local_paths]
+downloads = "downloads/noaa_ngs_gravd_airborne_full_field_gravity_f64/"
+filtered = "filtered/noaa_ngs_gravd_airborne_full_field_gravity_f64/"
+index = "index/noaa_ngs_gravd_airborne_full_field_gravity_f64/"
+samples = "samples/noaa_ngs_gravd_airborne_full_field_gravity_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/noaa_ngs_gravd_airborne_full_field_gravity_f64/samples.jsonl"
+summary = "Validate 53 pinned GRAV-D block zips, stream the main *_Gravity_Data_* member of each, split rows into contiguous 1 Hz segments per flight line, and emit column 6 (full-field gravity, mGal) of every segment with at least 1000 epochs as raw little-endian float64."
+deterministic_notes = "Blocks in sources.tsv order, rows in file order. Segment boundaries: line-id change, a time step other than +1 s (seconds-of-day midnight wrap allowed), or a missing/sentinel gravity value. Sub-second steps (20 Hz regime) or nonzero digits below 0.01 mGal in any pinned block are fatal. Sample file <BLOCK>/<line_id>_s<k>.bin, k = 0-based ordinal of the segment among all segments of that line id in the file (dropped short segments keep their ordinal). verify.sh re-derives all segments with an independent Decimal/datetime parser, byte-compares every sample, and checks index, manifest counts, lattice, range, non-constancy, floors."
+
+[[series]]
+id = "gravd_full_field_gravity_f64"
+description = "Full-field airborne gravity at altitude along GRAV-D survey flight lines, 1 Hz."
+semantic_meaning = "NGS official BETA full-field airborne gravity product in mGal at flight altitude (about 975,000-981,500 mGal; ~6 km and ~11 km survey altitudes): no mean field removed, no altitude correction, no leveling (per each block's ReadMe). One value per second along a survey data line."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Published as ASCII decimals with 2 significant decimals (old-layout blocks print 6 decimals whose last 4 are always zero; new-layout blocks print 2): 8 significant digits, which float32 cannot represent (float32 spacing near 980,000 is 0.0625). float64 is the natural parse of the published decimal, as for the accepted ILRS time-of-flight and NOAA CO-OPS decimal families; the stored double is the nearest binary64 to the published decimal and round-trips exactly to it. Tick lattice: 0.01 mGal."
+source_resources = ["gravd_block_zips"]
+source_format = "Whitespace-delimited ASCII table NGS_GRAVD_Block_<B>_Gravity_Data_(BETA<n>|v1).txt inside the block zip; columns line_id, time (seconds-of-day or YYYYMMDDhhmmssSSS), latitude, longitude, ellipsoid height (m), full-field gravity (mGal) [, undocumented 7th column in CS03, EN08, EN10, ES03]"
+source_field = "column 6: full-field gravity at altitude (mGal)"
+filtered_input_path = "filtered/noaa_ngs_gravd_airborne_full_field_gravity_f64/ingest_stats.json"
+filtering = "Main gravity data member of each of the 53 pinned blocks only (Supplement cross/transit lines excluded); only pure 1 Hz blocks pinned; segments shorter than 1000 epochs dropped. Latitude, longitude, height, time and the 7th column are not emitted."
+missing_value_policy = "A gravity token that is not a plain decimal (NaN, negative sentinels such as -999, blanks) or lies outside [960000, 990000] mGal is treated as missing: the row is skipped and the segment is closed (no interpolation). Time gaps, duplicate or backward timestamps also close the segment. Wrong column counts, foreign line ids after the first data row, sub-second cadence, and sub-0.01-mGal digits are fatal."
+conversion = "float(token) -> struct '<d', one file per contiguous segment; build asserts round(v*100) equals the exact decimal code; verify re-parses with decimal.Decimal and checks the stored double quantizes back to the source decimal."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 1-D array"
+sample_geometry = "airborne_survey_line_time_series"
+sample_rank = 1
+sample_axes = ["epoch_1hz"]
+natural_record_kind = "contiguous_1hz_segment_of_gravd_survey_flight_line"
+sample_count = 2285
+total_size_bytes = 63573216
+output_path = "samples/noaa_ngs_gravd_airborne_full_field_gravity_f64/gravd_full_field_gravity_f64/"
+measurement_type = "airborne_gravimetry"
+instrument_line = "noaa_ngs_grav_d_airborne_gravimeter"
+archive_collection = "geodesy.noaa.gov/pub/grav-d"

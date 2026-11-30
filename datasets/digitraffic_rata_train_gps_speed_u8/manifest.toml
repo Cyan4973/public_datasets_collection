@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "digitraffic_rata_train_gps_speed_u8"
+name = "Fintraffic Digitraffic Rail Onboard-GPS Train Speed Profiles (uint8 km/h per train run, 2024-01-01..2024-02-29)"
+description = "Integer km/h ground speed from the onboard GPS feed of Finnish trains, one uint8 sequence per complete train run (trainNumber + departureDate), about 5 s between fixes, from 60 consecutive Digitraffic daily train-location dumps."
+homepage = "https://www.digitraffic.fi/en/railway-traffic/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Source: Fintraffic / digitraffic.fi, license CC 4.0 BY"
+notes = "https://www.digitraffic.fi/en/terms-of-service/ states: \"Fintraffic's open data is licensed under the Creative Commons 4.0 By license.\" Required credit line example on that page: \"Source: Fintraffic / digitraffic.fi, license CC 4.0 BY\". Modification notice: only the speed field is kept, regrouped per train run, deduplicated by timestamp and serialized as uint8."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Fintraffic open-data dumps served anonymously from rata.digitraffic.fi (public S3 bucket rata-train-location-dumps-prd behind CloudFront). Train-level operational telemetry keyed by public train numbers; no people, vehicles owners or devices are identified."
+usage_notes = "Only the integer speed field is emitted. Coordinates, accuracy and timestamps are not emitted as samples (timestamps of the first and last fix appear only as index metadata)."
+
+[[origins]]
+id = "digitraffic_rata"
+name = "Fintraffic Digitraffic railway traffic open data"
+url = "https://www.digitraffic.fi/en/railway-traffic/"
+type = "bucket"
+notes = "Daily dumps listed at https://rata.digitraffic.fi/api/v1/train-locations/dumps/?prefix=digitraffic-rata-train-locations-2024- (S3 ListBucketResult)."
+
+[[resources]]
+id = "train_location_dumps_2024_01_01_to_2024_02_29"
+origin = "digitraffic_rata"
+url = "https://rata.digitraffic.fi/api/v1/train-locations/dumps/"
+type = "archive"
+version = "60 daily dumps digitraffic-rata-train-locations-2024-01-01.zip .. 2024-02-29.zip, S3 LastModified 2024-01-03 .. 2024-03-02, listed 2026-11-29"
+access = "Anonymous HTTPS GET of each object; exact filenames, sizes, S3 ETags and LastModified are pinned in sources.tsv."
+size_bytes = 1091678599
+sha256 = ""
+local_path = "downloads/digitraffic_rata_train_gps_speed_u8/"
+notes = "Each zip holds one deflate member train-locations-YYYY-MM-DD.json (about 60-350 MB inflated): a JSON array of {trainNumber, departureDate, timestamp, location (GeoJSON point), speed, accuracy}. Integrity is checked by recomputing the S3 ETag locally (MD5 for single-part objects, MD5 of 8 MiB part MD5s for multipart objects), plus zip CRC-32. 2024-02-02 (1.8 MB) and 2024-02-12 (1.2 MB) are genuinely small dumps (days with heavily reduced traffic); they are kept as published."
+
+[local_paths]
+downloads = "downloads/digitraffic_rata_train_gps_speed_u8/"
+filtered = "filtered/digitraffic_rata_train_gps_speed_u8/"
+index = "index/digitraffic_rata_train_gps_speed_u8/"
+samples = "samples/digitraffic_rata_train_gps_speed_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/digitraffic_rata_train_gps_speed_u8/samples.jsonl"
+summary = "Fetch 60 pinned daily dumps, stream-inflate each JSON member with zipfile, parse records incrementally (never loading a whole file), group fixes by trainNumber within the departure-date dump, sort by timestamp, collapse identical-timestamp duplicates, apply the run policy, and write each kept run's speeds as raw uint8."
+deterministic_notes = "Upstream partitions dumps by departureDate (Finnish operating day): every record in dump D has departureDate D, including fixes stamped on D-1 or D+1 UTC, so runs crossing midnight are complete within one file; build and verify fail if that invariant or the contiguous-trainNumber grouping is broken. Run policy: exclude the run if any speed is null/missing/non-integer/<0/>255 (no clamping); collapse duplicate timestamps with equal speed, exclude the run on conflicting duplicates; keep only runs with >= 1000 distinct-timestamp fixes; exclude runs whose median positive inter-fix interval is outside 4..6 s; exclude constant runs. Stale repeated fixes at distinct timestamps are kept as genuine feed behaviour. Samples are ordered by timestamp; index rows sorted by (departure_date, train_number) with sha256, min, max, first/last timestamp. verify.sh re-parses every dump through an independent path (json raw_decode on every record, datetime.fromisoformat, dict-based dedupe) and requires byte-identical samples, floors (>= 10,000 values, median >= 1,000), >= 100 distinct speeds, zero-speed share <= 0.5, no constant sample, and manifest scope equal to the realized output."
+
+[[series]]
+id = "rata_train_gps_speed_u8"
+description = "Per-run onboard-GPS speed profiles of Finnish trains in integer km/h."
+semantic_meaning = "Instantaneous train ground speed (km/h, integer) reported by the train's onboard GPS unit about every 5 s, ordered by fix timestamp across one complete train run (trainNumber + departureDate)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The upstream speed field is already an integer km/h value; it is stored unchanged as uint8 (observed range 0..236 over the 60 days)."
+source_resources = ["train_location_dumps_2024_01_01_to_2024_02_29"]
+source_format = "Digitraffic train-locations daily dump: zip with one JSON array of train location records"
+source_field = "speed (integer km/h) of each train location record"
+filtered_input_path = "filtered/digitraffic_rata_train_gps_speed_u8/build_stats.json"
+filtering = "All train runs of departure dates 2024-01-01..2024-02-29 (passenger, commuter and freight alike) that satisfy the run policy: >= 1000 distinct-timestamp fixes, every speed an integer 0..255, no conflicting duplicate timestamps, median inter-fix interval 4..6 s, not constant."
+missing_value_policy = "Runs containing any null, missing, non-integer, negative or >255 speed are excluded whole; nothing is clamped, filled or interpolated. Identical-timestamp duplicates with equal speed are collapsed; conflicting duplicates exclude the run. Time gaps (GPS outages) are not filled. Structural problems (unparseable record, wrong departureDate, non-contiguous trainNumber, truncated array) are fatal."
+conversion = "Stream-inflate the zip member, parse each JSON record, group by trainNumber, sort fixes by UTC timestamp, collapse equal duplicates, write the integer speeds as one byte each (uint8, endianness irrelevant) to samples/digitraffic_rata_train_gps_speed_u8/rata_train_gps_speed_u8/<date>/<date>_train<NNNNN>.u8."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 speed array"
+sample_geometry = "time_ordered_vehicle_speed_profile"
+sample_rank = 1
+sample_axes = ["gps_fix_time"]
+natural_record_kind = "complete_train_run_gps_speed_profile"
+sample_count = 23831
+total_size_bytes = 61436603
+output_path = "samples/digitraffic_rata_train_gps_speed_u8/rata_train_gps_speed_u8/"

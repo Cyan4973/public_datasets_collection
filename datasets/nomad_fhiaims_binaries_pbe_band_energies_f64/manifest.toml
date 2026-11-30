@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "nomad_fhiaims_binaries_pbe_band_energies_f64"
+name = "NOMAD FHI-aims PBE Binary-Compound Band-Structure Eigenvalues (float64)"
+description = "Kohn-Sham band eigenvalue energies (all-electron, including core states) along the high-symmetry k-path for 80 distinct binary compounds from the Bieniek/Carbogno FHI-aims numerical-precision benchmark, one fixed numerical setting (PBE, really_tight grids, tier1 basis, atomic ZORA, densest SCF k-grid class), emitted as the float64 joule values served by the NOMAD Archive."
+homepage = "https://nomad-lab.eu/prod/v1/gui/search/entries"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "NOMAD Repository & Archive (FAIRmat / MPCDF), FHI-aims binaries benchmark uploads by Bjoern Bieniek et al.; see also C. Carbogno et al., 'Numerical quality control for DFT-based materials databases', npj Computational Materials 8, 69 (2022). Cite NOMAD entry ids listed in entries.tsv."
+notes = "Every NOMAD entry and upload carries license = 'CC BY 4.0' in its metadata (uploads V0VeoQtWTs-wuoSuf7OfGw, hMs410WsTYqW4TD7bl9oww, bA32e7cGRcakHNURF4gyfw, C8Xsdo1GT5OI2UGFSzFX5g, MF3kN7zlT-q942wC1G33Jw, S_VZ2VwoQTelB-9Q7YqZug: published=True, embargo_length=0, license='CC BY 4.0' as of 2026-11-30). download.sh rejects any archive response whose metadata.license is not exactly 'CC BY 4.0'. Attribution to NOMAD and the uploaders is required."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOMAD public API (anonymous). Simulation output of a published DFT benchmark; no personal data. Author names appear only in the discovery query, not in the samples."
+usage_notes = "Only the band_structure_electronic segment energies are emitted; k-point coordinates, occupations, and other metadata are not part of the payload."
+
+[[origins]]
+id = "nomad_api"
+name = "NOMAD Repository & Archive API v1"
+url = "https://nomad-lab.eu/prod/v1/api/v1"
+type = "api"
+notes = "Public anonymous REST API. entries/query (keyset pagination) for discovery; entries/{entry_id}/archive/query with a 'required' projection for the per-entry band structure."
+
+[[resources]]
+id = "nomad_band_structure_archives"
+origin = "nomad_api"
+url = "https://nomad-lab.eu/prod/v1/api/v1/entries/{entry_id}/archive/query"
+type = "api_query_result"
+version = "NOMAD prod v1, 80 entry ids pinned in entries.tsv (resolved 2026-11-30 by discover.sh)"
+access = "POST with JSON body {required: {metadata: {entry_id, upload_id, mainfile, license}, results: {material: {chemical_formula_reduced}}, run: {program, calculation: {band_structure_electronic: {segment: {energies}}}}}}; one JSON response (about 0.1 to 1.2 MB) per entry, written to its own file and validated."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/nomad_fhiaims_binaries_pbe_band_energies_f64/archives/"
+notes = "JSON responses are not byte-stable across NOMAD reprocessing, so integrity is pinned at the decoded level (per-entry value_count and sample_sha256 columns in entries.tsv, enforced by build and verify) and archives.sha256 records the downloaded bytes locally. Realized 2026-11-30: 80 files, 48,915,421 bytes."
+
+[[resources]]
+id = "nomad_entries_query"
+origin = "nomad_api"
+url = "https://nomad-lab.eu/prod/v1/api/v1/entries/query"
+type = "api_query_result"
+version = "2026-11-30: 40,344 entries for program FHI-aims, author Bjoern Bieniek, xc GGA_X_PBE, available_properties band_structure_electronic"
+access = "Used only by discover.sh (documentation of how entries.tsv was resolved); download.sh does not need it."
+size_bytes = 0
+sha256 = ""
+local_path = "discovery/nomad_fhiaims_binaries_pbe_band_energies_f64/pages/"
+notes = "Keyset pagination with page_after_value, page_size 5000, 9 pages."
+
+[local_paths]
+downloads = "downloads/nomad_fhiaims_binaries_pbe_band_energies_f64/"
+filtered = "filtered/nomad_fhiaims_binaries_pbe_band_energies_f64/"
+index = "index/nomad_fhiaims_binaries_pbe_band_energies_f64/"
+samples = "samples/nomad_fhiaims_binaries_pbe_band_energies_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nomad_fhiaims_binaries_pbe_band_energies_f64/samples.jsonl"
+summary = "Fetch the projected NOMAD archive JSON for 80 pinned FHI-aims band-structure entries, validate identity/license/program/structure, flatten each entry's single band_structure_electronic in segment, spin, k-point, band order, and emit the served float64 joule values little-endian, one sample per compound."
+deterministic_notes = "Selection (scripts/select_entries.py): mainfile binaries_unrelaxed/pbe/really_tight/tier1/atomic_zora/8/<ZZ_El>/output.out; the numeric directory 2/4/8 is the SCF k-grid density class (e.g. 4^3, 7^3, 13^3 for HLi) and only 8 (densest) is kept; the same calculation exists as byte-identical copies in up to six uploads and the smallest entry_id is kept; element dirs 08_O and 15_P duplicate the Cd4O4 and In4P4 calculations of 48_Cd and 49_In and are dropped. Program FHI-aims 071914 asserted. Exactly one band_structure_electronic per entry, in the last calculation. Energies must be rectangular per segment, finite, ascending within each k-point, and inside a joule sanity window. Build and verify reject duplicate payloads, constant samples, fewer than 100 distinct values, a dominant value above 50 percent, and more than 1 percent zero values."
+
+[[series]]
+id = "fhiaims_band_energies_f64"
+description = "All-electron Kohn-Sham band eigenvalues along the high-symmetry k-path for one binary compound."
+semantic_meaning = "Kohn-Sham eigenvalue energy (joules, absolute all-electron scale, not Fermi-shifted) of every band at every k-point of the 10 high-symmetry path segments (20 k-points each) of one FHI-aims PBE calculation; deep core levels are nearly dispersionless and repeat across k-points, valence and conduction bands disperse along the path."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "NOMAD stores and serves run.calculation.band_structure_electronic.segment.energies as float64 in SI joules (the parser converted FHI-aims eV output by e = 1.602176634e-19). The JSON numbers are shortest round-trip reprs of those float64s, so float() reproduces the stored value exactly; no unit conversion or rounding is applied locally."
+source_resources = ["nomad_band_structure_archives"]
+source_format = "NOMAD Archive JSON (archive/query response)"
+source_field = "run[0].calculation[-1].band_structure_electronic[0].segment[*].energies"
+filtered_input_path = "filtered/nomad_fhiaims_binaries_pbe_band_energies_f64/ingest_stats.json"
+filtering = "All bands, spins, k-points and segments of the single band structure of each of the 80 pinned entries; nothing dropped."
+missing_value_policy = "No missing values are expected; any non-numeric, non-finite, ragged, non-ascending, or out-of-window energy, a license other than CC BY 4.0, a second band structure, or an identity mismatch is fatal in download, build and verify. Nothing is imputed or dropped."
+conversion = "json.loads -> float() per value -> struct.pack('<d') in segment, spin, k-point, band order (C order of each segment's [n_spin][n_kpoints][n_bands] array, segments in archive order). One file per entry."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian IEEE-754 float64 array"
+sample_geometry = "band_structure_segment_spin_kpoint_band"
+sample_rank = 1
+sample_axes = ["segment_spin_kpoint_band_flattened"]
+natural_record_kind = "nomad_entry_electronic_band_structure"
+sample_count = 80
+total_size_bytes = 16778080
+output_path = "samples/nomad_fhiaims_binaries_pbe_band_energies_f64/fhiaims_band_energies_f64/"

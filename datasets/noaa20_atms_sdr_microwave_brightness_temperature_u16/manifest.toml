@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "noaa20_atms_sdr_microwave_brightness_temperature_u16"
+name = "NOAA-20 ATMS SDR 22-Channel Passive-Microwave Brightness-Temperature Granules (12 scans x 96 FOVs x 22 channels), Native Scaled UInt16"
+description = "Calibrated top-of-atmosphere microwave brightness temperatures from the Advanced Technology Microwave Sounder (ATMS, cross-track, 22 channels 23.8-183.3 GHz) on NOAA-20 (JPSS-1), IDPS operational ATMS-SDR product (SATMS_j01_*_oeac_ops.h5 and SATMS_j01_*_oebc_ops.h5). 2,000 32-second granules: 500 evenly spaced over each of the UTC days 2024-01-15, 2024-04-15, 2024-07-15 and 2024-10-15 (all orbits, day and night, all latitudes, all seasons). Each granule's /All_Data/ATMS-SDR_All/BrightnessTemperature uint16 cube [12 scans][96 fields of view][22 channels] is decoded from HDF5 with a pure-stdlib reader and written unchanged as little-endian uint16; the scale factor (0.005036092 K/count, offset 0) is identical in every granule."
+homepage = "https://registry.opendata.aws/noaa-jpss/"
+
+[license]
+name = "NOAA Open Data Dissemination (NODD): open to the public, use as desired; U.S. Government work"
+spdx = "LicenseRef-NOAA-NODD-Open-Data"
+url = "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/noaa-jpss.yaml"
+citation = "NOAA/NESDIS, JPSS NOAA-20 (JPSS-1) Advanced Technology Microwave Sounder (ATMS) Sensor Data Record (ATMS-SDR), operational IDPS product, accessed via the NOAA Open Data Dissemination program on AWS (s3://noaa-nesdis-n20-pds)."
+notes = "The AWS Open Data registry entry for the NOAA JPSS buckets (noaa-jpss.yaml, which lists ATMS-SDR and arn:aws:s3:::noaa-nesdis-n20-pds) states: 'License: NOAA data disseminated through NODD are open to the public and can be used as desired.' and 'NOAA requests attribution for the use or dissemination of unaltered NOAA data. However, it is not permissible to state or imply endorsement by or affiliation with NOAA. If you modify NOAA data, you may not state or imply that it is original, unaltered NOAA data.' download.sh re-fetches this YAML and fails if the ATMS-SDR entry, the bucket ARN or the license sentence disappear. NOAA operational products are works of the U.S. Government (17 U.S.C. 105). Keep the attribution."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA NESDIS operational SDR files in the NOAA NODD public S3 bucket, fetched anonymously over HTTPS; satellite passive-microwave measurements of the Earth's atmosphere and surface with no personal content."
+usage_notes = "Public U.S. Government satellite data suitable for model training; retain the NOAA attribution and do not imply NOAA endorsement."
+
+[[origins]]
+id = "noaa_nodd_n20_pds"
+name = "NOAA NESDIS NOAA-20 product distribution bucket (NODD on AWS)"
+url = "https://noaa-nesdis-n20-pds.s3.amazonaws.com/"
+type = "bucket"
+notes = "Anonymous S3 ListObjectsV2 under ATMS-SDR/YYYY/MM/DD/. Listed 2026-11-30: 2024-01-15 2,701 keys (395,142,465 B), 2024-04-15 2,701 (394,999,000 B), 2024-07-15 2,701 (395,076,222 B), 2024-10-15 2,700 (394,938,016 B); all SATMS_j01_*_ops.h5, sizes 141,816-148,902 B. Processing-node suffix is oeac on the first three days and oebc on 2024-10-15 (both IDPS operational). ETags have no multipart suffix and equal the object MD5 (checked on probe granules d20240115_t0000053 and d20241015_t0000243)."
+
+[[resources]]
+id = "atms_sdr_granules_2024_4days"
+origin = "noaa_nodd_n20_pds"
+url = "https://noaa-nesdis-n20-pds.s3.amazonaws.com/{key from granules.tsv}"
+type = "file"
+version = "IDPS operational ATMS-SDR (oeac_ops / oebc_ops), NOAA-20 (j01), UTC days 2024-01-15, 2024-04-15, 2024-07-15, 2024-10-15"
+access = "2,000 anonymous HTTPS GETs (curl with retries; files already present are skipped on re-runs), keys/sizes/MD5 pinned in granules.tsv."
+size_bytes = 292556682
+sha256 = ""
+local_path = "downloads/noaa20_atms_sdr_microwave_brightness_temperature_u16/"
+notes = "Selection rule (discover.sh): for each day sort its keys (N = 2,701 or 2,700) and keep sorted index (i*N)//500 for i = 0..499, i.e. one granule every ~2.9 min, covering every orbit of the day (ascending and descending, all latitudes); four days spread over the year give all seasons. No two selected granules share a start time. Per-file size and MD5 (S3 ETag) are pinned in granules.tsv and checked by download, build and verify; SHA-256 values observed at download are written to downloads/<id>/observed_sha256.tsv. download.sh validates every file: size, MD5, HDF5 user-block identity (J01, ATMS, ATMS-SDR, ops, SDR, one data product, date, orbit and start time equal to the file name), full decode of BrightnessTemperature and BrightnessTemperatureFactors equal to the pinned bytes. Excluded from each file: BeamTime, GainCalibration, NEdTCold/NEdTWarm, InstrumentMode, all QF* arrays, Data_Products attributes; the separate geolocation product (GATMO) is not downloaded."
+
+[local_paths]
+downloads = "downloads/noaa20_atms_sdr_microwave_brightness_temperature_u16/"
+filtered = "filtered/noaa20_atms_sdr_microwave_brightness_temperature_u16/"
+index = "index/noaa20_atms_sdr_microwave_brightness_temperature_u16/"
+samples = "samples/noaa20_atms_sdr_microwave_brightness_temperature_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/noaa20_atms_sdr_microwave_brightness_temperature_u16/samples.jsonl"
+summary = "Download the 2,000 pinned ATMS SDR granules, decode /All_Data/ATMS-SDR_All/BrightnessTemperature with a pure-stdlib HDF5 reader (superblock v0 behind a 1024-byte user block, v1 object headers, symbol-table groups, single shuffle(2)+deflate(5) chunk indexed by a v1 B-tree), check BrightnessTemperatureFactors equals the pinned (0.005036092, 0.0), and write each granule's cube unchanged as one raw little-endian uint16 sample."
+deterministic_notes = "granules.tsv fixes the 2,000 keys, sizes and MD5s (500 per day, checked). scripts/h5v1.py accepts only superblock v0 with base address = user-block size, v1 object headers, old-style groups, layout v3 chunked, datatype little-endian unsigned 16-bit, and a filter pipeline exactly [shuffle(2), deflate(5)] in write order; the dataset must be one chunk covering the whole dataspace with filter mask 0 and zero offsets whose zlib stream ends exactly at the chunk end and inflates to exactly 50,688 bytes. BrightnessTemperatureFactors (float32 LE [2], shuffle(4)+deflate(5)) must equal bytes cd05a53b00000000 in every granule or the run fails. Build decodes with h5v1.read_single_chunk (slice-assignment unshuffle, array-based classification); verify re-walks the chunk index itself, inflates with zlib.decompress, unshuffles with a different routine, classifies with struct.iter_unpack, byte-compares every sample, rejects duplicate sample contents, re-checks every index field, the dropped-granule set and the manifest sample_count/total_size_bytes. A synthetic HDF5 self-test (scripts/selftest.py: user block, continuation blocks, nested groups, negative cases for filter order, truncated stream, wrong shape, big-endian and signed types, changed factors, fill and degenerate granules) runs before build and verify. Samples are written in granule-key (time) order; file name = granule stem + .u16."
+
+[[series]]
+id = "atms_n20_sdr_brightness_temperature_u16"
+description = "NOAA-20 ATMS calibrated brightness-temperature cube (native scaled uint16 code), one per 32-s SDR granule."
+semantic_meaning = "Calibrated top-of-atmosphere microwave brightness temperature for each of 12 scans x 96 cross-track fields of view x 22 channels (ch1-2 23.8/31.4 GHz window, ch3-15 50.3-57.3 GHz O2 temperature sounding, ch16 88.2 GHz window, ch17-22 165.5-183.3 GHz water-vapour sounding), channel axis fastest. BT[K] = code * 0.005036091897636652 + 0.0 (BrightnessTemperatureFactors, identical in every granule); valid codes 0..65527; the realized 2,000 granules span codes 20,614-62,400 (~103.8-314.3 K) with no fill codes."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "BrightnessTemperature is stored in the SDR HDF5 file as little-endian unsigned 16-bit integers (the IDPS scaled-integer SDR representation, decoded to physical units only through BrightnessTemperatureFactors). The recipe inflates and un-shuffles the single chunk and writes the stored 16-bit words unchanged; no scaling, masking or reordering."
+source_resources = ["atms_sdr_granules_2024_4days"]
+source_format = "JPSS IDPS SDR HDF5 (SATMS_j01_*_ops.h5; superblock v0, 1024-byte user block), dataset stored as one shuffle(2)+deflate(5) chunk indexed by a version-1 B-tree"
+source_field = "/All_Data/ATMS-SDR_All/BrightnessTemperature (uint16, shape [12,96,22])"
+filtered_input_path = "filtered/noaa20_atms_sdr_microwave_brightness_temperature_u16/ingest_stats.json"
+filtering = "Keep only BrightnessTemperature from each of the 2,000 pinned granules. Scans, FOVs or channels flagged in QF19-QF22 or the granule-level QF arrays are kept with their stored values exactly as published (flags are not emitted). A granule is dropped if more than 50% of its 25,344 values are fill codes or it has fewer than 1,000 distinct valid codes; dropped granules are listed in ingest_stats.json and re-derived by verify."
+missing_value_policy = "JPSS uint16 fill codes 65528-65535 (NA, MISS, ONBOARD_PT, ONGROUND_PT, ERR, ELINT, VDNE, SOUB) are preserved in place as stored; per-sample fill_count is in the index and per-code totals in ingest_stats.json. Valid codes below 9,929 (< 50 K) are not altered but counted per sample (low_code_count). Fill-dominated granules (>50%) and degenerate granules (<1,000 distinct valid codes) are dropped; verify re-applies the same rule from its own decode. Any HDF5 structure, datatype, filter, size or factor deviation is fatal."
+conversion = "Resolve /All_Data/ATMS-SDR_All/BrightnessTemperature through the symbol-table groups, check Dataspace [12,96,22], Datatype uint16 LE, Filter Pipeline [shuffle 2, deflate 5], Layout v3 chunked [12,96,22,2]; take the single chunk from the v1 B-tree leaf, zlib-inflate to exactly 50,688 bytes, invert the 2-lane byte shuffle and write the 25,344 little-endian uint16 values in C order (scan, FOV, channel) to samples/.../atms_n20_sdr_brightness_temperature_u16/<granule>.u16."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 brightness-temperature code cube"
+sample_geometry = "atms_granule_scan_by_fov_by_channel_3d"
+sample_rank = 3
+sample_axes = ["scan", "field_of_view", "channel"]
+natural_record_kind = "atms_sdr_32s_granule_brightness_temperature_cube"
+sample_count = 2000
+total_size_bytes = 101376000
+output_path = "samples/noaa20_atms_sdr_microwave_brightness_temperature_u16/atms_n20_sdr_brightness_temperature_u16/"

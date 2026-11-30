@@ -1,0 +1,26 @@
+# ICARUS Liquid-Argon TPC Simulated BNB Neutrino Events: First-Induction-Plane (plane0) Deconvolved Wire-Signal Frames 1024 wires x 2112 ticks, Native IEEE Float16 HDF5 (Harvard Dataverse QNAEDV, CC0)
+
+- Candidate id: `dataverse_icarus_lartpc_plane0_deconvolved_f16`
+- Width: float16
+- Quantity: Deconvolved ionization-charge signal per wire per time tick in a liquid-argon time-projection-chamber wire plane (simulated BNB neutrino interactions with ICARUS detector response and noise). float_format = ieee754 (binary16).
+- Source: https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/QNAEDV
+- Resources: https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/QNAEDV, https://dataverse.harvard.edu/api/access/datafile/13617322, https://dataverse.harvard.edu/api/access/datafile/13614119
+- License: CC0 1.0
+- License evidence: https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/QNAEDV
+- License quote: "license": {"name": "CC0 1.0"} (dataset latestVersion, released 2026-04-15). Description: 'The data includes input frames and associated labels for the objective of identifying regions of interest in the ICARUS liquid argon time projection chamber (LArTPC) neutrino detector.'
+- Natural record: One event-plane frame: dataset event_N/deconvolved_signal (1024x2112 float16) inside one *-bnb-nom-tpcX-plane0.h5 member. Each h5 holds 5 events (event_0..event_4).
+- Estimated samples: 150
+- Estimated primary values: 324,403,200
+- Estimated download bytes: 645,000,000
+- Estimated primary bytes: 648,806,400
+- Decode path: The bnb-nom_K.tar files (~3 GB each, uncompressed POSIX tar with macOS ._ and PaxHeader members) are walked with 512-byte curl range requests at successive header offsets. Then curl fetches only the byte ranges of plane0 .h5 members, ~21.3 MB each; the probe found members at offsets 2048, 75976192, ... and plane1 members are 54 MB and skipped. About 30 plane0 files spread over several bnb-nom tars give ~150 frames. HDF5 superblock v0, groups event_0..4, each with datasets true_number_electrons, deconvolved_signal, multiplane_2, multiplane_3. Chunked layout, deflate filter, chunk 33792 B, little-endian IEEE float16 (dtype class 1, size 2). Decode with a pure-stdlib v1-B-tree chunk walker plus zlib, as builders did for calochallenge/lodopab HDF5. Emit the deconvolved_signal bytes unchanged as f16 LE with float_format=ieee754.
+- Novelty kind: new_modality
+- Measurement type: sim_lartpc_wire_frame
+- Instrument line: icarus_lartpc_sim_plane0_deconvolved
+- Archive collection: dataverse.harvard.edu
+- Novelty evidence: novelty.py --url (QNAEDV) shares only the host with staging harvard_dataverse_search. Terms ICARUS / LArTPC / 'liquid argon' match nothing in recipes, registry, ledger or downstream. --type lartpc_wire_frame returns 0. Existing particle-physics material is the SUSY feature table, the CaloChallenge f64 showers and Fermi/NICER photon events. Existing 16-bit floats are OpenEXR, Hypersim normals, LLM weights, hidden states and VAE latents. A detector-physics f16 wire x time frame with correlated filtered noise and sparse ionization tracks is a new data-generating process.
+- Homogeneity: One sample class (bnb-nom, nominal detector), one wire plane (plane0, first induction, 1024x2112), one dataset (deconvolved_signal). Exclude plane1 (larger file, different plane geometry), the highnoise/lowlifetime/opaque/rand variants, the label dataset true_number_electrons (86-100% zeros) and multiplane_* (different construct). tpc0 and tpc1 plane0 files share geometry and response; the builder may restrict to tpc0 for strictness.
+- Risks: (1) This is simulation (MC detector response plus noise), not recorded data; label it sim. (2) Noise-dominated f16 frames (values about ±2.5, median near 0) could look close to Gaussian-ish f16 families (LLM hidden states), since pythia f16 weights were WEAK vs susy_axial_met. Tick-axis correlation and track structure should separate them, but zlsim is the main risk. (3) The tar walk needs ~100 small range requests per tar, and presigned S3 redirects expire after 3600 s, so re-resolve per request. (4) Some events may lack a dataset; validate shape (1024,2112) and dtype per event.
+- Probe evidence: The dataset API lists 346 tar files (bnb-nom 172 files / 519 GB, bnb-rand 113, highnoise/lowlifetime/opaque 20 each), license CC0 1.0. A 1 MB range of datafile 13614119 (bnb-highnoise_0.tar) showed member 67583172_0-bnb-highnoise-tpc0-plane0.h5 (21188502 B) with an \x89HDF superblock. Header scan: dataspaces (1024, 2112) with datatype class 1 (float), size 2; names true_number_electrons, deconvolved_signal, multiplane_2, multiplane_3, event_0..4; filter deflate. Decompressed chunks of the second dataset decode as float16 with min about -2.5, max about 2.5, median about 0, no zeros, ~8000-8600 distinct values per 16896-value chunk. First-dataset chunks are 86-100% zeros (label). Header walk of bnb-nom_0.tar (datafile 13617322) found 82090893_0-bnb-nom-tpc0-plane0.h5 (21488375 B) at offset 2048, then tpc0-plane1 (54479934 B), tpc1-plane0 (21045150 B), tpc1-plane1.
+
+Proposed by the autocollect scout on 2026-11-29 (transcript `.data/pipeline/logs/scout_16bit/scout.20261129_221025_970321.jsonl`).

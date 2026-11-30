@@ -1,0 +1,26 @@
+# IRRMC (proteindiffraction.org) CSGID Macromolecular X-ray Crystallography Raw Diffraction Images, APS 19-ID ADSC Quantum 315r CCD (TH7899, 2x2 binned 3072x3072 SMV), Native UInt16
+
+- Candidate id: `irrmc_aps19id_adsc_q315_diffraction_frames_u16`
+- Width: uint16
+- Quantity: Raw synchrotron X-ray diffraction image counts (CCD ADU with IMAGE_PEDESTAL=40) from rotation-method protein-crystal data collection: Bragg spots, solvent and ice rings, and diffuse background on a phosphor-taper CCD
+- Source: https://proteindiffraction.org/search/?q=beamline%3D19-ID
+- Resources: https://data.proteindiffraction.org/csgid/IDP01304_4it5.tar.bz2, https://data.proteindiffraction.org/csgid/IDP90718_3n4j.tar.bz2, https://data.proteindiffraction.org/csgid/IDP02287_4pzl.tar.bz2, https://data.proteindiffraction.org/csgid/CPX_06552_06553_5tch.tar.bz2, https://data.proteindiffraction.org/csgid/IDP00038_4mi1.tar.bz2, https://data.proteindiffraction.org/csgid/IDP04364_4fxs.tar.bz2
+- License: CC0 1.0 (Public Domain Dedication Waiver)
+- License evidence: https://proteindiffraction.org/
+- License quote: Data downloaded from IRRMC may be freely used under the Creative Commons license CC0 ( Public Domain Dedication Waiver) .
+- Natural record: One diffraction image, i.e. one oscillation frame (.img SMV file). Header is 6144 bytes, then 3072x3072 unsigned_short. Take the first image member of each project tarball, one frame per crystal/project, so samples are distinct crystals.
+- Estimated samples: 40
+- Estimated primary values: 377,487,360
+- Estimated download bytes: 300,000,000
+- Estimated primary bytes: 754,974,720
+- Decode path: curl a bounded byte-range prefix of each project .tar.bz2 (about 8 MB; HTTP/2 200 with Accept-Ranges: bytes). Python stdlib bz2: the file is MULTI-STREAM (pbzip2), so loop BZ2Decompressor over unused_data until the first tar member is complete. A probe got 10 streams and 9.0 MB out of a 3.0 MB prefix, about 3x. Parse the tar header by hand, then the SMV ASCII header {...} (HEADER_BYTES, TYPE=unsigned_short, DETECTOR_SN, CCD=TH7899, BIN=2x2, IMAGE_PEDESTAL=40). Read 3072*3072 u16. BYTE_ORDER appears twice (big_endian, then little_endian), so the builder must verify the order from the pedestal/background statistics and the beam-centre geometry. Emit LE uint16.
+- Novelty kind: new_source
+- Measurement type: spot_diffraction
+- Instrument line: adsc_quantum315_ccd_aps19id
+- Archive collection: data.proteindiffraction.org (IRRMC/CSGID)
+- Novelty evidence: novelty.py --url data.proteindiffraction.org: no URL, registry, ledger or downstream matches. --archive irrmc: 0. No proteindiffraction/IRRMC/SBGrid entry in attempts/dataset_status.tsv or pipeline/candidates.tsv. The only spot_diffraction families are EMPIAR-10318 MicroED (u16, electron diffraction on a CMOS camera, zero-modal, mean 14-40 counts) and ASTAR SPED (u8). This one is X-ray synchrotron diffraction on a fibre-optic-taper CCD with a 40 ADU pedestal, smooth non-zero background and saturating spots up to 65535. Its histogram and texture should differ, but it is honestly the same measurement_type.
+- Homogeneity: One detector model and regime: ADSC Quantum 315(r), TH7899 CCD, hardware 2x2 binning to 3072x3072, pedestal 40, APS SBC 19-ID. Probes saw DETECTOR_SN 914 (IDP01304_4it5, IDP90718_3n4j) and SN 458 (IDP02287_4pzl, CPX_06552_06553_5tch). For strictness the builder should pin one serial number (914, the more common) and reject other SNs or detectors (Pilatus, MAR, Rayonix, Q210, R-AXIS). Use CSGID .tar.bz2 projects only; MCSG tar.gz starts with PaxHeaders and a different layout. One frame per project avoids near-duplicate consecutive oscillation frames.
+- Risks: (1) zlsim may still find it close to the EMPIAR MicroED u16 family, though the pedestal and background statistics differ. (2) The duplicated BYTE_ORDER key must be resolved empirically. (3) The first tar member is not always frame 0001, which is acceptable. Some tarballs may start with non-image files, so the builder must scan members until the first .img. (4) The bz2 prefix size must cover one ~18.9 MB frame (about 6.5 MB compressed) and must not be bounded with --max-time. (5) 1309 IRRMC projects carry ADSC tags, but the project-to-SN mapping is only known after probing. The builder should pin about 40 project tarballs with confirmed SN and SHA-256 of the decoded frame.
+- Probe evidence: HEAD https://data.proteindiffraction.org/csgid/CPX_06552_06553_5tch.tar.bz2 gave HTTP/2 200, content-length 2108361361, accept-ranges bytes. A 3 MB range decoded to tar member CPX_06552_06553_5tch/data/TrpABmut_F6_eg_x2_data.0320.img (18881024 B) with SMV header 'HEADER_BYTES= 6656; DIM=2; BYTE_ORDER=big_endian; TYPE=unsigned_short; BIN=2x2; DETECTOR_SN=458; ... BYTE_ORDER=little_endian; CCD=TH7899; IMAGE_PEDESTAL=40; DISTANCE=349.94; OSC_RANGE= 0.50; WAVELENGTH= 0.9793371'. 1.5 MB prefixes of IDP01304_4it5 (4.37 GB) and IDP90718_3n4j (1.81 GB) gave SN 914, TH7899, 2x2, 18880512-byte .img. The site search beamline=19-ID returns 619 results; the search q=ADSC returns 1309 projects.
+
+Proposed by the autocollect scout on 2026-11-29 (transcript `.data/pipeline/logs/scout_16bit/scout.20261129_221025_970321.jsonl`).

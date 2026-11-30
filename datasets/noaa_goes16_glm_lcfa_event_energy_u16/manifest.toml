@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "noaa_goes16_glm_lcfa_event_energy_u16"
+name = "NOAA GOES-16 Geostationary Lightning Mapper (GLM) L2 LCFA Per-Event Radiant Energy Codes, Native UInt16"
+description = "Per-event optical radiant energy of every lightning event detected by the GOES-16 (GOES-East) Geostationary Lightning Mapper over one contiguous 24-hour window (2024-05-19 17:00 UTC to 2024-05-20 17:00 UTC), as the stored 16-bit packed codes of the L2 Lightning Cluster Filter Algorithm (LCFA) event_energy variable. Each 20-second LCFA NetCDF4 file is decoded with a pure-stdlib HDF5 reader into one sample holding its full event vector in file order."
+homepage = "https://www.ncei.noaa.gov/products/goes-r-geostationary-lightning-mapper"
+
+[license]
+name = "NOAA open data via NODD (U.S. Government work, no restrictions on use)"
+spdx = "LicenseRef-NOAA-NODD-Open-Data"
+url = "https://registry.opendata.aws/noaa-goes/"
+citation = "GOES-R Algorithm Working Group and GOES-R Series Program (2018): NOAA GOES-R Series Geostationary Lightning Mapper (GLM) Level 2 Lightning Detection: Events, Groups, and Flashes. NOAA National Centers for Environmental Information. doi:10.7289/V5KH0KK6"
+notes = "Grant: the AWS Registry of Open Data entry for the NOAA GOES buckets (noaa-goes16/17/18/19; source https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/noaa-goes.yaml, fetched 2026-11-29) reads 'NOAA data disseminated through NODD are open to the public and can be used as desired. NOAA makes data openly available to ensure maximum use of our data ... NOAA requests attribution for the use or dissemination of unaltered NOAA data. However, it is not permissible to state or imply endorsement by or affiliation with NOAA. If you modify NOAA data, you may not state or imply that it is original, unaltered NOAA data.' GOES-R products are works of the U.S. Government (17 U.S.C. 105). The NCEI ISO 19115 record for this product (gov.noaa.ncdc:C01527, https://www.ncei.noaa.gov/metadata/geoportal/rest/metadata/item/gov.noaa.ncdc:C01527/xml) lists as constraints only a citation request ('Cite as: ... doi:10.7289/V5KH0KK6') and the standard NOAA/NCEI distribution and use liability disclaimers. Caveat, disclosed: every GOES-R L2 NetCDF file carries the ground-segment boilerplate global attribute license = 'Unclassified data.  Access is restricted to approved users only.'. It is a legacy attribute contradicted by NOAA's own public, anonymous NODD distribution of exactly these files; the accepted recipe mpc_goes18_abi_cmi_c13_fulldisk_u16 documents the same attribute. Keep NOAA attribution and the DOI; the emitted codes are unaltered stored values, but do not imply NOAA endorsement."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA GOES-R operational L2 product files from the NOAA Open Data Dissemination (NODD) S3 bucket noaa-goes16. Satellite lightning optical detections with no personal content."
+usage_notes = "Public U.S. Government environmental data suitable for model training with NOAA attribution retained."
+
+[[origins]]
+id = "noaa_nodd_goes16_s3"
+name = "NOAA NODD bucket noaa-goes16 (AWS Registry of Open Data: noaa-goes)"
+url = "https://noaa-goes16.s3.amazonaws.com/"
+type = "bucket"
+notes = "Anonymous HTTPS access to the public us-east-1 bucket. No credentials or requester-pays. Product prefix GLM-L2-LCFA/{YYYY}/{DDD}/{HH}/, 180 files per hour (one per 20 s)."
+
+[[resources]]
+id = "glm_g16_lcfa_2024_140_17z_to_141_17z"
+origin = "noaa_nodd_goes16_s3"
+url = "https://noaa-goes16.s3.amazonaws.com/GLM-L2-LCFA/2024/{DDD}/{HH}/OR_GLM-L2-LCFA_G16_s{YYYYDDDHHMMSSt}_e{...}_c{...}.nc"
+type = "file"
+version = "GOES-16 GLM L2 LCFA operational ('OE', 'Realtime') files, platform G16, instrument FM1; file starts 2024-05-19T17:00:00Z (s20241401700000) .. 2024-05-20T16:59:40Z (s20241411659400); inventory resolved 2026-11-29"
+access = "4,319 anonymous HTTPS GETs (whole files, 208,700..1,139,335 bytes each), curl --parallel 8, resumable .part files, validated by size and MD5 against the pinned inventory."
+size_bytes = 2137521948
+sha256 = ""
+local_path = "downloads/noaa_goes16_glm_lcfa_event_energy_u16/nc/"
+notes = "scripts/inventory.tsv pins start code, key, size and single-part MD5 ETag of every file; its SHA-256 (8be5e1cb26423ca7da7f7efc1ba73cdf62d17897b35e08f22adae8b67eddc9fa) and byte total are pinned in scripts/glm_energy.py. discover.sh rebuilt it from the 24 hourly ListObjectsV2 pages (DOY 140 hours 17-23, DOY 141 hours 00-16), requiring every key to be a G16 LCFA file on the 20-s start lattice. Exactly one of the 4,320 slots is absent upstream (s20241410321400, 2024-05-20 03:21:40). The window starts at 17:00 because DOY 140 15:00-16:59 has a distribution gap (106 and 11 files in those hours). Excluded: every other variable (event_lat/lon, event_time_offset, event_id, event_parent_group_id, all group_* and flash_* variables), all other hours and days, and GOES-17/18/19."
+
+[local_paths]
+downloads = "downloads/noaa_goes16_glm_lcfa_event_energy_u16/"
+filtered = "filtered/noaa_goes16_glm_lcfa_event_energy_u16/"
+index = "index/noaa_goes16_glm_lcfa_event_energy_u16/"
+samples = "samples/noaa_goes16_glm_lcfa_event_energy_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/noaa_goes16_glm_lcfa_event_energy_u16/samples.jsonl"
+summary = "Download the 4,319 pinned GOES-16 GLM LCFA files of one 24-hour window. Decode each file's event_energy variable with a pure-stdlib HDF5 reader (unfiltered 256-element chunks from a version-1 B-tree, trimmed to the dataspace length) and emit its stored 16-bit codes unchanged as one raw little-endian uint16 sample per file, keeping files with at least 1,000 events."
+deterministic_notes = "Inventory pinned by SHA-256 over sorted (start, key, size, MD5) rows; every file must match its size and MD5. The HDF5 reader (scripts/h5lite.py, copied from datasets/noaa_cdr_oisst_v21_sst_i16) verifies the lookup3 checksum of every metadata block it touches. Per file: global title, platform_ID G16, orbital_slot GOES-East, instrument_ID FM1, production_environment OE, Conventions CF-1.7, dataset_name equal to the file name, time_coverage_start equal to the key's start code; event_energy attributes long_name, standard_name lightning_radiant_energy, units J, _Unsigned 'true', _FillValue -1, scale_factor 1.9023999344584512e-17 and add_offset 2.8514998886357517e-16 (float32) must be identical in every file or the run fails; datatype exactly little-endian 16-bit fixed point (HDF5 signed short, read as unsigned per _Unsigned); no filter pipeline; chunked layout (256, 2); exactly ceil(n/256) chunks of 512 bytes with filter mask 0 at offsets k*256; event_id length and the contiguous int32 event_count must equal n. Build resolves links through the name-index v2 B-tree, concatenates chunks in B-tree order and reads values with array('H'); verify resolves links through the creation-order v2 B-tree, places chunks by their offset keys and reads values with struct, then byte-compares every sample, index row, the ingest stats and the manifest totals. A synthetic HDF5 self-test (scripts/selftest_glm.py) runs before build and verify. Samples are in file (start-time) order. Realized: 4,319 samples, 57,465,000 events, 114,930,000 bytes; events per file min 2,790, median 13,453, max 30,591; no file dropped; 15 fill codes (65535) in 13 files; non-fill codes 18..65,211, mean 329.1; aggregate sha256 over samples 7467791b9df5193915079530f7f82e554610f9e55013d5023bdb0b292c661b32 (see filtered/.../ingest_stats.json)."
+
+[[series]]
+id = "glm_g16_lcfa_event_energy_u16"
+description = "GOES-16 GLM L2 LCFA per-event radiant energy, stored 16-bit packed codes, one 20-second LCFA file per sample."
+semantic_meaning = "Optical radiant energy (J) of each GLM 'event' (one 2-ms pixel exceedance in the 777.4 nm oxygen band, ~8 km at nadir) detected during the 20-s file interval, as the stored packed integer code. Physical energy = code * 1.9023999344584512e-17 + 2.8514998886357517e-16 J (scale/offset not applied). Probed codes span about 18..31,500 with a heavy tail (roughly 40% above 255); 65535 (_FillValue -1 read unsigned) would mark a missing value. Events are in the LCFA file's stored order (grouped by parent group/flash as written by the LCFA)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "event_energy is stored in the NetCDF4 file as HDF5 16-bit little-endian fixed point (signed short) with the NetCDF attribute _Unsigned = 'true', which declares the stored bits to be an unsigned 16-bit integer. The recipe copies the stored 2-byte words unchanged (no scaling, no offset, no remap) and labels them uint16 as the file's own metadata instructs. The unfiltered chunks are only concatenated and the padding past the dataspace length is dropped."
+source_resources = ["glm_g16_lcfa_2024_140_17z_to_141_17z"]
+source_format = "NetCDF4/HDF5 GOES-R GLM L2 LCFA file. event_energy is stored as unfiltered 256-element chunks indexed by a version-1 B-tree, with an unlimited number_of_events dimension."
+source_field = "event_energy (short with _Unsigned='true', dims number_of_events, scale_factor 1.9024e-17, add_offset 2.8515e-16, units J)"
+filtered_input_path = "filtered/noaa_goes16_glm_lcfa_event_energy_u16/ingest_stats.json"
+filtering = "Keep the 4,319 files with start times in the 24-hour window and only their event_energy variable. Files with fewer than 1,000 events are decoded and validated but not emitted (listed in ingest_stats.json dropped_files); none were dropped in this window (minimum 2,790 events)."
+missing_value_policy = "The fill code 65535 is kept native if present and counted per sample (fill_count in the index). Fatal in build and verify: a kept file with fill codes above 0.1% of its events, or fewer than 64 distinct non-fill codes; packing attributes that differ from the pinned values; wrong datatype, filters, chunk geometry, chunk count or chunk filter mask; event_count or event_id length disagreeing with the dataspace; MD5 or HDF5 checksum mismatch; wrong platform, slot or start time."
+conversion = "Resolve root link 'event_energy' (dense link storage: Link Info -> fractal heap -> v2 B-tree). Read Dataspace (n,), Datatype 16-bit LE fixed point, no Filter Pipeline, Layout v3 chunked (256, 2). Take the ceil(n/256) 512-byte chunks from the version-1 B-tree in offset order, concatenate, and keep the first 2n bytes. Write them unchanged as n little-endian uint16 values, one raw file per 20-s LCFA file at samples/.../{YYYYDDD}/{HH}/glm_g16_event_energy_s{start}.bin."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 per-event radiant energy codes"
+sample_geometry = "variable_length_event_vector_per_20s_lcfa_file"
+sample_rank = 1
+sample_axes = ["event"]
+natural_record_kind = "glm_l2_lcfa_20s_file_event_energy_vector"
+sample_count = 4319
+total_size_bytes = 114930000
+output_path = "samples/noaa_goes16_glm_lcfa_event_energy_u16/glm_g16_lcfa_event_energy_u16/"

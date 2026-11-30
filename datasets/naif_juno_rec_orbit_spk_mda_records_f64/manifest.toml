@@ -1,0 +1,103 @@
+manifest_version = 1
+dataset_id = "naif_juno_rec_orbit_spk_mda_records_f64"
+name = "Juno Reconstructed Orbit (NAIF SPK Type 1) Modified-Difference-Array Records Float64"
+description = "Native float64 JPL DPODP modified-difference-array (MDA) records of the Juno spacecraft's reconstructed Jupiter-centred trajectory, decoded from all 280 SPK type-1 Juno segments (center Jupiter barycenter, J2000) in the 85 juno_rec_*.bsp kernels of the NASA PDS Juno SPICE archive that contain them (2016-04 approach through 2026-05)."
+homepage = "https://naif.jpl.nasa.gov/pub/naif/pds/data/jno-j_e_ss-spice-6-v1.0/jnosp_1000/"
+
+[license]
+name = "Creative Commons Zero 1.0 (NASA-led mission data) and the NAIF SPICE kernel rules"
+spdx = "CC0-1.0"
+url = "https://science.data.nasa.gov/about/license"
+citation = "Juno Navigation Team (JPL) and NASA Navigation and Ancillary Information Facility (NAIF/JPL); Juno SPICE data set JNO-J/E/SS-SPICE-6-V1.0 (NASA Planetary Data System), SPK files juno_rec_*.bsp."
+notes = "NASA science data license page: 'Unless the data file is marked with a restrictive notice or license, data that is provided from a NASA-led mission including observations, engineering, calibration, and auxiliary data are licensed as Creative Commons Zero. There are no restrictions on the usage of these data.' Juno is a NASA New Frontiers mission and the PDS labels carry no restrictive notice (PRODUCER_ID = 'JUNO NAV/JPL'). NAIF rules (https://naif.jpl.nasa.gov/naif/rules.html): 'SPICE kernels placed on the NAIF server may be downloaded and used by anyone, consistent with the other rules found on this web page' and 'Redistribution of SPICE kernels distributed by NAIF is permitted as long as they have not been modified.' The emitted arrays are extracts made by this recipe, not NAIF kernels; this is the same handling as the accepted naif_mro_sc_bus_attitude_ck_f64 and nasa_naif_de440s_spk_coefficients_f64 recipes. Acknowledge NAIF/PDS and the Juno Navigation Team."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NASA PDS archive copies served by NAIF/JPL (data set JNO-J/E/SS-SPICE-6-V1.0, volume JNOSP_1000, data/spk). Each file is pinned by size and by the MD5 in the volume's index/checksum.tab (product creation 2026-11-12)."
+usage_notes = "Spacecraft navigation (orbit determination) output; no personal or sensitive content. NAIF export note: SPICE data publication is not restricted under ITAR."
+
+[[origins]]
+id = "nasa_pds_naif_juno_spice"
+name = "NASA PDS Juno SPICE archive (NAIF node), JNO-J/E/SS-SPICE-6-V1.0 / JNOSP_1000"
+url = "https://naif.jpl.nasa.gov/pub/naif/pds/data/jno-j_e_ss-spice-6-v1.0/jnosp_1000/data/spk/"
+type = "data_portal"
+notes = "Archival home of the Juno reconstructed trajectory SPKs. data/spk/spkinfo.txt: 'juno_rec_BEG_END_DEL  SPK files covering the reconstructed JUNO trajectory from BEG to END, created on DEL.' The operational merged juno_rec_orbit.bsp (LTL-IEEE, overlapping, changing over time) on pub/naif/JUNO/kernels/spk is deliberately not used."
+
+[[resources]]
+id = "pds_juno_rec_spk_files"
+origin = "nasa_pds_naif_juno_spice"
+url = "https://naif.jpl.nasa.gov/pub/naif/pds/data/jno-j_e_ss-spice-6-v1.0/jnosp_1000/data/spk/"
+type = "file"
+version = "JNOSP_1000 as of checksum.tab PRODUCT_CREATION_TIME 2026-11-12T13:40:00; 85 files juno_rec_160312_160522_160614.bsp .. juno_rec_260416_260518_260522.bsp"
+access = "Anonymous HTTPS download of the 85 whole kernels pinned in sources.tsv (name, size, MD5, DAF file-record words, summary count, kept-segment count); curl -C - resumable."
+size_bytes = 157927424
+sha256 = ""
+local_path = "downloads/naif_juno_rec_orbit_spk_mda_records_f64/spk/"
+notes = "Per-file MD5 from the PDS volume table index/checksum.tab is the pin (no SHA-256 is published); download.sh records the realized SHA-256 of each file in checksums.sha256. The 10 earlier archived juno_rec files (2011-08 to 2016-03, cruise and Earth flyby only) hold no kept segment and are not downloaded. The archive grows with each PDS release; files added later are out of scope until re-pinned."
+
+[local_paths]
+downloads = "downloads/naif_juno_rec_orbit_spk_mda_records_f64/"
+filtered = "filtered/naif_juno_rec_orbit_spk_mda_records_f64/"
+index = "index/naif_juno_rec_orbit_spk_mda_records_f64/"
+samples = "samples/naif_juno_rec_orbit_spk_mda_records_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/naif_juno_rec_orbit_spk_mda_records_f64/samples.jsonl"
+summary = "Download 85 MD5-pinned PDS Juno SPK kernels, walk each DAF summary chain, keep the SPK type-1 segments with target -61 (Juno), center 5 (Jupiter barycenter) and frame 1 (J2000), and emit each segment's N x 71 MDA record block as one little-endian float64 primary sample, plus its N record epochs as an auxiliary sample."
+deterministic_notes = "Pins (discover.sh -> scripts/discover.py): sources.tsv (85 files) and segments.tsv (280 segments: ordinal, summary record, word range, ET coverage, N). Keep rule: type 1, target -61, center 5, frame 1. Dropped and counted at discovery: 23 cruise segments (center 10, Sun) and 3 Earth-flyby segments (center 399), 20 type-1 Galilean-satellite segments (targets 501-505), and all type-2/3 planet, moon and barycenter Chebyshev segments. Consecutive deliveries overlap by about 300 s at their edges but no two kept segments share a span; byte-identical MDA blocks would be emitted once (build and verify apply the same rule; none expected). DAF checks: DAF/SPK identity, BIG-IEEE, ND=2/NI=6, FTP string at byte 699, summary chain followed forward via NEXT with every PREV back-link checked and the chain ending at BWARD, summary count equal to the pin. Type-1 checks: length = 72N + floor(N/100) + 1 with the trailing N word, strictly increasing epochs covering the descriptor end, epoch directory = every 100th epoch, all words finite, KQMAX1 integer in 2..16, each KQ integer in 1..KQMAX1-1, reference position farther than 66,000 km from the Jupiter barycenter (polar radius 66,854 km minus margin; late perijoves are at high latitude, inside the equatorial radius). Output order: sources.tsv file order, then summary order."
+
+[[series]]
+id = "juno_spk_type1_mda_record_f64"
+description = "Juno reconstructed-trajectory modified-difference-array records from one SPK type-1 segment."
+semantic_meaning = "Each 71-word record is the JPL DPODP integrator state used to evaluate Juno's Jupiter-centred J2000 position and velocity over one integration step: TL reference epoch (TDB s past J2000), 15-word step-size function vector G (unused tail padded with -1.0, or 0.0 in the 5,084 records (2.0%) of the first seven files, juno_rec_160312_160522_160614 through juno_rec_170228_170422_170427, 2016-03 to 2017-04; every later file pads with -1.0, an early export-convention change by the same generator), reference position and velocity interleaved (x, vx, y, vy, z, vz in km and km/s), the 15 x 3 modified divided-difference table DT (column-major x, y, z; first row the acceleration term, up to 2.3e-2 km/s^2 near perijove, higher orders falling to ~1e-24 (smallest non-zero magnitude 4.4e-25), with exact 0.0 above each component's order), the maximum integration order plus one KQMAX1 and the three component orders KQ, the last four being small integers stored as doubles."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The record words are the IEEE-754 doubles written by the Juno navigation team's SPK export; the recipe decodes the DAF/SPK structure and copies the records bit-exactly (big-endian to little-endian swap only). The record interleaves heterogeneous fields exactly as the source format does. The whole 71-word record is kept intact as the generator writes it because the KQMAX1/KQ order words fix where the DT zeros and the G padding fall, so splitting the fields would separate the structure from the words that define it. Accepted precedents for mixed-field native record matrices: pglib_opf_matpower_cases_numeric (bus_matrix_f64 and branch_matrix_f64 rows mixing IDs, types, loads and voltages) and robomimic_v15_mujoco_sim_states_f64 ([time, qpos, qvel] state vectors)."
+source_resources = ["pds_juno_rec_spk_files"]
+source_format = "NAIF DAF/SPK data type 1 segment (BIG-IEEE)"
+source_field = "SPK type-1 segment d.p. array, MDA record block (words 1 .. 71N): TL, G(15), REFPOS/REFVEL, DT(15,3), KQMAX1, KQ(3)"
+filtered_input_path = "filtered/naif_juno_rec_orbit_spk_mda_records_f64/segment_stats.json"
+filtering = "All N records of every kept segment (280 segments, N = 23..1474, 249,720 records). The epoch list is a separate auxiliary series; the floor(N/100) epoch directory and the trailing N word are validated bookkeeping and are not emitted."
+missing_value_policy = "SPK type 1 has no missing-value sentinel. The G padding (-1.0, or 0.0 in every record of the first seven files, juno_rec_160312_160522_160614 through juno_rec_170228_170422_170427, 2016-03 to 2017-04, 5,084 records; all later files pad with -1.0) and the 0.0 DT tails above order KQ+1 are native record content and are preserved. They make 0.0 fill 41.3% of all primary words (median sample 41.4%, max 52.6%). The file-bounded 0.0 G padding is why the seven highest zero shares (47.0% to 52.6%) all come from samples of those first seven files; their nine samples range from 41.0% to 52.6%. Verify confines them to structural positions, caps the zero share at 60%, and applies the 50% dominance check to the non-structural words. Non-finite words, structural, descriptor, size or MD5 mismatches, invalid order words, implausible positions and constant samples are fatal; nothing is imputed or filtered."
+conversion = "Read words begin..end of each kept segment as big-endian IEEE-754 doubles, keep the first 71N words in record order, and write them as little-endian float64. One sample per SPK segment, shape N x 71 (record-major)."
+numeric_kind = "float"
+bit_width = 64
+endianness = "little"
+sample_format = "raw little-endian float64 array, N records x 71 MDA words"
+sample_geometry = "spk_type1_segment_record_by_mda_word"
+sample_rank = 2
+sample_axes = ["mda_record", "mda_word"]
+natural_record_kind = "naif_spk_type1_segment"
+sample_count = 280
+total_size_bytes = 141840960
+output_path = "samples/naif_juno_rec_orbit_spk_mda_records_f64/juno_spk_type1_mda_record_f64/"
+
+[[series]]
+id = "juno_spk_type1_record_epoch_f64"
+description = "Record epochs of one Juno SPK type-1 segment (alignment helper)."
+semantic_meaning = "Epoch list of the segment (TDB seconds past J2000), strictly increasing, one per MDA record; SPICE selects the first record whose epoch is not earlier than the request time. It equals the record's TL word for 238,490 of 249,720 records (95.5%)."
+role = "auxiliary"
+representation_class = "native_numeric"
+representation_notes = "Auxiliary time tags; they do not count toward acceptance floors."
+source_resources = ["pds_juno_rec_spk_files"]
+source_format = "NAIF DAF/SPK data type 1 segment (BIG-IEEE)"
+source_field = "SPK type-1 segment epoch list (words 71N+1 .. 72N)"
+filtered_input_path = "filtered/naif_juno_rec_orbit_spk_mda_records_f64/segment_stats.json"
+filtering = "All N epochs of every kept segment."
+missing_value_policy = "Epochs must be finite, strictly increasing and cover the descriptor's end time; otherwise the build fails."
+conversion = "Byte-swap the N big-endian epoch words to little-endian float64, one sample per segment."
+numeric_kind = "float"
+bit_width = 64
+endianness = "little"
+sample_format = "raw little-endian float64 array of N epochs"
+sample_geometry = "spk_type1_segment_record_epoch"
+sample_rank = 1
+sample_axes = ["mda_record"]
+natural_record_kind = "naif_spk_type1_segment"
+sample_count = 280
+total_size_bytes = 1997760
+output_path = "samples/naif_juno_rec_orbit_spk_mda_records_f64/juno_spk_type1_record_epoch_f64/"

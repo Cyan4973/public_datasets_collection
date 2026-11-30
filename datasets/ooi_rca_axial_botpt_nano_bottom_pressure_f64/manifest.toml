@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "ooi_rca_axial_botpt_nano_bottom_pressure_f64"
+name = "OOI Regional Cabled Array Axial Seamount BOTPT Paroscientific Nano-Resolution 20 Hz Seafloor Bottom Pressure (psia), Float64"
+description = "Absolute seafloor bottom pressure (psia, ~2253 psia at ~1520 m) from the Paroscientific Nano-Resolution quartz pressure sensor of the OOI Bottom Pressure-Tilt instrument BOTPTA301 in the central caldera of Axial Seamount (RS03CCAL-MJ03F), 20 Hz NANO,P records printed at 1e-6 psia, one float64 sample per complete raw daily log, 22 days spread over 2021-02 .. 2024-08 (15th of every second month)."
+homepage = "https://rawdata.oceanobservatories.org/files/RS03CCAL/MJ03F/BOTPTA301/"
+
+[license]
+name = "OOI Data Use Policy 1102-00010 v2-00 with User Terms and Conditions 1102-00020"
+spdx = "LicenseRef-OOI-Data-Use-Policy"
+url = "https://oceanobservatories.org/wp-content/uploads/2024/01/1102-00010_Data_Use_Policy_OOI.pdf"
+citation = "Ocean Observatories Initiative (OOI), funded by the U.S. National Science Foundation. Regional Cabled Array, Axial Seamount Central Caldera (RS03CCAL-MJ03F) Bottom Pressure and Tilt BOTPT-A (BOTPTA301) raw data, https://rawdata.oceanobservatories.org/files/RS03CCAL/MJ03F/BOTPTA301/, accessed 2026-11-29."
+notes = "Data Use Policy section 4.1: 'all OOI data will be made publicly available, free of charge ... The User is granted the right to use OOI data and web sites for any legal and non-prohibited purpose whatsoever ... -- to access, link to and use, create derivative works, publish, distribute, disseminate, transfer, or copy.' The User Terms and Conditions (1102-00020) add the NSF/OOI acknowledgement requirement. Not an SPDX license; a broad written grant plus mandatory attribution, the same terms as the accepted ooi_ce02shbp_vel3d_adv_amplitude_correlation_u8 and ooi_ce04osps_optaa_acs_spectral_counts_u16 recipes. Policy PDF sha256 52dc5db1709f3a264eec678fa8e71a107d3209b83f5ee7999ea1bf11d8b990d2 (re-fetched 2026-11-29, unchanged since 2026-10-09)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official OOI raw-data archive (OOI Regional Cabled Array, University of Washington / Oregon State University hosting), anonymous HTTPS. Seafloor geodetic instrument telemetry; no human subjects."
+usage_notes = "Only the pressure field of NANO,P records is emitted. Tilt (LILY, IRIS), heater (HEAT), NANO verify records, timestamps and the Nano sensor temperature column are not emitted."
+
+[[origins]]
+id = "ooi_rawdata"
+name = "OOI Raw Data Archive"
+url = "https://rawdata.oceanobservatories.org/files/"
+type = "data_portal"
+notes = "Apache-style directory listings of raw instrument port-agent logs, one file per UTC day per instrument."
+
+[[resources]]
+id = "botpta301_day_files"
+origin = "ooi_rawdata"
+url = "https://rawdata.oceanobservatories.org/files/RS03CCAL/MJ03F/BOTPTA301/"
+type = "file"
+version = "22 raw daily logs BOTPTA301_10.31.6.5_9338_YYYYMMDDT0000_UTC.dat, targets the 15th of 2021-02, 2021-04, ..., 2024-08; ineligible targets replaced by the next complete day of the same month (2022-02-17, 2022-06-18, 2023-08-17, 2023-12-16, 2024-02-19). Listed and HEAD-pinned 2026-11-29 by discover.sh."
+access = "Direct anonymous HTTPS; exact URLs, byte sizes, ETags and Last-Modified in sources.tsv."
+size_bytes = 2342147007
+sha256 = ""
+local_path = "downloads/ooi_rca_axial_botpt_nano_bottom_pressure_f64/"
+notes = "OOI publishes no checksums. Each file is pinned by size and nginx ETag (hex mtime-size) checked by HEAD before fetching; download.sh validates each file semantically and self-hashes it (SHA-256) into download_plan.tsv, and build/verify re-check those hashes."
+
+[local_paths]
+downloads = "downloads/ooi_rca_axial_botpt_nano_bottom_pressure_f64/"
+filtered = "filtered/ooi_rca_axial_botpt_nano_bottom_pressure_f64/"
+index = "index/ooi_rca_axial_botpt_nano_bottom_pressure_f64/"
+samples = "samples/ooi_rca_axial_botpt_nano_bottom_pressure_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ooi_rca_axial_botpt_nano_bottom_pressure_f64/samples.jsonl"
+summary = "Read each pinned BOTPT-A daily ASCII log, keep strictly well-formed 'NANO,P' lines (5 comma fields: tag, mode, 'YYYY/MM/DD HH:MM:SS.fff', pressure with exactly 6 decimals, temperature), parse the pressure field to the nearest IEEE-754 double and write the day's values in file order as little-endian float64."
+deterministic_notes = "Day selection (scripts/select_days.py, run by discover.sh): file name ..._YYYYMMDDT0000_UTC.dat (opened at 00:00 UTC), listed size >= 100M, closed 23:50-00:10 around the end of its day, date within 2021-02-01 .. 2024-08-31 (20 Hz era; from 2024-09 the logger writes NANO,P at 1 Hz, ~16 MB/day, excluded as a different cadence regime). Targets: 15th of every second month from 2021-02 (22); an ineligible target is replaced by the next eligible day of the same month. Natural record: the whole daily log file, not trimmed to its UTC date. The port agent rotates within seconds of midnight: from 2021-12 a file typically begins with <= ~3 s of the previous day (e.g. 23:59:59.200-23:59:59.950); in 2021-02..2021-10 files begin 5-13 s after midnight and end with the first 1-13 s of the next day; >= 99.98% of each file's rows are dated on the file day; consecutive files are contiguous, not overlapping (the 2023-06-15 file ends at 23:59:59.150, the next begins at 23:59:59.200), and all selected days are at least two months apart, so no value is duplicated across samples. Per-file checks (build and download): >= 1,700,000 kept NANO,P rows (nominal 1,728,000), <= 200 malformed or out-of-range NANO,P lines, <= 1,000 unrecognised lines, <= 0.1% non-increasing timestamp steps, >= 99% of rows dated on the file date, >= 10,000 distinct values. Timing gaps are left as they are (no interpolation) and counted in filtered/.../ingest_stats.json."
+
+[[series]]
+id = "botpt_nano_bottom_pressure_psia_f64"
+description = "20 Hz absolute seafloor bottom pressure from the Paroscientific Nano-Resolution sensor of OOI BOTPTA301 at Axial Seamount central caldera, one complete UTC-day log per sample."
+semantic_meaning = "Absolute pressure (psia) at the seafloor (~1520 m) in the summit caldera of Axial Seamount, sampled at 20 Hz: the sum of the overlying water column (ocean tides of a few psia peak-to-peak, ocean and atmospheric loading), long-term volcanic inflation/deflation of the caldera floor (decreasing pressure as the floor rises), microseismic and acoustic noise, and sensor noise on a 1e-6 psia print lattice."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The instrument prints pressure as decimal ASCII with exactly 6 decimals (10 significant digits, e.g. 2253.270257). float64 is the narrowest IEEE type that preserves every printed value: a float32 round trip errs by up to 1.2e-4 psia, about a quarter of the median 20 Hz step (~4.4e-4 psia). Each value is the nearest double to the printed decimal; no scaling or offset."
+source_resources = ["botpta301_day_files"]
+source_format = "OOI BOTPT-A port-agent ASCII log (comma-separated NANO/LILY/IRIS/HEAT records)"
+source_field = "NANO,P record field 4: bottom pressure (psia)"
+filtered_input_path = "filtered/ooi_rca_axial_botpt_nano_bottom_pressure_f64/ingest_stats.json"
+filtering = "Only lines starting 'NANO,P,' that match the strict 5-field layout and have 2200 <= pressure <= 2300 psia; LILY and IRIS tilt lines, HEAT lines, NANO verify (non-P) lines and unrecognised lines are skipped."
+missing_value_policy = "No values are imputed or substituted. Malformed or out-of-range NANO,P lines are skipped and counted (a file with more than 200 fails); logger gaps are left as gaps; repeated or out-of-order timestamps are kept in file order and counted (more than 0.1% fails the day)."
+conversion = "Python float() of the decimal pressure text (verify re-derives it as exact integer micro-psia / 1e6, which is the same correctly rounded double), struct '<d', rows in file order, one sample file per daily log: samples/.../botpt_nano_bottom_pressure_psia_f64/BOTPTA301_YYYYMMDD.f64."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous float64 time series"
+sample_geometry = "time_series_1d"
+sample_rank = 1
+sample_axes = ["time_20hz"]
+natural_record_kind = "daily_botpt_raw_log_file"
+sample_count = 22
+total_size_bytes = 303646928
+output_path = "samples/ooi_rca_axial_botpt_nano_bottom_pressure_f64/botpt_nano_bottom_pressure_psia_f64/"

@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "jrc_ghsl_pop_e2020_1km_population_grid_f64"
+name = "JRC GHSL GHS-POP R2023A Epoch-2020 1 km Residential Population Grid (Float64)"
+description = "Native float64 per-cell residential population estimates (persons per 1 km x 1 km Mollweide cell, epoch 2020) from the JRC GHS-POP R2023A producer tiles, one 1000x1000 grid per tile, restricted to tiles where exact-zero plus NoData cells are at most 65%."
+homepage = "https://human-settlement.emergency.copernicus.eu/ghs_pop2023.php"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Schiavina M., Freire S., Carioli A., MacManus K. (2023): GHS-POP R2023A - GHS population grid multitemporal (1975-2030). European Commission, Joint Research Centre (JRC). doi:10.2905/2FF68A52-5B5B-4A22-8F40-C41DA8332CFE"
+notes = "The product directory's copyright.txt states: '(c) European Union, 1995-2026. ... Any copyright and/or sui generis right on the dataset is licensed under the Creative Commons Attribution 4.0 International (CC BY 4.0) licence. Reuse is allowed provided appropriate credit is given and any changes are indicated.' (Commission Decision 2011/833/EU). Change indicated: GeoTIFF tiles are decoded to raw float64 grids; no values are altered."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official JRC open-data FTP/HTTPS distribution (jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL). Modelled 1 km aggregate population estimates; no individual-level records."
+usage_notes = "Public, CC BY 4.0, gridded aggregate statistics; preserve JRC/GHSL attribution."
+
+[[origins]]
+id = "jrc_ghsl_open_data"
+name = "JRC Global Human Settlement Layer open data"
+url = "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_POP_GLOBE_R2023A/GHS_POP_E2020_GLOBE_R2023A_54009_1000/V1-0/"
+type = "data_portal"
+notes = "Apache directory listing of GHS_POP_E2020_GLOBE_R2023A_54009_1000 V1-0 (375 tile zips under tiles/, dated 2024-09-24, plus copyright.txt)."
+
+[[resources]]
+id = "ghs_pop_e2020_1km_tile_tifs"
+origin = "jrc_ghsl_open_data"
+url = "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_POP_GLOBE_R2023A/GHS_POP_E2020_GLOBE_R2023A_54009_1000/V1-0/tiles/"
+type = "file"
+version = "GHS-POP R2023A V1-0, E2020, 1000 m, ESRI:54009; tile zips last-modified 2024-09-24"
+access = "HTTP range GET bytes 0..range_bytes-1 of each of the 80 tile zips pinned in sources.tsv; this returns only the first zip member (the tile GeoTIFF local header + deflate stream), skipping the per-tile copies of the GHSL data-package PDF and input-metadata XLSX."
+size_bytes = 172511801
+sha256 = ""
+local_path = "downloads/jrc_ghsl_pop_e2020_1km_population_grid_f64/tif_members/"
+notes = "sources.tsv pins per tile: zip name, URL, zip size, ETag, Last-Modified, member name, range length, deflate size, inflated TIF size and CRC32 (from the zip central directory). range_sha256 (SHA-256 of each fetched range) is pinned and enforced by download.sh. Candidate set: the 80 of 375 tile zips whose exact Content-Length is >= 2,621,440 bytes (2.5 MiB); the next smaller zip is 2,588,274 bytes."
+
+[[resources]]
+id = "ghs_pop_copyright"
+origin = "jrc_ghsl_open_data"
+url = "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_POP_GLOBE_R2023A/GHS_POP_E2020_GLOBE_R2023A_54009_1000/V1-0/copyright.txt"
+type = "file"
+version = "last-modified 2026-03-05"
+access = "Direct public download; content must state CC BY 4.0."
+size_bytes = 540
+sha256 = ""
+local_path = "downloads/jrc_ghsl_pop_e2020_1km_population_grid_f64/copyright.txt"
+notes = "License notice; not hashed because the copyright year range is updated upstream."
+
+[local_paths]
+downloads = "downloads/jrc_ghsl_pop_e2020_1km_population_grid_f64/"
+filtered = "filtered/jrc_ghsl_pop_e2020_1km_population_grid_f64/"
+index = "index/jrc_ghsl_pop_e2020_1km_population_grid_f64/"
+samples = "samples/jrc_ghsl_pop_e2020_1km_population_grid_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/jrc_ghsl_pop_e2020_1km_population_grid_f64/samples.jsonl"
+summary = "Range-fetch the GeoTIFF member of 80 pinned tile zips, inflate, decode the 4x4 internal 256x256 LZW float64 blocks with a pure-Python TIFF LZW decoder, crop the padded edge blocks to 1000x1000, and emit one little-endian float64 grid per tile whose zero+NoData share is at most 65%."
+deterministic_notes = "Candidate set fixed by sources.tsv (exact zip Content-Length >= 2.5 MiB). Kept set fixed by the decoded content: a tile is excluded when (exact 0.0 cells + -200 NoData cells) / 1e6 > 0.65. build.sh runs a synthetic LZW/classic-TIFF/BigTIFF self-test first. verify.sh re-decodes every tile with a second, independently written LZW decoder, re-applies the value policy and the fill rule, and checks SHA-256, size, min/max, nondegeneracy (>= 100,000 positive cells and >= 10,000 distinct values per tile), duplicates, and manifest totals. Per-tile zero/NoData fractions and float32-exact shares are in samples.jsonl and filtered/<id>/ingest_stats.json."
+
+[[series]]
+id = "ghs_pop_e2020_1km_f64"
+description = "GHS-POP R2023A epoch-2020 residential population per 1 km Mollweide cell, one 1000x1000 producer tile per sample."
+semantic_meaning = "Estimated number of residents (persons, fractional) in each 1 km x 1 km ESRI:54009 grid cell for 2020, from census/admin counts disaggregated onto the GHS-BUILT-S built-up surface; 0 = no residents, -200 = NoData (outside the land domain)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The producer GeoTIFF stores BitsPerSample=64, SampleFormat=3 (IEEE float64); values are copied bit-exactly after lossless LZW decompression."
+source_resources = ["ghs_pop_e2020_1km_tile_tifs"]
+source_format = "GeoTIFF/BigTIFF, 256x256 internal tiles, LZW (Compression=5), Predictor=1, float64, inside a deflate zip member"
+source_field = "band 1: residential population count per cell (GHS_POP E2020)"
+filtered_input_path = "filtered/jrc_ghsl_pop_e2020_1km_population_grid_f64/ingest_stats.json"
+filtering = "Of the 80 pinned candidate tiles, keep those whose exact-0 plus -200 NoData cells are at most 65% of the 1,000,000 cells; excluded tiles and their fill fractions are listed in ingest_stats.json."
+missing_value_policy = "Native -200 NoData cells and exact 0 cells are preserved in place. Any value that is NaN, infinite, negative other than -200, or otherwise outside {-200} U [0, inf) is fatal in both build and verify."
+conversion = "Inflate the zip member (CRC32 checked), parse classic or BigTIFF little-endian IFD, assert 1000x1000/64-bit/float/LZW/Predictor 1, LZW-decode each 256x256x8-byte block, copy the in-image part of each block (edge blocks cropped from 256 to 232 columns/rows) into a row-major north-to-south, west-to-east frame, and write 8,000,000 little-endian bytes."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 1000x1000 grid, row-major"
+sample_geometry = "2d_population_raster_tile"
+sample_rank = 2
+sample_axes = ["y_north_to_south", "x_west_to_east"]
+natural_record_kind = "ghs_pop_producer_tile_1000x1000"
+sample_count = 23
+total_size_bytes = 184000000
+output_path = "samples/jrc_ghsl_pop_e2020_1km_population_grid_f64/ghs_pop_e2020_1km_f64/"

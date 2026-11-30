@@ -1,0 +1,124 @@
+manifest_version = 1
+dataset_id = "eso_vlti_gravity_hires_oifits_vis2_closure_phase_f64"
+name = "ESO VLTI GRAVITY HIGH-Resolution Calibrated Single-Field Visibilities: Science-Channel VIS2DATA and T3PHI (Float64)"
+description = "Native big-endian FITS float64 squared visibilities (OI_VIS2 VIS2DATA) and closure phases (OI_T3 T3PHI) of the GRAVITY science spectrometer (INSNAME GRAVITY_SC, 1,628 K-band channels), decoded from every public ESO Phase-3 calibrated single-field HIGH-resolution combined-polarization product of the 2019-2026 instrument epoch (em_res_power 4133.7), one sample per product and table."
+homepage = "https://doi.org/10.18727/archive/101"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Based on data obtained from the ESO Science Archive Facility with DOI: https://doi.org/10.18727/archive/101 (GRAVITY reduced data obtained by standard ESO pipeline processing). GRAVITY instrument: GRAVITY Collaboration 2017, A&A 602, A94."
+notes = "ESO data access policy (https://archive.eso.org/cms/eso-data-access-policy.html): 'All data in the ESO archive retain ESO's copyright, and are distributed according to the terms of the Creative Commons Attribution 4.0 International license (CC BY 4.0).' Credit to ESO provenance must be acknowledged; only products whose obs_release_date is before the 2026-11-30 pin (i.e. out of their proprietary period) are listed."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ESO Science Archive Phase-3 products served anonymously by dataportal.eso.org; discovered through the ESO TAP ObsCore service. Astronomical measurements of stars and other celestial sources only. Principal-investigator names in ObsCore metadata are not emitted."
+usage_notes = "Only the decoded VIS2DATA and T3PHI table columns are emitted. Acknowledge ESO with the archive DOI above when using derived material."
+
+[[origins]]
+id = "eso_tap_obscore"
+name = "ESO Science Archive TAP service (ivoa.ObsCore)"
+url = "https://archive.eso.org/tap_obs/sync"
+type = "api"
+notes = "Used by discover.sh to pin the product list (products.tsv). Metadata only."
+
+[[origins]]
+id = "eso_dataportal"
+name = "ESO Science Archive dataportal file service"
+url = "https://dataportal.eso.org/dataPortal/file/"
+type = "data_portal"
+notes = "Anonymous file access by ADP identifier with HTTP Range support (Accept-Ranges: bytes)."
+
+[[resources]]
+id = "products_tsv"
+origin = "eso_tap_obscore"
+url = "https://archive.eso.org/tap_obs/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=csv (query in discover.sh)"
+type = "api_query_result"
+version = "obs_release_date < 2026-11-30T00:00:00Z, queried 2026-11-30"
+access = "Committed in the recipe as products.tsv (1,591 rows: dp_id, ORIGFILE, access_estsize, facility, release date, MJD, target, programme). Selection: instrument_name='GRAVITY', dataproduct_type='visibility', dataproduct_subtype='calibrated', 4133 < em_res_power < 4134, ORIGFILE matching GR_SVCS_*_[AU]1234_SINGLE_HI_COMB.fits."
+size_bytes = 0
+sha256 = ""
+local_path = "staging recipe file products.tsv"
+notes = "access_estsize sums to 37.7 GB for the full files; the recipe range-fetches only about 1.5 GB of them."
+
+[[resources]]
+id = "gravity_oifits_sc_extensions"
+origin = "eso_dataportal"
+url = "https://dataportal.eso.org/dataPortal/file/<dp_id> (1,591 pinned dp_ids in products.tsv)"
+type = "file"
+version = "ESO Phase-3 GRAVITY IDP reprocessing, pipeline gravity/1.9.7 (ADP.2026-10-06 .. ADP.2026-11-28)"
+access = "Per product, HTTP byte ranges only: a 384 KiB prefix plus header-sized ranges drive a FITS header walk; then the exact OI_VIS2 and OI_T3 INSNAME=GRAVITY_SC extensions (header + 2880-padded data) are fetched. Every response must be 206 with the exact Content-Range and a consistent total file size."
+size_bytes = 1532798772
+sha256 = ""
+local_path = "downloads/eso_vlti_gravity_hires_oifits_vis2_closure_phase_f64/products/<dp_id with ':' -> '-'>/{OI_VIS2_SC,OI_T3_SC}.fits"
+notes = "size_bytes is the estimate of retained extension bytes (about 2.2 GB transferred including header walks). Per-extension sha256, offsets, and the full remote file size are recorded in each product.json at download time; no single upstream checksum is published per extension."
+
+[local_paths]
+downloads = "downloads/eso_vlti_gravity_hires_oifits_vis2_closure_phase_f64/"
+filtered = "filtered/eso_vlti_gravity_hires_oifits_vis2_closure_phase_f64/"
+index = "index/eso_vlti_gravity_hires_oifits_vis2_closure_phase_f64/"
+samples = "samples/eso_vlti_gravity_hires_oifits_vis2_closure_phase_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/eso_vlti_gravity_hires_oifits_vis2_closure_phase_f64/samples.jsonl"
+summary = "Range-fetch the GRAVITY_SC OI_VIS2 and OI_T3 binary tables of 1,591 pinned ESO GRAVITY calibrated HIGH-resolution single-field products, then decode the big-endian FITS 'D' columns VIS2DATA and T3PHI into one row-major little-endian float64 sample per product and table."
+deterministic_notes = "products.tsv pins dp_id and ORIGFILE. download.sh validates every HTTP range (206, exact Content-Range, stable total size); finalize validates primary ORIGFILE/ARCFILE/INSTRUME=GRAVITY/PRODCATG=SCIENCE.VISIBILITY/ESO PRO CATG=SINGLE_SCI_VIS_CALIBRATED/INS SPEC RES=HIGH/INS POLA MODE=COMBINED, the OI_WAVELENGTH GRAVITY_SC NWAVE (1500-1800, 1,628 observed), XTENSION/EXTNAME/INSNAME, TFORM repeat == NWAVE for the data and FLAG columns, row width == NAXIS1, and extension size == header + 2880-padded data. Products are processed in dp_id order; verify.sh re-derives every sample with a second decoder, byte-compares, and checks hashes, min/max of stored values, and manifest totals. Floors: >= 10,000 primary values and median >= 1,000 values per sample (the smallest possible sample is one 1,628-channel row)."
+
+[[series]]
+id = "gravity_sc_vis2data_f64"
+description = "GRAVITY science-channel squared visibilities per baseline record and K-band spectral channel, one calibrated observation per sample."
+semantic_meaning = "Calibrated squared visibility amplitude |V|^2 (dimensionless; about 0-1 for valid channels) measured by the VLTI GRAVITY 4-telescope beam combiner for each of 6 baselines x exposure frames (rows) and 1,628 spectral channels between about 1.99 and 2.45 micron."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "FITS binary-table column VIS2DATA is TFORM '1628D' (big-endian IEEE-754 binary64). Values are byte-swapped to little-endian without any arithmetic, so every bit pattern is preserved."
+source_resources = ["gravity_oifits_sc_extensions"]
+source_format = "OIFITS v2 (FITS BINTABLE) extension OI_VIS2 with INSNAME = GRAVITY_SC in ESO Phase-3 GRAVITY SCIENCE.VISIBILITY files"
+source_field = "OI_VIS2.VIS2DATA (GRAVITY_SC), all spectral channels of every row whose FLAG is not True on all channels"
+filtered_input_path = "filtered/eso_vlti_gravity_hires_oifits_vis2_closure_phase_f64/ingest_stats.json"
+filtering = "Science spectrometer only (INSNAME GRAVITY_SC); the 6-channel fringe-tracker tables (GRAVITY_FT) are never decoded. One instrument mode only: HIGH spectral resolution, combined polarization, single-field, calibrated (GR_SVCS ... SINGLE_HI_COMB), epoch with em_res_power 4133.7 and NWAVE 1628. Both auxiliary-telescope (A1234, 1,380 products) and unit-telescope (U1234, 211 products) configurations are kept: same instrument, quantity, unit and channel grid."
+missing_value_policy = "Rows whose FLAG column is True on every spectral channel are dropped: the pipeline writes them as 0.0 or NaN fill (or as values it rejects outright). All other rows are kept intact, including individually flagged channels; those keep their stored values, which include edge-channel outliers far outside [0,1] (observed up to about 7.7e23 in magnitude; 0.04% of values exceed |10|, mostly but not only flagged channels). Non-finite values in kept rows would be preserved bit-exactly and counted in ingest_stats.json. A product left with no rows, or a constant sample, is skipped and listed in ingest_stats.json; verify.sh applies the same rule independently."
+conversion = "Parse the extension header (TTYPE/TFORM layout, NAXIS1/NAXIS2), unpack VIS2DATA per row as '>1628d', drop fully flagged rows, and concatenate the remaining rows row-major (row, channel) as little-endian float64. One sample per product."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 matrix, row-major"
+sample_geometry = "interferometric_baseline_record_by_spectral_channel_matrix_2d"
+sample_rank = 2
+sample_axes = ["table_row", "spectral_channel"]
+natural_record_kind = "eso_gravity_calibrated_observation_oi_vis2_sc_table"
+sample_count = 1591
+total_size_bytes = 299447808
+output_path = "samples/eso_vlti_gravity_hires_oifits_vis2_closure_phase_f64/gravity_sc_vis2data_f64/"
+
+[[series]]
+id = "gravity_sc_t3phi_f64"
+description = "GRAVITY science-channel closure phases per triangle record and K-band spectral channel, one calibrated observation per sample."
+semantic_meaning = "Calibrated closure phase in degrees (about -180 to +180) for each of 4 telescope triangles x exposure frames (rows) and 1,628 spectral channels, from the VLTI GRAVITY science spectrometer."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "FITS binary-table column T3PHI is TFORM '1628D' with TUNIT 'deg' (big-endian IEEE-754 binary64). Values are byte-swapped to little-endian without any arithmetic."
+source_resources = ["gravity_oifits_sc_extensions"]
+source_format = "OIFITS v2 (FITS BINTABLE) extension OI_T3 with INSNAME = GRAVITY_SC in ESO Phase-3 GRAVITY SCIENCE.VISIBILITY files"
+source_field = "OI_T3.T3PHI (GRAVITY_SC), all spectral channels of every row whose FLAG is not True on all channels"
+filtered_input_path = "filtered/eso_vlti_gravity_hires_oifits_vis2_closure_phase_f64/ingest_stats.json"
+filtering = "Same product set and mode restriction as gravity_sc_vis2data_f64; T3AMP, error columns and coordinates are not emitted."
+missing_value_policy = "Rows whose FLAG column is True on every spectral channel are dropped (0.0 fill or rejected frames); all other rows are kept intact, flagged channels included. Non-finite values in kept rows would be preserved bit-exactly and counted. Empty or constant samples are skipped and listed in ingest_stats.json; verify.sh applies the same rule independently."
+conversion = "Parse the extension header, unpack T3PHI per row as '>1628d', drop fully flagged rows, and concatenate the remaining rows row-major (row, channel) as little-endian float64. One sample per product."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 matrix, row-major"
+sample_geometry = "interferometric_triangle_record_by_spectral_channel_matrix_2d"
+sample_rank = 2
+sample_axes = ["table_row", "spectral_channel"]
+natural_record_kind = "eso_gravity_calibrated_observation_oi_t3_sc_table"
+sample_count = 1582
+total_size_bytes = 196909856
+output_path = "samples/eso_vlti_gravity_hires_oifits_vis2_closure_phase_f64/gravity_sc_t3phi_f64/"

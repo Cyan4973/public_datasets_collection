@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "dataverse_lcls_mec_ti_shock_visar_streak_u16"
+name = "LCLS MEC Shock-Compressed Titanium Line-VISAR Streak Records (UInt16)"
+description = "All 68 raw line-VISAR streak-camera records (17 shots and 17 pre-shot references, two interferometer legs each) from the LCLS Matter-in-Extreme-Conditions shock-compressed titanium melt experiment, emitted as native little-endian uint16 1024x1344 frames."
+homepage = "https://doi.org/10.7910/DVN/EDIFTX"
+
+[license]
+name = "Creative Commons Zero 1.0 Universal (public domain dedication)"
+spdx = "CC0-1.0"
+url = "http://creativecommons.org/publicdomain/zero/1.0"
+citation = "Soderlind, Saransh (Lawrence Livermore National Laboratory). Replication data for High-pressure melt dynamics in shock-compressed titanium. Harvard Dataverse, V1, doi:10.7910/DVN/EDIFTX (released 2026-04-28)."
+notes = "The pinned Dataverse dataset version 1.0 declares license {name: 'CC0 1.0', uri: http://creativecommons.org/publicdomain/zero/1.0, rightsIdentifier: CC0-1.0}; no custom termsOfUse; all 68 selected files have restricted=false. download.sh re-checks the license and per-file metadata before fetching."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Harvard Dataverse deposit by the experiment team (LLNL); files fetched through the Dataverse access API, which redirects to the Dataverse S3 store."
+usage_notes = "Instrument camera counts from a physics experiment; no personal content."
+
+[[origins]]
+id = "harvard_dataverse_ediftx_v1"
+name = "Harvard Dataverse: Replication data for High-pressure melt dynamics in shock-compressed titanium"
+url = "https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/EDIFTX"
+type = "data_portal"
+version = "1.0"
+notes = "140 TIFF files: 68 line-VISAR streak records (visar1/visar2, used here) and 72 Epix10ka quad X-ray diffraction frames (float32, different detector; excluded)."
+
+[[resources]]
+id = "dataverse_version_metadata"
+origin = "harvard_dataverse_ediftx_v1"
+url = "https://dataverse.harvard.edu/api/datasets/:persistentId/versions/1.0?persistentId=doi:10.7910/DVN/EDIFTX"
+type = "api_query_result"
+version = "1.0"
+access = "Anonymous Dataverse native API."
+size_bytes = 101786
+sha256 = ""
+local_path = "downloads/dataverse_lcls_mec_ti_shock_visar_streak_u16/dataset_version_1.0.json"
+notes = "Used to re-validate license, version state, and file id / name / directory / size / MD5 against sources.tsv. Size is indicative (JSON may be re-serialized), so it is not hash-pinned."
+
+[[resources]]
+id = "visar_streak_tiffs"
+origin = "harvard_dataverse_ediftx_v1"
+url = "https://dataverse.harvard.edu/api/access/datafile/{file_id}"
+type = "file"
+version = "1.0"
+access = "Anonymous; HTTP 303 to a presigned S3 GET, re-resolved on each attempt; ranges honoured for resume."
+size_bytes = 187179112
+sha256 = ""
+local_path = "downloads/dataverse_lcls_mec_ti_shock_visar_streak_u16/<directory_label>/Run_<run>_evt_1_<leg>.tiff"
+notes = "68 files of 2,752,634 bytes each, pinned by Dataverse file id and MD5 in sources.tsv (Dataverse publishes MD5, not SHA-256)."
+
+[local_paths]
+downloads = "downloads/dataverse_lcls_mec_ti_shock_visar_streak_u16/"
+filtered = "filtered/dataverse_lcls_mec_ti_shock_visar_streak_u16/"
+index = "index/dataverse_lcls_mec_ti_shock_visar_streak_u16/"
+samples = "samples/dataverse_lcls_mec_ti_shock_visar_streak_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/dataverse_lcls_mec_ti_shock_visar_streak_u16/samples.jsonl"
+summary = "Fetch the 68 pinned visar1/visar2 TIFFs, validate MD5 and the single-strip uncompressed little-endian uint16 1344x1024 layout, and emit each strip unchanged as one raw sample."
+deterministic_notes = "File ids, names, sizes and MD5s are pinned in sources.tsv from Dataverse version 1.0. The TIFF IFD is parsed per file (no fixed offset): ImageWidth 1344, ImageLength 1024, BitsPerSample 16, Compression 1, SampleFormat 1 or absent, one strip of 2,752,512 bytes, no second IFD. Samples are written in sources.tsv order (run, leg). verify.sh re-parses each TIFF with an independent reader, byte-compares every sample to its source strip, rechecks index fields, min/max, SHA-256, manifest totals, uniqueness, and rejects constant frames or frames with no signal above the dark offset (p99 - p01 < 200 counts)."
+
+[[series]]
+id = "lcls_mec_line_visar_streak_u16"
+description = "Raw line-VISAR streak-camera frames (space along the target line x sweep time) for laser-shocked titanium at LCLS MEC, both interferometer legs, shot and pre-shot reference records."
+semantic_meaning = "Streak-camera intensity counts of the line-VISAR interference fringes. Along one axis the probe line images positions on the target; along the other the streak sweep encodes time. Fringe shifts in shot records encode free-surface/interface velocity of the shocked titanium; reference records image the undriven target fringes used to derive the velocity traces."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The TIFF strip already stores little-endian unsigned 16-bit integers; bytes are copied verbatim, with no rescaling, background subtraction, flipping or cropping."
+source_resources = ["visar_streak_tiffs"]
+source_format = "Uncompressed single-strip little-endian baseline TIFF (grayscale, 16 bits per sample, 1344x1024)"
+source_field = "TIFF image strip (StripOffsets/StripByteCounts) of the visar1 or visar2 streak record: raw uint16 camera counts"
+filtered_input_path = "filtered/dataverse_lcls_mec_ti_shock_visar_streak_u16/frame_stats.json"
+filtering = "Keep every *_visar1.tiff and *_visar2.tiff (runs 432-467 except 446-447, which the deposit does not contain). Exclude the Epix10kaQuad0-3 float32 X-ray diffraction frames and the r361 CeO2 calibration directory. record_role is taken from the run number: odd runs (433, 435, ..., 467) are the shots that also carry Epix XRD frames and name their directory; even runs (432, ..., 466) appear only as VISAR records in the next shot's directory and are the pre-shot references named in the dataset description."
+missing_value_policy = "No sentinel or fill values exist in the source; every pixel is kept. Frames failing MD5, layout checks, constant content, zero pixels, >1% saturation, or showing no signal above the dark offset are fatal. Frames whose pixels are more than 90% below 2500 counts are flagged as mostly_dark in the index and logs, not dropped."
+conversion = "Parse IFD0, validate tags, read StripByteCounts bytes at StripOffsets, and write them unchanged as one row-major 1024 x 1344 little-endian uint16 sample per TIFF."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 streak-camera frame"
+sample_geometry = "streak_camera_frame_2d"
+sample_rank = 2
+sample_axes = ["streak_row", "streak_column"]
+natural_record_kind = "line_visar_streak_record_one_leg_one_run"
+sample_count = 68
+total_size_bytes = 187170816
+output_path = "samples/dataverse_lcls_mec_ti_shock_visar_streak_u16/lcls_mec_line_visar_streak_u16/"

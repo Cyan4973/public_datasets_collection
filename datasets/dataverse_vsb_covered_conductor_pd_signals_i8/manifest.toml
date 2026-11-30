@@ -1,0 +1,101 @@
+manifest_version = 1
+dataset_id = "dataverse_vsb_covered_conductor_pd_signals_i8"
+name = "VSB-TUO Covered-Conductor Partial-Discharge Field Recordings (Harvard Dataverse JYJJ5W), native int8 ADC codes"
+description = "Native signed 8-bit ADC codes of the voltage signal on 22 kV covered-conductor overhead lines, captured by VSB-TU Ostrava's contact galvanic partial-discharge sensor (8-bit, 40 MS/s A/D). Each sample is one complete measurement signal: one phase over one 20 ms 50 Hz cycle, 800,000 values, taken unchanged from the <measID>_<phase>.bin.gz members found in a fixed 10 MB prefix of each of the 16 part*.tar.gz archives."
+homepage = "https://doi.org/10.7910/DVN/JYJJ5W"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "http://creativecommons.org/licenses/by/4.0"
+citation = "Klein, Lukáš et al., \"Terabyte-Scale Dataset for Partial Discharge Detection in Covered Conductors via Contact Galvanic Method\", Harvard Dataverse, V1.1, https://doi.org/10.7910/DVN/JYJJ5W"
+notes = "The Dataverse version 1.1 JSON (released 2026-04-02) declares license {name: 'CC BY 4.0', uri: http://creativecommons.org/licenses/by/4.0}, with no termsOfUse or termsOfAccess and restricted=false on every file. Version 1.0 (2026-03-27) carried CC BY-NC 4.0 with the same 18 datafiles (same ids and MD5s); the recipe pins and checks version 1.1. The companion Scientific Data article text has its own license, which covers the article only. Attribution required."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Harvard Dataverse access API by pinned datafile id; the 303 redirect to a presigned dvn-cloud-iqss S3 URL is followed fresh on every request and never stored. Electrical-grid sensor waveforms from distribution substations; no personal data."
+usage_notes = "Only the int8 ADC codes are emitted. Class labels from feature_vector.csv are recorded as index metadata only and do not split the family."
+
+[[origins]]
+id = "harvard_dataverse"
+name = "Harvard Dataverse"
+url = "https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/JYJJ5W"
+type = "data_portal"
+notes = "Dataset doi:10.7910/DVN/JYJJ5W, 18 files, 385,975,947,802 bytes. Range GETs on the access API return 206 via the S3 redirect."
+
+[[resources]]
+id = "dataset_version_json"
+origin = "harvard_dataverse"
+url = "https://dataverse.harvard.edu/api/datasets/:persistentId/versions/1.1?persistentId=doi:10.7910/DVN/JYJJ5W"
+type = "api_query_result"
+version = "1.1"
+access = "Public anonymous JSON; checked for version 1.1 RELEASED, license CC BY 4.0, unrestricted files, and the filename, size and MD5 of all 16 pinned parts."
+size_bytes = 58332
+sha256 = ""
+local_path = "downloads/dataverse_vsb_covered_conductor_pd_signals_i8/dataset_version_1.1.json"
+notes = "Not byte-pinned (Dataverse may re-render the JSON); the semantic checks are enforced."
+
+[[resources]]
+id = "part_prefixes"
+origin = "harvard_dataverse"
+url = "https://dataverse.harvard.edu/api/access/datafile/"
+type = "archive"
+version = "1.1"
+access = "Bytes 0-9999999 of each of the 16 part*.tar.gz datafiles listed in sources.tsv (id, full size, Dataverse MD5), fetched with curl --range, HTTP 206 required, --max-filesize guard against an unbounded response."
+size_bytes = 160000000
+sha256 = ""
+local_path = "downloads/dataverse_vsb_covered_conductor_pd_signals_i8/prefixes/"
+notes = "A prefix cannot be checked against the full-object MD5, so validation is semantic: exact length, outer gzip header, tar header checksums, at least 10 complete members per prefix, every inner gzip CRC-valid and exactly 800,000 bytes."
+
+[[resources]]
+id = "feature_vector_csv"
+origin = "harvard_dataverse"
+url = "https://dataverse.harvard.edu/api/access/datafile/10481233"
+type = "file"
+version = "1.1"
+access = "Full resumable GET, size and Dataverse MD5 checked."
+size_bytes = 192679390
+sha256 = ""
+local_path = "downloads/dataverse_vsb_covered_conductor_pd_signals_i8/feature_vector.csv"
+notes = "md5 78abd5d414903a66a764e7eb13ec35c5. Semicolon CSV of id_measurement;phase;annotation;<32 features>. Only the annotation (class 0-6) of kept signals is used, as index metadata."
+
+[local_paths]
+downloads = "downloads/dataverse_vsb_covered_conductor_pd_signals_i8/"
+filtered = "filtered/dataverse_vsb_covered_conductor_pd_signals_i8/"
+index = "index/dataverse_vsb_covered_conductor_pd_signals_i8/"
+samples = "samples/dataverse_vsb_covered_conductor_pd_signals_i8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/dataverse_vsb_covered_conductor_pd_signals_i8/samples.jsonl"
+summary = "Fetch a fixed 10 MB prefix of all 16 part archives, inflate the truncated outer gzip, walk the tar headers, drop the trailing partial member and any non-signal member, gunzip each <measID>_<phase>.bin.gz and write its 800,000 int8 codes unchanged as one sample."
+deterministic_notes = "Pinned version 1.1, datafile ids and sizes in sources.tsv, fixed prefix length 10,000,000 bytes for every part. Samples are ordered by part (sources.tsv order) then tar order; file name <part>__<measID>_<phase>.bin. build.sh and verify.sh refuse a repeated (measID, phase) and byte-identical samples. verify.sh re-decodes the prefixes with the stdlib tarfile stream reader, requires the sample set to equal the complete-member set byte for byte, and rejects records with fewer than 16 distinct codes, one code covering over half the record, or a 50 Hz fundamental below 2 codes. Rail and near-rail values (-128, and >= 122 up to the +127 rail) are kept and reported. members.sha256.tsv pins the sha256 of every kept member."
+
+[[series]]
+id = "vsb_pd_line_voltage_i8"
+description = "Covered-conductor line voltage seen by the galvanic-contact PD sensor, one phase over one 50 Hz cycle per sample."
+semantic_meaning = "Signed 8-bit A/D code of the voltage signal from VSB-TUO's contact galvanic partial-discharge sensor on a 22 kV covered-conductor overhead line, sampled at 40 MS/s for 20 ms (one 50 Hz power cycle, 800,000 samples). The record holds the low-frequency sine of the coupled line voltage plus high-frequency partial-discharge pulses, corona and noise. Recordings come from 23 substations; per-station coupling gives different sine amplitudes on the same code lattice."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Each inner .bin.gz gunzips to exactly 800,000 bytes that are the raw int8 ADC codes; they are written unchanged (no rescaling, offset or filtering)."
+source_resources = ["part_prefixes"]
+source_format = "gzip-compressed tar archive (part*.tar.gz) of per-signal gzip files <measID>_<phase>.bin.gz, each a headerless int8 array"
+source_field = "int8 ADC voltage codes of one measurement phase (800,000 values per .bin.gz)"
+filtered_input_path = "filtered/dataverse_vsb_covered_conductor_pd_signals_i8/members.tsv"
+filtering = "All complete <measID>_<phase>.bin.gz members inside the fixed 10,000,000-byte prefix of each of the 16 parts; the tar directory entry, any other member, and the trailing partial member are skipped. No selection by class, amplitude or content."
+missing_value_policy = "ADC codes have no missing-value sentinel; every code is kept, including rail values (-128 and +127) and near-rail codes. A member whose inner gzip is not exactly 800,000 bytes, fails its CRC, or repeats an earlier (measID, phase), or a tar header with a bad checksum, is fatal."
+conversion = "zlib.decompressobj(31) over the truncated outer gzip, 512-byte ustar/GNU header walk, gzip.decompress of each complete member, bytes written as-is: one little-endian (single-byte) int8 array of 800,000 values per sample."
+numeric_kind = "int"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous int8 ADC code array"
+sample_geometry = "time_series_1d"
+sample_rank = 1
+sample_axes = ["time_25ns"]
+natural_record_kind = "pd_sensor_single_phase_power_cycle_capture"
+sample_count = 564
+total_size_bytes = 451200000
+output_path = "samples/dataverse_vsb_covered_conductor_pd_signals_i8/vsb_pd_line_voltage_i8/"

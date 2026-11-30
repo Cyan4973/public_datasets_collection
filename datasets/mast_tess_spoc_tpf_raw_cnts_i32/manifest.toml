@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "mast_tess_spoc_tpf_raw_cnts_i32"
+name = "TESS SPOC 2-Minute Target Pixel Files: Raw Co-Added Pixel Counts (RAW_CNTS) Int32"
+description = "Uncalibrated onboard co-added CCD pixel counts (RAW_CNTS, 11x11 stamps per 2-minute cadence) from 24 public TESS sector-40 SPOC target pixel files, emitted as native int32 pixel-stamp cubes, one per target-sector file."
+homepage = "https://archive.stsci.edu/missions-and-data/tess"
+
+[license]
+name = "Creative Commons Zero (NASA science data license)"
+spdx = "CC0-1.0"
+url = "https://science.data.nasa.gov/about/license"
+citation = "NASA Transiting Exoplanet Survey Satellite (TESS); TESS Science Processing Operations Center (SPOC) target pixel files; Mikulski Archive for Space Telescopes (MAST)."
+notes = "The NASA science data license page states: 'Unless the data file is marked with a restrictive notice or license, data that is provided from a NASA-led mission including observations, engineering, calibration, and auxiliary data are licensed as Creative Commons Zero. There are no restrictions on the usage of these data.' TESS is a NASA Explorer mission; the TPF FITS headers (ORIGIN = 'NASA/Ames', TELESCOP = 'TESS') carry no restrictive notice. download.sh refetches the page and requires both quoted phrases. Preserve TESS/SPOC/MAST attribution."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official MAST download endpoint (redirects to the public STScI S3 bucket stpubdata); exact files pinned by name, size and single-part ETag MD5."
+usage_notes = "Stellar CCD pixel counts only; no human subjects or personal identifiers."
+
+[[origins]]
+id = "mast_tess"
+name = "MAST TESS archive (SPOC products)"
+url = "https://archive.stsci.edu/missions-and-data/tess"
+type = "data_portal"
+notes = "Bulk listing https://archive.stsci.edu/missions/tess/download_scripts/sector/tesscurl_sector_40_tp.sh (20,000 2-min TPFs for sector 40); 20-s fast-cadence TPFs are in a separate script and are not used."
+
+[[resources]]
+id = "sector40_tpf_selection"
+origin = "mast_tess"
+url = "https://mast.stsci.edu/api/v0.1/Download/file/?uri=mast:TESS/product/<filename>"
+type = "file"
+version = "TESS sector 40, SPOC spoc-5.0.40-20210812, data release 57, files dated 2021-08-22"
+access = "Anonymous HTTPS; MAST redirects to https://stpubdata.s3.amazonaws.com/tess/public/tid/s0040/..."
+size_bytes = 1194117120
+sha256 = ""
+local_path = "downloads/mast_tess_spoc_tpf_raw_cnts_i32/fits/"
+notes = "24 files listed in selection.tsv with per-file size_bytes (49,754,880 each) and MD5 (the S3 single-part ETag). download.sh verifies size and MD5, checks the FITS schema, and records SHA-256 in downloads/<id>/download_inventory.tsv."
+
+[[resources]]
+id = "nasa_science_data_license"
+origin = "mast_tess"
+url = "https://science.data.nasa.gov/about/license"
+type = "file"
+version = "captured 2026-11-30 (72,414 bytes, sha256 05f6e1bb2c7db04cff70032f2f02d96238d2d5ca1e51db5f967a30afb301d996)"
+access = "Anonymous HTTPS page; validated by required CC0 phrases rather than by hash because the HTML is dynamic."
+size_bytes = 72414
+sha256 = ""
+local_path = "downloads/mast_tess_spoc_tpf_raw_cnts_i32/nasa_science_data_license.html"
+notes = "License evidence."
+
+[local_paths]
+downloads = "downloads/mast_tess_spoc_tpf_raw_cnts_i32/"
+filtered = "filtered/mast_tess_spoc_tpf_raw_cnts_i32/"
+index = "index/mast_tess_spoc_tpf_raw_cnts_i32/"
+samples = "samples/mast_tess_spoc_tpf_raw_cnts_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/mast_tess_spoc_tpf_raw_cnts_i32/samples.jsonl"
+summary = "Download 24 pinned sector-40 2-min SPOC TPFs, parse the PIXELS BINTABLE header for the RAW_CNTS column offset, drop TNULL fill cadences, and emit each file's remaining RAW_CNTS rows as one little-endian int32 cube."
+deterministic_notes = "selection.tsv is produced by discover.sh: the sector-40 bulk script's 20,000 products are sorted by TIC id, a stride sample of 40 is header-probed by byte range, the 35 with RAW_CNTS TFORM 121J / TDIM (11,11) / TNULL -1 qualify (5 bright-star stamps of 11x13 to 11x17 are excluded), and entries (i*35)//24 for i=0..23 are kept. The selection spans all 4 cameras and TESS magnitudes 8.3-16.8. Build derives column offsets from TFORMn (RAW_CNTS sits at byte 16 in these files but is not hardcoded), byte-swaps with array.byteswap, and fails on degenerate, hollow (<2^16) or >20%-fill samples. verify.sh re-derives every sample with a separate per-row struct decode and compares bytes, index fields and ingest stats."
+
+[[series]]
+id = "tess_tpf_raw_cnts_i32"
+description = "One RAW_CNTS pixel-stamp cube per TESS sector-40 target pixel file: 11x11 raw co-added pixel counts for every non-fill 2-minute cadence."
+semantic_meaning = "Raw CCD ADC counts summed onboard over each 2-minute cadence (co-added 2-s frames with cosmic-ray mitigation, before bias, smear, flat or gain calibration) for an 11x11 pixel stamp around one target star. Values include the co-added bias pedestal (~2.1e5) plus stellar and background signal."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "FITS TFORM 121J values copied unchanged; only FITS big-endian is converted to little-endian. No rescaling or pedestal removal (the near-constant upper byte is the genuine bias pedestal). Values lie on the onboard square-root-like requantization ladder (spacing ~8-10 counts near the pedestal, ~380 near 1.2e6), so a file holds 345-2,803 distinct levels (4,080 across all 24 files); values are kept as stored, not mapped to level indices."
+source_resources = ["sector40_tpf_selection", "nasa_science_data_license"]
+source_format = "TESS SPOC target pixel file FITS, extension PIXELS (BINTABLE)"
+source_field = "RAW_CNTS (TFORM 121J, TDIM (11,11), TUNIT count, TNULL -1)"
+filtered_input_path = "filtered/mast_tess_spoc_tpf_raw_cnts_i32/ingest_stats.json"
+filtering = "Only 2-min SPOC TPFs (-s_tp.fits) from sector 40 with an 11x11 RAW_CNTS stamp, as pinned in selection.tsv. All cadence rows are kept in table order except fill rows."
+missing_value_policy = "A cadence row whose 121 RAW_CNTS words all equal TNULL (-1) is fill (data-downlink gap: QUALITY bit 8, TIME NaN) and is dropped; a row with any TNULL or negative word is dropped and counted as partial_null. Rows with nonzero QUALITY but real counts (momentum dumps, scattered light, etc.) are kept, because they are genuine raw detector readings; their count is recorded per sample (flagged_kept_rows). More than 20% dropped rows in a file is fatal. verify.sh applies the same policy independently and also requires every fill row to have TIME NaN."
+conversion = "Parse primary and PIXELS headers, derive the RAW_CNTS byte offset by summing TFORMn widths, read 121 big-endian int32 per kept row, write them little-endian in stored order (cadence, then the 11x11 stamp in FITS order, column index fastest). One sample file per TPF."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian int32 pixel-stamp cube"
+sample_geometry = "tess_target_sector_raw_pixel_stamp_cube"
+sample_rank = 3
+sample_axes = ["valid_cadence", "stamp_row", "stamp_column"]
+natural_record_kind = "complete_tess_target_sector_2min_raw_pixel_stamp_cube"
+sample_count = 24
+total_size_bytes = 228173088
+output_path = "samples/mast_tess_spoc_tpf_raw_cnts_i32/tess_tpf_raw_cnts_i32/"

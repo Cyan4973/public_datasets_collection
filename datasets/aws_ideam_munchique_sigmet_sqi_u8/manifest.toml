@@ -1,0 +1,81 @@
+manifest_version = 1
+dataset_id = "aws_ideam_munchique_sigmet_sqi_u8"
+name = "IDEAM Munchique C-band Weather Radar (Vaisala/Sigmet IRIS RAW), PRECA Volumes: Per-Bin Signal Quality Index DB_SQI (uint8)"
+description = "Native one-byte IRIS DB_SQI codes (SQI = |R1|/R0, the signal processor's normalized lag-1 autocorrelation magnitude, stored as N with SQI = sqrt((N-1)/253), 0 = no data) for every range bin of 88 complete PRECA volume scans (4 PPI sweeps x 360 rays x 747 bins) from IDEAM's Munchique C-band dual-pol Doppler radar in the Colombian Andes, May 2022 to September 2026, decoded from IRIS RAW files in the AWS Open Data bucket s3-radaresideam."
+homepage = "https://registry.opendata.aws/ideam-radares/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "IDEAM (Instituto de Hidrologia, Meteorologia y Estudios Ambientales), Colombian weather radar network Level II data, s3-radaresideam (AWS Open Data Registry: https://registry.opendata.aws/ideam-radares/), CC BY 4.0."
+notes = "The AWS Open Data Registry entry (awslabs/open-data-registry datasets/ideam-radares.yaml, 'IDEAM - Colombian Radar Network') states 'License: Creative Commons Attribution 4.0 International (CC BY 4.0)' for the resource 'Level II data', arn:aws:s3:::s3-radaresideam. Attribute IDEAM with any redistribution."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official IDEAM bucket s3-radaresideam (us-east-1) in the AWS Open Data program (ASDI); anonymous public HTTPS, not requester-pays; each object pinned by S3 version id, size and ETag MD5; no mirrors."
+usage_notes = "Operational weather-radar signal-processor output over southwestern Colombia; no personal data."
+
+[[origins]]
+id = "ideam_radares_s3"
+name = "IDEAM Colombian radar network Level II data, bucket s3-radaresideam (AWS S3, us-east-1)"
+url = "https://s3-radaresideam.s3.amazonaws.com/"
+type = "bucket"
+notes = "Layout l2_data/YYYY/MM/DD/<Radar>/<3-letter site><yymmddHHMMSS>.RAW<4 chars>; Munchique files start with CEM. Every IRIS task volume is a separate Sigmet/IRIS RAW file (IRIS 9.0). The bucket is versioned; anonymous versionId GETs work."
+
+[[resources]]
+id = "munchique_preca_raw_volumes"
+origin = "ideam_radares_s3"
+url = "https://s3-radaresideam.s3.amazonaws.com/"
+type = "file"
+version = "103 objects l2_data/YYYY/MM/DD/Munchique/CEM*.RAW*, volume starts 2022-05-01T00:01:09 .. 2026-09-27T06:01:06 UTC, all task PRECA; S3 version ids pinned in sources.tsv"
+access = "Anonymous HTTPS GET of the exact objects (with ?versionId=) listed in sources.tsv (target, volume start, key, size, ETag MD5, version id, URL), resolved by discover.sh from S3 listings, 12 KiB header range reads and HEADs only."
+size_bytes = 311095296
+sha256 = ""
+local_path = "downloads/aws_ideam_munchique_sigmet_sqi_u8/volumes/"
+notes = "Selection (scripts/discover.py): 165 targets every 10 days 2022-05-01..2026-10-31 with the target hour cycling 00/06/12/18 UTC; per target the first file of that hour (then later hours, then up to 4 later days) whose IRIS header matches the pinned PRECA configuration. 62 targets have no match inside their window (discover_misses.txt), almost all radar outages with no Munchique files at all (about 2023-02..2024-01 and 2025-07..2025-11). download.sh enforces size, MD5, the header pins and a full DB_SQI decode."
+
+[local_paths]
+downloads = "downloads/aws_ideam_munchique_sigmet_sqi_u8/"
+filtered = "filtered/aws_ideam_munchique_sigmet_sqi_u8/"
+index = "index/aws_ideam_munchique_sigmet_sqi_u8/"
+samples = "samples/aws_ideam_munchique_sigmet_sqi_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/aws_ideam_munchique_sigmet_sqi_u8/samples.jsonl"
+summary = "Download 103 pinned Munchique IRIS RAW PRECA volumes by S3 version id, validate size/MD5/IRIS header configuration, decode the run-length coded rays of every sweep with a pure-stdlib IRIS RAW reader, keep data type 18 (DB_SQI, 8 bits per bin) selected by its position in each sweep's ingest_data_header list, and emit one raw uint8 volume (4 x 360 x 747) per file, skipping receiver-noise-only (no-echo) volumes."
+deterministic_notes = "Fixed object list with per-object size, ETag MD5 and S3 version id in sources.tsv; no live listing at download time. Volumes are processed in sources.tsv (time) order and written as samples/<id>/munchique_preca_sqi_u8/CEMyymmddHHMMSS.bin. The decoder self-test (independent synthetic RLE encoder, payloads split across 6144-byte records, missing/short rays, shuffled type order, odd bin counts, ray-count rejection) runs before every download, build and verify; the decoder matched an independent parser byte-for-byte on two real volumes during authoring; verify.sh re-derives every sample with a second, independent byte-level decoder. Header pins: task PRECA, site/hardware munchique, IRIS 9.0, PPI-full, 1 deg rays, 4 sweeps 1.5/2.4/3.1/5.1 deg, bins 1 km..225 km x 747 at 300 m, PRF 665 Hz, pulse width 1.00 us, multi-PRF mode 0, 36 samples, data mask {1,2,3,4,5,14,16,18,19,55,71,73}, 4 sweeps completed, product size = file size, file name = volume start. Exclusion (build and verify): missing/short SQI ray, >1% code 0, <64 distinct codes, <0.1% of bins at code >= 64 (no-echo volume), duplicate bytes; 15 of the 103 downloaded volumes are excluded as no-echo (listed in filtered/<id>/build_stats.json). Floor: 88 samples x 1,075,680 values."
+
+[[series]]
+id = "munchique_preca_sqi_u8"
+description = "Per-range-bin Signal Quality Index (normalized lag-1 coherence) of every ray of full Munchique PRECA volume scans, as IRIS's native one-byte DB_SQI codes."
+semantic_meaning = "uint8 code N per range bin. SQI = sqrt((N - 1) / 253) for N = 1..254 is the IRIS signal processor's estimate of |R1|/R0, the magnitude of the lag-1 autocorrelation of the received pulse train normalized by its power (R0), computed per 300 m bin from the 36 pulses of each 1-degree ray. It is a continuous coherence estimate in 0..1: thermal receiver noise gives small values (most common codes 2..5), coherent echo (precipitation, cloud, clutter, clear-air scatter) gives values approaching 1. It is not a quality flag or mask and IRIS does not threshold it. N = 0 means no data. Sample axes: sweep (elevation 1.5, 2.4, 3.1, 5.1 deg), ray (360 rays of 1 deg, in stored order), range bin (747 bins, centres from 1 km outward in 300 m steps)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "IRIS records DB_SQI as an 8-bit unsigned code per bin in the RAW product (bits_per_bin = 8 in every ingest_data_header). The recipe only undoes IRIS's lossless 16-bit run-length coding and the 6144-byte record framing and drops each ray's 6-word header and the pad byte that follows 747 bins; codes are written unchanged (no sqrt-scaling to floats, no remap)."
+source_resources = ["munchique_preca_raw_volumes"]
+source_format = "Vaisala/Sigmet IRIS RAW product (IRIS 9.0): 6144-byte records, product_hdr + ingest_header + raw_prod_bhdr-framed sweeps of 76-byte ingest_data_headers and 16-bit RLE rays"
+source_field = "data type 18 DB_SQI (8 bits per bin) of every ray of the 4 PPI sweeps"
+filtered_input_path = "filtered/aws_ideam_munchique_sigmet_sqi_u8/build_stats.json"
+filtering = "One radar (Munchique), one IRIS task (PRECA) with one pinned geometry and DSP configuration (single-PRF era, 2022-05 onward), one volume per 10-day window at a cycling synoptic hour, one data type (18, DB_SQI). Other tasks (SURVP, PRECB, PRECC; earlier SURVEILLANCE/VOL_A/VOL_B/WIND), earlier multi-PRF PRECA volumes, other data types (DBT, DBZ, VEL, WIDTH, ZDR, KDP, PHIDP, RHOHV, ...) and other IDEAM radars are never emitted."
+missing_value_policy = "Code 0 (IRIS 'no data') is preserved in place, never dropped or remapped; it does not occur in the probed volumes. A volume is excluded (build and verify apply the same rule) if any SQI ray is missing (decodes to zero words) or shorter than 747 bins, if more than 1% of its values are 0, if it has fewer than 64 distinct codes, if fewer than 0.1% of its bins have code >= 64 (SQI >= 0.50; 'no-echo' volumes holding receiver noise only, without precipitation or even ground clutter, i.e. the transmitter was not radiating: these show ~80-100 distinct codes and ~0.006-0.012% of bins at code >= 64, while every operating volume has >= 0.37%), or if it duplicates an earlier volume. 15 of 103 downloaded volumes are excluded by the no-echo rule, none by the others. Any header deviation, wrong ray count or decode error is fatal."
+conversion = "Read records 2.. of 6144 bytes, group by the sweep number in each 12-byte raw_prod_bhdr and concatenate the 6132-byte bodies per sweep; parse the leading 76-byte ingest_data_headers (one per recorded type), decode the 16-bit LE run-length words (bit 15 set: literal run of w & 0x7FFF words; 1: end of ray; other: w zero words) into rays, assign rays cyclically to the data types in header order, take the rays of type 18, drop each ray's 6-word header, keep the first 747 bytes (bin count from the ray header) and concatenate sweep-major, ray-major. One file per volume, 1,075,680 bytes."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw uint8 array, shape [4, 360, 747] (sweep, ray, range_bin), C order"
+sample_geometry = "single_radar_polar_volume"
+sample_rank = 3
+sample_shape = [4, 360, 747]
+sample_axes = ["sweep", "ray", "range_bin"]
+natural_record_kind = "single_radar_iris_raw_volume_scan"
+sample_count = 88
+total_size_bytes = 94659840
+output_path = "samples/aws_ideam_munchique_sigmet_sqi_u8/munchique_preca_sqi_u8/"
+measurement_type = "weather_radar_signal_quality"
+instrument_line = "Vaisala/Sigmet IRIS C-band dual-pol Doppler weather radar (IDEAM Munchique)"
+archive_collection = "aws_ideam_radares"

@@ -1,0 +1,171 @@
+manifest_version = 1
+dataset_id = "hf_uavsead_px4_actuator_controls_f32"
+name = "UAV-SEAD PX4 Multirotor Actuator Control Commands (float32)"
+description = "Native float32 PX4 rate-controller actuator commands (actuator_controls_0 control[0..3]: normalized roll, pitch, yaw torque demand and collective thrust) decoded from 400 pinned UAV-SEAD multirotor ULog flight logs, of which 343 full-rate (~250-308 Hz) flights pass the policy; one sample per flight per channel."
+homepage = "https://huggingface.co/datasets/jzx5496/uav-flight-anomaly-dataset"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Kabaoglu, Aykut and Sariel, Sanem. UAV-SEAD: State Estimation Anomaly Dataset for UAVs. arXiv preprint, 2026. Data: https://huggingface.co/datasets/jzx5496/uav-flight-anomaly-dataset (revision b82785102cd780dc3b36e7d9053c2560fa606b09)."
+notes = "The Hugging Face dataset card (README.md at the pinned revision, sha256 e76f14dba2ff7b11121aecd7f3d59c94dcda17bc49d1ea1c105b32f2b221e439, re-checked by download.sh) declares 'license: cc-by-4.0' in its YAML header and states 'License: Creative Commons Attribution 4.0 International (CC BY 4.0)', 'Curated by: Aykut Kabaoglu', 'Data was harvested from a fleet of custom-built, PX4-based UAVs.' The HF API reports gated=false. Attribute the curators and cite the UAV-SEAD paper."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Flight-controller logs from the curator's own fleet of custom PX4 multirotors, published by the curator on Hugging Face. Only the actuator_controls_0 control[0..3] floats are emitted; GPS positions, parameters, info strings and all other topics are not."
+usage_notes = "Public, ungated, CC BY 4.0. No personal data in the emitted channels."
+
+[[origins]]
+id = "hf_uavsead"
+name = "Hugging Face dataset jzx5496/uav-flight-anomaly-dataset (UAV-SEAD)"
+url = "https://huggingface.co/datasets/jzx5496/uav-flight-anomaly-dataset"
+type = "repository"
+notes = "Git/Xet-backed HF dataset repo, pinned at revision b82785102cd780dc3b36e7d9053c2560fa606b09 (lastModified 2026-06-27). ulg_files/ holds 3,968 .ulg files (29.87 GB) in date folders 2018-05 .. 2023-08."
+
+[[resources]]
+id = "uavsead_ulg_selection"
+origin = "hf_uavsead"
+url = "https://huggingface.co/datasets/jzx5496/uav-flight-anomaly-dataset/resolve/b82785102cd780dc3b36e7d9053c2560fa606b09/ulg_files/"
+type = "file"
+version = "revision b82785102cd780dc3b36e7d9053c2560fa606b09; 400 files listed in sources.tsv"
+access = "Anonymous HTTPS (HF resolve -> CDN redirect). download.sh fetches each pinned file completely with resumable curl and checks size, Git-LFS SHA-256 and ULog magic."
+size_bytes = 3638319108
+sha256 = ""
+local_path = "downloads/hf_uavsead_px4_actuator_controls_f32/ulg/"
+notes = "Selection (discover.sh + scripts/uavsead_ulog.py select, reproducible from the paged tree API): .ulg files with Git-LFS objects, de-duplicated by LFS SHA-256 (first path wins; 14 duplicate blobs dropped), ASCII-only paths (2 dropped), size >= 1,000,000 bytes (606 dropped); of the 3,274 eligible files, 400 are taken at even size-rank intervals (round(i*(n-1)/399)), spanning 1.0 MB .. 101.4 MB and 2018-05 .. 2023-08. Per-file sizes and SHA-256 are pinned in sources.tsv."
+
+[[resources]]
+id = "uavsead_dataset_card"
+origin = "hf_uavsead"
+url = "https://huggingface.co/datasets/jzx5496/uav-flight-anomaly-dataset/resolve/b82785102cd780dc3b36e7d9053c2560fa606b09/README.md"
+type = "file"
+version = "revision b82785102cd780dc3b36e7d9053c2560fa606b09"
+access = "Anonymous HTTPS."
+size_bytes = 30655
+sha256 = "e76f14dba2ff7b11121aecd7f3d59c94dcda17bc49d1ea1c105b32f2b221e439"
+local_path = "downloads/hf_uavsead_px4_actuator_controls_f32/README.dataset_card.md"
+notes = "License evidence (CC BY 4.0) and citation."
+
+[local_paths]
+downloads = "downloads/hf_uavsead_px4_actuator_controls_f32/"
+filtered = "filtered/hf_uavsead_px4_actuator_controls_f32/"
+index = "index/hf_uavsead_px4_actuator_controls_f32/"
+samples = "samples/hf_uavsead_px4_actuator_controls_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/hf_uavsead_px4_actuator_controls_f32/samples.jsonl"
+summary = "Download 400 pinned complete ULog flight logs, walk each ULog message stream with a pure-stdlib decoder that reads 'F' format and 'A' subscription definitions dynamically, collect the D messages of actuator_controls_0 (or legacy actuator_controls) multi-instance 0, and emit control[0], control[1], control[2], control[3] as four separate little-endian float32 series, one sample per flight."
+deterministic_notes = "Sources are pinned by HF revision, size and SHA-256. The control[] byte offset is derived from the topic's format string (16 with timestamp_sample, 8 without). Records are kept in log order, bytes copied bit-exactly. A flight is rejected (and counted by reason in filtered/hf_uavsead_px4_actuator_controls_f32/build_summary.json) when the topic is absent, it has fewer than 1,000 records, the message stream stops (unknown type/truncation) before 90% of the file, any of the four channels has a non-finite value or is constant (single bit pattern), the median interval between consecutive actuator_controls_0 'timestamp' values (uint64 microseconds, offset taken from the 'F' format) exceeds 10,000 us, i.e. below 100 Hz (low_rate_logging: the ~10 Hz low-rate logger profile used by all 23 selected 2023-08 flights and 3 from 2018 is a different temporal regime and is excluded), the maximum thrust (control[3]) is below 0.01 (no_positive_thrust: disarmed ground logs holding +/-0.0 or denormal-tiny thrust), or its four-channel stream duplicates an earlier flight's. verify.sh re-hashes sources, re-decodes with an independent ULog walker, re-applies the same policy (including the cadence and 0.01 thrust thresholds, with its own format parsing of the timestamp field), fails if any kept flight has a median interval above 10,000 us, and compares sample bytes, index fields (incl. median_interval_us), min/max and manifest totals. Realized: 343 kept flights, median interval 3,240.5-4,006 us (249.6-308.6 Hz)."
+
+[[series]]
+id = "px4_actuator_roll_torque_f32"
+description = "PX4 actuator_controls_0 control[0] (roll) per flight."
+semantic_meaning = "Normalized roll-axis torque demand from the PX4 multicopter rate controller (mixer input, nominally -1..1, can exceed it before mixer saturation). One value per actuator_controls_0 uORB message as logged by the PX4 ULog logger (rate-controller output; realized full-rate cadence ~250-308 Hz, per-flight median interval ~3.24-4.0 ms; flights logged with the ~10 Hz low-rate logger profile are excluded)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "IEEE-754 binary32 values copied bit-exactly from the little-endian ULog data-message payload; no rescaling or rounding."
+source_resources = ["uavsead_ulg_selection"]
+source_format = "PX4 ULog v1 (.ulg) binary log, uORB data ('D') messages"
+source_field = "actuator_controls_0.control[0] (float[8] control; legacy topic name actuator_controls)"
+filtered_input_path = "filtered/hf_uavsead_px4_actuator_controls_f32/flights.jsonl"
+filtering = "Only multi-instance 0 of actuator_controls_0 / actuator_controls; control[4..7] (constant 0 / -1 on multirotors), actuator_outputs (PWM microseconds) and all sensor/estimator topics are excluded. Flights failing the policy in processing.deterministic_notes are dropped as whole flights for all four channels, including flights whose median actuator_controls timestamp interval exceeds 10,000 us (< 100 Hz low-rate logging) and flights whose thrust never reaches 0.01 (disarmed ground logs)."
+missing_value_policy = "No imputation. A flight with any non-finite control[0..3] value, a constant channel, maximum thrust below 0.01, a median timestamp interval above 10,000 us (< 100 Hz), fewer than 1,000 records, a missing topic, a stream that cannot be parsed past 90% of the file, or a duplicate control stream is rejected entirely; a truncated final message is ignored."
+conversion = "Walk ULog messages (<HB size,type>) after the 16-byte header; compute the control[] offset from the 'F' definition; for each D message of the subscribed msg_id copy payload bytes [off+4*0, off+4*0+4) in log order; write raw little-endian float32 to one file per flight."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 array"
+sample_geometry = "flight_time_series_1d"
+sample_rank = 1
+sample_axes = ["actuator_controls_message_order"]
+natural_record_kind = "px4_flight_log_actuator_control_channel"
+sample_count = 343
+total_size_bytes = 47616140
+output_path = "samples/hf_uavsead_px4_actuator_controls_f32/px4_actuator_roll_torque_f32/"
+
+[[series]]
+id = "px4_actuator_pitch_torque_f32"
+description = "PX4 actuator_controls_0 control[1] (pitch) per flight."
+semantic_meaning = "Normalized pitch-axis torque demand from the PX4 multicopter rate controller (mixer input, nominally -1..1). One value per actuator_controls_0 uORB message as logged by the PX4 ULog logger (rate-controller output; realized full-rate cadence ~250-308 Hz, per-flight median interval ~3.24-4.0 ms; flights logged with the ~10 Hz low-rate logger profile are excluded)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "IEEE-754 binary32 values copied bit-exactly from the little-endian ULog data-message payload; no rescaling or rounding."
+source_resources = ["uavsead_ulg_selection"]
+source_format = "PX4 ULog v1 (.ulg) binary log, uORB data ('D') messages"
+source_field = "actuator_controls_0.control[1] (float[8] control; legacy topic name actuator_controls)"
+filtered_input_path = "filtered/hf_uavsead_px4_actuator_controls_f32/flights.jsonl"
+filtering = "Only multi-instance 0 of actuator_controls_0 / actuator_controls; control[4..7] (constant 0 / -1 on multirotors), actuator_outputs (PWM microseconds) and all sensor/estimator topics are excluded. Flights failing the policy in processing.deterministic_notes are dropped as whole flights for all four channels, including flights whose median actuator_controls timestamp interval exceeds 10,000 us (< 100 Hz low-rate logging) and flights whose thrust never reaches 0.01 (disarmed ground logs)."
+missing_value_policy = "No imputation. A flight with any non-finite control[0..3] value, a constant channel, maximum thrust below 0.01, a median timestamp interval above 10,000 us (< 100 Hz), fewer than 1,000 records, a missing topic, a stream that cannot be parsed past 90% of the file, or a duplicate control stream is rejected entirely; a truncated final message is ignored."
+conversion = "Walk ULog messages (<HB size,type>) after the 16-byte header; compute the control[] offset from the 'F' definition; for each D message of the subscribed msg_id copy payload bytes [off+4*1, off+4*1+4) in log order; write raw little-endian float32 to one file per flight."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 array"
+sample_geometry = "flight_time_series_1d"
+sample_rank = 1
+sample_axes = ["actuator_controls_message_order"]
+natural_record_kind = "px4_flight_log_actuator_control_channel"
+sample_count = 343
+total_size_bytes = 47616140
+output_path = "samples/hf_uavsead_px4_actuator_controls_f32/px4_actuator_pitch_torque_f32/"
+
+[[series]]
+id = "px4_actuator_yaw_torque_f32"
+description = "PX4 actuator_controls_0 control[2] (yaw) per flight."
+semantic_meaning = "Normalized yaw-axis torque demand from the PX4 multicopter rate controller (mixer input, nominally -1..1; typically much smaller amplitude than roll/pitch). One value per actuator_controls_0 uORB message as logged by the PX4 ULog logger (rate-controller output; realized full-rate cadence ~250-308 Hz, per-flight median interval ~3.24-4.0 ms; flights logged with the ~10 Hz low-rate logger profile are excluded)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "IEEE-754 binary32 values copied bit-exactly from the little-endian ULog data-message payload; no rescaling or rounding."
+source_resources = ["uavsead_ulg_selection"]
+source_format = "PX4 ULog v1 (.ulg) binary log, uORB data ('D') messages"
+source_field = "actuator_controls_0.control[2] (float[8] control; legacy topic name actuator_controls)"
+filtered_input_path = "filtered/hf_uavsead_px4_actuator_controls_f32/flights.jsonl"
+filtering = "Only multi-instance 0 of actuator_controls_0 / actuator_controls; control[4..7] (constant 0 / -1 on multirotors), actuator_outputs (PWM microseconds) and all sensor/estimator topics are excluded. Flights failing the policy in processing.deterministic_notes are dropped as whole flights for all four channels, including flights whose median actuator_controls timestamp interval exceeds 10,000 us (< 100 Hz low-rate logging) and flights whose thrust never reaches 0.01 (disarmed ground logs)."
+missing_value_policy = "No imputation. A flight with any non-finite control[0..3] value, a constant channel, maximum thrust below 0.01, a median timestamp interval above 10,000 us (< 100 Hz), fewer than 1,000 records, a missing topic, a stream that cannot be parsed past 90% of the file, or a duplicate control stream is rejected entirely; a truncated final message is ignored."
+conversion = "Walk ULog messages (<HB size,type>) after the 16-byte header; compute the control[] offset from the 'F' definition; for each D message of the subscribed msg_id copy payload bytes [off+4*2, off+4*2+4) in log order; write raw little-endian float32 to one file per flight."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 array"
+sample_geometry = "flight_time_series_1d"
+sample_rank = 1
+sample_axes = ["actuator_controls_message_order"]
+natural_record_kind = "px4_flight_log_actuator_control_channel"
+sample_count = 343
+total_size_bytes = 47616140
+output_path = "samples/hf_uavsead_px4_actuator_controls_f32/px4_actuator_yaw_torque_f32/"
+
+[[series]]
+id = "px4_actuator_thrust_f32"
+description = "PX4 actuator_controls_0 control[3] (thrust) per flight."
+semantic_meaning = "Normalized collective thrust demand (mixer input, 0..1; 0 while disarmed; per-flight maximum 0.011..1.0, plateau near hover thrust in flight; smoother and with more repeated values than the torque channels). One value per actuator_controls_0 uORB message as logged by the PX4 ULog logger (rate-controller output; realized full-rate cadence ~250-308 Hz, per-flight median interval ~3.24-4.0 ms; flights logged with the ~10 Hz low-rate logger profile are excluded)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "IEEE-754 binary32 values copied bit-exactly from the little-endian ULog data-message payload; no rescaling or rounding."
+source_resources = ["uavsead_ulg_selection"]
+source_format = "PX4 ULog v1 (.ulg) binary log, uORB data ('D') messages"
+source_field = "actuator_controls_0.control[3] (float[8] control; legacy topic name actuator_controls)"
+filtered_input_path = "filtered/hf_uavsead_px4_actuator_controls_f32/flights.jsonl"
+filtering = "Only multi-instance 0 of actuator_controls_0 / actuator_controls; control[4..7] (constant 0 / -1 on multirotors), actuator_outputs (PWM microseconds) and all sensor/estimator topics are excluded. Flights failing the policy in processing.deterministic_notes are dropped as whole flights for all four channels, including flights whose median actuator_controls timestamp interval exceeds 10,000 us (< 100 Hz low-rate logging) and flights whose thrust never reaches 0.01 (disarmed ground logs)."
+missing_value_policy = "No imputation. A flight with any non-finite control[0..3] value, a constant channel, maximum thrust below 0.01, a median timestamp interval above 10,000 us (< 100 Hz), fewer than 1,000 records, a missing topic, a stream that cannot be parsed past 90% of the file, or a duplicate control stream is rejected entirely; a truncated final message is ignored."
+conversion = "Walk ULog messages (<HB size,type>) after the 16-byte header; compute the control[] offset from the 'F' definition; for each D message of the subscribed msg_id copy payload bytes [off+4*3, off+4*3+4) in log order; write raw little-endian float32 to one file per flight."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 array"
+sample_geometry = "flight_time_series_1d"
+sample_rank = 1
+sample_axes = ["actuator_controls_message_order"]
+natural_record_kind = "px4_flight_log_actuator_control_channel"
+sample_count = 343
+total_size_bytes = 47616140
+output_path = "samples/hf_uavsead_px4_actuator_controls_f32/px4_actuator_thrust_f32/"

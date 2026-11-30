@@ -1,0 +1,93 @@
+manifest_version = 1
+dataset_id = "seanoe_eot20_ocean_tide_constituent_grids_f64"
+name = "DGFI-TUM EOT20 Ocean-Tide Constituent Amplitude Grids Float64"
+description = "Native float64 ocean-tide amplitude grids (cm, 1/8 degree, 66S-66N EOT20 solution window) for all 17 tidal constituents of the DGFI-TUM EOT20 empirical ocean tide model."
+homepage = "https://www.seanoe.org/data/00683/79489/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Hart-Davis Michael, Piccioni Gaia, Dettmering Denise, Schwatke Christian, Passaro Marcello, Seitz Florian (2021). EOT20 - A global Empirical Ocean Tide model from multi-mission satellite altimetry. SEANOE. https://doi.org/10.17882/79489"
+notes = "The SEANOE landing page's schema.org Dataset record declares \"license\":\"https://creativecommons.org/licenses/by/4.0/\" for DOI 10.17882/79489 and states that the final EOT20 version is provided open access. The NetCDF global attribute `license = None` is a blank field, not a restriction; the grant comes from the SEANOE publication record, which download.sh re-checks on every run."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official SEANOE (Ifremer) publication of the DGFI-TUM EOT20 model, final version; gridded geophysical model output, no personal data."
+usage_notes = "Cite Hart-Davis et al. (2021) and the SEANOE DOI. Only the ocean-tide amplitude variable inside the EOT20 window is emitted; load tides, phases and FES2014b polar fill rows are excluded."
+
+[[origins]]
+id = "seanoe"
+name = "SEANOE - Sea scientific open data publication (Ifremer)"
+url = "https://www.seanoe.org/data/00683/79489/"
+type = "data_portal"
+notes = "DOI 10.17882/79489, published 2021-06-28. The archive 85762.zip holds load_tides.zip and ocean_tides.zip; only the ocean_tides.zip member is fetched."
+
+[[resources]]
+id = "eot20_ocean_tides_zip"
+origin = "seanoe"
+url = "https://www.seanoe.org/data/00683/79489/data/85762.zip"
+type = "archive"
+version = "EOT20 final (product_version 1.0.0, history 2021-06-25), SEANOE file 85762"
+access = "Anonymous HTTPS. download.sh requests only bytes 1124321562-2330678577 of the 2,330,678,793-byte outer zip (the 45-byte local header plus the 1,206,356,971-byte deflate stream of the ocean_tides.zip member), resumably, then inflates it."
+size_bytes = 1207143982
+sha256 = ""
+local_path = "downloads/seanoe_eot20_ocean_tide_constituent_grids_f64/ocean_tides.zip"
+notes = "Pinned from the outer central directory: member CRC-32 918a5225, compressed 1,206,356,971 bytes, uncompressed 1,207,143,982 bytes. download.sh checks the local header against these values, the inflated CRC-32 and size, then the inner zip's 17 members (names, member CRCs, HDF5 signatures) and logs its SHA-256 to ocean_tides_inventory.json. The 1.12 GB load_tides.zip member is never fetched."
+
+[[resources]]
+id = "seanoe_landing_record"
+origin = "seanoe"
+url = "https://www.seanoe.org/data/00683/79489/"
+type = "file"
+version = "fetched per run"
+access = "Anonymous HTTPS; checked for the CC BY 4.0 license URL, the DOI and the dataset title."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/seanoe_eot20_ocean_tide_constituent_grids_f64/seanoe_79489_landing.html"
+notes = "License evidence only; not a numeric source. The page is server-rendered HTML whose bytes change between portal builds, so it is pattern-checked instead of hash-pinned."
+
+[local_paths]
+downloads = "downloads/seanoe_eot20_ocean_tide_constituent_grids_f64/"
+filtered = "filtered/seanoe_eot20_ocean_tide_constituent_grids_f64/"
+index = "index/seanoe_eot20_ocean_tide_constituent_grids_f64/"
+samples = "samples/seanoe_eot20_ocean_tide_constituent_grids_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/seanoe_eot20_ocean_tide_constituent_grids_f64/samples.jsonl"
+summary = "Range-fetch and inflate the ocean_tides.zip member of the SEANOE EOT20 archive; decode each of the 17 constituent NetCDF4/HDF5 files with a pure-stdlib HDF5 reader; emit the amplitude variable rows with |lat| <= 66 degrees as one raw little-endian float64 grid per constituent."
+deterministic_notes = "Fixed constituent order 2N2 J1 K1 K2 M2 M4 MF MM N2 O1 P1 Q1 S1 S2 SA SSA T2. Every checksummed HDF5 metadata block is verified (Jenkins lookup3); the decoder requires root variables lat/lon/amplitude/phase/imag/real, a title naming EOT20 and the ocean tide component, float64 IEEE little-endian datatypes, shape (lat 1441, lon 2881), lat = -90 + 0.125*i and lon = 0.125*j exactly, units cm, _FillValue 0.0 and a long_name naming the constituent. Contiguous (probed) and chunked deflate/shuffle layouts are supported; other filters are rejected. verify.sh re-derives each sample, compares it byte for byte with the source rows, checks amplitude = hypot(real, imag) to 1e-6 relative in every non-fill cell, fill cells have real = imag = 0, fill share <= 0.5, no constant or duplicate samples, index min/max from stored values, and manifest totals. Floors: 17 samples x 3,045,217 values (median 3,045,217 values)."
+
+[[series]]
+id = "eot20_ocean_tide_amplitude_f64"
+description = "EOT20 ocean-tide amplitude grid for one tidal constituent, 1/8-degree, 66S-66N."
+semantic_meaning = "Amplitude (cm) of the ocean tide at one constituent frequency, estimated by DGFI-TUM by residual tidal analysis of 1992-2019 multi-mission altimetry against FES2014b. Each sample is the full longitude circle for all latitude rows of the EOT20 solution window."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Values are copied bit-exactly from the source float64 variable; no conversion, scaling or rounding."
+source_resources = ["eot20_ocean_tides_zip"]
+source_format = "NetCDF-4/HDF5 (netcdf 4.7.4, hdf5 1.10.6) member ocean_tides/<C>_ocean_eot20.nc of ocean_tides.zip"
+source_field = "amplitude (float64, units cm, dims lat x lon, _FillValue 0.0)"
+filtered_input_path = "filtered/seanoe_eot20_ocean_tide_constituent_grids_f64/build_stats.json"
+filtering = "All 17 constituent files. Rows with |lat| <= 66.0 (source rows 192..1248, lat -66.0 .. 66.0 inclusive, 1,057 rows) are kept; the 384 poleward rows are excluded because SEANOE documents them as FES2014b fill (a different model) rather than EOT20 solution. All 2,881 longitude columns are kept, including the source's duplicate lon = 360.0 wrap column. The phase, real and imag variables and the load-tide archive are not emitted."
+missing_value_policy = "Land/no-data cells carry the source _FillValue 0.0 and are preserved in place so every sample keeps the regular lat x lon geometry. build.sh and verify.sh both reject NaN, infinity or negative amplitudes, and any sample whose 0.0 share exceeds 0.5; verify.sh also requires real = imag = 0 in every fill cell."
+conversion = "Inflate the member with zipfile (CRC-checked), locate the amplitude dataset through the HDF5 superblock v0 -> root object header -> link -> dataset object header -> data-layout message, read the contiguous raw float64 array (shape 1441 x 2881, lat-major), slice rows 192..1248 and write them unchanged as raw little-endian binary64, row-major (lat ascending, then lon ascending 0.0..360.0)."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 2-D grid, row-major"
+sample_geometry = "regular_lat_lon_grid_0p125deg_lat_minus66_to_66_lon_0_to_360_inclusive"
+sample_rank = 2
+sample_axes = ["lat", "lon"]
+natural_record_kind = "eot20_tidal_constituent_ocean_tide_amplitude_grid"
+sample_count = 17
+total_size_bytes = 414149512
+output_path = "samples/seanoe_eot20_ocean_tide_constituent_grids_f64/eot20_ocean_tide_amplitude_f64/"
+measurement_type = "ocean_tide_harmonic_constants"
+instrument_line = "DGFI-TUM EOT20 multi-mission satellite radar altimetry residual tidal analysis"
+archive_collection = "seanoe"

@@ -1,0 +1,113 @@
+manifest_version = 1
+dataset_id = "capella_cphd_pvp_arp_state_vectors_f64"
+name = "Capella Space Open Data X-band Spotlight CPHD 1.0.1 Per-Vector Parameters: Per-Pulse Antenna Phase-Centre Positions and Velocities (TxPos/RcvPos, TxVel/RcvVel, ECEF), Native Float64"
+description = "Per-pulse ECEF antenna phase-centre positions (m) and velocities (m/s) at transmit and at receive, decoded from the CPHD 1.0.1 per-vector-parameter (PVP) block of 30 Capella X-band HH spotlight collects (satellites C02, C03, C05, C06, C08, C09, C10; 2021-03 to 2023-09; Capella SAR Processor 2.49.0). Only the PVP byte range of each .cphd is fetched; the phase-history signal block is never requested. Values are native big-endian IEEE-754 float64 converted to little-endian, pulse order kept, one sample per collect per series."
+homepage = "https://registry.opendata.aws/capella_opendata/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Capella Space, Capella Space Synthetic Aperture Radar (SAR) Open Dataset, https://registry.opendata.aws/capella_opendata/ (s3://capella-open-data/data/), CC BY 4.0. Preserve the collect name (e.g. CAPELLA_C02_SP_CPHD_HH_20210325155811_20210325155835) when redistributing."
+notes = "AWS Open Data registry entry https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/capella_opendata.yaml (fetched 2026-11-29): 'License: | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)', resource 'ARN: arn:aws:s3:::capella-open-data/data/', 'RequesterPays: False'. The STAC CPHD collection (collection.json, fetched 2026-11-29) carries links rel=license href=https://creativecommons.org/licenses/by/4.0/ title 'CC BY 4.0'. Caveat: the same collection.json has the generic STAC field license='proprietary' (a common placeholder meaning 'see license link'); the explicit license link and the registry entry both say CC BY 4.0."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Capella Space Open Data objects served anonymously from the AWS Open Data bucket capella-open-data (us-west-2, not requester-pays), discovered through Capella's own STAC catalogue. No mirrors."
+usage_notes = "Satellite radar platform geometry (orbit-solution state vectors per radar pulse). No personal data. The CPHD files are UNCLASSIFIED / RELEASE_INFO UNRESTRICTED per their own headers."
+
+[[origins]]
+id = "capella_stac_cphd"
+name = "Capella Open Data STAC catalogue, CPHD product-type collection"
+url = "https://capella-open-data.s3.us-west-2.amazonaws.com/stac/capella-open-data-by-product-type/capella-open-data-cphd/collection.json"
+type = "data_portal"
+version = "Fetched 2026-11-29: 1175 item links; 155 SP/CPHD/HH items dated 2021-2023"
+notes = "Discovery source (discover.sh). Each STAC item's HH asset href is the .cphd object URL."
+
+[[origins]]
+id = "capella_open_data_s3"
+name = "Capella Space Open Data (AWS Open Data bucket capella-open-data)"
+url = "https://capella-open-data.s3.amazonaws.com/data/"
+type = "bucket"
+notes = "Anonymous HTTPS range GETs of individual .cphd objects (20-25 GB each); only bytes 0..PVP_BLOCK_BYTE_OFFSET+PVP_BLOCK_SIZE-1 are requested."
+
+[[resources]]
+id = "capella_cphd_sp_hh_pvp_ranges"
+origin = "capella_open_data_s3"
+url = "https://capella-open-data.s3.amazonaws.com/data/"
+type = "file"
+version = "30 .cphd objects pinned in sources.tsv (S3 Last-Modified Dec 2024; collects 2021-03-25 .. 2023-09-11)"
+access = "Anonymous HTTPS byte-range GETs: head range 0..PVP_BLOCK_BYTE_OFFSET-1 (KVL header + XML, 12,352 or 12,416 bytes) and the PVP block range per object; resumable by re-requesting only missing bytes (206 required, --speed-limit stall detection, no --max-time)."
+size_bytes = 2070835896
+sha256 = "2edff942f1d49cbe429691a22e2f23408c4b0a943f2a0a482cc7fa4bdd39caa3"
+local_path = "downloads/capella_cphd_pvp_arp_state_vectors_f64/"
+notes = "size_bytes = 2,070,464,760 PVP bytes + 371,136 head bytes. The sha256 identifies the tracked source plan sources.tsv (produced by discover.sh from metadata only). Per object it pins name, satellite, year, STAC collection_type, processor version, NumVectors, PVP offset/size, XML offset/size, object size, S3 ETag and Last-Modified, the sha256 of the head bytes (checked by download.sh, build and verify), a pvp_sha256 column (filled from the first driver download of 2026-11-29 and enforced by download.sh, build and verify) and the URL. discovery_probes.tsv records all 155 probed items and why 35 were excluded."
+
+[local_paths]
+downloads = "downloads/capella_cphd_pvp_arp_state_vectors_f64/"
+filtered = "filtered/capella_cphd_pvp_arp_state_vectors_f64/"
+index = "index/capella_cphd_pvp_arp_state_vectors_f64/"
+samples = "samples/capella_cphd_pvp_arp_state_vectors_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/capella_cphd_pvp_arp_state_vectors_f64/samples.jsonl"
+summary = "Range-fetch the KVL header, XML and PVP block of 30 pinned Capella spotlight CPHD 1.0.1 files, validate regime and physics, decode the XML-declared TxPos/RcvPos and TxVel/RcvVel PVP words, and emit two little-endian float64 series (positions, velocities), one sample per collect, Tx and Rcv XYZ interleaved per pulse in pulse order."
+deterministic_notes = "Selection (scripts/discover.py): from the STAC CPHD collection keep items named CAPELLA_Cnn_SP_CPHD_HH_<2021|2022|2023>...; probe bytes 0..32767 of each .cphd; keep a file only if the KVL header version is CPHD/1.0.1 and the XML (namespace cphd/1.0.1) declares CollectType MONOSTATIC, ModeType SPOTLIGHT with ModeID SP, TxPol/RcvPol H/H, one channel with PVPArrayByteOffset 0, SignalArrayFormat CI4, DomainType FX, X-band FxC, capella_software_version 2.49.0, NumBytesPVP 280, PVP layout TxTime@0/1 F8, TxPos@1/3, TxVel@4/3, RcvTime@7/1, RcvPos@8/3, RcvVel@11/3 (X=F8;Y=F8;Z=F8;), and PVP_BLOCK_SIZE == NumVectors*NumBytesPVP. 120 of 155 qualify (excluded: 14 CPHD/1.1.0, 10 processor 2.52.0/2.53.1 without ModeID, 9 with 256/272-byte PVP records and no processor tag, 2 without processor tag). Group by (year, satellite); within a group order by sha256(item name); take one per group per round in (year, satellite) order until 30 files or 800 MB primary. Result: 13 groups, 30 files. download.sh re-checks every header field above against the pinned plan, rejects non-206 responses, and validates each PVP block (length, sha256 when pinned, finite, |pos| 6.6-7.2e6 m, |vel| 7.0-7.8 km/s, strictly increasing TxTime, 0 < RcvTime-TxTime < 20 ms, TxPos/RcvPos bit-identical in at most 0.1% of pulses, TxX at least n/2 distinct values). verify.py re-derives every sample with an independent regex/struct decoder and byte-compares (sha256). Output order: sources.tsv ordinal (collect name)."
+
+[[series]]
+id = "capella_cphd_arp_pos_ecef_f64"
+description = "Per-pulse antenna phase-centre position at transmit and at receive, ECEF X/Y/Z in metres, float64, one sample per spotlight collect."
+semantic_meaning = "CPHD 1.0.1 PVP TxPos (APC position at the pulse's transmit time TxTime) and RcvPos (APC position at the echo receive time RcvTime, about 4.6 ms later) in WGS-84 ECEF metres, for every one of the 144,181-294,327 pulses (PRF about 10 kHz, 20-30 s dwell) of a Capella spotlight collect. These are per-pulse evaluations of Capella's orbit solution as written by the processor, not raw GNSS fixes: consecutive values follow a smooth polynomial-like track (per-pulse step about 0.64 m, second difference about 1e-8 m)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "CPHD stores each PVP word as big-endian IEEE-754 float64 (Format X=F8;Y=F8;Z=F8;). The recipe only selects the declared words, reorders them into per-pulse interleaving and reverses byte order; no arithmetic is applied."
+source_resources = ["capella_cphd_sp_hh_pvp_ranges"]
+source_format = "NGA CPHD 1.0.1 PVP block"
+source_field = "TxPos/RcvPos"
+filtered_input_path = "filtered/capella_cphd_pvp_arp_state_vectors_f64/build_summary.json"
+filtering = "All pulses of all 30 pinned collects; only PVP words TxPos (offset 1, size 3) and RcvPos (offset 8, size 3) as declared in each file's XML. Words that are constant within a collect (SRPPos, aFRR1/2, FX1/2, FXN1/2, TOAE1, TDTropoSRP, TDIonoSRP, SC0, SCSS, SIGNAL) and the TxTime/RcvTime ramps are not emitted."
+missing_value_policy = "CPHD PVP has no fill value and every pulse is kept. Any non-finite value, any |position| outside 6.6e6-7.2e6 m, non-increasing TxTime, or more than 0.1% of pulses with bit-identical TxPos and RcvPos is fatal in download.sh, build and verify."
+conversion = "For pulse i (record i*NumBytesPVP of the PVP block), read big-endian float64 words TxPos.X,Y,Z then RcvPos.X,Y,Z at the XML offsets and write them as 6 consecutive little-endian float64 values: [TxX, TxY, TxZ, RcvX, RcvY, RcvZ] for pulse 0, then pulse 1, ... One sample = one collect = NumVectors*6 values; no resampling, cropping or concatenation across collects."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous float64 array, row-major [pulse][TxX,TxY,TxZ,RcvX,RcvY,RcvZ]"
+sample_geometry = "per_pulse_state_vector_sequence"
+sample_rank = 2
+sample_axes = ["pulse", "tx_rcv_xyz"]
+natural_record_kind = "capella_spotlight_collect_cphd_pvp_block"
+sample_count = 30
+total_size_bytes = 354936816
+output_path = "samples/capella_cphd_pvp_arp_state_vectors_f64/capella_cphd_arp_pos_ecef_f64/"
+
+[[series]]
+id = "capella_cphd_arp_vel_ecef_f64"
+description = "Per-pulse antenna phase-centre velocity at transmit and at receive, ECEF X/Y/Z in m/s, float64, one sample per spotlight collect."
+semantic_meaning = "CPHD 1.0.1 PVP TxVel and RcvVel: APC velocity in WGS-84 ECEF m/s at TxTime and RcvTime for every pulse of a Capella spotlight collect (|v| about 7.2-7.3 km/s in probes). Like the positions, these are per-pulse evaluations of the orbit solution (per-pulse change about 1e-4 m/s)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native big-endian IEEE-754 float64 PVP words; only selection, per-pulse interleaving and byte reversal."
+source_resources = ["capella_cphd_sp_hh_pvp_ranges"]
+source_format = "NGA CPHD 1.0.1 PVP block"
+source_field = "TxVel/RcvVel"
+filtered_input_path = "filtered/capella_cphd_pvp_arp_state_vectors_f64/build_summary.json"
+filtering = "All pulses of all 30 pinned collects; only PVP words TxVel (offset 4, size 3) and RcvVel (offset 11, size 3) as declared in each file's XML."
+missing_value_policy = "No fill value; every pulse is kept. Any non-finite value or |velocity| outside 7.0-7.8 km/s is fatal in download.sh, build and verify."
+conversion = "For pulse i, read big-endian float64 TxVel.X,Y,Z then RcvVel.X,Y,Z at the XML offsets and write 6 consecutive little-endian float64 values [TxVX, TxVY, TxVZ, RcvVX, RcvVY, RcvVZ], pulses in order. One sample = one collect = NumVectors*6 values."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous float64 array, row-major [pulse][TxVX,TxVY,TxVZ,RcvVX,RcvVY,RcvVZ]"
+sample_geometry = "per_pulse_state_vector_sequence"
+sample_rank = 2
+sample_axes = ["pulse", "tx_rcv_xyz"]
+natural_record_kind = "capella_spotlight_collect_cphd_pvp_block"
+sample_count = 30
+total_size_bytes = 354936816
+output_path = "samples/capella_cphd_pvp_arp_state_vectors_f64/capella_cphd_arp_vel_ecef_f64/"

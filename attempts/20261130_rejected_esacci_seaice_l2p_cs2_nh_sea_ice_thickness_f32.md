@@ -1,0 +1,21 @@
+# esacci_seaice_l2p_cs2_nh_sea_ice_thickness_f32
+
+- Date: 2026-11-30
+- Status: rejected
+- Candidate dataset: ESA Sea Ice CCI v3.0 L2P CryoSat-2 SIRAL Northern-Hemisphere Along-Track Sea-Ice Thickness (300 m, daily trajectory files, m), Native Float32
+- Source: https://catalogue.ceda.ac.uk/uuid/c6504378f78c4ecd9f839b0434023eff
+- Why it looked promising: see `pipeline/cards/esacci_seaice_l2p_cs2_nh_sea_ice_thickness_f32.md`
+- Failure class: autocollect driver limit
+- What happened: byte-level breadth: every primary series is compression- and feature-equivalent to an existing family: cs2_nh_l2p_radar_freeboard_f32 ~ local:aalto_arni_room_impulse_response_f32:arni_room_impulse_response_f32 (distance 0.0419, loss +0.003)
+- Evidence:
+  - 2026-11-30T14:06:39 proposed: {"log": ".data/pipeline/logs/scout_32bit/scout.20261130_135359_601445.jsonl"}
+  - 2026-11-30T14:08:14 screened: {"decision": "approve", "reason": "New quantity and domain: along-track radar-altimetry sea-ice thickness, with no freeboard or thickness family locally or downstream. The only sea-ice family is a u8 concentration grid, and the only CEDA esacci recipe is soil moisture, a different ECV, sensor and fi
+  - 2026-11-30T14:19:59 builder: {"phase": "author", "status": "ready_for_download", "log": ".data/pipeline/logs/esacci_seaice_l2p_cs2_nh_sea_ice_thickness_f32/builder.20261130_140815_039323.jsonl", "cost": 3.2080433999999993}
+  - 2026-11-30T14:21:18 download: {"rc": 1, "reason": "", "bytes": 1000000559, "log": ".data/pipeline/logs/esacci_seaice_l2p_cs2_nh_sea_ice_thickness_f32/download.20261130_142047.log"}
+  - 2026-11-30T14:27:03 builder: {"phase": "build", "status": "ready_for_download", "log": ".data/pipeline/logs/esacci_seaice_l2p_cs2_nh_sea_ice_thickness_f32/builder.20261130_142447_954774.jsonl", "cost": 0.4634017999999999}
+  - 2026-11-30T14:27:34 download: {"rc": 0, "reason": "", "bytes": 1000001192, "log": ".data/pipeline/logs/esacci_seaice_l2p_cs2_nh_sea_ice_thickness_f32/download.20261130_142704.log"}
+  - 2026-11-30T14:32:16 builder: {"phase": "build", "status": "ready_for_judge", "log": ".data/pipeline/logs/esacci_seaice_l2p_cs2_nh_sea_ice_thickness_f32/builder.20261130_142909_625085.jsonl", "cost": 0.2822588}
+  - 2026-11-30T14:47:42 rebuild: {"ok": true}
+- Logs: `.data/pipeline/logs/esacci_seaice_l2p_cs2_nh_sea_ice_thickness_f32/`, `.data/logs/esacci_seaice_l2p_cs2_nh_sea_ice_thickness_f32/`
+- Decision: rejected
+- Retry conditions: Retry only with material whose bytes differ measurably (zlsim.py gate) from the existing families.

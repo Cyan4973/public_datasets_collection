@@ -1,0 +1,101 @@
+manifest_version = 1
+dataset_id = "nasa_pds_mgs_mola_aedr_shot_energy_u8"
+name = "MGS MOLA AEDR Per-Shot First-Channel Received Pulse Energy (uint8)"
+description = "Native 8-bit per-shot received laser pulse energy codes (FIRST_CH_RCVD_PULSE_ENRGY) decoded from Mars Global Surveyor MOLA Level-0 AEDR science packets, one sample per UTC-day product of the 1999-2001 mapping phase."
+homepage = "https://pds-geosciences.wustl.edu/missions/mgs/aedr.html"
+
+[license]
+name = "NASA PDS Public Data"
+spdx = "LicenseRef-NASA-PDS"
+url = "https://science.nasa.gov/researchers/science-data/science-information-policy/"
+citation = "Smith, D. E., et al., Mars Global Surveyor Mars Orbiter Laser Altimeter Aggregated Experiment Data Record, MGS-M-MOLA-1-AEDR-L0-V1.0, NASA Planetary Data System, 2007."
+notes = "NASA SMD scientific data, produced by the MGS MOLA Team at NASA Goddard Space Flight Center (US Government work) and published openly on the PDS Geosciences Node. SMD policy: 'information produced from SMD-funded scientific research activities be made publicly available'. Same rights basis as the accepted nasa_pds_mola_megdr_i16 recipe from the same MOLA archive. Preserve mission, instrument, data-set ID and PDS attribution."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NASA PDS Geosciences Node archive volume MGSL_1XXX; files pinned by name, size and the volume md5 list mgsl_1xxx_201102.md5."
+usage_notes = "Instrument telemetry from a Mars orbiter; no personal or sensitive information."
+
+[[origins]]
+id = "pds_geo_mgs_mola_aedr"
+name = "PDS Geosciences Node, MGS MOLA AEDR volume MGSL_1XXX"
+url = "https://pds-geosciences.wustl.edu/mgs/mgs-m-mola-1-aedr-l0-v1/mgsl_1xxx/"
+type = "data_portal"
+notes = "Volume root with data/, index/aedindex.tab, label/*.fmt and document/aedrsis.htm (AEDR SIS)."
+
+[[resources]]
+id = "aedr_day_files"
+origin = "pds_geo_mgs_mola_aedr"
+url = "https://pds-geosciences.wustl.edu/mgs/mgs-m-mola-1-aedr-l0-v1/mgsl_1xxx/data/"
+type = "file"
+version = "MGS-M-MOLA-1-AEDR-L0-V1.0, volume MGSL_1XXX (md5 list dated 2011-02)"
+access = "Direct public HTTPS download; anonymous."
+size_bytes = 832788720
+sha256 = ""
+local_path = "downloads/nasa_pds_mgs_mola_aedr_shot_energy_u8/data/"
+notes = "115 whole-UTC-day AEDR products (.B, attached PDS3 label + fixed 1230-byte packet records) pinned in selection.tsv with size and md5; md5 cross-checked against the volume list; sha256 recorded in download_inventory.json."
+
+[[resources]]
+id = "aedr_index"
+origin = "pds_geo_mgs_mola_aedr"
+url = "https://pds-geosciences.wustl.edu/mgs/mgs-m-mola-1-aedr-l0-v1/mgsl_1xxx/index/aedindex.tab"
+type = "file"
+version = "2766 rows"
+access = "Direct public HTTPS download."
+size_bytes = 567030
+sha256 = ""
+local_path = "downloads/nasa_pds_mgs_mola_aedr_shot_energy_u8/aedindex.tab"
+notes = "Used to confirm MISSION_PHASE_NAME = MAPPING and the UTC day of every selected product."
+
+[[resources]]
+id = "volume_md5"
+origin = "pds_geo_mgs_mola_aedr"
+url = "https://pds-geosciences.wustl.edu/mgs/mgs-m-mola-1-aedr-l0-v1/mgsl_1xxx_201102.md5"
+type = "file"
+version = "2011-02"
+access = "Direct public HTTPS download."
+size_bytes = 192637
+sha256 = ""
+local_path = "downloads/nasa_pds_mgs_mola_aedr_shot_energy_u8/mgsl_1xxx_201102.md5"
+notes = "Volume md5 list (CRLF text, Windows paths); every selected file must match it."
+
+[local_paths]
+downloads = "downloads/nasa_pds_mgs_mola_aedr_shot_energy_u8/"
+filtered = "filtered/nasa_pds_mgs_mola_aedr_shot_energy_u8/"
+index = "index/nasa_pds_mgs_mola_aedr_shot_energy_u8/"
+samples = "samples/nasa_pds_mgs_mola_aedr_shot_energy_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nasa_pds_mgs_mola_aedr_shot_energy_u8/samples.jsonl"
+summary = "Download 115 pinned MOLA AEDR UTC-day files, decode every valid science packet, and emit the 140 per-shot FIRST_CH_RCVD_PULSE_ENRGY bytes per packet in time order as one uint8 sample per day; days dominated by saturated (255) or no-trigger (0) codes are rejected by a fixed rule."
+deterministic_notes = "selection.tsv (from discover.sh) pins file names, UTC days, sizes and md5s; download.sh checks size, md5 against selection and the volume list, index phase/day, attached label PRODUCT_ID/MAPPING/RECORD_BYTES and the first science packet. Packet rule: PACKET_TYPE (byte 162) = 0, APID low byte = 0x23, CCSDS length = 1073, all 140 SHOT_n_LASER_TRANSMITTER_POWR bytes in [40, 220], COARSE_TIME strictly increasing; other records are skipped. Day rule: share of 255 <= 0.50, share of 0 <= 0.20, kept packets >= 3000. Shot order is checked per day (mean |range step| across stored pairs / within pairs in [0.85, 1.20]). verify.sh re-decodes with an independent parser and compares bytes."
+
+[[series]]
+id = "mola_aedr_first_channel_energy_u8"
+description = "Per-shot (10 Hz) received surface-return pulse energy code from the first MOLA receiver channel and matched filter to trigger, for every valid science packet of one UTC day."
+semantic_meaning = "FIRST_CH_RCVD_PULSE_ENRGY: 'the level of return, reflected energy as received by the first channel and matched filter to trigger; lowest numbered non-zero energy reading for each shot' (molascct.fmt, AEDR SIS). Unsigned 8-bit counts. 255 is the top of the code range: on real packets it co-occurs with a valid nonzero range and wider pulse widths, and its share falls as transmitter power declines over the mission, i.e. a saturated (clipped) strong return. 0 with zero range and zero pulse width marks a shot that did not trigger."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Byte copied unchanged from the telemetry record; no scaling. Shots are kept in stored order, which is time order (the COUNTS container is declared with REPETITIONS = 20 and no swap; only the separate transmitter-power bytes are labelled in swapped pairs, and the range-step check confirms the energy records are not swapped)."
+source_resources = ["aedr_day_files"]
+source_format = "PDS3 MOLA AEDR fixed-length 1230-byte science-mode packet records (MOLASCI.FMT / MOLASCFR.FMT / MOLASCCT.FMT)"
+source_field = "FRAME_STRUCTURE.COUNTS.FIRST_CH_RCVD_PULSE_ENRGY"
+filtered_input_path = "filtered/nasa_pds_mgs_mola_aedr_shot_energy_u8/build_stats.json"
+filtering = "Selected days: MAPPING phase, directories AA10XXX-AA20XXX, whole-UTC-day products 1999-03 to 2001-06-29, size >= 5,000,000 bytes, and a range-probe estimate of 255 share <= 0.40 and 0 share <= 0.10 (discover.sh); 115 days downloaded (all probe-passing days); 78 pass the full-day rule (37 rejected for 255 share > 0.50), clustered in 1999-278..342, 2000-086..147 and 2001-132..176. Orbit-insertion/SPO (AA00/AA01) and post-2001-06-30 passive-radiometry (AA21+) products are excluded. Within a day, non-science, malformed, fill (zero transmitter power) and duplicate/out-of-order packets are skipped whole. Days failing the day rule are not emitted."
+missing_value_policy = "No imputation. 255 (saturated) and 0 (no trigger) are native codes of the stream and stay in sequence; a day is rejected when 255 exceeds 50% or 0 exceeds 20% of its kept shots. Skipped packets leave a gap of 140 shots; samples are not padded."
+conversion = "For each kept packet and frame f = 0..6, read the 20 bytes at offsets 292 + 134*f + 2 + 4*s (s = 0..19) and append in order; one file per UTC-day product. uint8, so endianness is trivial."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 per-shot energy sequence"
+sample_geometry = "instrument_time_series"
+sample_rank = 1
+sample_axes = ["laser_shot"]
+natural_record_kind = "mola_aedr_utc_day_product"
+sample_count = 78
+total_size_bytes = 64306200
+output_path = "samples/nasa_pds_mgs_mola_aedr_shot_energy_u8/mola_aedr_first_channel_energy_u8/"

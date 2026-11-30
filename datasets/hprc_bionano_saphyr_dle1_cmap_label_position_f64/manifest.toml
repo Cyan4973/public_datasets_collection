@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "hprc_bionano_saphyr_dle1_cmap_label_position_f64"
+name = "HPRC Bionano Saphyr DLE-1 Optical Genome Maps: De Novo Consensus-Map Label Positions (CMAP 0.2 Position, bp, float64)"
+description = "Base-pair positions of DLE-1 (CTTAAG) fluorescent labels along Bionano Saphyr de novo consensus genome maps, one float64 sample per consensus map (CMapId) with at least 1,000 labels, from all 30 HPRC year-1 Saphyr_DLE1 .cmap assemblies (30 individuals) on the CC0 AWS Open Data bucket s3://human-pangenomics."
+homepage = "https://registry.opendata.aws/hpgp-data/"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "Human Pangenome Reference Consortium, Human PanGenomics Project (AWS Open Data: s3://human-pangenomics), working/HPRC/<sample>/raw_data/bionano/."
+notes = "The AWS Open Data registry entry for the bucket (awslabs/open-data-registry datasets/hpgp-data.yaml, resource arn:aws:s3:::human-pangenomics) states: License: \"[Creative Commons CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/deed.en)\". download.sh re-fetches that entry and requires the CC0 line and the bucket ARN on every run. Same license evidence as the accepted hprc_revio_fiberseq_hifi_pulse_width_u8 and hprc_ont_r1041_ul_5mcg_5hmcg_ml_prob_u8 recipes."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Human lymphoblastoid cell-line DNA of openly consented 1000 Genomes / HPRC samples. A consensus optical map holds only label (restriction-motif) positions at ~5 kb mean spacing; no sequence, reads or genotypes are emitted. The index records the public sample ID, S3 key and CMapId."
+usage_notes = "One instrument line (Bionano Saphyr), one label chemistry (DLE-1, CTTAAG, BNG-FL-GR001), one assembler build (Solve 3.5, RefAligner SVN 10436, RefAligner.cpp r10409, avx2), one file format (CMAP 0.2), one assembly per individual."
+
+[[origins]]
+id = "aws_hpgp"
+name = "Human PanGenomics Project on AWS Open Data (s3://human-pangenomics, us-west-2)"
+url = "https://registry.opendata.aws/hpgp-data/"
+type = "bucket"
+notes = "Anonymous HTTPS via https://human-pangenomics.s3.amazonaws.com/. discover.sh lists all 398 sample prefixes under working/HPRC/ (ListObjectsV2, delimiter '/') and every raw_data/bionano/ prefix; exactly 30 *_Saphyr_DLE1_<job>.cmap keys exist (2026-11-30). Keys, sizes, ETags and LastModified are pinned in scripts/cmaps.tsv."
+
+[[resources]]
+id = "saphyr_dle1_cmaps"
+origin = "aws_hpgp"
+url = "https://human-pangenomics.s3.amazonaws.com/working/HPRC/<sample>/raw_data/bionano/<sample>_Saphyr_DLE1_<job>.cmap"
+type = "file"
+version = "30 objects pinned by key, size and 2-part multipart S3 ETag (64 MiB parts) in scripts/cmaps.tsv; LastModified 2020-11-14"
+access = "Anonymous HTTPS GET, resumable (curl -C -), stall-bounded (--speed-limit 1024 --speed-time 120)."
+size_bytes = 2927482128
+sha256 = ""
+local_path = "downloads/hprc_bionano_saphyr_dle1_cmap_label_position_f64/<ordinal>_<sample>_Saphyr_DLE1_<job>.cmap"
+notes = "download.sh recomputes each multipart ETag (MD5 of the concatenated MD5s of 64 MiB parts) and compares it with the pin, then parses every file in full against the CMAP contract. Per-file SHA-256 is recorded in downloads/<id>/inventory.tsv and re-checked by build.sh and verify.sh. The sibling .bnx.gz raw-molecule files (~2 GB each) are not downloaded."
+
+[[resources]]
+id = "aws_registry_entry"
+origin = "aws_hpgp"
+url = "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/hpgp-data.yaml"
+type = "file"
+version = "fetched at download time"
+access = "Anonymous HTTPS."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/hprc_bionano_saphyr_dle1_cmap_label_position_f64/hpgp-data.yaml"
+notes = "License evidence only (CC0 1.0 for arn:aws:s3:::human-pangenomics); not a sample source."
+
+[local_paths]
+downloads = "downloads/hprc_bionano_saphyr_dle1_cmap_label_position_f64/"
+filtered = "filtered/hprc_bionano_saphyr_dle1_cmap_label_position_f64/"
+index = "index/hprc_bionano_saphyr_dle1_cmap_label_position_f64/"
+samples = "samples/hprc_bionano_saphyr_dle1_cmap_label_position_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/hprc_bionano_saphyr_dle1_cmap_label_position_f64/samples.jsonl"
+summary = "For each of the 30 pinned Saphyr DLE-1 CMAP files (S3 listing order), parse the tab-separated CMAP 0.2 table, check the header contract (CMAP File Version 0.2, Label Channels 1, Nickase Recognition Site 1 cttaag;bngflgr001, Solve 3.5 RefAligner SVN 10436, fixed 17-column layout) and per-map structure, and write the Position column of each consensus map's LabelChannel==1 rows, in file order, as one raw little-endian float64 sample per map with NumSites >= 1000."
+deterministic_notes = "Objects pinned by key, size and multipart ETag; SHA-256 recorded at download and re-checked. Maps are emitted in file order (the CMAP is not sorted by CMapId; order is preserved), labels in SiteID order. The 1,000-label threshold is the protocol's per-sample floor, applied to the natural record (as in dandi_000021_allen_npx_unit_spike_times_f64); on a 415-map probe of HG00438 the per-map median NumSites is 116 and ~118 maps carry the large majority of labels. Dropped map and label counts are recorded in filtered/<id>/ingest_stats.json. Pure-stdlib parser (scripts/cmap.py) self-tested on a real two-map slice and seven corrupted variants (header version, LabelChannel, decreasing position, missing sentinel, truncated last line, duplicate CMapId, wrong map count). verify.sh re-derives every sample with its own byte-level parser and compares bytes, order, index fields, the 30-individual scope and manifest totals."
+
+[[series]]
+id = "dle1_consensus_map_label_position_f64"
+description = "Base-pair position of each DLE-1 label along one Bionano Saphyr de novo consensus genome map (CMAP 0.2 column Position, LabelChannel 1), float64."
+semantic_meaning = "For one de novo assembled consensus optical map of one HPRC individual, the estimated coordinate (bp from the map's left end) of every fluorescently labelled CTTAAG site, as refined by the Solve 3.5 RefAligner assembler from many single-molecule Saphyr images. Values are written to 0.1 bp, are non-decreasing within the map and reach ~1e8 bp (chromosome-arm scale maps), so they need float64 to be held exactly (96% of a probe slice is not float32-representable)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The Position column is emitted exactly as written by RefAligner (decimal text -> nearest IEEE-754 binary64). No delta encoding, rescaling, rounding or re-ordering."
+source_resources = ["saphyr_dle1_cmaps"]
+source_format = "Bionano CMAP 0.2 tab-separated consensus-map table (Solve 3.5 RefAligner, Saphyr, DLE-1)"
+source_field = "Position (column 6) of rows with LabelChannel (column 5) == 1"
+filtered_input_path = "filtered/hprc_bionano_saphyr_dle1_cmap_label_position_f64/ingest_stats.json"
+filtering = "All 30 pinned files, all consensus maps in file order. Maps with NumSites < 1000 (short consensus fragments below the per-sample floor) are dropped whole and counted; no map is split, truncated or merged. Within a kept map every label row is kept. Columns other than Position (StdDev, Coverage, Occurrence, ChimQuality, SegDup*, Fragile*, OutlierFrac, ChimNorm, Mask) are not emitted."
+missing_value_policy = "The CMAP format has no missing positions. Each map's final LabelChannel==0 row is an end-of-map sentinel whose Position equals ContigLength (SiteID NumSites+1); it is checked and dropped, not emitted. Any non-finite or malformed value, a position outside [0, ContigLength], a decrease within a map, a missing or malformed sentinel, a repeated CMapId, a map count differing from the header, or a header outside the contract is fatal."
+conversion = "Parse Position text with Python float() (correctly rounded decimal -> binary64), collect the map's label positions in SiteID order into array('d'), write as raw little-endian float64. One file per kept map: samples/<id>/dle1_consensus_map_label_position_f64/<ordinal>_<sample>_cmap<CMapId>.bin. Index min/max are the stored float64 values."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous float64 array"
+sample_geometry = "consensus_map_label_sequence_1d"
+sample_rank = 1
+sample_axes = ["label_site"]
+natural_record_kind = "bionano_de_novo_consensus_genome_map"
+sample_count = 3463
+total_size_bytes = 240955232
+output_path = "samples/hprc_bionano_saphyr_dle1_cmap_label_position_f64/dle1_consensus_map_label_position_f64/"

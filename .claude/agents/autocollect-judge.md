@@ -29,7 +29,9 @@ absence of red flags.
    succeed. Confirm `build.sh` uses only local files.
 3. Bytes: inspect real samples with small standard-library Python (`struct`).
    Look at values from several samples: do ranges, units, and distributions
-   match the claimed quantity? Is the width honest (no widened codes, no
+   match the claimed quantity? For 16-bit floats, verify `float_format`
+   (`ieee754` vs `bfloat16`) matches the actual bit patterns in both manifest
+   and index. Is the width honest (no widened codes, no
    hollow 32-bit counts)? Are samples natural records rather than
    concatenations? Is anything degenerate, near-duplicate, or proxy-like?
 4. Conversion: native or a pinned derived operational representation; no

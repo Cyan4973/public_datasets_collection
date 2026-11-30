@@ -30,6 +30,7 @@ sys.path.insert(0, str(REPO_ROOT / "tools"))
 from audit_acceptance import MIN_MEDIAN_SAMPLE_VALUES, MIN_SAMPLE_BYTES, MIN_VALUES, classify  # noqa: E402
 from audit_series_quality import FMT_MAP, MINORITY_THRESHOLD  # noqa: E402
 from check_repo_hygiene import (  # noqa: E402
+    ALLOWED_FLOAT_FORMATS_BY_WIDTH,
     AMBIGUOUS_NATURAL_RECORD_KINDS,
     BLIND_CONCAT_PATTERNS,
     NON_ACTIVE_DATASET_STATUSES,
@@ -37,6 +38,7 @@ from check_repo_hygiene import (  # noqa: E402
     OPAQUE_PRIMARY_TEXT_PATTERNS,
     OPAQUE_SOURCE_FIELDS,
     joined_series_text,
+    validate_series_float_format,
 )
 
 MAX_PRIMARY_BYTES = 1_000_000_000
@@ -106,11 +108,37 @@ def is_constant(raw: bytes, element: int) -> bool:
     return raw == first * (len(raw) // element)
 
 
+def iter_unpacked_values(raw: bytes, kind: str, width: int, float_format: str | None):
+    """Yield decoded numeric values from canonical little-endian raw bytes."""
+    if kind == "float" and width == 16:
+        if float_format == "ieee754":
+            for (value,) in struct.iter_unpack("<e", raw):
+                yield value
+            return
+        if float_format == "bfloat16":
+            chunk_bytes = 65_536 * 2
+            for offset in range(0, len(raw), chunk_bytes):
+                chunk = raw[offset : offset + chunk_bytes]
+                count = len(chunk) // 2
+                words = struct.unpack(f"<{count}H", chunk)
+                f32_raw = struct.pack(f"<{count}I", *(word << 16 for word in words))
+                for (value,) in struct.iter_unpack("<f", f32_raw):
+                    yield value
+            return
+    fmt = FMT_MAP[(kind, width)]
+    for (value,) in struct.iter_unpack("<" + fmt, raw):
+        yield value
+
+
 def scan_series(series: dict, rows: list[dict], data_root: Path) -> tuple[dict, list[str], list[str]]:
     failures: list[str] = []
     warnings: list[str] = []
     kind = str(series.get("numeric_kind"))
     width = int(series.get("bit_width", 0))
+    float_format = series.get("float_format") if kind == "float" else None
+    if kind == "float" and width in {32, 64} and not float_format:
+        float_format = "ieee754"
+    is_decoded_float = kind == "float" and (width >= 32 or float_format in {"ieee754", "bfloat16"})
     fmt = FMT_MAP.get((kind, width))
     sid = str(series.get("id"))
     stats: dict = {"scanned_files": 0, "scanned_values": 0}
@@ -143,9 +171,9 @@ def scan_series(series: dict, rows: list[dict], data_root: Path) -> tuple[dict, 
                 constant_samples += 1
         raw = raw[: len(raw) // element * element]
         stats["scanned_files"] += 1
-        for (value,) in struct.iter_unpack("<" + fmt, raw):
+        for value in iter_unpacked_values(raw, kind, width, float_format):
             stats["scanned_values"] += 1
-            if kind == "float" and width >= 32:
+            if is_decoded_float:
                 if value != value:
                     nan_values += 1
                     continue
@@ -185,7 +213,7 @@ def scan_series(series: dict, rows: list[dict], data_root: Path) -> tuple[dict, 
     if scanned and kind in {"int", "uint"} and width >= 32 and maximum != -math.inf:
         if minimum >= -(2**15) and maximum < 2**16:
             warnings.append(f"series {sid}: scanned {kind}{width} values fit in 16 bits (range {minimum}..{maximum}); possible hollow width")
-    if scanned and kind == "float" and width >= 32 and non_integral == 0 and scanned > nan_values:
+    if scanned and is_decoded_float and non_integral == 0 and scanned > nan_values:
         warnings.append(f"series {sid}: every scanned float value is integral; check for widened integer codes")
     if scanned and kind == "float" and width == 64 and f32_exact and scanned > nan_values:
         warnings.append(f"series {sid}: every scanned float64 value round-trips through float32; check for widening")
@@ -289,6 +317,17 @@ def gate(recipe_dir: Path, data_root: Path) -> dict:
             continue
         sid = str(series.get("id", f"series_{index}"))
         series_by_id[sid] = series
+        for problem in validate_series_float_format(series):
+            failures.append(f"series {sid}: {problem}")
+        if (
+            series.get("numeric_kind") == "float"
+            and series.get("bit_width") == 16
+            and series.get("float_format") == "bfloat16"
+            and (dataset_id.lower().endswith("_f16") or sid.lower().endswith("_f16"))
+        ):
+            warnings.append(
+                f"series {sid}: float_format is 'bfloat16' while dataset/series id ends with '_f16'; prefer '_bf16'"
+            )
         role = series.get("role")
         if role not in {"primary", "auxiliary"}:
             failures.append(f"series {sid}: role must be 'primary' or 'auxiliary', got {role!r}")
@@ -346,6 +385,24 @@ def gate(recipe_dir: Path, data_root: Path) -> dict:
             continue
         if (row["numeric_kind"], int(row["bit_width"])) != (series.get("numeric_kind"), series.get("bit_width")):
             failures.append(f"index line {line_number}: kind/width {row['numeric_kind']}/{row['bit_width']} disagree with manifest series {sid}")
+        row_ff = row.get("float_format")
+        manifest_ff = series.get("float_format")
+        if series.get("numeric_kind") == "float" and series.get("bit_width") == 16:
+            if row_ff not in ALLOWED_FLOAT_FORMATS_BY_WIDTH[16]:
+                failures.append(
+                    f"index line {line_number}: 16-bit float row must declare float_format in {sorted(ALLOWED_FLOAT_FORMATS_BY_WIDTH[16])}, got {row_ff!r}"
+                )
+            elif manifest_ff and row_ff != manifest_ff:
+                failures.append(
+                    f"index line {line_number}: float_format {row_ff!r} disagrees with manifest series {sid} ({manifest_ff!r})"
+                )
+        elif row_ff not in (None, ""):
+            if series.get("numeric_kind") != "float":
+                failures.append(f"index line {line_number}: float_format {row_ff!r} on non-float series {sid}")
+            elif row_ff != (manifest_ff or "ieee754"):
+                failures.append(
+                    f"index line {line_number}: float_format {row_ff!r} disagrees with manifest series {sid} ({manifest_ff or 'ieee754'!r})"
+                )
         element = int(row["element_size_bytes"])
         if element * 8 != int(row["bit_width"]):
             failures.append(f"index line {line_number}: element_size_bytes {element} != bit_width/8")
@@ -376,6 +433,8 @@ def gate(recipe_dir: Path, data_root: Path) -> dict:
         if series.get("total_size_bytes") != size:
             failures.append(f"series {sid}: manifest total_size_bytes {series.get('total_size_bytes')} != indexed bytes {size}")
         entry = {"role": series.get("role"), "kind": series.get("numeric_kind"), "bit_width": series.get("bit_width"), "samples": len(rows), "values": values, "bytes": size}
+        if series.get("numeric_kind") == "float":
+            entry["float_format"] = series.get("float_format") or ("ieee754" if series.get("bit_width") in {32, 64} else None)
         if series.get("role") == "primary":
             primary_values += values
             primary_bytes += size

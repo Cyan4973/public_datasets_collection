@@ -34,6 +34,12 @@ ALLOWED_DATASET_STATUSES = {
 }
 NON_ACTIVE_DATASET_STATUSES = ALLOWED_DATASET_STATUSES - {"accepted"}
 
+ALLOWED_FLOAT_FORMATS_BY_WIDTH = {
+    16: {"ieee754", "bfloat16"},
+    32: {"ieee754"},
+    64: {"ieee754"},
+}
+
 LEGACY_NATURAL_BOUNDARY_VIOLATIONS = {
     # Historical accepted recipes that grouped independent small images/drawings
     # into class-level samples to clear sample-size floors. Keep these explicit
@@ -146,6 +152,44 @@ def changed_dataset_manifests() -> set[Path]:
 
 def role_of(series: dict[str, object]) -> str:
     return str(series.get("role", "primary"))
+
+
+def validate_series_float_format(series: dict[str, object]) -> list[str]:
+    problems: list[str] = []
+    kind = str(series.get("numeric_kind", "")).strip()
+    bit_width = series.get("bit_width")
+    float_format = series.get("float_format")
+
+    if kind != "float":
+        if float_format not in (None, ""):
+            problems.append(
+                f"float_format={float_format!r} is only valid when numeric_kind='float' (got {kind!r})"
+            )
+        return problems
+
+    allowed = (
+        ALLOWED_FLOAT_FORMATS_BY_WIDTH.get(bit_width)
+        if isinstance(bit_width, int) and not isinstance(bit_width, bool)
+        else None
+    )
+    if bit_width == 16:
+        if not isinstance(float_format, str) or float_format not in allowed:
+            problems.append(
+                f"numeric_kind='float' with bit_width=16 must declare float_format in {sorted(allowed)}, "
+                f"got {float_format!r}"
+            )
+            return problems
+        series_id = str(series.get("id", "")).strip().lower()
+        if series_id.endswith("_bf16") and float_format == "ieee754":
+            problems.append(
+                f"series id {series_id!r} ends with '_bf16' but declares float_format='ieee754'"
+            )
+    elif float_format not in (None, ""):
+        if allowed is None or not isinstance(float_format, str) or float_format not in allowed:
+            problems.append(
+                f"invalid float_format={float_format!r} for numeric_kind='float', bit_width={bit_width!r}"
+            )
+    return problems
 
 
 def joined_series_text(series: dict[str, object]) -> str:
@@ -290,6 +334,8 @@ def check_natural_boundaries(errors: list[str]) -> None:
             if not isinstance(series, dict):
                 continue
             series_id = str(series.get("id", f"series_{index}"))
+            for problem in validate_series_float_format(series):
+                errors.append(f"{manifest_path}: series {series_id}: {problem}.")
             role = role_of(series)
             if manifest_path in changed_manifests:
                 if role not in {"primary", "auxiliary"}:
@@ -334,6 +380,86 @@ def check_natural_boundaries(errors: list[str]) -> None:
                         f"opaque container/file bytes pattern={pattern_name}; decode "
                         "the source variable/field or reject/defer the dataset."
                     )
+
+
+def check_evaluation_isolation(
+    errors: list[str], registry: dict[str, dict[str, str]]
+) -> None:
+    eval_root = Path("evaluation")
+    if not eval_root.is_dir():
+        return
+
+    for manifest_path in sorted(eval_root.glob("*/manifest.toml")):
+        dataset_id = manifest_path.parent.name
+        expected_prefix = f"evaluation/{dataset_id}/"
+
+        if (Path("datasets") / dataset_id).exists():
+            errors.append(
+                f"Evaluation dataset {dataset_id} must not also exist under datasets/."
+            )
+        if dataset_id in registry:
+            errors.append(
+                f"Evaluation dataset {dataset_id} must not appear in {STATUS_REGISTRY_PATH}."
+            )
+
+        try:
+            manifest = tomllib.loads(manifest_path.read_text(encoding="utf-8"))
+        except tomllib.TOMLDecodeError as exc:
+            errors.append(f"Invalid TOML evaluation manifest: {manifest_path}: {exc}")
+            continue
+
+        if manifest.get("dataset_id") != dataset_id:
+            errors.append(
+                f"{manifest_path}: dataset_id {manifest.get('dataset_id')!r} != directory name {dataset_id!r}."
+            )
+        if manifest.get("intended_use") != "evaluation_only":
+            errors.append(
+                f"{manifest_path}: evaluation manifest must declare intended_use='evaluation_only'."
+            )
+        if manifest.get("training_eligible") is not False:
+            errors.append(
+                f"{manifest_path}: evaluation manifest must declare training_eligible=false."
+            )
+
+        local_paths = manifest.get("local_paths")
+        if isinstance(local_paths, dict):
+            for key, value in sorted(local_paths.items()):
+                if isinstance(value, str) and not value.startswith(expected_prefix):
+                    errors.append(
+                        f"{manifest_path}: [local_paths].{key}={value!r} must stay under {expected_prefix!r}."
+                    )
+
+        processing = manifest.get("processing")
+        if isinstance(processing, dict):
+            sample_index_path = processing.get("sample_index_path")
+            if isinstance(sample_index_path, str) and not sample_index_path.startswith(
+                expected_prefix
+            ):
+                errors.append(
+                    f"{manifest_path}: [processing].sample_index_path={sample_index_path!r} "
+                    f"must stay under {expected_prefix!r}."
+                )
+
+        for index, series in enumerate(manifest.get("series", []), 1):
+            if not isinstance(series, dict):
+                continue
+            series_id = str(series.get("id", f"series_{index}"))
+            if series.get("intended_use") != "evaluation_only":
+                errors.append(
+                    f"{manifest_path}: series {series_id} must declare intended_use='evaluation_only'."
+                )
+            if series.get("training_eligible") is not False:
+                errors.append(
+                    f"{manifest_path}: series {series_id} must declare training_eligible=false."
+                )
+            output_path = series.get("output_path")
+            if isinstance(output_path, str) and not output_path.startswith(expected_prefix):
+                errors.append(
+                    f"{manifest_path}: series {series_id} output_path={output_path!r} "
+                    f"must stay under {expected_prefix!r}."
+                )
+            for problem in validate_series_float_format(series):
+                errors.append(f"{manifest_path}: series {series_id}: {problem}.")
 
 
 def main() -> int:
@@ -398,6 +524,7 @@ def main() -> int:
     registry = load_status_registry(errors)
     check_status_registry(errors, registry)
     check_natural_boundaries(errors)
+    check_evaluation_isolation(errors, registry)
 
     if errors:
         print("repository hygiene check failed:", file=sys.stderr)

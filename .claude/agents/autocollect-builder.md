@@ -43,10 +43,12 @@ you which phase you are in:
      `$DATA_DIR/index/<id>/samples.jsonl` with `dataset_id`, `series_id`,
      `sample_path` (relative to `DATA_DIR`), `numeric_kind`, `bit_width`,
      `endianness`, `element_size_bytes`, `sample_size_bytes`, `value_count`
+     (and `float_format` = `"ieee754"` or `"bfloat16"` for 16-bit floats)
    - `verify.sh` independently re-derives and checks the output (same
      missing-value policy), rejecting constant or degenerate series
    - every primary series declares `role`, `representation_class`,
-     `natural_record_kind`, `source_format`, `source_field`; manifest
+     `natural_record_kind`, `source_format`, `source_field` (and `float_format`
+     for 16-bit floats); manifest
      `sample_count` and `total_size_bytes` must match the realized output
 3. Self-test any binary parser on a small synthetic input before relying on
    it.

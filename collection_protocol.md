@@ -49,14 +49,15 @@ This repository stores reproducible recipes, not dataset payloads. Accepted reci
 
 - Paths in `manifest.toml` are relative to `${DATA_DIR:-.data}`.
 - Each `[[series]]` entry must document semantic meaning, missing-value policy, conversion, numeric kind, bit width, endianness, sample count, total size, output path, and whether the series is `native_numeric` or `derived_operational_numeric`.
+- Every `[[series]]` entry with `numeric_kind = "float"` and `bit_width = 16` must also declare `float_format = "ieee754"` or `float_format = "bfloat16"` in both `manifest.toml` and `samples.jsonl`. Mixing IEEE binary16 and bfloat16 within one series is forbidden. For 32-bit and 64-bit floats, `float_format` defaults to `"ieee754"` when omitted and may be declared explicitly.
 - New or touched `[[series]]` entries must declare `role = "primary"` or `role = "auxiliary"`.
 - `role = "primary"` means the series is part of the actual compression target and counts toward acceptance.
 - `role = "auxiliary"` means the series exists only to preserve alignment, coordinates, timestamps, bookkeeping, or similar metadata and must not count toward acceptance.
-- Legacy manifests that omit `role` are audited with a narrow helper-series inference until they are migrated.
+- Legacy manifests that omit `role` default to `primary` in `tools/audit_acceptance.py` until they are migrated.
 - New or touched primary `[[series]]` entries must declare a specific `natural_record_kind`. Values that describe an aggregation artifact rather than a source boundary, such as class stacks, row streams, contiguous streams, shard payloads, or generic payload streams, are not acceptable.
 - New or touched primary `[[series]]` entries must declare the decoded upstream `source_format` and `source_field`. The field must be the typed measurement, tensor, raster band, geometry member, table column, or documented symbol stream being emitted. It must not be generic file bytes, complete product bytes, container payload bytes, archive members, serialized records, or other wrapper material.
 - New or touched primary `[[series]]` entries must not use opaque container/file bytes as the compression target. Disallowed primary representations include generic file bytes, complete product/container bytes, serialized container payloads, compressed archive bytes, and dependency-avoidance copies of wrappers instead of decoded source variables.
-- Each accepted recipe must generate a machine-readable sample index under `.data/index/<dataset_id>/samples.jsonl` containing one row per sample file with `dataset_id`, `series_id`, `sample_path`, `numeric_kind`, `bit_width`, `endianness`, `element_size_bytes`, `sample_size_bytes`, and `value_count`.
+- Each accepted recipe must generate a machine-readable sample index under `.data/index/<dataset_id>/samples.jsonl` containing one row per sample file with `dataset_id`, `series_id`, `sample_path`, `numeric_kind`, `bit_width`, `endianness`, `element_size_bytes`, `sample_size_bytes`, and `value_count` (plus `float_format` = `"ieee754"` or `"bfloat16"` whenever `numeric_kind = "float"` and `bit_width = 16`).
 
 ## Batch Execution
 

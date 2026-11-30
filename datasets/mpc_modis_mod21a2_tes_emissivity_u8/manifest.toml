@@ -1,0 +1,129 @@
+manifest_version = 1
+dataset_id = "mpc_modis_mod21a2_tes_emissivity_u8"
+name = "Terra MODIS MOD21A2 v061 8-Day 1 km TES Land Surface Emissivity (Bands 29/31/32) UInt8 Tiles"
+description = "Complete source-native uint8 thermal-infrared spectral emissivity grids (emissivity = 0.49 + 0.002 x DN, DN 0 = fill) for MODIS bands 29 (8.55 um), 31 (11.0 um) and 32 (12.0 um) from the Terra MOD21A2 Collection 6.1 8-day Land Surface Temperature/Emissivity product (ASTER-heritage Temperature/Emissivity Separation algorithm): 46 land sinusoidal tiles (hyper-arid deserts, steppe, cropland, savanna, forest and East-Antarctic ice sheet) at two 2023 composite periods (DOY 105 and 281), one series per band."
+homepage = "https://planetarycomputer.microsoft.com/dataset/modis-21A2-061"
+
+[license]
+name = "Creative Commons Zero 1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-guidance"
+citation = "Hulley, G., Hook, S. (2021). MODIS/Terra Land Surface Temperature/3-Band Emissivity 8-Day L3 Global 1km SIN Grid V061. NASA EOSDIS Land Processes Distributed Active Archive Center. https://doi.org/10.5067/MODIS/MOD21A2.061"
+notes = "NASA Earthdata 'Data Use Guidance' (fetched 2026-11-30): 'Unless the content is marked with a use restriction or license, data provided from a NASA-led mission are licensed as Creative Commons Zero (CC0). While there are no restrictions on the use of these data, data users are very strongly urged to cite the data used in their work products.' The LP DAAC product page https://lpdaac.usgs.gov/products/mod21a2v061/ redirects to the Earthdata catalog entry https://www.earthdata.nasa.gov/data/catalog/lpcloud-mod21a2-061, which states 'This dataset is openly shared, without restriction, in accordance with the EOSDIS Data Use and Citation Guidance' and lists the Emis_29/31/32 variables (uint8, fill 0, valid range 1-255, scale 0.002, offset 0.49). The Planetary Computer collection modis-21A2-061 names NASA LP DAAC at the USGS EROS Center as producer and licensor; its STAC 'license' field reads 'proprietary' with no license link, the same placeholder as the accepted mpc_modis_mod15a2h_fpar_u8 / mpc_modis_mod10a1_ndsi_snow_cover_u8 recipes. Preserve the DOI (embedded in every file as identifier_product_doi), NASA/LP DAAC attribution, collection version, item IDs, and dates."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Public NASA Earth-observation land-surface emissivity grids produced by MODAPS (algorithm package MOD_PR21A2, JPL Hulley/Hook TES heritage) and distributed by LP DAAC, mirrored by Microsoft Planetary Computer as COGs; no personal or sensitive data."
+usage_notes = "CC0 NASA mission data suitable for model training; cite the MOD21A2.061 DOI."
+
+[[origins]]
+id = "planetary_computer_modis"
+name = "Microsoft Planetary Computer MODIS Collection 6.1 mirror"
+url = "https://planetarycomputer.microsoft.com/api/stac/v1/collections/modis-21A2-061"
+type = "api"
+notes = "STAC collection modis-21A2-061 (Terra MOD21A2 and Aqua MYD21A2). Item IDs were resolved with one STAC /search per 2023 composite start date filtered on platform=terra (all ~320 Terra items fit in one page), keeping only IDs with the 'MOD21A2.' prefix. scripts/probe.py range-read the 16 KiB header of each Emis COG of 71 candidate land tiles at DOY 017/105/185/281 (scripts/probe_screen_20261130.tsv: blob size, x-ms-blob-content-md5, TIFF structure, scale/offset/fill, embedded QA percentages); scripts/select_plan.py derives sources.tsv from it."
+
+[[resources]]
+id = "mod21a2_061_emissivity_cogs"
+origin = "planetary_computer_modis"
+url = "https://modiseuwest.blob.core.windows.net/modis-061-cogs/MOD21A2/"
+type = "file"
+version = "MOD21A2 Collection 6.1 (VERSIONID 61, PGEVERSION 6.1.x); 92 exact item IDs with production timestamps pinned in sources.tsv"
+access = "Public container read with the anonymous short-lived SAS signature from https://planetarycomputer.microsoft.com/api/sas/v1/token/modiseuwest/modis-061-cogs (no account or key)."
+size_bytes = 199616543
+sha256 = ""
+local_path = "downloads/mpc_modis_mod21a2_tes_emissivity_u8/rasters/"
+notes = "276 single-band COGs (46 tiles x 2 composites x Emis_29/Emis_31/Emis_32), 0.2-1.3 MB each (Emis_29 84,040,729 B, Emis_31 59,222,076 B, Emis_32 56,353,738 B). sources.tsv pins each file's byte size and the Azure x-ms-blob-content-md5; download.sh rejects size/MD5 mismatches and validates TIFF structure plus embedded HDF-EOS metadata (SHORTNAME MOD21A2, VERSIONID 61, platform Terra, granule ID, tile numbers, range dates, DOI, band long_name, _FillValue 0, valid_range 1..255, scale_factor 0.002, add_offset 0.49, Predictor 1). SHA-256 receipts are written at download time. LST, QC, view-angle/time layers and the HDF of the same items are never fetched; Aqua MYD21A2 is never used."
+
+[local_paths]
+downloads = "downloads/mpc_modis_mod21a2_tes_emissivity_u8/"
+filtered = "filtered/mpc_modis_mod21a2_tes_emissivity_u8/"
+index = "index/mpc_modis_mod21a2_tes_emissivity_u8/"
+samples = "samples/mpc_modis_mod21a2_tes_emissivity_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/mpc_modis_mod21a2_tes_emissivity_u8/samples.jsonl"
+summary = "Download 276 pinned MOD21A2.061 Emis_29/31/32 COGs, decode each primary 1200x1200 uint8 grid (Deflate tiles, edge padding cropped), and emit it unchanged as one raw uint8 sample per tile, 8-day composite and band, in one series per band."
+deterministic_notes = "Fixed scope: Terra only (MOD21A2, never MYD21A2), Collection 6.1, layers Emis_29, Emis_31, Emis_32 only, 2023 8-day composites starting DOY 105 (2023-04-15..22) and DOY 281 (2023-10-08..15). Tile rule (scripts/select_plan.py): of 71 screened land candidates, keep every tile whose embedded QAPERCENTMISSINGDATA is <= 30 in both composites (46 tiles; DOY 105/281 passed more tiles than any other pair of the screened DOY 017/105/185/281). Tiles by region: africa h17v06 h17v07 h18v06 h18v07 h19v06 h19v07 h19v10 h20v06 h20v07 h20v10 h20v11 h21v06 h21v07; asia h22v03 h22v04 h22v05 h22v06 h22v07 h23v04 h23v05 h24v04 h24v05 h24v06 h25v04 h25v05 h26v04 h26v05 h26v06 h27v05; oceania h29v11 h30v11 h31v11; north_america h08v05 h08v06 h09v05 h10v04 h10v05 h11v04; south_america h11v10 h12v11 h12v12 h13v10; europe h19v04; antarctica h18v16 h19v16 h20v16. Overview IFDs are ignored. Samples follow sources.tsv order (region, tile, composite, band). Index min/max/sums are computed from the stored uint8 values."
+
+[[series]]
+id = "modis_mod21a2_8day_emis29_u8"
+description = "MOD21A2.061 8-day average day/night band 29 (8.55 um) emissivity grids, one complete 1200x1200 sinusoidal tile per sample."
+semantic_meaning = "Spectral land-surface emissivity in MODIS band 29 (8.4-8.7 um), retrieved per 926.6 m cell by the MOD21 Temperature/Emissivity Separation algorithm (with Water Vapor Scaling atmospheric correction) jointly with LST from the three TIR bands, averaged over the clear day and night retrievals of the 8-day period; stored DN = (emissivity - 0.49) / 0.002. Band 29 sits on the quartz reststrahlen feature, so silicate deserts drop to ~0.70 while vegetation, water and ice stay near 0.97-0.99."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Emis_29 is a native uint8 SDS in the source HDF4-EOS granule (scale_factor 0.002, add_offset 0.49, valid_range 1..255, _FillValue 0, units n/a). The Planetary Computer COG carries the same uint8 plane plus the HDF-EOS metadata; the recipe only removes TIFF tiling and Deflate compression."
+source_resources = ["mod21a2_061_emissivity_cogs"]
+source_format = "cloud_optimized_geotiff"
+source_field = "Emis_29"
+filtered_input_path = "filtered/mpc_modis_mod21a2_tes_emissivity_u8/ingest_stats.json"
+filtering = "Keep all 1,440,000 primary-resolution pixels of each of the 92 pinned complete Emis_29 tiles (46 tiles x DOY 105/281). Build and verify require fill (DN 0) fraction <= 0.50, at least 8 distinct valid DN, a non-constant grid, no duplicate grids, and (verify) at least 1% of pixels changing between the two composites of each tile. Per-sample fill fraction, valid range, mode and distinct count are recorded in the index."
+missing_value_policy = "DN 0 is the source _FillValue (ocean, cloud-contaminated or unretrieved cells) and is preserved in place; it is counted per sample (fill_count, fill_fraction). DN 1..255 are all valid. A fill fraction above 0.50, missing or truncated files, size/MD5 mismatches, unexpected TIFF structure (including Predictor != 1) or HDF-EOS metadata, corrupt Deflate streams, or degenerate grids are fatal."
+conversion = "Parse the classic little-endian TIFF IFD0 (1200x1200, BitsPerSample 8, SampleFormat 1, Compression 8, Predictor 1, 512x512 tiles, GDAL nodata 0), inflate its 9 tiles with exact-length checks, crop the TIFF edge padding of the last tile row/column (1200 = 2x512 + 176), and write the uint8 grid row-major (y, x) without rescaling, resampling, remapping, or concatenation."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 emissivity DN grid (emissivity = 0.49 + 0.002 * DN; 0 = fill)"
+sample_geometry = "1200x1200_modis_sinusoidal_tile"
+sample_rank = 2
+sample_axes = ["y", "x"]
+natural_record_kind = "complete_mod21a2_8_day_emissivity_band_tile"
+sample_count = 92
+total_size_bytes = 132480000
+output_path = "samples/mpc_modis_mod21a2_tes_emissivity_u8/modis_mod21a2_8day_emis29_u8/"
+
+[[series]]
+id = "modis_mod21a2_8day_emis31_u8"
+description = "MOD21A2.061 8-day average day/night band 31 (11.0 um) emissivity grids, one complete 1200x1200 sinusoidal tile per sample."
+semantic_meaning = "Spectral land-surface emissivity in MODIS band 31 (10.78-11.28 um) from the same MOD21 TES retrieval and 8-day day/night averaging; stored DN = (emissivity - 0.49) / 0.002. Outside the quartz feature, so values are narrow (about 0.90-0.99, DN ~205-250)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Emis_31 is a native uint8 SDS in the source HDF4-EOS granule (scale_factor 0.002, add_offset 0.49, valid_range 1..255, _FillValue 0). The COG carries the same uint8 plane; the recipe only removes TIFF tiling and Deflate compression."
+source_resources = ["mod21a2_061_emissivity_cogs"]
+source_format = "cloud_optimized_geotiff"
+source_field = "Emis_31"
+filtered_input_path = "filtered/mpc_modis_mod21a2_tes_emissivity_u8/ingest_stats.json"
+filtering = "Keep all 1,440,000 primary-resolution pixels of each of the 92 pinned complete Emis_31 tiles (same 46 tiles x DOY 105/281 as band 29). Same acceptance rules as the band 29 series."
+missing_value_policy = "DN 0 is the source _FillValue and is preserved in place and counted per sample; DN 1..255 are valid. Fill fraction above 0.50, file/MD5/structure/metadata errors, or degenerate grids are fatal."
+conversion = "Same strict TIFF/Deflate decode as the band 29 series (1200x1200 uint8, Predictor 1, 9 tiles of 512x512, edge padding cropped); raw uint8 row-major (y, x), unchanged."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 emissivity DN grid (emissivity = 0.49 + 0.002 * DN; 0 = fill)"
+sample_geometry = "1200x1200_modis_sinusoidal_tile"
+sample_rank = 2
+sample_axes = ["y", "x"]
+natural_record_kind = "complete_mod21a2_8_day_emissivity_band_tile"
+sample_count = 92
+total_size_bytes = 132480000
+output_path = "samples/mpc_modis_mod21a2_tes_emissivity_u8/modis_mod21a2_8day_emis31_u8/"
+
+[[series]]
+id = "modis_mod21a2_8day_emis32_u8"
+description = "MOD21A2.061 8-day average day/night band 32 (12.0 um) emissivity grids, one complete 1200x1200 sinusoidal tile per sample."
+semantic_meaning = "Spectral land-surface emissivity in MODIS band 32 (11.77-12.27 um) from the same MOD21 TES retrieval and 8-day day/night averaging; stored DN = (emissivity - 0.49) / 0.002. Narrow range (about 0.92-0.99)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Emis_32 is a native uint8 SDS in the source HDF4-EOS granule (scale_factor 0.002, add_offset 0.49, valid_range 1..255, _FillValue 0). The COG carries the same uint8 plane; the recipe only removes TIFF tiling and Deflate compression."
+source_resources = ["mod21a2_061_emissivity_cogs"]
+source_format = "cloud_optimized_geotiff"
+source_field = "Emis_32"
+filtered_input_path = "filtered/mpc_modis_mod21a2_tes_emissivity_u8/ingest_stats.json"
+filtering = "Keep all 1,440,000 primary-resolution pixels of each of the 92 pinned complete Emis_32 tiles (same 46 tiles x DOY 105/281 as band 29). Same acceptance rules as the band 29 series."
+missing_value_policy = "DN 0 is the source _FillValue and is preserved in place and counted per sample; DN 1..255 are valid. Fill fraction above 0.50, file/MD5/structure/metadata errors, or degenerate grids are fatal."
+conversion = "Same strict TIFF/Deflate decode as the band 29 series (1200x1200 uint8, Predictor 1, 9 tiles of 512x512, edge padding cropped); raw uint8 row-major (y, x), unchanged."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 emissivity DN grid (emissivity = 0.49 + 0.002 * DN; 0 = fill)"
+sample_geometry = "1200x1200_modis_sinusoidal_tile"
+sample_rank = 2
+sample_axes = ["y", "x"]
+natural_record_kind = "complete_mod21a2_8_day_emissivity_band_tile"
+sample_count = 92
+total_size_bytes = 132480000
+output_path = "samples/mpc_modis_mod21a2_tes_emissivity_u8/modis_mod21a2_8day_emis32_u8/"

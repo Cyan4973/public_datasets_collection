@@ -1,0 +1,132 @@
+manifest_version = 1
+dataset_id = "noaa20_cris_fsr_sdr_radiance_spectra_f32"
+name = "NOAA-20 CrIS Full-Spectral-Resolution SDR Calibrated Earth-Scene Infrared Radiance Spectra (ES_RealLW / ES_RealMW / ES_RealSW), Native Float32"
+description = "Calibrated Earth-scene spectral radiance cubes from the Cross-track Infrared Sounder (CrIS, a Fourier-transform interferometer) on NOAA-20 (JPSS-1), IDPS operational Full-Spectral-Resolution SDR product (SCRIF_j01_*_oeac_ops.h5). Forty 32-second granules taken every 67th granule across the UTC day 2025-06-01 (day and night, ascending and descending, all latitudes); each granule yields three [4 scans x 30 fields of regard x 9 FOVs x channels] float32 cubes, one per spectral band (LW 717, MW 869, SW 637 channels), decoded from HDF5 with a pure-stdlib reader."
+homepage = "https://registry.opendata.aws/noaa-jpss/"
+
+[license]
+name = "NOAA Open Data Dissemination (NODD): open to the public, use as desired; U.S. Government work"
+spdx = "LicenseRef-NOAA-NODD-Open-Data"
+url = "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/noaa-jpss.yaml"
+citation = "NOAA/NESDIS, JPSS NOAA-20 (JPSS-1) CrIS Full Spectral Resolution Sensor Data Record (CrIS-FS-SDR), operational IDPS product, accessed via the NOAA Open Data Dissemination program on AWS (s3://noaa-nesdis-n20-pds)."
+notes = "The AWS Open Data registry entry for the NOAA JPSS buckets (noaa-jpss.yaml, which lists CrIS-FS-SDR and arn:aws:s3:::noaa-nesdis-n20-pds) states: 'License: NOAA data disseminated through NODD are open to the public and can be used as desired.' and 'NOAA requests attribution for the use or dissemination of unaltered NOAA data. However, it is not permissible to state or imply endorsement by or affiliation with NOAA. If you modify NOAA data, you may not state or imply that it is original, unaltered NOAA data.' download.sh re-fetches this YAML and fails if the CrIS-FS-SDR entry, the bucket ARN or the license sentence disappear. NOAA operational products are works of the U.S. Government (17 U.S.C. 105). Keep the attribution."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA NESDIS operational SDR files in the NOAA NODD public S3 bucket, fetched anonymously over HTTPS; satellite infrared radiance measurements of the Earth's atmosphere and surface with no personal content."
+usage_notes = "Public U.S. Government satellite data suitable for model training; retain the NOAA attribution and do not imply NOAA endorsement."
+
+[[origins]]
+id = "noaa_nodd_n20_pds"
+name = "NOAA NESDIS NOAA-20 product distribution bucket (NODD on AWS)"
+url = "https://noaa-nesdis-n20-pds.s3.amazonaws.com/"
+type = "bucket"
+notes = "Anonymous S3 ListObjectsV2 under CrIS-FS-SDR/YYYY/MM/DD/. Listed 2026-11-29: the day 2025-06-01 holds 2,700 keys (three listing pages), all SCRIF_j01_*_oeac_ops.h5, sizes 12,007,136-16,127,692 bytes (one short 22-s granule t1459069 at 12.0 MB, not selected). ETags have no multipart suffix and equal the object MD5 (checked on probe granule t0000269: MD5 8f3f951ce204e8612c906af31e4fc98f, SHA-256 537a73c4f14cf57aa4e3f75c99a78e705d7b8adb7e071787fae4790c8b55e155)."
+
+[[resources]]
+id = "cris_fs_sdr_granules_20250601"
+origin = "noaa_nodd_n20_pds"
+url = "https://noaa-nesdis-n20-pds.s3.amazonaws.com/{key from granules.tsv}"
+type = "file"
+version = "IDPS operational CrIS-FS-SDR (oeac_ops), NOAA-20 (j01), UTC day 2025-06-01, orbits 39039-39053"
+access = "40 anonymous HTTPS GETs (curl, resumable .part files, stall-based abort), keys/sizes/MD5 pinned in granules.tsv."
+size_bytes = 636467204
+sha256 = ""
+local_path = "downloads/noaa20_cris_fsr_sdr_radiance_spectra_f32/"
+notes = "Selection rule (discover.sh): sort the 2,700 keys of 2025-06-01 and keep sorted index 33 + 67*i for i = 0..39, i.e. one granule every ~35.7 min; against the ~101-min orbit successive picks walk through ascending (day) and descending (night) passes and all latitudes (2025-06-01 is near the June solstice: polar day in the Arctic, polar night in the Antarctic). Per-file size, MD5 (S3 ETag) and SHA-256 (from the first full download, 2026-11-29) are pinned in granules.tsv and checked by download, build and verify. download.sh validates every file before accepting it: size, MD5, SHA-256, HDF5 user-block identity (J01, CrIS, CrIS-FS-SDR, ops, SDR, date and start time equal to the file name) and a full decode of the three ES_Real bands. Excluded from each file: ES_Imaginary*, ES_NEdN*, all QF*/DS_*/ICT_* arrays, laser wavelengths, fringe counts, Data_Products attributes and the separate geolocation (GCRSO) product, which is not downloaded."
+
+[local_paths]
+downloads = "downloads/noaa20_cris_fsr_sdr_radiance_spectra_f32/"
+filtered = "filtered/noaa20_cris_fsr_sdr_radiance_spectra_f32/"
+index = "index/noaa20_cris_fsr_sdr_radiance_spectra_f32/"
+samples = "samples/noaa20_cris_fsr_sdr_radiance_spectra_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/noaa20_cris_fsr_sdr_radiance_spectra_f32/samples.jsonl"
+summary = "Download the 40 pinned CrIS FSR SDR granules, decode /All_Data/CrIS-FS-SDR_All/ES_RealLW, ES_RealMW and ES_RealSW with a pure-stdlib HDF5 reader (superblock v0 behind a 1024-byte user block, v1 object headers, symbol-table groups, single shuffle+deflate chunk indexed by a v1 B-tree), and write each band cube unchanged as one raw little-endian float32 sample per granule and band."
+deterministic_notes = "granules.tsv fixes the 40 keys, sizes, MD5s and SHA-256s. scripts/h5v1.py accepts only superblock v0 with base address = user-block size, v1 object headers, old-style groups, layout v3 chunked, datatype little-endian IEEE float32, and a filter pipeline exactly [shuffle(element size 4), deflate(level 5)] in write order; each dataset must be one chunk covering the whole dataspace with filter mask 0 and zero offsets, whose zlib stream ends exactly at the chunk end and inflates to exactly 4*30*9*nchan*4 bytes (3,097,440 / 3,754,080 / 2,751,840). Build decodes with h5v1.read_single_chunk_float32 (slice-assignment unshuffle, array-based value classification); verify re-walks the chunk index itself, inflates with zlib.decompress, unshuffles with a different routine, classifies values with struct.iter_unpack, byte-compares every sample, re-checks every index field, the dropped-granule set and the manifest sample_count/total_size_bytes. A synthetic HDF5 self-test (scripts/selftest.py: user block, continuation blocks, nested groups, negative cases for filter order, truncated stream, wrong shape, big-endian type, NaN and out-of-range values) runs before build and verify. Samples are written in granule-key (time) order; file name = granule stem + _ES_Real<band>.f32."
+
+[[series]]
+id = "cris_n20_fsr_es_real_lw_radiance_f32"
+description = "NOAA-20 CrIS longwave-band (650-1095 cm^-1, 717 channels at 0.625 cm^-1) calibrated Earth-scene radiance cube, one per 32-s granule."
+semantic_meaning = "Calibrated real part of the Earth-scene spectrum in mW/(m^2 sr cm^-1) for every scan (4), field of regard (30 cross-track) and field of view (3x3 = 9) of one granule, channel axis fastest. Thermal-emission continuum (realized range 5.5-197) cut by the CO2 15-um band and O3 9.6-um band lines; includes the IDPS guard channels at each band edge."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "ES_RealLW is stored in the SDR HDF5 file as little-endian IEEE float32 (H5T_IEEE_F32LE). The recipe inflates and un-shuffles the single chunk and writes the stored 32-bit words unchanged; no apodization, scaling, masking or reordering."
+source_resources = ["cris_fs_sdr_granules_20250601"]
+source_format = "JPSS IDPS SDR HDF5 (SCRIF_j01_*_oeac_ops.h5; superblock v0, 1024-byte user block), dataset stored as one shuffle+deflate chunk indexed by a version-1 B-tree"
+source_field = "/All_Data/CrIS-FS-SDR_All/ES_RealLW (float32, shape [4,30,9,717])"
+filtered_input_path = "filtered/noaa20_cris_fsr_sdr_radiance_spectra_f32/ingest_stats.json"
+filtering = "Keep only ES_RealLW from each of the 40 pinned granules. Scans or FOVs flagged in QF1-QF4 are kept with their stored values exactly as published (flags are not emitted). A granule is dropped for all three bands if any band is more than 50% fill or has fewer than 1,000 distinct valid values; dropped granules are listed in ingest_stats.json and re-derived by verify."
+missing_value_policy = "IDPS float32 fill sentinels (values <= -999.0, e.g. -999.3 VDNE, -999.5 ERR, -999.8 MISS for missing scans or invalid FORs) are preserved in place as stored; per-sample fill_count is in the index and per-sentinel totals in ingest_stats.json. The realized build had zero fill values in all 120 samples and dropped no granule. NaN/Inf, or any non-sentinel value outside [-100, 500] mW/(m^2 sr cm^-1), is fatal in build and verify. Fill-dominated granules (>50%) are dropped as described in filtering; verify re-applies the same rule from its own decode."
+conversion = "Resolve /All_Data/CrIS-FS-SDR_All/ES_RealLW through the symbol-table groups, check Dataspace [4,30,9,717], Datatype float32 LE, Filter Pipeline [shuffle 4, deflate 5], Layout v3 chunked [4,30,9,717,4]; take the single chunk from the v1 B-tree leaf, zlib-inflate to exactly 3,097,440 bytes, invert the 4-lane byte shuffle and write the 774,360 little-endian float32 values in C order (scan, FOR, FOV, channel) to samples/.../cris_n20_fsr_es_real_lw_radiance_f32/<granule>_ES_RealLW.f32."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 radiance cube"
+sample_geometry = "cris_granule_scan_by_for_by_fov_by_channel_4d"
+sample_rank = 4
+sample_axes = ["scan", "field_of_regard", "field_of_view", "spectral_channel"]
+natural_record_kind = "cris_fsr_sdr_32s_granule_band_radiance_cube"
+sample_count = 40
+total_size_bytes = 123897600
+output_path = "samples/noaa20_cris_fsr_sdr_radiance_spectra_f32/cris_n20_fsr_es_real_lw_radiance_f32/"
+
+[[series]]
+id = "cris_n20_fsr_es_real_mw_radiance_f32"
+description = "NOAA-20 CrIS midwave-band (1210-1750 cm^-1, 869 channels at 0.625 cm^-1) calibrated Earth-scene radiance cube, one per 32-s granule."
+semantic_meaning = "Calibrated real part of the Earth-scene spectrum in mW/(m^2 sr cm^-1) for every scan, field of regard and field of view of one granule, channel axis fastest. Dominated by the 6.3-um water-vapour band (realized range -0.19-104), roughly 10x smaller than LW, hence a separate series."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "ES_RealMW is stored as little-endian IEEE float32; inflated, un-shuffled and written unchanged."
+source_resources = ["cris_fs_sdr_granules_20250601"]
+source_format = "JPSS IDPS SDR HDF5 (SCRIF_j01_*_oeac_ops.h5; superblock v0, 1024-byte user block), dataset stored as one shuffle+deflate chunk indexed by a version-1 B-tree"
+source_field = "/All_Data/CrIS-FS-SDR_All/ES_RealMW (float32, shape [4,30,9,869])"
+filtered_input_path = "filtered/noaa20_cris_fsr_sdr_radiance_spectra_f32/ingest_stats.json"
+filtering = "Keep only ES_RealMW from each of the 40 pinned granules; QF-flagged values kept as published; same granule drop rule as the LW series (applied jointly to all three bands)."
+missing_value_policy = "IDPS float32 fill sentinels (<= -999.0) preserved in place and counted per sample (fill_count); NaN/Inf or any non-sentinel value outside [-100, 500] is fatal in build and verify; granules with >50% fill in any band are dropped and re-derived by verify."
+conversion = "Same decode path as LW with Dataspace [4,30,9,869] and Layout [4,30,9,869,4]: inflate to exactly 3,754,080 bytes, un-shuffle, write 938,520 little-endian float32 values in C order to samples/.../cris_n20_fsr_es_real_mw_radiance_f32/<granule>_ES_RealMW.f32."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 radiance cube"
+sample_geometry = "cris_granule_scan_by_for_by_fov_by_channel_4d"
+sample_rank = 4
+sample_axes = ["scan", "field_of_regard", "field_of_view", "spectral_channel"]
+natural_record_kind = "cris_fsr_sdr_32s_granule_band_radiance_cube"
+sample_count = 40
+total_size_bytes = 150163200
+output_path = "samples/noaa20_cris_fsr_sdr_radiance_spectra_f32/cris_n20_fsr_es_real_mw_radiance_f32/"
+
+[[series]]
+id = "cris_n20_fsr_es_real_sw_radiance_f32"
+description = "NOAA-20 CrIS shortwave-band (2155-2550 cm^-1, 637 channels at 0.625 cm^-1) calibrated Earth-scene radiance cube, one per 32-s granule."
+semantic_meaning = "Calibrated real part of the Earth-scene spectrum in mW/(m^2 sr cm^-1) for every scan, field of regard and field of view of one granule, channel axis fastest. 4.3-um CO2 band and shortwave window (realized range -0.045-11.0; small negative values are instrument noise on cold scenes and are kept), roughly 200x smaller than LW, hence a separate series. Daytime scenes include reflected solar contribution."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "ES_RealSW is stored as little-endian IEEE float32; inflated, un-shuffled and written unchanged."
+source_resources = ["cris_fs_sdr_granules_20250601"]
+source_format = "JPSS IDPS SDR HDF5 (SCRIF_j01_*_oeac_ops.h5; superblock v0, 1024-byte user block), dataset stored as one shuffle+deflate chunk indexed by a version-1 B-tree"
+source_field = "/All_Data/CrIS-FS-SDR_All/ES_RealSW (float32, shape [4,30,9,637])"
+filtered_input_path = "filtered/noaa20_cris_fsr_sdr_radiance_spectra_f32/ingest_stats.json"
+filtering = "Keep only ES_RealSW from each of the 40 pinned granules; QF-flagged values kept as published; same granule drop rule as the LW series (applied jointly to all three bands)."
+missing_value_policy = "IDPS float32 fill sentinels (<= -999.0) preserved in place and counted per sample (fill_count); NaN/Inf or any non-sentinel value outside [-100, 500] is fatal in build and verify; granules with >50% fill in any band are dropped and re-derived by verify."
+conversion = "Same decode path as LW with Dataspace [4,30,9,637] and Layout [4,30,9,637,4]: inflate to exactly 2,751,840 bytes, un-shuffle, write 687,960 little-endian float32 values in C order to samples/.../cris_n20_fsr_es_real_sw_radiance_f32/<granule>_ES_RealSW.f32."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 radiance cube"
+sample_geometry = "cris_granule_scan_by_for_by_fov_by_channel_4d"
+sample_rank = 4
+sample_axes = ["scan", "field_of_regard", "field_of_view", "spectral_channel"]
+natural_record_kind = "cris_fsr_sdr_32s_granule_band_radiance_cube"
+sample_count = 40
+total_size_bytes = 110073600
+output_path = "samples/noaa20_cris_fsr_sdr_radiance_spectra_f32/cris_n20_fsr_es_real_sw_radiance_f32/"

@@ -1,0 +1,97 @@
+manifest_version = 1
+dataset_id = "tcia_vs_seg_gammaplan_rtstruct_contour_xyz_f64"
+name = "TCIA Vestibular-Schwannoma-SEG GammaPlan RTSTRUCT Contour XYZ Float64"
+description = "All 484 Elekta GammaPlan DICOM RT Structure Sets of TCIA's Vestibular-Schwannoma-SEG collection; each sample is the structure set's complete ContourData as interleaved x,y,z patient-space millimetre coordinates in float64."
+homepage = "https://doi.org/10.7937/TCIA.9YTJ-5Q73"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Shapey J, Kujawa A, Dorent R, et al. Segmentation of Vestibular Schwannoma from Magnetic Resonance Imaging: An Open Annotated Dataset and Baseline Algorithm (Vestibular-Schwannoma-SEG). The Cancer Imaging Archive, 2021. DOI 10.7937/TCIA.9YTJ-5Q73."
+notes = "Every live NBIA getSeries row for the 484 series has LicenseURI https://creativecommons.org/licenses/by/4.0/ and LicenseName 'Creative Commons Attribution 4.0 International License'; the LICENSE file embedded in every getImage ZIP states 'The Vestibular-Schwannoma-SEG collection is distributed under the CC BY 4.0 at https://creativecommons.org/licenses/by/4.0/'. download.sh enforces both. TCIA's data usage policy additionally forbids re-identification of participants."
+
+[safety]
+contains_sensitive_data = true
+contains_personal_data = false
+provenance_notes = "Official TCIA NBIA API; de-identified human radiotherapy-planning data processed by TCIA (POSDA de-identification). Same collection as the accepted tcia_gamma_plan_rtdose_u16 recipe."
+usage_notes = "Samples contain only ContourData coordinates (tumour, cochlea, GammaPlan skull-outline and follow-up volume contours). No DICOM names, IDs, dates or UIDs are written to samples; the index records only the de-identified SeriesInstanceUID for provenance. PatientID is not copied into the pin file. Do not attempt re-identification or linkage."
+
+[[origins]]
+id = "tcia_vestibular_schwannoma_seg"
+name = "Vestibular-Schwannoma-SEG"
+url = "https://doi.org/10.7937/TCIA.9YTJ-5Q73"
+type = "data_portal"
+notes = "TCIA collection page (DOI)."
+
+[[origins]]
+id = "tcia_nbia_api"
+name = "TCIA NBIA REST API v1"
+url = "https://services.cancerimagingarchive.net/nbia-api/services/v1"
+type = "api"
+notes = "Anonymous public API; getSeries for metadata, getImage for per-series ZIPs."
+
+[[resources]]
+id = "rtstruct_series_listing"
+origin = "tcia_nbia_api"
+url = "https://services.cancerimagingarchive.net/nbia-api/services/v1/getSeries?Collection=Vestibular-Schwannoma-SEG&Modality=RTSTRUCT"
+type = "api_query_result"
+version = "2026-11-30 probe: 484 series, 242 studies, DateReleased 2021-02-26"
+access = "Anonymous GET, ~366 KB JSON."
+size_bytes = 365711
+sha256 = ""
+local_path = "downloads/tcia_vs_seg_gammaplan_rtstruct_contour_xyz_f64/series_rtstruct.json"
+notes = "Not checksum-pinned (live JSON); download.sh re-validates every pinned row (collection, modality, Elekta GammaPlan, software version, study UID, ImageCount=1, FileSize, CC BY 4.0 LicenseURI/LicenseName, CollectionURI)."
+
+[[resources]]
+id = "rtstruct_series_zips"
+origin = "tcia_nbia_api"
+url = "https://services.cancerimagingarchive.net/nbia-api/services/v1/getImage?SeriesInstanceUID={series_instance_uid}"
+type = "archive"
+version = "484 SeriesInstanceUIDs pinned in pinned_series.tsv (sha256 23842981446f030d771e09f68065b65ae6cb0586894ba4bd8fde92ae3505ca49)"
+access = "Anonymous GET per series; chunked ZIP (LICENSE + 00000001.dcm), Range not supported."
+size_bytes = 263867730
+sha256 = ""
+local_path = "downloads/tcia_vs_seg_gammaplan_rtstruct_contour_xyz_f64/zips/"
+notes = "size_bytes is the summed pinned DICOM FileSize (152,098 to 1,202,502 bytes per object; median 584,076). ZIPs are generated on the fly with fresh timestamps, so ZIP checksums are not stable; download.sh instead checks the pinned DICOM size, embedded LICENSE, SOP class, vendor and SeriesInstanceUID and fully parses ContourData. ZIP transfer total is about 88 MB."
+
+[local_paths]
+downloads = "downloads/tcia_vs_seg_gammaplan_rtstruct_contour_xyz_f64/"
+filtered = "filtered/tcia_vs_seg_gammaplan_rtstruct_contour_xyz_f64/"
+index = "index/tcia_vs_seg_gammaplan_rtstruct_contour_xyz_f64/"
+samples = "samples/tcia_vs_seg_gammaplan_rtstruct_contour_xyz_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/tcia_vs_seg_gammaplan_rtstruct_contour_xyz_f64/samples.jsonl"
+summary = "Fetch all 484 pinned GammaPlan RTSTRUCT series, walk each DICOM dataset (implicit/explicit VR LE, defined/undefined-length sequences) to ROIContourSequence > ContourSequence > ContourData, parse the DS strings, and emit one float64 LE interleaved xyz array per structure set."
+deterministic_notes = "pinned_series.tsv (resolved by discover.sh/discover.py, sorted by SeriesInstanceUID) fixes the 484 series and their DICOM sizes and GammaPlan versions; download.sh checks its sha256. Samples are written in pin order as rtstruct_NNN.bin. Within a sample, values follow file order: ROIContourSequence items, then ContourSequence items, then the x,y,z triplets of each ContourData. Build requires RTSTRUCT SOP class, Modality RTSTRUCT, Manufacturer Elekta, model GammaPlan, the pinned SeriesInstanceUID and software version, NumberOfContourPoints*3 values per contour, CLOSED_PLANAR (or other planar) contours with constant z, finite values, and non-constant output. verify.sh re-derives every sample with an independent raw tag scan and byte-compares, re-checks structure, floors (>=10,000 values, median >=1,000), per-axis non-constancy, |coord|<=1000 mm, distinct-value ratio >=0.05, duplicate samples, index/stats and these manifest totals."
+
+[[series]]
+id = "gammaplan_rtstruct_contour_xyz_f64"
+description = "Radiotherapy structure-set contour vertices (x, y, z in mm, DICOM patient coordinate system) drawn in Elekta GammaPlan on T1-contrast or T2 MRI of vestibular-schwannoma patients."
+semantic_meaning = "Vertex coordinates of closed planar delineation contours of the tumour target volume (TV), cochleae, GammaPlan's skull-outline structure (*Skull) and, in some studies, extra follow-up volume structures; interleaved x,y,z triplets with z constant within each contour (the axial plane)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "ContourData is DICOM DS (decimal string) multi-valued text; GammaPlan writes mostly 6-8 significant decimals (e.g. 17.9728564), beyond float32 precision. Each decimal is parsed with Python float() to the nearest IEEE-754 binary64, the standard numeric interpretation of DS; no rescaling, rounding, reordering or resampling."
+source_resources = ["rtstruct_series_listing", "rtstruct_series_zips"]
+source_format = "DICOM RT Structure Set Storage (1.2.840.10008.5.1.4.1.1.481.3), Implicit VR Little Endian, inside TCIA getImage ZIP"
+source_field = "ROIContourSequence (3006,0039) > ContourSequence (3006,0040) > ContourData (3006,0050)"
+filtered_input_path = "filtered/tcia_vs_seg_gammaplan_rtstruct_contour_xyz_f64/ingest_stats.json"
+filtering = "All 484 RTSTRUCT series of the collection (two per study: one on the T1-contrast and one on the T2 scan, 242 studies), all ROIs and all contours. No other TCIA RTSTRUCT collection is mixed in."
+missing_value_policy = "No values are dropped or imputed. Empty DS components, non-finite values, a ContourData length that is not 3*NumberOfContourPoints, non-constant z in a planar contour, missing ContourData, unexpected transfer syntax, vendor, SOP class, size or series UID are fatal."
+conversion = "ZIP -> DICOM Part 10 -> sequence walk -> split ContourData on backslash, strip space/NUL padding -> float() -> struct.pack('<d'); concatenate all contours of one structure set in file order into one sample."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous float64 little-endian interleaved xyz"
+sample_geometry = "point_list_xyz"
+sample_rank = 2
+sample_axes = ["point", "xyz"]
+natural_record_kind = "dicom_rtstruct_structure_set"
+sample_count = 484
+total_size_bytes = 172135416
+output_path = "samples/tcia_vs_seg_gammaplan_rtstruct_contour_xyz_f64/gammaplan_rtstruct_contour_xyz_f64/"

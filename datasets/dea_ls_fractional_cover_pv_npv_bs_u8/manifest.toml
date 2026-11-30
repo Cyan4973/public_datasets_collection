@@ -1,0 +1,129 @@
+manifest_version = 1
+dataset_id = "dea_ls_fractional_cover_pv_npv_bs_u8"
+name = "DEA Landsat Fractional Cover Collection 3 (ga_ls_fc_3 v2.5.1, Landsat-8 OLI): Green / Non-Green Vegetation / Bare-Soil Cover Percent Scene Rasters (UInt8)"
+description = "Complete 30 m per-scene fractional-cover rasters (PV, NPV, BS percent, native uint8, 255 = nodata) of five low-cloud inland Landsat-8 path/row acquisitions in five Australian biomes (central arid, Pilbara, Mitchell-grass downs, WA wheatbelt, Top End savanna), August-October 2021 (acquisitions 2021-08-25..2021-10-21), decoded from the Geoscience Australia Digital Earth Australia GeoTIFFs into raw uint8 grids; three primary series, one per cover component."
+homepage = "https://knowledge.dea.ga.gov.au/data/product/dea-fractional-cover-landsat/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Lymburner, L., 2021. Geoscience Australia Landsat Fractional Cover Collection 3. Geoscience Australia, Canberra. © Commonwealth of Australia (Geoscience Australia). Landsat data is provided by the United States Geological Survey (USGS)."
+notes = "The DEA product page states: '© Commonwealth of Australia (Geoscience Australia). Released under Creative Commons Attribution 4.0 International Licence.' The DEA Explorer STAC collection ga_ls_fc_3 declares license 'CC-BY-4.0'. Data objects are in the AWS Open Data bucket dea-public-data (anonymous HTTPS, not requester-pays)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Geoscience Australia Digital Earth Australia derivative product (ga_ls_fc_3), fetched from the producer's own public bucket; every file is checked against the producer's per-dataset .sha1 sidecar."
+usage_notes = "30 m ground-cover fractions over remote Australian rangeland, desert, savanna and cropland; no imagery of people, no personal data."
+
+[[origins]]
+id = "dea_public_data"
+name = "Digital Earth Australia public data bucket (AWS Open Data, dea-public-data, ap-southeast-2)"
+url = "https://dea-public-data.s3.ap-southeast-2.amazonaws.com/?list-type=2&prefix=derivative/ga_ls_fc_3/2-5-1/"
+type = "bucket"
+notes = "Layout derivative/ga_ls_fc_3/2-5-1/<path>/<row>/<yyyy>/<mm>/<dd>/ga_ls_fc_3_<pathrow>_<date>_final_{pv,npv,bs,ue}.tif plus .sha1, .stac-item.json, .odc-metadata.yaml. The DEA Explorer STAC API (https://explorer.dea.ga.gov.au/stac/search) was used only at authoring time (scripts/discover.sh)."
+
+[[resources]]
+id = "ga_ls_fc_3_v251_l8_scene_bands"
+origin = "dea_public_data"
+url = "https://dea-public-data.s3.ap-southeast-2.amazonaws.com/derivative/ga_ls_fc_3/2-5-1/"
+type = "file"
+version = "ga_ls_fc_3 odc:dataset_version 2.5.1 (Landsat 8/9 parameterisation), dea:dataset_maturity final, platform landsat-8, acquisitions 2021-08-25..2021-10-21"
+access = "download.sh fetches the 15 exact PV/NPV/BS GeoTIFFs of the 5 scenes pinned in sources.tsv (title, URL base, byte size and SHA-1 per band) with resumable curl, plus each scene's .sha1 sidecar and stac-item.json; no live STAC dependency."
+size_bytes = 347896106
+sha256 = "per-file SHA-1 in sources.tsv, cross-checked against the producer's .sha1 sidecar"
+local_path = "downloads/dea_ls_fractional_cover_pv_npv_bs_u8/<title>/"
+notes = "The UE (unmixing error) band is not downloaded. IFD0 of each GeoTIFF is the full-resolution scene grid; overview IFDs are ignored."
+
+[local_paths]
+downloads = "downloads/dea_ls_fractional_cover_pv_npv_bs_u8/"
+filtered = "filtered/dea_ls_fractional_cover_pv_npv_bs_u8/"
+index = "index/dea_ls_fractional_cover_pv_npv_bs_u8/"
+samples = "samples/dea_ls_fractional_cover_pv_npv_bs_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/dea_ls_fractional_cover_pv_npv_bs_u8/samples.jsonl"
+summary = "Download 5 pinned Landsat-8 fractional-cover scenes (PV, NPV, BS GeoTIFFs), decode IFD0 (Deflate + horizontal predictor 2, 512x512 tiles, partial edge tiles cropped) with a pure-stdlib reader, and write one raw uint8 grid per (scene, cover component)."
+deterministic_notes = "Selection (scripts/discover.sh + scripts/select_plan.py, run 2026-11-30): DEA Explorer STAC search on collection ga_ls_fc_3, platform landsat-8, eo:cloud_cover < 2, one query per month June-October 2021, one bounding box per biome in regions.tsv; client-side filters odc:dataset_version 2.5.1, maturity final, fmask:water < 1, scene centre inside the box; per box the 4 distinct path/rows with the lowest cloud + water + cloud-shadow percent were probed by range-GETting only the PV COG header and overview tiles, and the candidate with the lowest nodata (255) share in the first overview (all candidates 0.28-0.32) was kept. One scene per biome and per path/row. download.sh checks exact size, SHA-1 (pinned and in the producer's .sha1 sidecar), STAC item platform/version/maturity/shape and TIFF layout. Build and verify require per-sample nodata share <= 0.50, valid values <= 200, >= 20 distinct valid values, valid mode share <= 0.50, no duplicate grids; build also requires the sampled median PV+NPV+BS of jointly valid pixels in 85..115. Samples follow sources.tsv order, bands pv, npv, bs."
+
+[[series]]
+id = "dea_ls_fc_pv_green_vegetation_percent_u8"
+description = "Photosynthetic (green) vegetation cover fraction per 30 m pixel, one complete Landsat-8 path/row scene grid per sample."
+semantic_meaning = "Percent of the ground covered by green, photosynthetically active vegetation (DEA band 'pv', alias green_veg), from constrained linear spectral unmixing of the Landsat-8 OLI NBART surface reflectance with the JRSRP/Scarth end-member model (ga_ls_fc_3 v2.5.1). Nominal range 0-100; values slightly above 100 occur from model uncertainty; 255 = nodata. Realized minimum is 2 (values 0 and 1 do not occur in these scenes)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source raster band is native uint8 percent. The recipe only removes the TIFF tiling, Deflate compression and horizontal predictor; values are written unchanged."
+source_resources = ["ga_ls_fc_3_v251_l8_scene_bands"]
+source_format = "geotiff_cog_deflate_predictor2"
+source_field = "ga_ls_fc_3.pv.band_1.green_vegetation_fraction_percent"
+filtered_input_path = "filtered/dea_ls_fractional_cover_pv_npv_bs_u8/ingest_stats.json"
+filtering = "Every pixel of the full-resolution IFD0 grid of each of the 5 pinned scenes is kept (whole scene file, no tiling or cropping beyond the TIFF tile padding)."
+missing_value_policy = "255 is the producer's GDAL nodata value. In these five cloud-free scenes it occurs only outside the rotated WRS-2 scene footprint (the corners of the north-up UTM grid), with 2 interior 255 pixels over all scenes, and the mask is identical across pv/npv/bs. ga_ls_fc_3 applies no water masking (DEA product page: 'FC products have no water masking applied'), so water and other out-of-model dark pixels carry ordinary unmixing outputs, mostly the floor triplet PV=2, NPV=0, BS=2 (about 0.5% of valid pixels in the wheatbelt scene, salt lakes); they are kept unchanged and are not counted as missing. It is kept in place as the missing-value sentinel so each sample is the complete raster; per-sample nodata share is recorded in the index (realized 0.284-0.306) and build/verify fail any sample above 0.50. Valid values above 100 are kept unchanged; values 201-254, size/SHA-1 mismatches, unexpected TIFF layout, corrupt tiles, duplicate or degenerate grids are fatal."
+conversion = "Parse the classic little-endian TIFF IFD0 (scene-specific width x height ~7600x7700, BitsPerSample 8, SampleFormat 1, Compression 8, Predictor 2, 512x512 tiles). zlib-inflate each tile (exactly 512x512 values), undo horizontal predictor 2 as a running byte-wise sum modulo 256 along each tile row, crop the padded last tile row and column to ImageWidth/ImageLength, and write the uint8 grid row-major (y, x). No rescaling, resampling or remapping."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 cover-percent grid (realized valid 0..127, 255 nodata)"
+sample_geometry = "landsat8_wrs2_path_row_scene_30m_utm_grid"
+sample_rank = 2
+sample_axes = ["y", "x"]
+natural_record_kind = "landsat8_path_row_scene_fractional_cover_band_grid"
+sample_count = 5
+total_size_bytes = 294605355
+output_path = "samples/dea_ls_fractional_cover_pv_npv_bs_u8/dea_ls_fc_pv_green_vegetation_percent_u8/"
+
+[[series]]
+id = "dea_ls_fc_npv_non_green_vegetation_percent_u8"
+description = "Non-photosynthetic vegetation cover fraction per 30 m pixel, one complete Landsat-8 path/row scene grid per sample."
+semantic_meaning = "Percent of the ground covered by non-green vegetation, i.e. litter, dead leaves, dry grass and branches (DEA band 'npv', alias dead_veg), from the same constrained linear spectral unmixing (ga_ls_fc_3 v2.5.1). Nominal range 0-100; values slightly above 100 occur from model uncertainty; 255 = nodata. Realized range reaches 0."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source raster band is native uint8 percent. The recipe only removes the TIFF tiling, Deflate compression and horizontal predictor; values are written unchanged."
+source_resources = ["ga_ls_fc_3_v251_l8_scene_bands"]
+source_format = "geotiff_cog_deflate_predictor2"
+source_field = "ga_ls_fc_3.npv.band_1.non_green_vegetation_fraction_percent"
+filtered_input_path = "filtered/dea_ls_fractional_cover_pv_npv_bs_u8/ingest_stats.json"
+filtering = "Every pixel of the full-resolution IFD0 grid of each of the 5 pinned scenes is kept (whole scene file, no tiling or cropping beyond the TIFF tile padding)."
+missing_value_policy = "255 is the producer's GDAL nodata value. In these five cloud-free scenes it occurs only outside the rotated WRS-2 scene footprint (the corners of the north-up UTM grid), with 2 interior 255 pixels over all scenes, and the mask is identical across pv/npv/bs. ga_ls_fc_3 applies no water masking (DEA product page: 'FC products have no water masking applied'), so water and other out-of-model dark pixels carry ordinary unmixing outputs, mostly the floor triplet PV=2, NPV=0, BS=2 (about 0.5% of valid pixels in the wheatbelt scene, salt lakes); they are kept unchanged and are not counted as missing. It is kept in place as the missing-value sentinel so each sample is the complete raster; per-sample nodata share is recorded in the index (realized 0.284-0.306) and build/verify fail any sample above 0.50. Valid values above 100 are kept unchanged; values 201-254, size/SHA-1 mismatches, unexpected TIFF layout, corrupt tiles, duplicate or degenerate grids are fatal."
+conversion = "Parse the classic little-endian TIFF IFD0 (scene-specific width x height ~7600x7700, BitsPerSample 8, SampleFormat 1, Compression 8, Predictor 2, 512x512 tiles). zlib-inflate each tile (exactly 512x512 values), undo horizontal predictor 2 as a running byte-wise sum modulo 256 along each tile row, crop the padded last tile row and column to ImageWidth/ImageLength, and write the uint8 grid row-major (y, x). No rescaling, resampling or remapping."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 cover-percent grid (realized valid 0..127, 255 nodata)"
+sample_geometry = "landsat8_wrs2_path_row_scene_30m_utm_grid"
+sample_rank = 2
+sample_axes = ["y", "x"]
+natural_record_kind = "landsat8_path_row_scene_fractional_cover_band_grid"
+sample_count = 5
+total_size_bytes = 294605355
+output_path = "samples/dea_ls_fractional_cover_pv_npv_bs_u8/dea_ls_fc_npv_non_green_vegetation_percent_u8/"
+
+[[series]]
+id = "dea_ls_fc_bs_bare_soil_percent_u8"
+description = "Bare-soil cover fraction per 30 m pixel, one complete Landsat-8 path/row scene grid per sample."
+semantic_meaning = "Percent of the ground that is bare: rock, bare and disturbed soil (DEA band 'bs', alias bare), from the same constrained linear spectral unmixing (ga_ls_fc_3 v2.5.1). Nominal range 0-100; values slightly above 100 occur from model uncertainty; 255 = nodata. Realized minimum is 2 (values 0 and 1 do not occur in these scenes)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source raster band is native uint8 percent. The recipe only removes the TIFF tiling, Deflate compression and horizontal predictor; values are written unchanged."
+source_resources = ["ga_ls_fc_3_v251_l8_scene_bands"]
+source_format = "geotiff_cog_deflate_predictor2"
+source_field = "ga_ls_fc_3.bs.band_1.bare_soil_fraction_percent"
+filtered_input_path = "filtered/dea_ls_fractional_cover_pv_npv_bs_u8/ingest_stats.json"
+filtering = "Every pixel of the full-resolution IFD0 grid of each of the 5 pinned scenes is kept (whole scene file, no tiling or cropping beyond the TIFF tile padding)."
+missing_value_policy = "255 is the producer's GDAL nodata value. In these five cloud-free scenes it occurs only outside the rotated WRS-2 scene footprint (the corners of the north-up UTM grid), with 2 interior 255 pixels over all scenes, and the mask is identical across pv/npv/bs. ga_ls_fc_3 applies no water masking (DEA product page: 'FC products have no water masking applied'), so water and other out-of-model dark pixels carry ordinary unmixing outputs, mostly the floor triplet PV=2, NPV=0, BS=2 (about 0.5% of valid pixels in the wheatbelt scene, salt lakes); they are kept unchanged and are not counted as missing. It is kept in place as the missing-value sentinel so each sample is the complete raster; per-sample nodata share is recorded in the index (realized 0.284-0.306) and build/verify fail any sample above 0.50. Valid values above 100 are kept unchanged; values 201-254, size/SHA-1 mismatches, unexpected TIFF layout, corrupt tiles, duplicate or degenerate grids are fatal."
+conversion = "Parse the classic little-endian TIFF IFD0 (scene-specific width x height ~7600x7700, BitsPerSample 8, SampleFormat 1, Compression 8, Predictor 2, 512x512 tiles). zlib-inflate each tile (exactly 512x512 values), undo horizontal predictor 2 as a running byte-wise sum modulo 256 along each tile row, crop the padded last tile row and column to ImageWidth/ImageLength, and write the uint8 grid row-major (y, x). No rescaling, resampling or remapping."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 cover-percent grid (realized valid 0..127, 255 nodata)"
+sample_geometry = "landsat8_wrs2_path_row_scene_30m_utm_grid"
+sample_rank = 2
+sample_axes = ["y", "x"]
+natural_record_kind = "landsat8_path_row_scene_fractional_cover_band_grid"
+sample_count = 5
+total_size_bytes = 294605355
+output_path = "samples/dea_ls_fractional_cover_pv_npv_bs_u8/dea_ls_fc_bs_bare_soil_percent_u8/"

@@ -1,0 +1,93 @@
+manifest_version = 1
+dataset_id = "bbbc030_cho_dic_images_u8"
+name = "BBBC030v1 Differential Interference Contrast (DIC) Images of Chinese Hamster Ovary Cells (Olympus Cell-R 20x, 1376x1032 8-bit) UInt8"
+description = "All 60 transmitted-light DIC (Nomarski) microscopy images of freshly attaching, unstained CHO cells from the Broad Bioimage Benchmark Collection set BBBC030v1, decoded from the published 8-bit PNGs; one raw uint8 1376x1032 image per sample."
+homepage = "https://bbbc.broadinstitute.org/BBBC030"
+
+[license]
+name = "Creative Commons Attribution 3.0 Unported"
+spdx = "CC-BY-3.0"
+url = "https://creativecommons.org/licenses/by/3.0/"
+citation = "We used image set BBBC030v1 [Koos, K., Molnar, J., Kelemen, L., Tamas, G., & Horvath, P. (2016). DIC image reconstruction using an energy minimization framework to visualize optical path length distribution. Scientific Reports, 6.] from the Broad Bioimage Benchmark Collection (Ljosa, Sokolnicki & Carpenter, Nature Methods 9:637, 2012)."
+notes = "The BBBC030 landing page states: 'The BBBC030v1 image set are licensed under a Creative Commons Attribution 3.0 Unported License by Peter Horvath and Krisztián Koós.' download.sh fetches the page on every run and scripts/bbbc030.py check-license fails unless that sentence and the set description are still present; build.sh and verify.sh repeat the check on the local copy. Attribution: Peter Horvath and Krisztián Koós (Biological Research Centre, Szeged); cite Koos et al. 2016, Sci Rep 6."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Broad Institute BBBC download host (data.broadinstitute.org/bbbc/BBBC030/images.zip); no mirrors. Images of a cultured hamster cell line; no human subjects."
+usage_notes = "Samples contain only pixel values. The hand-segmented contours (ground_truth.zip) are not downloaded or emitted. Keep the CC BY 3.0 attribution to Peter Horvath and Krisztián Koós and the Koos et al. 2016 citation."
+
+[[origins]]
+id = "bbbc"
+name = "Broad Bioimage Benchmark Collection (BBBC), Broad Institute"
+url = "https://bbbc.broadinstitute.org/BBBC030"
+type = "website"
+notes = "Landing page for BBBC030v1 with description, citation and licence statement; the archive is served by the static Apache host data.broadinstitute.org (accept-ranges: bytes, Last-Modified 2016-01-06, ETag \"30c6061-528b02bc964dd\")."
+
+[[resources]]
+id = "landing_page"
+origin = "bbbc"
+url = "https://bbbc.broadinstitute.org/BBBC030"
+type = "file"
+version = "fetched on each download run"
+access = "Anonymous HTTPS GET (about 28 KB)."
+size_bytes = 28076
+sha256 = ""
+local_path = "downloads/bbbc030_cho_dic_images_u8/BBBC030.html"
+notes = "Licence evidence only. Not pinned by checksum because the CMS page footer can change; the licence sentence and the set description are checked textually instead."
+
+[[resources]]
+id = "images_zip"
+origin = "bbbc"
+url = "https://data.broadinstitute.org/bbbc/BBBC030/images.zip"
+type = "archive"
+version = "BBBC030v1 images.zip, Last-Modified Wed, 06 Jan 2016 20:26:37 GMT"
+access = "Direct public download, resumable with curl -C -."
+size_bytes = 51142753
+sha256 = "a6c3e4e5b22e959aef2d003d4b2112e18cdc45116af9ec49dd827b26d7c3df0c"
+local_path = "downloads/bbbc030_cho_dic_images_u8/images.zip"
+notes = "123 ZIP entries: images/ directory, 60 images/choNN.png (deflate, 784,767-935,583 bytes compressed each), and 62 __MACOSX AppleDouble entries (directories plus ._choNN.png resource forks), which are skipped. Pinned without a full-file download: size 51,142,753 bytes and the SHA-256 of the central directory (bytes 51,132,985..end, 9,768 bytes) = 48416c52e0b9dad7562c3939ec35195e024a867e617afb35210e8b4cc1895de2, probed by range request on 2026-11-30. The central directory carries every member's CRC-32 and sizes, and zipfile/the verifier check each member's CRC-32, so this pins all 60 payloads. The whole-file SHA-256 (this field) was pinned from the first verified download on 2026-11-30 and is enforced by scripts/bbbc030.py and scripts/bbbc030_verify.py (ZIP_SHA256)."
+
+[local_paths]
+downloads = "downloads/bbbc030_cho_dic_images_u8/"
+filtered = "filtered/bbbc030_cho_dic_images_u8/"
+index = "index/bbbc030_cho_dic_images_u8/"
+samples = "samples/bbbc030_cho_dic_images_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/bbbc030_cho_dic_images_u8/samples.jsonl"
+summary = "Fetch the BBBC030 landing page (licence check) and images.zip, read the 60 images/choNN.png members, decode each 1376x1032 8-bit PNG with a strict pure-stdlib decoder, assert that every pixel has R==G==B, and emit the single (G) plane as one raw uint8 sample per image."
+deterministic_notes = "Selection: every images/choNN.png member, NN = 01..60, in name order; __MACOSX/ AppleDouble entries and directory entries are skipped, and any other member name is fatal. Archive checks (download, build, verify): size 51,142,753 bytes, pinned central-directory SHA-256, member CRC-32. PNG checks: signature, chunk CRCs, IHDR first, consecutive IDAT run, no PLTE/tRNS or unknown critical chunks, data ends at IEND, bit depth 8, colour type 2 (or 0), compression/filter method 0, no interlace, IDAT inflated to exactly 1032*(1376*bpp+1) bytes, scanline filters 0-4 undone. Images whose geometry is not 1376x1032 or whose RGB pixels are not all gray (R==G==B) are skipped and listed in filtered/.../ingest_stats.json (never converted, never emitted as 3 planes). Fatal in build and verify alike: a constant image, fewer than 32 distinct values, a modal value above 50 % of pixels, or a duplicate pixel payload. scripts/selftest.py round-trips 291 synthetic PNGs (colour types 0 and 2, filters 0-4 fixed and mixed per row, split IDAT, ancillary chunks, one full 1376x1032 image) through both decoders, checks that non-gray RGB is refused as a single plane, and checks 9 malformed-PNG rejections; build.sh and verify.sh run it first. verify.sh re-derives every sample with independent code (hand-parsed ZIP central directory and local headers plus raw inflate and CRC-32, a separate PNG chunk walker, flat-buffer per-byte unfilter, per-pixel gray check), byte-compares every sample, re-derives the skip list, recomputes every index field and statistic, checks the sample directory against the index and the manifest counts, and checks the aggregate SHA-256 over '<sample name>\\t<sample sha256>' lines (pinned after the first verified build)."
+
+[[series]]
+id = "cho_dic_intensity_u8"
+description = "Transmitted-light DIC (Nomarski) images of unstained Chinese Hamster Ovary cells starting to attach to the dish, Olympus Cell-R microscope, 20x lens; one 1376x1032 8-bit image per sample."
+semantic_meaning = "Each value is the 8-bit stored intensity of one pixel of a DIC micrograph. DIC intensity encodes the gradient of optical path length along the shear direction, so unstained cells appear as relief-like bright/dark edges on a flat mid-gray background (background around 75 in the probed image cho08, standard deviation about 6). 0-255 range; higher value = brighter."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The published PNGs are 8-bit RGB (colour type 2) in which the gray value is triplicated: R==G==B for every pixel (asserted per pixel for every image by build and verify). Emitting the G plane is therefore a lossless de-duplication of identical channels, not a colour conversion; the stored 8-bit values are written unchanged. No rescaling, cropping, tiling, resampling or windowing by this recipe. If any image had non-gray pixels it would be dropped and recorded, never converted or emitted as three planes."
+source_resources = ["images_zip"]
+source_format = "PNG (1376x1032, 8-bit RGB with R==G==B, non-interlaced) members images/choNN.png of images.zip"
+source_field = "PNG IDAT image data of each images/choNN.png, decoded to its 1032 x 1376 pixel raster; the (identical) G channel"
+filtered_input_path = "filtered/bbbc030_cho_dic_images_u8/ingest_stats.json"
+filtering = "All 60 images/choNN.png members are considered; nothing is cropped. Images failing the 1376x1032 geometry or the R==G==B assertion are skipped and listed in ingest_stats.json (none expected; four probed images passed). ground_truth.zip contours and the __MACOSX resource forks are not used."
+missing_value_policy = "No missing-value sentinels: every pixel is a stored image value; 0 and 255 are kept as data and their fractions are reported per sample in the index (zero_fraction, saturated_fraction, modal_fraction). Malformed ZIP/PNG data and constant, near-constant (fewer than 32 distinct values or modal value above 50 %) or duplicate images are fatal in both build and verify; no values are dropped or imputed."
+conversion = "zipfile reads the member (CRC-32 checked); the PNG chunk stream is validated, the IDAT data is zlib-inflated, the per-scanline filters (0 none, 1 sub, 2 up, 3 average, 4 Paeth; 3 bytes per pixel) are undone, R==G==B is asserted for all 1,420,032 pixels, and the G bytes are written row-major, top row first, as one raw uint8 sample per image (sample_shape [1032, 1376]). 8-bit values need no byte-order change."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 DIC microscopy image"
+sample_geometry = "fixed_1376x1032_dic_micrograph"
+sample_rank = 2
+sample_axes = ["image_row_y", "image_column_x"]
+sample_shape = [1032, 1376]
+natural_record_kind = "bbbc030_dic_field_of_view_png_image"
+sample_count = 60
+total_size_bytes = 85201920
+output_path = "samples/bbbc030_cho_dic_images_u8/cho_dic_intensity_u8/"
+measurement_type = "dic_microscopy_image"
+instrument_line = "Olympus Cell-R widefield microscope, DIC, 20x"
+archive_collection = "Broad Bioimage Benchmark Collection (BBBC)"

@@ -1,0 +1,25 @@
+# pangaea_egrip_visual_stratigraphy_linescan_u8
+
+- Date: 2026-11-30
+- Status: transient_failure
+- Candidate dataset: EastGRIP (EGRIP) Greenland Ice Core Visual-Stratigraphy Line-Scanner: Dark-Field Scattered-Light Images of 1.65 m Core Sections (8-bit grayscale BMP, PANGAEA 925014) UInt8
+- Source: https://doi.pangaea.de/10.1594/PANGAEA.925014
+- Why it looked promising: see `pipeline/cards/pangaea_egrip_visual_stratigraphy_linescan_u8.md`
+- Failure class: autocollect driver limit
+- What happened: download failed 4 times; last: rc=0
+- Evidence:
+  - 2026-11-30T04:01:43 download: {"rc": 0, "reason": "", "bytes": 917894352, "log": ".data/pipeline/logs/pangaea_egrip_visual_stratigraphy_linescan_u8/download.20261130_040054.log"}
+  - 2026-11-30T04:31:25 builder: {"phase": "build", "status": "ready_for_download", "log": ".data/pipeline/logs/pangaea_egrip_visual_stratigraphy_linescan_u8/builder.20261130_041628_593648.jsonl", "cost": 1.1262671999999998}
+  - 2026-11-30T04:31:41 download: {"rc": 0, "reason": "", "bytes": 1835112612, "log": ".data/pipeline/logs/pangaea_egrip_visual_stratigraphy_linescan_u8/download.20261130_043126.log"}
+  - 2026-11-30T04:48:16 builder: {"phase": "build", "status": "ready_for_judge", "log": ".data/pipeline/logs/pangaea_egrip_visual_stratigraphy_linescan_u8/builder.20261130_043449_117155.jsonl", "cost": 0.5405904}
+  - 2026-11-30T05:07:39 rebuild: {"ok": true}
+  - 2026-11-30T05:07:55 download: {"rc": 0, "reason": "", "bytes": 1835252152, "log": ".data/pipeline/logs/pangaea_egrip_visual_stratigraphy_linescan_u8/download.20261130_050740.log"}
+  - 2026-11-30T05:15:42 builder: {"phase": "build", "status": "ready_for_judge", "log": ".data/pipeline/logs/pangaea_egrip_visual_stratigraphy_linescan_u8/builder.20261130_051322_580373.jsonl", "cost": 0.1732902}
+  - 2026-11-30T05:17:15 rebuild: {"ok": true}
+  - 2026-11-30T05:28:00 judge: {"decision": "repair", "summary": "Mechanics, reproducibility, conversion, rights and novelty all check out. gate.py passes, verify.sh passes (14 samples, set digest 7fc13fcd\u20263e2b0b), the BMP decode is byte-exact with an identity palette, the license is CC-BY-4.0 on the dataset record, and noth
+  - 2026-11-30T06:21:30 builder: {"phase": "repair", "status": "ready_for_download", "log": ".data/pipeline/logs/pangaea_egrip_visual_stratigraphy_linescan_u8/builder.20261130_053615_745868.jsonl", "cost": 2.859689999999999}
+  - 2026-11-30T06:23:50 download: {"rc": 0, "reason": "", "bytes": 1833856123, "log": ".data/pipeline/logs/pangaea_egrip_visual_stratigraphy_linescan_u8/download.20261130_062130.log"}
+  - 2026-11-30T06:56:52 builder: {"phase": "build", "status": "ready_for_download", "log": ".data/pipeline/logs/pangaea_egrip_visual_stratigraphy_linescan_u8/builder.20261130_062620_747775.jsonl", "cost": 2.3455454}
+- Logs: `.data/pipeline/logs/pangaea_egrip_visual_stratigraphy_linescan_u8/`, `.data/logs/pangaea_egrip_visual_stratigraphy_linescan_u8/`
+- Decision: transient_failure
+- Retry conditions: Retry when the upstream source is reachable and download.sh completes within the pipeline caps.

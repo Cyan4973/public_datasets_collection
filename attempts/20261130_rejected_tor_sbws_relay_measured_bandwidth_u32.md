@@ -1,0 +1,21 @@
+# tor_sbws_relay_measured_bandwidth_u32
+
+- Date: 2026-11-30
+- Status: rejected
+- Candidate dataset: Tor Metrics CollecTor Simple Bandwidth Scanner (sbws) V3 Bandwidth Files: Per-Relay Scanner-Measured Mean Throughput bw_mean (bytes/s), UInt32
+- Source: https://collector.torproject.org/archive/relay-descriptors/bandwidths/
+- Why it looked promising: see `pipeline/cards/tor_sbws_relay_measured_bandwidth_u32.md`
+- Failure class: autocollect driver limit
+- What happened: byte-level breadth: every primary series is compression- and feature-equivalent to an existing family: sbws_relay_bw_mean_u32 ~ downstream:cms__collection17._0.Photon_eCorr (distance 0.046, loss +0.000)
+- Evidence:
+  - 2026-11-30T09:48:44 proposed: {"log": ".data/pipeline/logs/scout_32bit/scout.20261130_093243_994082.jsonl"}
+  - 2026-11-30T09:53:29 screened: {"decision": "approve", "reason": "Novel: no URL or term hits anywhere. CC0 is confirmed on metrics.torproject.org/about.html for the data. The archive is live (206 on a range GET). bw_mean is a genuine scanner-measured throughput magnitude (about 2e3 to 1.3e7 B/s, nearly all distinct, uses 3 of 4 b
+  - 2026-11-30T10:51:58 builder: {"phase": "author", "status": "ready_for_download", "log": ".data/pipeline/logs/tor_sbws_relay_measured_bandwidth_u32/builder.20261130_104220_419748.jsonl", "cost": 2.2238548}
+  - 2026-11-30T11:13:25 download: {"rc": 1, "reason": "", "bytes": 156791437, "log": ".data/pipeline/logs/tor_sbws_relay_measured_bandwidth_u32/download.20261130_111220.log"}
+  - 2026-11-30T11:37:50 builder: {"phase": "build", "status": "ready_for_download", "log": ".data/pipeline/logs/tor_sbws_relay_measured_bandwidth_u32/builder.20261130_111709_347125.jsonl", "cost": 1.3043877999999998}
+  - 2026-11-30T11:43:28 download: {"rc": 0, "reason": "", "bytes": 762273438, "log": ".data/pipeline/logs/tor_sbws_relay_measured_bandwidth_u32/download.20261130_113751.log"}
+  - 2026-11-30T11:54:41 builder: {"phase": "build", "status": "ready_for_judge", "log": ".data/pipeline/logs/tor_sbws_relay_measured_bandwidth_u32/builder.20261130_114329_626678.jsonl", "cost": 1.0479798}
+  - 2026-11-30T12:03:17 rebuild: {"ok": true}
+- Logs: `.data/pipeline/logs/tor_sbws_relay_measured_bandwidth_u32/`, `.data/logs/tor_sbws_relay_measured_bandwidth_u32/`
+- Decision: rejected
+- Retry conditions: Retry only with material whose bytes differ measurably (zlsim.py gate) from the existing families.

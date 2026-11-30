@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "dataverse_yiqibu_voltage_clamp_current_i16"
+name = "Harvard Dataverse YIQIBU Whole-Cell Voltage-Clamp Membrane Current (ABF1 gap-free, native int16 ADC codes)"
+description = "Native signed 16-bit Digidata ADC codes of the Im_primary membrane-current channel from 174 gap-free 10 kHz whole-cell voltage-clamp recordings (mouse dorsal vagal complex brainstem slices, GABA-A pharmacology: control, bicuculline, THIP, CNO, kynurenate, washout), one sample per Axon ABF 1.84 file, all at a single gain of 0.0305176 pA per code."
+homepage = "https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/YIQIBU"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal"
+spdx = "CC0-1.0"
+url = "http://creativecommons.org/publicdomain/zero/1.0"
+citation = "Boychuk, Carie, 2024, \"AHA SDG\", https://doi.org/10.7910/DVN/YIQIBU, Harvard Dataverse, V1."
+notes = "The Dataverse dataset version 1.0 JSON declares license {name: 'CC0 1.0', rightsIdentifier: 'CC0-1.0', uri: http://creativecommons.org/publicdomain/zero/1.0}; all pinned files have restricted=false. The deposit also contains third-party PDFs and personal documents that the depositor could not dedicate; none of them are fetched. The ABF recordings are the depositor's own laboratory data, which the CC0 dedication covers. Related publications: Littlejohn et al. 2019, J Neurophysiol 122:2130-2141; Boychuk et al. 2019, Sci Rep (PMC6389891)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Harvard Dataverse access API, datafile ids pinned against the version 1.0 file list with Dataverse MD5s. Animal (mouse brainstem slice) electrophysiology; no human subject data. Only .abf recordings are fetched; the PDFs, DOCX, XLSX and EVT files in the deposit, including the depositor's personal travel document, are never downloaded."
+usage_notes = "Only the int16 membrane-current codes are emitted; header gains are logged per file for reference and never applied."
+
+[[origins]]
+id = "harvard_dataverse"
+name = "Harvard Dataverse"
+url = "https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/YIQIBU"
+type = "data_portal"
+notes = "Dataset doi:10.7910/DVN/YIQIBU version 1.0, released 2024-04-19, 1378 files (930 .abf). The access API answers 303 with a presigned dvn-cloud-iqss S3 URL; Range requests are supported."
+
+[[resources]]
+id = "dataset_version_json"
+origin = "harvard_dataverse"
+url = "https://dataverse.harvard.edu/api/datasets/:persistentId/versions/1.0?persistentId=doi:10.7910/DVN/YIQIBU"
+type = "api_query_result"
+version = "1.0"
+access = "Public anonymous JSON; checked for version 1.0 RELEASED, CC0-1.0, and the filename, size and MD5 of every pinned datafile."
+size_bytes = 936552
+sha256 = ""
+local_path = "downloads/dataverse_yiqibu_voltage_clamp_current_i16/dataset_version_1.0.json"
+notes = "Not byte-pinned (Dataverse may re-render the JSON); the semantic checks are what is enforced."
+
+[[resources]]
+id = "voltage_clamp_abf_selection"
+origin = "harvard_dataverse"
+url = "https://dataverse.harvard.edu/api/access/datafile/"
+type = "file"
+version = "1.0"
+access = "174 datafile ids listed in sources.tsv, fetched with curl -L -C - and validated by size, Dataverse MD5 and ABF1 header selection."
+size_bytes = 434296320
+sha256 = ""
+local_path = "downloads/dataverse_yiqibu_voltage_clamp_current_i16/abf/"
+notes = "Selection is resolved by discover.sh from header range probes of all 413 non-auto-named .abf files; plus a partial-overlap pass over the full data sections of the header-passing candidates (repair 1); excluded.tsv records the reason for each of the other 239."
+
+[local_paths]
+downloads = "downloads/dataverse_yiqibu_voltage_clamp_current_i16/"
+filtered = "filtered/dataverse_yiqibu_voltage_clamp_current_i16/"
+index = "index/dataverse_yiqibu_voltage_clamp_current_i16/"
+samples = "samples/dataverse_yiqibu_voltage_clamp_current_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/dataverse_yiqibu_voltage_clamp_current_i16/samples.jsonl"
+summary = "Fetch 174 pinned ABF 1.84 gap-free single-channel recordings by datafile id, re-check each header (Im_prim*/pA, 100 us, int16, one channel, one gain regime), and copy each file's complete int16 data section verbatim into one little-endian sample."
+deterministic_notes = "Pinned version 1.0 and file list (sources.tsv: id, size, MD5, acquisition length, data pointer, gain). Samples are in sources.tsv filename order. build.sh and verify.sh both refuse files whose header fails the filter or whose pA/code differs from 0.0305176, and refuse identical data sections. verify.sh additionally refuses any partial overlap between samples: a 64-byte window (32 int16 values, anchored at even byte offsets whose byte is 0x5a, all-equal windows skipped) shared by two samples, in the raw or the int16 first-difference domain. verify.sh re-decodes headers with its own code, compares every sample byte-for-byte with the ABF data section, and rejects constant traces, fewer than 50 distinct codes, a single code covering over half a trace, more than 0.1% rail codes (|code| >= 32766), and manifest count/size drift. Floors: 174 samples, about 217 M values, median about 1.2 M values per sample."
+
+[[series]]
+id = "voltage_clamp_im_i16"
+description = "Whole-cell voltage-clamp membrane current, one complete gap-free recording per sample."
+semantic_meaning = "Raw Digidata ADC code of the amplifier's primary current output (channel Im_primary, units pA) sampled every 100 us during gap-free whole-cell voltage clamp of mouse dorsal vagal complex neurons. Holding current, tonic GABA-A current shifts under drug application, and spontaneous IPSCs are all present. Every file shares the same gain: 10 V / 32768 codes / (0.5 mV/pA x telegraph gain 20) = 0.0305176 pA per code, offset 0. The telegraphed amplifier lowpass cutoff (ABF header fTelegraphFilter, offset 4640) is 3 kHz for 158 files and 1 kHz for the 16 files of sessions 40716-1, 53116-2, 90417-1/2/3, 90517-1 and 91916-2; both are on the same code lattice, the 1 kHz traces are simply smoother."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The int16 codes are copied verbatim from the ABF data section (already little-endian on disk); no scaling, offset, filtering or resampling."
+source_resources = ["voltage_clamp_abf_selection"]
+source_format = "Axon Binary Format 1.84 (pCLAMP), gap-free acquisition mode 3, nDataFormat 0 (int16)"
+source_field = "ADC channel Im_primary (physical channel nADCSamplingSeq[0]) int16 sample codes, lActualAcqLength values from lDataSectionPtr*512"
+filtered_input_path = "filtered/dataverse_yiqibu_voltage_clamp_current_i16/abf_header_gains.jsonl"
+filtering = "Of the 930 .abf files, the 517 auto-named ABF2 files (YYYY_MM_DD_NNNN.abf) and the 27 numbered ABF2 files are out. Of the 386 ABF1 files, the header filter keeps 242 (version 1.83/1.84, opmode 3, one channel, int16, 100 us, channel Im_prim*, units pA). It drops 104 Im channels labelled mV, 39 Im_CRB/Vm_primID 200 us files, and one two-channel float file. Of the 242, the 54 at telegraph gain 2 or 1 (0.305 / 0.610 pA/code) are dropped to keep one gain regime; this also drops all 18 cell-attached 'oncell' files. Also dropped: 5 Clampfit-filtered re-saves, 2 unlabelled files (cno.abf, kyn.abf), 2 files whose data section copies another file (91615-2-bic, 91615-2-thip-real), and 5 cropped re-saves whose data section overlaps a longer kept recording of the same cell (70716-2-before-real, 90117-1-kyn-real, 90117-1-2nd-cno, 40716-1-cno-3min, 53116-2-cno; found with the 64-byte anchor-key rule in raw and delta domains). Result: 174 files."
+missing_value_policy = "ADC codes have no missing-value sentinel; every code in the data section is kept, including any rail codes (rail codes are |code| >= 32766, since the observed clip value is -32766; verify.sh fails if more than 0.1% of a trace is at the rail, and the worst file, 20515-2-bic, has 626 rail codes, 0.052%). Header or size inconsistencies, gain drift, truncated data, or duplicate or partially overlapping data sections are fatal."
+conversion = "Read the ABF1 header, seek to lDataSectionPtr*512, read lActualAcqLength int16 values (after it the file holds only block padding and, in some files, a tag section), and write those bytes unchanged as one little-endian int16 sample per file."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian int16 ADC code array"
+sample_geometry = "gap_free_time_series_1d"
+sample_rank = 1
+sample_axes = ["time_100us"]
+natural_record_kind = "abf_gap_free_whole_cell_voltage_clamp_recording"
+sample_count = 174
+total_size_bytes = 433202350
+output_path = "samples/dataverse_yiqibu_voltage_clamp_current_i16/voltage_clamp_im_i16/"

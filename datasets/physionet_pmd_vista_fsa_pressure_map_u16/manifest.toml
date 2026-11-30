@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "physionet_pmd_vista_fsa_pressure_map_u16"
+name = "PhysioNet PmatData Experiment I: Vista Medical FSA SoftFlex 2048 In-Bed Pressure-Mat Frame Sequences (64x32 Sensors, 1 Hz), Native Integer Readings as UInt16"
+description = "Complete raw interface-pressure frame sequences from a 2048-sensor force-sensing-array bed mat (Vista Medical FSA SoftFlex 2048, 64 x 32 sensors, 1 frame/s) under 13 adults lying in 17 postures/states, from PhysioNet 'A Pressure Map Dataset for In-bed Posture Classification' (pmd) 1.0.0, Experiment I. One uint16 sample per posture file (221 files), all frames in stored order."
+homepage = "https://physionet.org/content/pmd/1.0.0/"
+
+[license]
+name = "Open Data Commons Attribution License v1.0"
+spdx = "ODC-By-1.0"
+url = "https://opendatacommons.org/licenses/by/1-0/"
+citation = "M. Baran Pouyan, J. Birjandtalab, M. Heydarzadeh, M. Nourani, S. Ostadabbas. A pressure map dataset for posture and subject analytics. 2017 IEEE EMBS International Conference on Biomedical & Health Informatics (BHI), DOI 10.1109/BHI.2017.7897206. Dataset: PhysioNet pmd 1.0.0, DOI 10.13026/C2W09K. Goldberger, A., et al. (2000). PhysioBank, PhysioToolkit, and PhysioNet. Circulation 101(23), e215-e220."
+notes = "The physionet.org project page for pmd 1.0.0 (Open Access Dataset, published 2017-09-28) states under Access: 'Access Policy: Anyone can access the files, as long as they conform to the terms of the specified license. License: Open Data Commons Attribution License v1.0'. The release itself ships no LICENSE file (SHA256SUMS.txt lists only data files, experiment-info.docx and the subject-info CSVs), so the project page is the license evidence. ODC-By permits use, redistribution and derivative databases with attribution; preserve the dataset, publication and PhysioNet attribution."
+
+[safety]
+contains_sensitive_data = true
+contains_personal_data = false
+provenance_notes = "Official PhysioNet open-access (non-credentialed) project, fetched from the anonymous PhysioNet open-data S3 mirror (s3://physionet-open/pmd/1.0.0/, the location the project page itself advertises for 'aws s3 sync --no-sign-request'). Data from 13 adult volunteers recorded by the QoLT Laboratory, University of Texas at Dallas; files are named only by subject number (S1-S13) and posture number (1-17)."
+usage_notes = "Human body-pressure material. Emitted samples contain only mat sensor readings; the subject-info-i.csv (demographics such as height, weight, age) and experiment-info.docx are neither downloaded nor emitted. Do not attempt linkage or re-identification."
+
+[[origins]]
+id = "physionet_open_pmd_1_0_0"
+name = "PhysioNet open-data bucket: pmd 1.0.0"
+url = "https://physionet-open.s3.amazonaws.com/pmd/1.0.0/"
+type = "bucket"
+version = "1.0.0"
+notes = "Anonymous mirror of https://physionet.org/files/pmd/1.0.0/ (the only published version). The S3 ListObjectsV2 listing of prefix pmd/1.0.0/experiment-i/ (2026-11-30) has 222 keys: 221 posture .txt files (13 subjects x 17 postures, 317,691 to 1,169,987 B, 103,920,840 B in total) and subject-info-i.csv. The S3 SHA256SUMS.txt is byte-identical to the physionet.org copy (sha256 ef1511cd...)."
+
+[[resources]]
+id = "pmd_sha256sums"
+origin = "physionet_open_pmd_1_0_0"
+url = "https://physionet-open.s3.amazonaws.com/pmd/1.0.0/SHA256SUMS.txt"
+type = "file"
+version = "1.0.0"
+access = "Direct public download."
+size_bytes = 71309
+sha256 = "ef1511cd7dfde50b2c2438022ab486c264ad93e93263a63852a3a9884d086262"
+local_path = "downloads/physionet_pmd_vista_fsa_pressure_map_u16/SHA256SUMS.txt"
+notes = "Official release checksum list (689 entries; 222 under experiment-i/). Pinned by its own hash; must vouch for every pinned posture file."
+
+[[resources]]
+id = "pmd_experiment_i_posture_files"
+origin = "physionet_open_pmd_1_0_0"
+url = "https://physionet-open.s3.amazonaws.com/pmd/1.0.0/experiment-i/"
+type = "file"
+version = "1.0.0"
+access = "Direct public download, one resumable curl GET per file (curl -C -, stall detection, retries)."
+size_bytes = 103920840
+sha256 = ""
+local_path = "downloads/physionet_pmd_vista_fsa_pressure_map_u16/experiment-i/"
+notes = "All 221 files experiment-i/S{1..13}/{1..17}.txt. Per-file size and SHA-256 are pinned in scripts/pmd_files.tsv (from the S3 listing and the release SHA256SUMS.txt; 5 files were spot-checked by download during authoring). Tab-delimited text, CRLF line endings, a trailing tab on every line; each line is one frame of 2048 unsigned integers."
+
+[local_paths]
+downloads = "downloads/physionet_pmd_vista_fsa_pressure_map_u16/"
+filtered = "filtered/physionet_pmd_vista_fsa_pressure_map_u16/"
+index = "index/physionet_pmd_vista_fsa_pressure_map_u16/"
+samples = "samples/physionet_pmd_vista_fsa_pressure_map_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/physionet_pmd_vista_fsa_pressure_map_u16/samples.jsonl"
+summary = "Fetch and checksum the 221 Experiment I posture files of PhysioNet pmd 1.0.0, parse each line as 2048 unsigned decimal integers, and emit every file as one little-endian uint16 sample of shape frames x 64 x 32 in stored (frame, row, column) order, with no masking, clipping or frame removal."
+deterministic_notes = "Pinned release 1.0.0: SHA256SUMS.txt by size and SHA-256; the 221 posture files by size and SHA-256 in scripts/pmd_files.tsv, each cross-checked against SHA256SUMS.txt; total pinned bytes must equal 103,920,840. Canonical order S1..S13, posture 1..17; sample names S01_posture01.bin ... S13_posture17.bin. Parsing rule (identical in build and verify): split on LF, drop one trailing empty line, strip a trailing CR and trailing tabs/spaces; every line must then hold exactly 2048 tab-separated tokens of decimal digits only with value <= 65535; any other empty line, sign, decimal point, non-digit token or out-of-range value is fatal. Each file must have 20-400 frames. build.sh and verify.sh run a synthetic selftest (4 positive line-ending/trailing-whitespace variants, 9 negative malformed-token cases, 3 degeneracy cases) of two independent decoders: build uses bytes.split/int/array('H'); verify uses a regex tokenizer and struct.pack('<2048H'), byte-compares each sample, re-checks index fields (shape, per-sample SHA-256, stored min/max, zero fraction, source SHA-256), the aggregate hash, the stats file and the manifest totals. Degeneracy (fatal per file): constant, < 50 distinct values, zero fraction > 0.90, > 10% consecutive duplicate frames, > 10% scrambled frames; globally > 5% scrambled frames is fatal. 'Scrambled frame' = a frame with >= 100 readings that are exact non-zero multiples of 256 (reported, not removed). Floors: at least 10,000 values and a median of at least 1,000 values per sample. Realized totals are recorded after the build."
+
+[[series]]
+id = "fsa_softflex2048_pressure_frames_u16"
+description = "Complete raw in-bed pressure-mat frame sequences, one per subject x posture recording of Experiment I."
+semantic_meaning = "Raw interface-pressure reading of each of the 2048 sensors (64 rows along the bed x 32 columns across it) of a Vista Medical FSA SoftFlex 2048 force-sensing-array mat under an adult lying still in one of 17 postures/states ('8 standard postures and 9 additional states' per the PhysioNet description: supine and lateral lying variants, detailed in the release's experiment-info.docx), sampled at 1 frame per second for about 1-3.5 minutes. The PhysioNet description gives the reading range as [0-1000] per sensor; 0 is the native reading of an unloaded sensor."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The values are the integer sensor readings exactly as published in the release text files ('This is the raw data collected reporting numbers in range of [0-1000] for each sensor'). The recipe only converts decimal text to binary uint16; no scaling, calibration, masking, clipping, resampling or frame removal. uint16 is the minimum native width: about 3-6% of readings exceed 255 and the observed maximum is 4095 (12-bit)."
+source_resources = ["pmd_experiment_i_posture_files", "pmd_sha256sums"]
+source_format = "PhysioNet pmd 1.0.0 Experiment I tab-delimited text: one line per 1 Hz frame, 2048 unsigned decimal integers per line, CRLF, trailing tab"
+source_field = "per-frame 2048 sensor pressure readings (64 x 32 FSA SoftFlex 2048 mat, row-major)"
+filtered_input_path = "filtered/physionet_pmd_vista_fsa_pressure_map_u16/ingest_stats.json"
+filtering = "Population: every Experiment I posture file (13 subjects x 17 postures = 221 files). All are emitted; nothing is excluded by content. Experiment II (8 subjects, a different mat model, Vista Medical BodiTrak BT3510 with 27 x 64 sensors and range [0-500], each file one average of about 20 frames, on sponge and air mattresses) is out of scope: different instrument, geometry, scale and generation process (averages instead of raw frames). experiment-info.docx and subject-info-i.csv are not fetched."
+missing_value_policy = "The source has no missing-value sentinel. Zeros are the native reading of unloaded sensors (mat area outside the body outline, typically 20-45% of a frame) and are kept. Frame index 1 of every probed file is a device artefact frame in which roughly 600-900 readings are exact multiples of 256 (values up to 3840-4095; it looks like a nibble/byte-misaligned readout). It is kept verbatim as part of the published raw record, and build/verify count and report such frames in ingest_stats.json. A few persistently high single sensors (about 1,150-2,000) are also kept as published. Malformed lines, non-integer or negative tokens, values > 65535, wrong token counts, checksum mismatches and the degeneracy rules in deterministic_notes are fatal. Nothing is imputed."
+conversion = "For each file, every line i (frame i) gives 2048 integers v[i][0..2047] in file order; the sample is struct.pack('<H') of all values in (frame, token) order, i.e. shape frames x 64 x 32 read row-major, where token j is mat row j // 32 and column j % 32 (the body outline is coherent under this 64 x 32 reshape: adjacent-token differences across j % 32 == 31 boundaries are near zero because mat edges are unloaded). Index min/max are computed from the stored uint16 values."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 pressure-mat frame sequence"
+sample_geometry = "pressure_map_time_series_frames_by_64x32_sensors_3d"
+sample_rank = 3
+sample_axes = ["frame_1hz", "mat_row_64", "mat_col_32"]
+natural_record_kind = "complete_pmd_experiment_i_subject_posture_recording_file"
+sample_count = 221
+total_size_bytes = 82018304
+output_path = "samples/physionet_pmd_vista_fsa_pressure_map_u16/fsa_softflex2048_pressure_frames_u16/"

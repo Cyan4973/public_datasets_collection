@@ -1,0 +1,80 @@
+manifest_version = 1
+dataset_id = "unidata_nexrad_level2_khgx_beryl_zdr_u16"
+name = "NOAA NEXRAD Level-II KHGX Differential Reflectivity (ZDR) 16-bit Codes, Hurricane Beryl 2024-07-08"
+description = "Native 16-bit WSR-88D dual-polarization differential reflectivity (ZDR) moment codes decoded from Archive-II Message 31 DZDR blocks, one sample per complete KHGX (Houston/Galveston) VCP 212 volume scan during Hurricane Beryl's landfall and passage on 2024-07-08."
+homepage = "https://registry.opendata.aws/noaa-nexrad/"
+
+[license]
+name = "NOAA NODD open data"
+spdx = "LicenseRef-NOAA-NODD-Open-Data"
+url = "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/noaa-nexrad.yaml"
+citation = "NOAA National Weather Service (NWS) Radar Operations Center (1991): NOAA Next Generation Radar (NEXRAD) Level 2 Base Data. NOAA National Centers for Environmental Information. doi:10.7289/V5W9574V. Distributed via the Unidata unidata-nexrad-level2 bucket on the AWS Open Data Registry."
+notes = "Registry license text: 'NOAA data disseminated through NODD are open to the public and can be used as desired. ... NOAA requests attribution for the use or dissemination of unaltered NOAA data. However, it is not permissible to state or imply endorsement by or affiliation with NOAA. If you modify NOAA data, you may not state or imply that it is original, unaltered NOAA data.' The emitted codes are decoded but value-preserving; credit NOAA/NWS ROC, do not imply endorsement."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Operational U.S. government weather radar base data from the official NODD/Unidata public bucket; no personal content."
+usage_notes = "Only the ZDR gate codes are emitted; Archive-II headers, metadata messages and the other moments are not samples."
+
+[[origins]]
+id = "unidata_nexrad_level2"
+name = "NEXRAD Level II archive on AWS (Unidata-managed, NOAA NODD)"
+url = "https://unidata-nexrad-level2.s3.amazonaws.com/"
+type = "bucket"
+notes = "Anonymous public S3 bucket; ListObjectsV2 works anonymously for the date/station prefix. Replaces the deprecated noaa-nexrad-level2 bucket."
+
+[[resources]]
+id = "khgx_20240708_vcp212_volumes"
+origin = "unidata_nexrad_level2"
+url = "https://unidata-nexrad-level2.s3.amazonaws.com/2024/07/08/KHGX/"
+type = "file"
+version = "33 pinned Archive-II V06 volume keys listed in volumes.tsv (KHGX20240708_084742_V06 .. KHGX20240708_160139_V06, every second VCP 212 volume)"
+access = "Direct anonymous HTTPS GET per pinned key."
+size_bytes = 682018869
+sha256 = ""
+local_path = "downloads/unidata_nexrad_level2_khgx_beryl_zdr_u16/"
+notes = "Each file is pinned by exact size and its S3 multipart ETag (8 MiB parts), which download.sh recomputes locally from part MD5s; download.sh also checks the AR2V0006/KHGX header and that the metadata record reports VCP 212. volumes.tsv was resolved by discover.sh."
+
+[local_paths]
+downloads = "downloads/unidata_nexrad_level2_khgx_beryl_zdr_u16/"
+filtered = "filtered/unidata_nexrad_level2_khgx_beryl_zdr_u16/"
+index = "index/unidata_nexrad_level2_khgx_beryl_zdr_u16/"
+samples = "samples/unidata_nexrad_level2_khgx_beryl_zdr_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/unidata_nexrad_level2_khgx_beryl_zdr_u16/samples.jsonl"
+summary = "Fetch 33 pinned KHGX Archive-II volumes, bzip2-decode each LDM record, walk Message 31 radials, take only the DZDR generic data moment block (word size 16, scale 32, offset 418), and emit the big-endian gate codes of all ZDR-bearing radials in file order as one little-endian uint16 sample per volume."
+deterministic_notes = "Volume order follows volumes.tsv (chronological). Within a volume, radials are kept in Archive-II file order with each radial's native gate count (no padding, no reordering). Build fails on any VCP other than 212, any ZDR word size other than 16, any change of scale/offset, malformed LDM/bzip2 framing, or a degenerate volume (valid share < 0.20 or < 200 distinct codes). Per-volume radial/cut layout, code-0/1 counts and sha256 are recorded in the index and ingest_stats.json; verify.sh re-derives every sample with a separately written decoder and compares bytes."
+
+[[series]]
+id = "khgx_l2_zdr_codes_u16"
+description = "WSR-88D differential reflectivity (ZDR) 16-bit moment codes for every gate of every ZDR-bearing radial in one KHGX volume scan."
+semantic_meaning = "Per-gate dual-polarization differential reflectivity code: ZDR_dB = (code - 418) / 32 for codes >= 2 (observed 2..1058, i.e. about -13 to +20 dB); code 0 = below SNR threshold, code 1 = range folded. 250 m gates from 2.125 km, along radials of the 17 ZDR-bearing elevation cuts of VCP 212 (surveillance halves of split cuts, SAILS/MESO-SAILS re-scans of 0.5 deg, and batch/contiguous Doppler cuts)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Values are the radar's own 16-bit ZDR data words, byte-swapped from big-endian to little-endian only. Codes 0 and 1 are kept as the native in-band flags; they make up roughly 46% of gates in a hurricane-core volume (mostly code 0 beyond the precipitation and at high elevation)."
+source_resources = ["khgx_20240708_vcp212_volumes"]
+source_format = "NEXRAD Archive-II (AR2V0006) volume: 24-byte header plus bzip2-compressed LDM records of RDA Message 31 digital radar data"
+source_field = "Message 31 generic data moment block 'DZDR' gate array (data word size 16, SCALE 32.0, OFFSET 418.0)"
+filtered_input_path = "filtered/unidata_nexrad_level2_khgx_beryl_zdr_u16/ingest_stats.json"
+filtering = "Keep all 33 pinned VCP 212 volumes. Within each, keep every Message 31 radial that has a DZDR block; radials without one (Doppler halves of the split low cuts, which carry REF/VEL/SW only) are skipped, not padded. No other moment (REF, VEL, SW, PHI, RHO, CFP) is used."
+missing_value_policy = "Below-threshold (0) and range-folded (1) gates are preserved as their native codes; nothing is filtered or imputed. Volumes failing structural checks (VCP, word size, scale/offset, framing) or degeneracy checks abort the build rather than being silently dropped."
+conversion = "Skip the 24-byte volume header; for each LDM record read the big-endian int32 length, bzip2-decompress; step through messages (Message 31 by its halfword size, others by the fixed 2432-byte frame); follow the Message 31 data block pointers to 'DZDR'; read gate count (offset 8) and the big-endian uint16 gates from offset 28; append in file order; write little-endian uint16."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 ZDR gate codes"
+sample_geometry = "radar_volume_ragged_radials_by_gate"
+sample_rank = 1
+sample_axes = ["radial_gate_in_file_order"]
+natural_record_kind = "nexrad_archive2_volume_scan_zdr_moment"
+sample_count = 33
+total_size_bytes = 530038080
+output_path = "samples/unidata_nexrad_level2_khgx_beryl_zdr_u16/khgx_l2_zdr_codes_u16/"
+measurement_type = "weather_radar_polarimetric"
+instrument_line = "NEXRAD WSR-88D S-band dual-pol radar (KHGX)"
+archive_collection = "unidata_nexrad_level2"

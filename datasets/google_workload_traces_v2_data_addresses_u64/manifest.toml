@@ -1,0 +1,113 @@
+manifest_version = 1
+dataset_id = "google_workload_traces_v2_data_addresses_u64"
+name = "Google Workload Traces v2 (bravo.a) Per-Thread Data-Access Virtual Addresses UInt64"
+description = "Program-order streams of 64-bit data load/store virtual addresses (DynamoRIO drmemtrace TRACE_TYPE_READ/WRITE records) from 60 threads of the Google data-centre workload trace 'bravo.a'."
+homepage = "https://dynamorio.org/google_workload_traces.html"
+
+[license]
+name = "BSD 3-Clause License"
+spdx = "BSD-3-Clause"
+url = "https://storage.googleapis.com/external-traces-v2/LICENSE.txt"
+citation = "Google Workload Traces Version 2, https://console.cloud.google.com/storage/browser/external-traces-v2 (BibTeX entry Google_Workload_Traces_Version_2 in the bucket README.txt)."
+notes = "LICENSE.txt at the root of the gs://external-traces-v2 bucket (the bucket's only license file, covering the traces) is BSD-3-Clause: 'Copyright (c) 2025 Google LLC. All other rights reserved. Redistribution and use in source and binary forms, with or without modification, are permitted provided that ...'. Redistributions must retain/reproduce the copyright notice, conditions and disclaimer; the name of Google LLC may not be used to endorse derived products. download.sh pins LICENSE.txt by size and MD5."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Google-published trace bucket, read anonymously over the public GCS endpoint. The traces contain only instruction/memory records of a server workload; Google replaced the original ISA with the synthetic DR_ISA_REGDEPS ISA. Only data virtual addresses are emitted."
+usage_notes = "Numeric memory-reference addresses only; no user data, payload contents or identifiers of people."
+
+[[origins]]
+id = "gcs_external_traces_v2"
+name = "Google Workload Traces Version 2 (gs://external-traces-v2)"
+url = "https://storage.googleapis.com/external-traces-v2/README.txt"
+type = "bucket"
+version = "bucket layout of 2025-04-05 (CHANGELOG.txt April 4, 2025 entry)"
+notes = "Public GCS bucket with 12 workloads; objects listed through https://storage.googleapis.com/storage/v1/b/external-traces-v2/o. Traces need DynamoRIO >= 11.3 for tooling; this recipe parses trace_entry_t directly."
+
+[[resources]]
+id = "bucket_license"
+origin = "gcs_external_traces_v2"
+url = "https://storage.googleapis.com/external-traces-v2/LICENSE.txt"
+type = "file"
+version = "generation 1743827987293211"
+access = "Anonymous HTTPS GET."
+size_bytes = 1477
+md5 = "ed95029407f28130a515dc4cf5cc9d28"
+local_path = "downloads/google_workload_traces_v2_data_addresses_u64/LICENSE.txt"
+notes = "BSD-3-Clause text, Copyright (c) 2025 Google LLC."
+
+[[resources]]
+id = "bucket_readme"
+origin = "gcs_external_traces_v2"
+url = "https://storage.googleapis.com/external-traces-v2/README.txt"
+type = "file"
+version = "generation 1743846566305139"
+access = "Anonymous HTTPS GET."
+size_bytes = 9506
+md5 = "f526b1848dd6e45ee6e986d749540077"
+local_path = "downloads/google_workload_traces_v2_data_addresses_u64/README.txt"
+notes = "Describes the drmemtrace format, the DR_ISA_REGDEPS substitution and states memory accesses are left unchanged."
+
+[[resources]]
+id = "bucket_changelog"
+origin = "gcs_external_traces_v2"
+url = "https://storage.googleapis.com/external-traces-v2/CHANGELOG.txt"
+type = "file"
+version = "generation 1743846643368115"
+access = "Anonymous HTTPS GET."
+size_bytes = 571
+md5 = "112ce42e003f9f552e5c989b85449cdd"
+local_path = "downloads/google_workload_traces_v2_data_addresses_u64/CHANGELOG.txt"
+notes = "Bucket change history."
+
+[[resources]]
+id = "bravo_a_thread_traces"
+origin = "gcs_external_traces_v2"
+url = "https://storage.googleapis.com/external-traces-v2/bravo.a/trace/"
+type = "shard"
+version = "trace uuid 13435184852517132636; 60 objects pinned in sources.tsv"
+access = "Anonymous HTTPS GET per object, resumable (curl -C -)."
+size_bytes = 352080468
+local_path = "downloads/google_workload_traces_v2_data_addresses_u64/trace/"
+notes = "60 of the 1,680 bravo.a <uuid>.<tid>.memtrace.zip thread traces. Rule: compressed size in [4,000,000, 8,000,000) bytes (106 threads), sorted by numeric tid, picks at index floor(j*106/60) for j = 0..59. Name, size and MD5 (from GCS md5Hash) of each object are pinned in sources.tsv; discover.sh re-derives the selection from the live listing."
+
+[local_paths]
+downloads = "downloads/google_workload_traces_v2_data_addresses_u64/"
+filtered = "filtered/google_workload_traces_v2_data_addresses_u64/"
+index = "index/google_workload_traces_v2_data_addresses_u64/"
+samples = "samples/google_workload_traces_v2_data_addresses_u64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/google_workload_traces_v2_data_addresses_u64/samples.jsonl"
+summary = "Download 60 pinned bravo.a thread traces, inflate their chunk.NNNN members in numeric order, parse packed 12-byte trace_entry_t records and emit the addr field of every TRACE_TYPE_READ/WRITE record as one little-endian uint64 array per thread."
+deterministic_notes = "sources.tsv pins object names, sizes and MD5s; download.sh rejects size/MD5 mismatches and validates each zip (contiguous chunk.NNNN members, member CRCs, sizes multiple of 12, first record TRACE_TYPE_HEADER, TRACE_TYPE_THREAD equal to the filename tid, last record TRACE_TYPE_FOOTER). build.sh decodes with zipfile + struct; verify.sh re-decodes with its own ZIP reader, raw zlib and strided memoryview casts and byte-compares every sample, then rejects constant/degenerate samples, >1% zero addresses, >0.1% addresses at or above 2^47, missing reads or writes, and duplicate payloads. Samples are written in sources.tsv order."
+
+[[series]]
+id = "bravo_a_thread_data_access_vaddr_u64"
+description = "Data load/store virtual addresses of one traced bravo.a thread, in program order."
+semantic_meaning = "Byte virtual address (addr_t) referenced by each data load (TRACE_TYPE_READ) and data store (TRACE_TYPE_WRITE) executed by one thread of the Google warehouse-scale workload bravo.a, as captured by DynamoRIO drmemtrace. Addresses are positions in a linear 47-bit user address space (stack near 0x7f.., heap and mmap regions lower), with access strides and locality; the standard input of cache, TLB and prefetcher simulators."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The addr field of trace_entry_t is a native little-endian 64-bit unsigned integer; values are copied unchanged. Reads and writes stay interleaved in their recorded order."
+source_resources = ["bravo_a_thread_traces"]
+source_format = "DynamoRIO drmemtrace offline trace (version 6 header), ZIP of chunk.NNNN members holding packed 12-byte trace_entry_t records '<HHQ' (type, size, addr)"
+source_field = "trace_entry_t.addr where trace_entry_t.type is TRACE_TYPE_READ (0) or TRACE_TYPE_WRITE (1)"
+filtered_input_path = "filtered/google_workload_traces_v2_data_addresses_u64/ingest_stats.json"
+filtering = "Keep only records of type 0 (READ) and 1 (WRITE). Excluded: instruction fetch records (types 10-17, 29-31, 48, 49; addr is a PC), DR_ISA_REGDEPS encoding records (type 47; addr holds encoding bytes), markers (28; addr holds marker values), prefetch/flush records (2-9, 18-21, 27, 32-46), thread/pid/header/footer records (22-26). Non-chunk ZIP members, if any, are ignored."
+missing_value_policy = "No missing values exist in the record stream; every READ/WRITE address is kept verbatim, including any zero or out-of-range value (none dropped or imputed). Truncated records, non-contiguous chunk numbering, CRC failures or a missing header/footer are fatal. verify.sh fails a sample whose zero share exceeds 1% or whose share of addresses >= 2^47 exceeds 0.1%."
+conversion = "Inflate chunk.0000, chunk.0001, ... of each thread zip in numeric order, unpack consecutive '<HHQ' records, append addr for types 0/1 to an array('Q'), and write it little-endian as one sample per thread (one <uuid>.<tid>.memtrace.zip)."
+numeric_kind = "uint"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint64 array"
+sample_geometry = "per_thread_memory_reference_sequence"
+sample_rank = 1
+sample_axes = ["memory_reference"]
+natural_record_kind = "drmemtrace_thread_trace"
+sample_count = 60
+total_size_bytes = 404513360
+output_path = "samples/google_workload_traces_v2_data_addresses_u64/bravo_a_thread_data_access_vaddr_u64/"

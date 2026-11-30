@@ -136,11 +136,14 @@ FOCUS_DOMAINS = [
 
 ROLE_AGENT = {role: f"autocollect-{role}" for role in ("scout", "screener", "builder", "judge")}
 # Meta's sanctioned agent internet access: open internet, no user-data stores
-# (agent role internet_without_user_data). Without it, agents only reach the
-# security team's short destination allowlist.
+# (agent role internet_no_user_data, formerly internet_without_user_data).
+# Without it, agents only reach the security team's short destination allowlist.
 AGENT_INTERNET_FLAGS = ["--secure-internet-mode"]
 IDENTITY_PROBE_URL = "https://zenodo.org/"
-AGENT_ROLE_MARKER = '"agent_role":"internet_without_user_data"'
+AGENT_ROLE_MARKERS = (
+    '"agent_role":"internet_without_user_data"',
+    '"agent_role":"internet_no_user_data"',
+)
 READ_TOOLS = [
     "Read",
     "Glob",
@@ -1979,7 +1982,7 @@ def cmd_run(args) -> int:
         print("claude CLI not found")
         return 1
     identity = proxy_identity()
-    if AGENT_ROLE_MARKER not in identity and not args.allow_user_identity_downloads:
+    if not any(marker in identity for marker in AGENT_ROLE_MARKERS) and not args.allow_user_identity_downloads:
         print(
             "refusing to start: download.sh scripts are agent-written, so the driver must run under the\n"
             "secure-internet agent role, but the forward proxy sees this process as: " + (identity or "(no identity header)") + "\n"

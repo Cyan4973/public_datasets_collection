@@ -43,9 +43,11 @@ claims that matter.
    `novelty.py --vocabulary` (reuse an existing `measurement_type` when it is
    the same kind of measurement). Breadth itself is measured on the bytes
    after the build (criteria.md), so a near-copy of existing material costs a
-   full build and is then rejected. Reject candidates that are very likely to
-   be statistically redundant, e.g. another product from the same instrument
-   and archive as existing families.
+   full build and is then rejected. Reject candidates that are merely
+   different samples, models, or products of an already well-represented
+   measurement type (`new_content_same_modality`) unless the underlying
+   physical/structural regime and expected byte statistics are clearly
+   distinct from every existing family at that width.
 
 Approve when acceptance looks at least about even odds. Give each approval a
 priority from 1 (best: genuinely new material, clean source) to 5, and builder

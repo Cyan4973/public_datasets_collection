@@ -1,0 +1,108 @@
+manifest_version = 1
+dataset_id = "alibaba_ebs2020_block_io_offsets_u64"
+name = "Alibaba Cloud EBS 2020 Block I/O Request Offsets (uint64)"
+description = "Per-request byte offsets of read and write operations on Alibaba Cloud Elastic Block Service ultra-disk virtual disks (Beijing production cluster), one uint64 sample per virtual disk over the first 75 minutes of the January 2020 trace (2020-01-01 00:00-01:15 UTC+8)."
+homepage = "https://github.com/alibaba/block-traces"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Alibaba Group, Alibaba Block Traces (https://github.com/alibaba/block-traces); J. Li, Q. Wang, P. P. C. Lee, C. Shi, An In-Depth Analysis of Cloud Block Storage Workloads in Large-Scale Production, IEEE IISWC 2020. Mirror: cacheMon/cache_dataset (https://github.com/cacheMon/cache_dataset)."
+notes = "alibaba/block-traces README, section License: 'The trace data and document are licensed under [CC-4.0](https://creativecommons.org/licenses/by/4.0/).' The cacheMon mirror README states: 'This work is licensed under the Creative Commons Attribution 4.0 International Public License (CC BY 4.0)'. download.sh fetches both READMEs and checks these grants. The upstream Alibaba OSS link is survey-gated, so the recipe uses the public anonymous cacheMon S3 mirror of the same io_traces.csv content; attribution to Alibaba is required."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Public block-storage I/O trace released by Alibaba for research; device IDs are re-mapped to 0-999 upstream. Only numeric byte offsets are emitted; no user content, file names, or account identifiers exist in the source."
+usage_notes = "Preserve the CC BY 4.0 attribution to Alibaba and the IISWC 2020 citation."
+
+[[origins]]
+id = "cachemon_s3"
+name = "cacheMon cache_dataset public S3 bucket (cache-datasets)"
+url = "https://s3.amazonaws.com/cache-datasets/index.html#cache_dataset_txt/2020_alibabaBlock/"
+type = "bucket"
+notes = "Anonymous public S3 bucket; key cache_dataset_txt/2020_alibabaBlock/alibabaBlock2020.csv.zst is a single zstd frame of the full io_traces.csv (frame content size 805,827,648,401 bytes)."
+
+[[origins]]
+id = "alibaba_github"
+name = "alibaba/block-traces GitHub repository"
+url = "https://github.com/alibaba/block-traces"
+type = "repository"
+notes = "Official documentation: schema, collection description, and CC BY 4.0 license."
+
+[[resources]]
+id = "trace_prefix"
+origin = "cachemon_s3"
+url = "https://cache-datasets.s3.amazonaws.com/cache_dataset_txt/2020_alibabaBlock/alibabaBlock2020.csv.zst"
+type = "bounded_byte_range_selection"
+version = "S3 object Last-Modified 2025-07-31T15:25:48Z, ETag \"f3e7bc83ebc8577e8deb21fb998cfb80-8966\", Content-Length 150421221737"
+access = "Anonymous HTTP Range GET of bytes 0-209715199 (200 MiB) with If-Match on the pinned ETag; resumed by explicit ranges from the partial size."
+size_bytes = 209715200
+sha256 = "3f475f34df0c4c16ef0c37819d1f462f6fdf3726c32606170ea5a8199a940afc"
+local_path = "downloads/alibaba_ebs2020_block_io_offsets_u64/alibabaBlock2020.csv.zst.prefix_0_209715199"
+notes = "Only the prefix is pinned, never the whole 150.4 GB object. sha256 of the first 4,194,304 bytes = 189ce8a43861ef044b01c351b2e4bd6403fb3beb42361773ea8677956861d601 (checked by download.sh and verify.sh); the full-prefix sha256 is pinned in this resource's sha256 field and checked by verify.sh. First decoded row: 0,R,126703661056,4096,1577808000000046."
+
+[[resources]]
+id = "alibaba_readme"
+origin = "alibaba_github"
+url = "https://raw.githubusercontent.com/alibaba/block-traces/master/README.md"
+type = "file"
+version = "master"
+access = "Direct public download; validated by content (license section, CC BY 4.0 link, offset documented as uint64)."
+size_bytes = 4266
+sha256 = ""
+local_path = "downloads/alibaba_ebs2020_block_io_offsets_u64/alibaba_block-traces_README.md"
+notes = "License and schema evidence."
+
+[[resources]]
+id = "cachemon_readme"
+origin = "cachemon_s3"
+url = "https://raw.githubusercontent.com/cacheMon/cache_dataset/main/README.md"
+type = "file"
+version = "main"
+access = "Direct public download; validated by content (CC BY 4.0 grant, 2020_alibabaBlock listing)."
+size_bytes = 31916
+sha256 = ""
+local_path = "downloads/alibaba_ebs2020_block_io_offsets_u64/cacheMon_cache_dataset_README.md"
+notes = "Mirror license and provenance evidence."
+
+[local_paths]
+downloads = "downloads/alibaba_ebs2020_block_io_offsets_u64/"
+filtered = "filtered/alibaba_ebs2020_block_io_offsets_u64/"
+index = "index/alibaba_ebs2020_block_io_offsets_u64/"
+samples = "samples/alibaba_ebs2020_block_io_offsets_u64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/alibaba_ebs2020_block_io_offsets_u64/samples.jsonl"
+summary = "Decode the pinned 200 MiB zstd prefix of the time-sorted Alibaba EBS 2020 io_traces CSV, keep rows in the leading whole minutes after 2020-01-01 00:00:00 UTC+8, and emit each virtual disk's request offsets in arrival order as one little-endian uint64 sample."
+deterministic_notes = "Inputs are fixed by prefix length, object ETag, and the first-4-MiB sha256. zstd -dc ends with the expected 'premature end' error on the truncated frame (any other error is fatal) and the final partial line is dropped. Every row must match device_id(0-999),R|W,offset,length(>0),16-digit microsecond timestamp; malformed rows are dropped and counted, and more than 1e-4 of rows malformed is fatal. Timestamps must be non-decreasing (fatal otherwise) and the first must lie within 1 s of T0 = 1577808000000000 us. The window is [T0, T0 + M minutes) where M = floor((last complete timestamp - T0) / 60 s), so the window ends on a whole minute fully covered by the prefix. Devices with fewer than 1,000 offsets in the window, or a single distinct offset, are not emitted and are counted in ingest_stats.json. verify.sh re-decodes with a separate parser and compares every sample byte-for-byte."
+
+[[series]]
+id = "ebs_request_offset_u64"
+description = "Byte offset of each read or write request on one Alibaba EBS ultra-disk virtual disk, in arrival order."
+semantic_meaning = "Starting byte position on the virtual disk's linear address space of each I/O request received by the storage server (io_traces.csv column 'offset', documented uint64 bytes). Values are multiples of 512 bytes (sector granularity), mostly multiples of 4096, bounded by each disk's capacity (tens of GB to several TB), so they occupy roughly the low 5-6 bytes of the uint64."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source column is a documented uint64 decimal integer; each value is stored unchanged as uint64. Reads and writes stay interleaved in arrival order because they address the same device space; opcode, length and timestamp are not emitted."
+source_resources = ["trace_prefix"]
+source_format = "zstd-compressed CSV io_traces.csv (device_id,opcode,offset,length,timestamp), single frame, cacheMon mirror"
+source_field = "offset"
+filtered_input_path = "filtered/alibaba_ebs2020_block_io_offsets_u64/ingest_stats.json"
+filtering = "Rows with timestamp in [2020-01-01T00:00:00+08:00, + M whole minutes) decoded from the pinned prefix; one sample per device_id with at least 1,000 offsets and more than one distinct offset in that window. Realized M, device counts and row counts are recorded in ingest_stats.json and stated in README.md after the build."
+missing_value_policy = "The source has no missing-value sentinel. Malformed rows (wrong field count, non-numeric fields, opcode not R/W, device_id > 999, zero length) are dropped and counted; more than 1e-4 of decoded rows malformed is fatal. The truncated final line of the prefix and rows at or after the window end are excluded. Non-monotone timestamps are fatal."
+conversion = "Parse the decimal offset field as an unsigned integer (< 2^64) and append it to its device's array in file order; write each device array as raw little-endian uint64 to device_<id>.bin. Index min/max are the stored uint64 values."
+numeric_kind = "uint"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint64 array"
+sample_geometry = "per_device_request_sequence"
+sample_rank = 1
+sample_axes = ["request_in_arrival_order"]
+natural_record_kind = "virtual_disk_request_offset_sequence_in_time_window"
+sample_count = 717
+total_size_bytes = 227610624
+output_path = "samples/alibaba_ebs2020_block_io_offsets_u64/ebs_request_offset_u64/"

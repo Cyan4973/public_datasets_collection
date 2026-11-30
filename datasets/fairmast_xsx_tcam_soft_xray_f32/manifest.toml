@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "fairmast_xsx_tcam_soft_xray_f32"
+name = "FAIR-MAST Tangential Soft X-Ray Camera (xsx/tcam) Shot Arrays Float32"
+description = "Complete native-float32 MAST tokamak tangential soft X-ray photodiode camera arrays (xsx/tcam, 18 lines of sight x 300,000 samples at 2 us, -10 to 590 ms), one array per discharge, from 40 evenly spread plasma shots (25605-28300, MAST campaigns between early 2010 and January 2012; one ADC tick-lattice regime, ~4.8e-6 V/step) of the UKAEA FAIR-MAST level-1 Zarr archive, values in volts copied bit-for-bit."
+homepage = "https://ukaea.github.io/fair-mast/"
+
+[license]
+name = "Creative Commons Attribution-ShareAlike 4.0 International"
+spdx = "CC-BY-SA-4.0"
+url = "https://creativecommons.org/licenses/by-sa/4.0/"
+citation = "Jackson, S. et al. FAIR-MAST: A fusion device data management system. SoftwareX 27 (2024); Jackson, S. et al. An Open Data Service for Supporting Research in Machine Learning on Tokamak Data. IEEE Transactions on Plasma Science (2025), doi:10.1109/TPS.2025.3583419. Data: UKAEA MAST team, FAIR-MAST level-1 archive."
+notes = "https://ukaea.github.io/fair-mast/ (License section): 'Except where otherwise noted, the data hosted in the archive, the contents of the metadata database, and the content of this site is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License.' Same archive and license as the accepted fairmast_rgb_bremsstrahlung_camera_u16. Share-alike: derived redistributions must keep CC BY-SA 4.0 and attribute UKAEA / FAIR-MAST."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official UKAEA FAIR-MAST public S3-compatible bucket (STFC Echo object store), anonymous HTTPS GETs; no mirrors."
+usage_notes = "Physical plasma-diagnostic voltages from a fusion experiment; no personal content."
+
+[[origins]]
+id = "fairmast_level1_s3"
+name = "FAIR-MAST level-1 Zarr archive (s3://mast/level1/shots/)"
+url = "https://s3.echo.stfc.ac.uk/mast/level1/shots/"
+type = "bucket"
+notes = "One consolidated Zarr v2 store per MAST shot; the xsx group (source 'SRX Camera', file xsxNNNNNN.nc) holds the tangential soft X-ray camera as xsx/tcam. Objects last modified 2025-01-30; S3 ETags equal the content MD5 (checked on downloaded chunks)."
+
+[[resources]]
+id = "xsx_tcam_zarr_objects"
+origin = "fairmast_level1_s3"
+url = "https://s3.echo.stfc.ac.uk/mast/level1/shots/<shot>.zarr/xsx/tcam/{.zarray,.zattrs,<r>.<c>}"
+type = "file"
+version = "level1 objects as listed 2026-11-30 (LastModified 2025-01)"
+access = "Anonymous HTTPS GET of the 1,040 objects pinned in sources.tsv (size + MD5 each): per shot xsx/tcam/.zarray, xsx/tcam/.zattrs and the 24 Blosc/LZ4 chunks."
+size_bytes = 724187823
+sha256 = ""
+local_path = "downloads/fairmast_xsx_tcam_soft_xray_f32/shots/"
+notes = "Per-object MD5 (= S3 ETag) and size pinned in sources.tsv; selection documented by discover.sh and selected_shots.tsv."
+
+[local_paths]
+downloads = "downloads/fairmast_xsx_tcam_soft_xray_f32/"
+index = "index/fairmast_xsx_tcam_soft_xray_f32/"
+samples = "samples/fairmast_xsx_tcam_soft_xray_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/fairmast_xsx_tcam_soft_xray_f32/samples.jsonl"
+summary = "Fetch the pinned xsx/tcam Zarr objects of 40 MAST shots, decode each Blosc1/LZ4 byte-shuffled float32 chunk, and reassemble the full 18 x 300000 C-order (channel, time) array of each shot as one raw little-endian float32 sample."
+deterministic_notes = "Selection (discover.sh, re-run 2026-11-30): of the 2,665 listed shots in [25500, 28500), 2,141 have xsx/tcam and 2,138 have the pinned .zarray (<f4, shape [18,300000], chunks [3,75000], C order, fill_value NaN, no filters, blosc lz4 shuffle=1); none lie in 25500-25581. These are split into 40 windows of equal rank width; in each window the first shot (ascending) is taken whose tcam prefix lists .zarray, .zattrs and all 24 in-grid chunks (stale out-of-grid leftovers and .zmetadata, present in all 40 selected shots except 25605, 25674, 25749, 26144 and 26202, are never read by Zarr and are ignored, not downloaded; their count is recorded per shot), whose 24 in-grid chunk Blosc headers match (range-checked), whose .zattrs matches (name tcam, source xsx, units V, signal_type Raw, 18 tangential-camera channel descriptions), whose core chord 9 reaches >= 10 mV peak-to-peak in chunk 3.1 (t = 0.14-0.29 s; skips no-plasma shots, 17 skipped), whose 18 chords are all finite with >= 32 distinct values in the six column-1 chunks (skips dead chords), and whose 18 chord lattice steps in those chunks all lie in 4.5e-6..5.1e-6 V (step_regime_mismatch otherwise; 0 skipped in range). The early-2010 block below 25500 (24012-24546) is excluded because its digitizer range is halved (step ~2.4e-6 V, full scale ~0.078 V): a different tick lattice, excluded as in the corpus precedents (MIMIC-III ABP other calibrations, RWTH battery print lattices, Monado IMU step pinning). Shots >= 28500 are excluded because chord 6 is stuck at a constant 0.1583 V from the 2013 campaign on. Result pinned in selected_shots.tsv and sources.tsv (size + MD5 per object). download.sh checks size and MD5 per object, re-checks the layout, attributes and Blosc headers, and prunes shot directories not in the current selection. build.sh rejects NaN/inf, any chord with < 64 distinct values, values off the per-chord ADC lattice, and any chord step outside 4.5e-6..5.1e-6 V. verify.sh re-derives every sample with the pure-Python LZ4 path and independent placement code, byte-compares, re-checks index rows, statistics, lattice, the single step regime (asserting zero half-step shots) and manifest totals."
+
+[[series]]
+id = "xsx_tcam_soft_xray_f32"
+description = "MAST tangential soft X-ray photodiode camera array of one discharge (18 chords x 300,000 samples)."
+semantic_meaning = "Line-integrated soft X-ray emission of the MAST plasma along 18 tangential lines of sight (chord 0 = extreme inner, central column; chord 17 = extreme outer, plasma edge), as photodiode signal voltage in V, sampled every 2 us from t = -10 ms to 590 ms of the discharge."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "xsx/tcam is published as little-endian float32 ('<f4', units V, signal_type Raw); values are copied unchanged. Each chord's values sit on a uniform lattice of step ~4.75e-6 to 4.83e-6 V (differs per chord; digitizer full scale ~+/-0.157 V); the family is pinned to this single ADC tick-lattice regime (every chord step in 4.5e-6..5.1e-6 V, enforced in discovery, build and verify). The early-2010 halved-range shots (step ~2.4e-6 V, full scale ~0.078 V) are excluded as a different tick lattice. The values are scaled 16-bit digitizer codes: for shot 29000 the per-chord steps equal (calibrated +/-10 V ACQ196 channel range)/2^16/64 from xsx/devices_d2_acq196_147_range to within 0.01%. The information content per value is therefore at most 16 bits; this float32 product is the archive's native representation, not a local widening, and is not requantised. Samples at the digitizer rail (saturation) are kept; chord 1's baseline rms is consistently 10.4-11.6x (median 11.0x) that of chords 0 and 2 (an instrument trait, kept); one shot (26859) has chord 10 at the rail for 6.7% of its samples (longest constant run 5,553 samples), all other shots <= 3e-5 rail fraction."
+source_resources = ["xsx_tcam_zarr_objects"]
+source_format = "zarr_v2_blosc1_lz4_byteshuffle_float32"
+source_field = "level1/shots/<shot>.zarr/xsx/tcam"
+filtering = "Only xsx/tcam of the pinned shots; the horizontal cameras xsx/hcam_l and xsx/hcam_u, the raw acq196 channels, and all other diagnostics are excluded. Only shots with the pinned [18,300000]/[3,75000] layout, a plasma signal, 18 live chords and the single ~4.8e-6 V/step lattice regime (shots 25500-28499). Every chord and time sample of each pinned array is kept, including the pre-breakdown (-10..0 ms) and post-plasma noise segments."
+missing_value_policy = "The Zarr fill_value is NaN; every one of the 24 chunks must be present, and any NaN or infinite value is fatal (none occur). A chord with fewer than 64 distinct values (dead or stuck channel) rejects the shot. Saturated samples at digitizer full scale are genuine and kept."
+conversion = "Blosc1 header v2, LZ4 codec, byte shuffle typesize 4, blocksize 524288: each 900000-byte chunk is one full block (4 byte-plane streams) plus a 375712-byte leftover block (one stream); a stream whose csize equals its raw size is stored raw. Unshuffle per block, place chunk (r,c) row k at chord r*3+k, samples c*75000..c*75000+74999 of the C-order (18,300000) array, and write it as raw little-endian float32."
+numeric_kind = "float"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 array"
+sample_geometry = "multichannel_time_series_channel_time"
+sample_rank = 2
+sample_axes = ["channel", "time"]
+natural_record_kind = "mast_shot_xsx_tcam_array"
+sample_count = 40
+total_size_bytes = 864000000
+output_path = "samples/fairmast_xsx_tcam_soft_xray_f32/xsx_tcam_soft_xray_f32/"
+measurement_type = "plasma_soft_xray_emission"
+instrument_line = "mast_xsx_soft_xray_photodiode_camera"
+archive_collection = "s3.echo.stfc.ac.uk/mast"

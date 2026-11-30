@@ -1,0 +1,84 @@
+manifest_version = 1
+dataset_id = "safecast_bgeigie_nano_cpm_u8"
+name = "Safecast bGeigie Nano Drive-Log Geiger CPM (uint8)"
+description = "Device-reported 60 s sliding-window Geiger counts per minute (LND7317 pancake tube) from the kept subset of 1,644 pinned approved Safecast bGeigie Nano mobile-survey logs, one uint8 series per log, logged every 5 s."
+homepage = "https://safecast.org/data/"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal (public domain designation)"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "Safecast, bGeigie import logs, https://api.safecast.org/ (accessed 2026-11-30)."
+notes = "safecast.org/data/ (fetched 2026-11-30): 'Safecast data is published under a CC0 designation This is a public domain designation and means the data is free and open for anyone to use under any circumstance.' Attribution is requested as a courtesy, not required."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Volunteer radiation-survey logs uploaded to and moderated (approved) by Safecast, fetched from the official public import bucket. The raw logs contain GPS tracks and device serials; the recipe emits only the CPM integer field."
+usage_notes = "Never emitted: coordinates, altitude, timestamps, device ids, uploader names, credits, descriptions, cities. sources.tsv pins only import id, MD5, line count, size, upload date, firmware format string and the bucket URL."
+
+[[origins]]
+id = "safecast_api"
+name = "Safecast API (bGeigie imports)"
+url = "https://api.safecast.org/bgeigie_imports.json"
+type = "api"
+notes = "Rails index with has_scope filters; listed with order=id+asc&by_status=done&status=approved (25 rows per page, server-fixed). Used only at authoring time by scripts/discover.py."
+
+[[origins]]
+id = "safecast_import_bucket"
+name = "Safecast import bucket (public S3)"
+url = "https://safecastapi-imports-production-us-west-2.s3.amazonaws.com/uploads/bgeigie_import/source/"
+type = "bucket"
+notes = "Anonymous HTTPS GET; object ETag equals the API md5sum."
+
+[[resources]]
+id = "bgeigie_nano_log_selection"
+origin = "safecast_import_bucket"
+url = "https://safecastapi-imports-production-us-west-2.s3.amazonaws.com/uploads/bgeigie_import/source/"
+type = "file"
+version = "1644 logs pinned 2026-11-30 (sources.tsv)"
+access = "download.sh fetches each URL in sources.tsv with resumable curl and checks exact size and MD5."
+size_bytes = 589891579
+sha256 = ""
+local_path = "downloads/safecast_bgeigie_nano_cpm_u8/logs/"
+notes = "Selection rule in scripts/discover.py: every 4th API page (id order) of approved/done imports; subtype Drive or None; lines_count >= 1000; .log URL on the import bucket; unique md5; 2000 evenly spaced by id rank; 4 KiB head probe must show only checksum-valid $BNRDD sentences."
+
+[local_paths]
+downloads = "downloads/safecast_bgeigie_nano_cpm_u8/"
+filtered = "filtered/safecast_bgeigie_nano_cpm_u8/"
+index = "index/safecast_bgeigie_nano_cpm_u8/"
+samples = "samples/safecast_bgeigie_nano_cpm_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/safecast_bgeigie_nano_cpm_u8/samples.jsonl"
+summary = "Validate pinned bGeigie Nano logs by size and MD5, parse checksum-valid $BNRDD sentences, keep the CPM field of status-A sentences in file order, reject whole logs that are mixed-device, corrupt, short, constant or exceed 255 CPM, and write one raw uint8 sample per kept log."
+deterministic_notes = "sources.tsv is sorted by import id and pins md5/size/lines_count. build and verify use independent parsers (split-based vs bytes/regex) with the same line and log policy; verify re-derives every decision, count and byte, checks the index (min/max/sha256), rejects constant or duplicate samples and an aggregate dominated by one value, and compares an aggregate SHA-256 with build. Floors: >= 1000 values per sample."
+
+[[series]]
+id = "safecast_bnrdd_cpm_u8"
+description = "bGeigie Nano counts-per-minute stream of one survey log."
+semantic_meaning = "Geiger-Mueller counts per minute reported by the bGeigie Nano every 5 s: the firmware sum of the last twelve 5 s count bins of the LND7317 pancake tube (about 334 CPM per uSv/h for Cs-137), in log order."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "CPM is the instrument's own primary logged integer, computed on the device (60 s sliding sum) and written as a decimal field in each $BNRDD sentence; the recipe does not recompute or rescale it."
+source_resources = ["bgeigie_nano_log_selection"]
+source_format = "bGeigie Nano NMEA-style $BNRDD text log (Safecast .LOG)"
+source_field = "$BNRDD field 4 (CPM, comma field index 3)"
+filtered_input_path = "filtered/safecast_bgeigie_nano_cpm_u8/ingest_stats.json"
+filtering = "Only $BNRDD sentences with a valid XOR checksum and Geiger status 'A' are kept (status 'V' = window not yet full after power-on, or CPM 0, per firmware). Logs are dropped whole if they contain any checksum-valid non-$BNRDD sentence (e.g. $BMRDD bGeigie Mini), if corrupt+malformed lines exceed 1% of non-comment lines, if fewer than 1000 values remain, if any kept CPM > 255, or if constant. GPS validity is not used: the count does not depend on the GPS fix."
+missing_value_policy = "No fill values. Dropped sentences (bad checksum, malformed, status V) are removed, not imputed, so gaps are unmarked; logs with >1% bad lines are rejected. CPM > 255 rejects the whole log (no clamping), which biases the family toward background-level surveys."
+conversion = "int(field[3]) of each kept sentence, written as one unsigned byte, in file order; one file per log named <import_id>.bin."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array"
+sample_geometry = "survey_log_time_series"
+sample_rank = 1
+sample_axes = ["log_sentence_order_5s"]
+natural_record_kind = "bgeigie_nano_survey_log_cpm_field"
+sample_count = 1587
+total_size_bytes = 6345083
+output_path = "samples/safecast_bgeigie_nano_cpm_u8/safecast_bnrdd_cpm_u8/"

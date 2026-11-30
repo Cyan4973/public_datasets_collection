@@ -1,0 +1,103 @@
+manifest_version = 1
+dataset_id = "itslive_landsat8_greenland_velocity_pair_vxvy_i16"
+name = "NASA MEaSUREs ITS_LIVE v02 Landsat-8 Image-Pair Glacier Velocity Components vx/vy, Central-West Greenland (tile N60W050), Native Int16 m/yr"
+description = "Ice-surface velocity components vx and vy (EPSG:3413 map axes, metres per year, native int16, _FillValue -32767) from ITS_LIVE v02 autoRIFT feature tracking of 16-day Landsat-8 OLI L1TP Tier-1 image pairs over central-west Greenland (Jakobshavn Isbrae / Disko Bay to the Nuuk fjords). Each pinned granule is decoded with a pure-stdlib HDF5 reader and contributes one sample per component: the grid's valid cells in stored row-major order, with the _FillValue cells (75.9% of the native grids, mostly padding around the rotated scene footprint) dropped."
+homepage = "https://its-live.jpl.nasa.gov/"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "Gardner, A. S., Moholdt, G., Scambos, T., Fahnestock, M., Ligtenberg, S., van den Broeke, M., and Nilsson, J., 2018. Increased West Antarctic and unchanged East Antarctic ice discharge over the last 7 years. The Cryosphere, 12, 521. https://doi.org/10.5194/tc-12-521-2018 ; Lei, Y., Gardner, A. and Agram, P., 2021. Autonomous Repeat Image Feature Tracking (autoRIFT) and Its Application for Tracking Ice Displacement. Remote Sensing, 13(4), 749. https://doi.org/10.3390/rs13040749 ; NASA MEaSUREs ITS_LIVE project, https://its-live.jpl.nasa.gov/#how-to-cite"
+notes = "Bucket README (https://its-live-data.s3.us-west-2.amazonaws.com/README.html), section 'License': 'The use of the ITS_LIVE data falls under the terms and conditions of the Creative Commons Zero (CC0) 1.0 Universal license.' The AWS Registry of Open Data entry (awslabs/open-data-registry datasets/its-live-data.yaml) says: License: 'Creative Commons Zero (CC0) 1.0 Universal License'. The granules' global 'references' attribute asks users to acknowledge the source and cite the two papers above. Landsat-8 images are courtesy of the U.S. Geological Survey."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ITS_LIVE Level-2 scene-pair products in the public its-live-data bucket (us-west-2), which the Alaska Satellite Facility manages for NASA JPL. Glacier and ice-sheet surface velocity only; no personal content."
+usage_notes = "CC0 public-domain dedication; suitable for model training. Retain the ITS_LIVE citation as a courtesy."
+
+[[origins]]
+id = "its_live_s3"
+name = "ITS_LIVE data bucket its-live-data (AWS Registry of Open Data)"
+url = "https://its-live-data.s3.amazonaws.com/"
+type = "bucket"
+notes = "Anonymous HTTPS access (ListObjectsV2 and GET). Not requester-pays. Registry entry: https://registry.opendata.aws/its_live/"
+
+[[resources]]
+id = "itslive_v02_landsat8_n60w050_16day_pairs"
+origin = "its_live_s3"
+url = "https://its-live-data.s3.amazonaws.com/velocity_image_pair/landsatOLI/v02/N60W050/{granule}.nc"
+type = "file"
+version = "ITS_LIVE image-pair product version 002 (G0120V02 120 m grid), autoRIFT; inventory resolved 2026-11-30"
+access = "Anonymous HTTPS GETs (about 2-9 MB each), resumable, each validated against the pinned size and S3 ETag (the object MD5 for single-part uploads; MD5 of the concatenated part MD5s plus '-N' for the 3 multipart uploads, checked at standard part sizes, 8 MiB first)."
+size_bytes = 140979840
+sha256 = ""
+local_path = "downloads/itslive_landsat8_greenland_velocity_pair_vxvy_i16/nc/"
+notes = "scripts/granules.tsv pins key, size, S3 ETag, WRS-2 path/row, both acquisition dates and STAC percent_valid_pixels for every granule. Its SHA-256 is pinned in scripts/itslive_pairs.py. discover.sh reproduces it from the ListObjectsV2 listing of velocity_image_pair/landsatOLI/v02/N60W050/LC08_L1TP_ plus the STAC item JSON of each name-level candidate."
+
+[local_paths]
+downloads = "downloads/itslive_landsat8_greenland_velocity_pair_vxvy_i16/"
+filtered = "filtered/itslive_landsat8_greenland_velocity_pair_vxvy_i16/"
+index = "index/itslive_landsat8_greenland_velocity_pair_vxvy_i16/"
+samples = "samples/itslive_landsat8_greenland_velocity_pair_vxvy_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/itslive_landsat8_greenland_velocity_pair_vxvy_i16/samples.jsonl"
+summary = "Download the pinned ITS_LIVE v02 image-pair granules. Decode vx and vy from each NetCDF4/HDF5 file with a pure-stdlib reader (v1 B-tree chunk index, inflate, undo the 2-byte shuffle, assemble the 512x512 or 512-row chunks). Drop the _FillValue -32767 cells and emit the remaining stored int16 values unchanged in row-major order, one raw little-endian file per granule per component."
+deterministic_notes = "Selection (discover.sh, re-checked row by row in itslive_pairs.py): tile N60W050; both scenes LC08 Collection-2 L1TP Tier-1 with the same WRS-2 path/row; acquisition dates exactly 16 days apart; STAC platform LC08, proj:code EPSG:3413, version 002, date_dt 16.0 and percent_valid_pixels >= 90; per path/row the 2 highest percent_valid_pixels (ties broken by key). Excluded: Landsat 4/5/7/9 and Sentinel-1/2 pairs, L1GT or Tier-2 scenes, cross-path pairs and every other date separation. The inventory is pinned by SHA-256, and every file must match its size and S3 ETag (the object MD5 for single-part uploads; MD5 of the concatenated part MD5s plus '-N' for the 3 multipart uploads, checked at standard part sizes, 8 MiB first). Per-granule checks: global satellite 'Landsat 8', scene_pair_type optical, motion_detection_method feature, title 'autoRIFT surface velocities'; img_pair_info ids equal to the granule name, satellite_img1/2 = 8, date_dt within 15.5..16.5; mapping EPSG 3413 with 120 m GeoTransform; vx/vy datatype LE signed 2-byte, filters exactly shuffle(2)+deflate, units meter/year, _FillValue -32767 (HDF5 fill also -32767), no scale_factor/add_offset, standard names land_ice_surface_x/y_velocity, identical vx/vy shapes matching the x/y coordinate lengths. Build unshuffles by strided slices and compacts with an int16 array filter; verify unshuffles by a per-element interleave, compacts independently with a raw byte-pair mask, byte-compares every sample, recomputes every index row and the aggregate statistics, and checks the manifest totals. A synthetic HDF5 self-test (scripts/selftest_itslive_h5.py) runs before build and verify. Samples are sorted by granule key."
+
+[[series]]
+id = "itslive_l8_pair_vx_i16"
+description = "ITS_LIVE v02 Landsat-8 16-day image-pair ice-surface velocity, x component, valid cells of one granule grid in row-major order."
+semantic_meaning = "Per-pixel ice-surface velocity along the EPSG:3413 (NSIDC polar stereographic north) x axis in metres per year, from autoRIFT feature tracking between two Landsat-8 OLI panchromatic scenes 16 days apart, after ITS_LIVE stable-surface bias correction. Signed integers: slow interior ice and rock sit near 0, while fast outlet glaciers (Jakobshavn Isbrae) reach several thousand to more than ten thousand m/yr. Pixels without a valid match, or outside the land-ice ROI and the scene-pair footprint, hold the variable's own _FillValue -32767 in the source and are omitted from the sample."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The NetCDF4 variable vx is stored as signed 16-bit integers (HDF5 fixed-point class, size 2, signed, little-endian) with units meter/year and no scale_factor or add_offset. The recipe inflates each chunk, undoes the HDF5 byte shuffle over 2-byte elements (a lossless storage permutation), places the chunks on the grid, then omits the _FillValue cells and writes the remaining stored integers unchanged in row-major order. Values are not scaled, rounded or remapped; only fill cells are omitted, so the sample is a 1-D valid-cell stream (native shape, native cell count and native fill fraction are recorded per sample in samples.jsonl)."
+source_resources = ["itslive_v02_landsat8_n60w050_16day_pairs"]
+source_format = "NetCDF4/HDF5 ITS_LIVE v02 image-pair granule. Two HDF5 flavours occur: newer re-writes use v2 object headers and dims (time=1, y, x) with 512x512 chunks; older originals use v1 object headers, a symbol-table root group, dims (y, x) and 512-row chunks. Both store chunks with shuffle(2)+deflate, indexed by a version-1 B-tree."
+source_field = "vx (int16, units meter/year, _FillValue -32767, standard_name land_ice_surface_x_velocity, 120 m EPSG:3413 grid)"
+filtered_input_path = "filtered/itslive_landsat8_greenland_velocity_pair_vxvy_i16/ingest_stats.json"
+filtering = "Only the pinned granules (see processing.deterministic_notes) and only their vx variable. Every valid cell of each granule's grid is kept; only _FillValue cells are dropped, and no granules are dropped after selection."
+missing_value_policy = "_FillValue -32767 cells (outside the scene-pair footprint/land-ice ROI and no-match holes) are dropped; valid values are kept unchanged in row-major order. In the native grids fill is 75.9% of all cells (64-85% per grid): about 70.3% of cells are margin padding around the rotated footprint/ROI and 5.7% are in-ice no-match holes. The native shape, native_value_count and native_fill_fraction stay in samples.jsonl. Fatal in build and verify: any -32767 or -32768 left in a sample; valid cells below 5% of the native grid; fewer than 200 distinct valid values; constant valid values; wrong datatype, filters, attributes, units, fill value, grid spacing, date separation or satellite; an S3 ETag or size mismatch; a chunk that does not inflate to exactly its chunk size; filter-masked, duplicate or out-of-grid chunks."
+conversion = "Resolve root link 'vx' (dense v2 links or the v1 symbol table). Read Dataspace ((1,)y,x), Datatype int16 LE, Filter Pipeline shuffle(2)+deflate and Layout v3 chunked. For each version-1 B-tree leaf chunk, zlib-inflate it to exactly chunk_rows*chunk_cols*2 bytes, undo the shuffle (byte j of element i sits at j*n + i) and copy it to its (row, col) offset. Absent chunks, if any, take the HDF5 fill value -32767. Compaction: walk the assembled grid in stored row-major order (y as stored, x eastward), drop every cell equal to -32767 and write the remaining int16 values unchanged, little-endian, one raw file per granule (value_count = valid cells, sample_size_bytes = 2 x value_count)."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous int16 velocity-component valid-cell stream (row-major, fill omitted)"
+sample_geometry = "native_itslive_granule_valid_cells_row_major"
+sample_rank = 1
+sample_axes = ["valid_cell_row_major"]
+natural_record_kind = "itslive_v02_landsat8_image_pair_granule_velocity_component_valid_cells"
+sample_count = 26
+total_size_bytes = 63529812
+output_path = "samples/itslive_landsat8_greenland_velocity_pair_vxvy_i16/itslive_l8_pair_vx_i16/"
+
+[[series]]
+id = "itslive_l8_pair_vy_i16"
+description = "ITS_LIVE v02 Landsat-8 16-day image-pair ice-surface velocity, y component, valid cells of one granule grid in row-major order."
+semantic_meaning = "Per-pixel ice-surface velocity along the EPSG:3413 y axis in metres per year, from the same autoRIFT feature tracking and bias correction as vx. Signed integers near 0 on slow ice and rock, reaching thousands of m/yr on outlet glaciers. Pixels without a valid match, or outside the land-ice ROI and the scene-pair footprint, hold the variable's own _FillValue -32767 in the source and are omitted from the sample."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The NetCDF4 variable vy is stored as signed 16-bit integers (HDF5 fixed-point class, size 2, signed, little-endian) with units meter/year and no scale_factor or add_offset. Same decode as vx (inflate, undo the 2-byte shuffle, place the chunks), then the _FillValue cells are omitted and the remaining stored integers are written unchanged in row-major order. Values are not scaled, rounded or remapped; only fill cells are omitted."
+source_resources = ["itslive_v02_landsat8_n60w050_16day_pairs"]
+source_format = "NetCDF4/HDF5 ITS_LIVE v02 image-pair granule (same two HDF5 flavours as vx). Chunks use shuffle(2)+deflate and a version-1 B-tree index."
+source_field = "vy (int16, units meter/year, _FillValue -32767, standard_name land_ice_surface_y_velocity, 120 m EPSG:3413 grid)"
+filtered_input_path = "filtered/itslive_landsat8_greenland_velocity_pair_vxvy_i16/ingest_stats.json"
+filtering = "Only the pinned granules and only their vy variable. Every valid cell is kept; only _FillValue cells are dropped."
+missing_value_policy = "_FillValue -32767 cells (outside the scene-pair footprint/land-ice ROI and no-match holes) are dropped; valid values are kept unchanged in row-major order. Same native fill share, per-sample documentation and fatal checks as vx."
+conversion = "Same as vx (decode, then drop -32767 cells in row-major order), for root link 'vy'. vx and vy of a granule must have identical shapes; their valid-cell counts are recorded separately."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous int16 velocity-component valid-cell stream (row-major, fill omitted)"
+sample_geometry = "native_itslive_granule_valid_cells_row_major"
+sample_rank = 1
+sample_axes = ["valid_cell_row_major"]
+natural_record_kind = "itslive_v02_landsat8_image_pair_granule_velocity_component_valid_cells"
+sample_count = 26
+total_size_bytes = 63529812
+output_path = "samples/itslive_landsat8_greenland_velocity_pair_vxvy_i16/itslive_l8_pair_vy_i16/"

@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "fcc_mba_samknows_webget_throughput_u32"
+name = "FCC Measuring Broadband America raw 2023-01 SamKnows web-browsing throughput (bytes_sec, uint32)"
+description = "Per-fetch application-level download throughput (bytes/second) from the SamKnows Whitebox web-browsing test on US residential fixed-broadband lines, one uint32 series per whitebox unit for January 2023, from the FCC MBA raw monthly release."
+homepage = "https://data.fcc.gov/download/measuring-broadband-america/2023/"
+
+[license]
+name = "US Government work, FCC open data program (public domain, no restrictions)"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://docs.fcc.gov/public/attachments/FCC-24-136A6.txt"
+citation = "Federal Communications Commission, Measuring Broadband America Fixed Broadband program, raw data release data-raw-2023-jan.tar.gz (https://data.fcc.gov/download/measuring-broadband-america/2023/)."
+notes = "FCC-24-136 Appendix C (Thirteenth MBA Fixed Broadband Report): 'As part of an open data program, all methodologies used in the program are fully documented, and all collected data is published for public use without any restrictions. The collected performance data can be used, if desired, for additional studies and analysis.' Works of US federal agencies are not subject to copyright (17 U.S.C. 105)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official FCC download host (data.fcc.gov, anonymous HTTPS). The panel consists of volunteer whiteboxes identified only by a numeric unit_id; no names, addresses, or subscriber IP addresses are in the webget file (the address column is the remote web server IP)."
+usage_notes = "Only the bytes_sec measurement is emitted as primary payload. unit_id and dtime are used for sample boundaries and ordering; target URL and server address are dropped."
+
+[[origins]]
+id = "fcc_mba"
+name = "FCC Measuring Broadband America, fixed broadband raw data"
+url = "https://data.fcc.gov/download/measuring-broadband-america/2023/"
+type = "data_portal"
+notes = "Apache directory listing of the 2023 program year with monthly raw tarballs data-raw-2023-{jan..jul}.tar.gz, the data dictionary, SQL cleanup scripts, and reports."
+
+[[resources]]
+id = "raw_2023_jan"
+origin = "fcc_mba"
+url = "https://data.fcc.gov/download/measuring-broadband-america/2023/data-raw-2023-jan.tar.gz"
+type = "archive"
+version = "Last-Modified Wed, 10 May 2023 12:54:02 GMT; ETag 7d8a7efa-5fb565dbd4e80"
+access = "Direct public download (curl -C - resumable, stall-bounded). download.sh checks Content-Length and Last-Modified via HEAD before fetching."
+size_bytes = 2106228474
+sha256 = "ead5eac83acfac92cd190cc02a3914a65d31c8d72cbb85674aec91455350cafd"
+local_path = "downloads/fcc_mba_samknows_webget_throughput_u32/data-raw-2023-jan.tar.gz"
+notes = "FCC publishes no checksum for 2023 raw tarballs; identity is pinned by exact size + Last-Modified + ETag, and the sha256 above was recorded from the first validated fetch (2026-11-30). download.sh hashes the archive and compares it to this sha256 whenever it (re)validates; when a prior validation marker with matching size and sha256 exists it trusts that marker instead of re-hashing (set FORCE_VALIDATE=1 to re-hash). Gzip integrity and the complete tar member list are validated by streaming; member 202301/curr_webget.csv must be present with header containing unit_id,dtime,target,bytes_sec,successes,failures. Full member list (20 files) logged to downloads/<id>/archive_members.tsv; 202301/curr_webget.csv is 1,896,040,772 bytes uncompressed."
+
+[[resources]]
+id = "data_dictionary"
+origin = "fcc_mba"
+url = "https://data.fcc.gov/download/measuring-broadband-america/2023/data-dictionary-sept2022.xlsx"
+type = "file"
+version = "sept2022"
+access = "Direct public download."
+size_bytes = 14731
+sha256 = "6ae96aae021fa74e36f7de6d6a3b63d83102234838882e3bc00536f6a406ec98"
+local_path = "downloads/fcc_mba_samknows_webget_throughput_u32/data-dictionary-sept2022.xlsx"
+notes = "Documents curr_webget.csv: bytes_sec = 'Average speed of downloading HTML content and then concurrently downloading all resources (Units: bytes/sec)'."
+
+[local_paths]
+downloads = "downloads/fcc_mba_samknows_webget_throughput_u32/"
+filtered = "filtered/fcc_mba_samknows_webget_throughput_u32/"
+index = "index/fcc_mba_samknows_webget_throughput_u32/"
+samples = "samples/fcc_mba_samknows_webget_throughput_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/fcc_mba_samknows_webget_throughput_u32/samples.jsonl"
+summary = "Stream the pinned January 2023 MBA raw tarball, read member 202301/curr_webget.csv, keep successful fetches, and emit one little-endian uint32 bytes_sec series per whitebox unit in dtime order."
+deterministic_notes = "No extraction to disk: build streams pigz/gzip output through tarfile 'r|'; verify re-derives independently with in-process tarfile 'r|gz', strptime/timegm ordering, and byte-compares every sample. Kept rows: successes>0 and failures==0, dtime (UTC as delivered in the raw file) within 2023-01, bytes_sec non-empty. Non-integer or >2^32-1 bytes_sec is fatal (never rounded). Units with fewer than 1000 kept fetches or whose series is dominated (>50%) by one value are skipped and counted in filtered/<id>/ingest_stats.json. Samples are sorted by unit_id; within a sample by dtime with ties in source row order. Malformed rows above 0.1% of the member are fatal."
+
+[[series]]
+id = "webget_bytes_sec_u32"
+description = "SamKnows Whitebox web-browsing test: average download throughput per page fetch (HTML plus all resources), bytes/second."
+semantic_meaning = "Application-level download rate in bytes/second achieved by one residential fixed-broadband line when the whitebox fetches a popular web page and concurrently downloads all its resources; one value per successful fetch of one of the 8 target pages realized in the 2023-01 raw file (www.google.com/policies/, m.imdb.com/help/, www.bing.com/, www.apple.com/, www.bbc.com/ every cycle; www.ebay.com/, edition.cnn.com/, www.msn.com/ in fewer cycles). The FCC report's 'nine popular websites' describes the program in general, not this raw month."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "bytes_sec is printed as an unsigned decimal integer in the raw CSV and stored unchanged as uint32; a decimal or a value above 2^32-1 on a kept row aborts the build. Realized 2023-01 range is 5 to 4,795,570 bytes/s (at most 23 bits, so the most significant byte is always zero; about 85% of values exceed 65,535). bytes_sec is bytes_total*1e6/fetch_time(us) as computed by the SamKnows client, so page-load throughput is set by latency and object count and stays far below line rate even on gigabit tiers."
+source_resources = ["raw_2023_jan"]
+source_format = "CSV member 202301/curr_webget.csv inside gzip-compressed tar (FCC MBA raw monthly release)"
+source_field = "bytes_sec"
+filtered_input_path = "filtered/fcc_mba_samknows_webget_throughput_u32/ingest_stats.json"
+filtering = "Only member 202301/curr_webget.csv; rows with successes>0 and failures==0 and dtime in 2023-01; units with at least 1000 such fetches; units whose series is >50% one value are skipped. bytes_sec_interval and every other column/test file are excluded."
+missing_value_policy = "Rows with empty bytes_sec are dropped and counted; failed fetches (successes==0 or failures>0) are dropped; rows with wrong field count, malformed unit_id/dtime/success fields are dropped and counted, fatal above 0.1% of rows; non-integer or overflowing bytes_sec on a kept row is fatal. No imputation or sentinels."
+conversion = "csv.reader parse, int(bytes_sec), stable sort of one unit's kept fetches by dtime, pack as little-endian uint32; one file per unit_id: samples/<id>/webget_bytes_sec_u32/unit_<unit_id>.bin."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "per_unit_time_ordered_measurement_series"
+sample_rank = 1
+sample_axes = ["fetch_time_order"]
+natural_record_kind = "whitebox_unit_month_web_browsing_test_results"
+sample_count = 4060
+total_size_bytes = 37648284
+output_path = "samples/fcc_mba_samknows_webget_throughput_u32/webget_bytes_sec_u32/"

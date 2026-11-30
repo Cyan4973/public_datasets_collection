@@ -1,0 +1,26 @@
+# NOAA-20 (JPSS-1) ATMS Advanced Technology Microwave Sounder SDR: 22-Channel (23-183 GHz) Passive-Microwave Brightness-Temperature Granules (12 scans x 96 FOVs x 22 channels), Native Scaled UInt16 (NOAA NODD AWS)
+
+- Candidate id: `noaa20_atms_sdr_microwave_brightness_temperature_u16`
+- Width: uint16
+- Quantity: Calibrated top-of-atmosphere microwave brightness temperature (K) from the 22-channel cross-track ATMS sounder (window, O2 50-60 GHz temperature-sounding, and 183 GHz water-vapour channels), stored as the native SDR UInt16 code with a per-granule BrightnessTemperatureFactors (scale, offset) float32 pair; channel-interleaved per field of view
+- Source: https://registry.opendata.aws/noaa-jpss/
+- Resources: https://noaa-nesdis-n20-pds.s3.amazonaws.com/?list-type=2&prefix=ATMS-SDR/2024/06/15/, https://noaa-nesdis-n20-pds.s3.amazonaws.com/ATMS-SDR/2024/06/15/SATMS_j01_d20240615_t0000216_e0000533_b34059_c20240615001723373000_oebc_ops.h5, https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/noaa-jpss.yaml
+- License: NOAA NODD open data (U.S. Government work, 17 U.S.C. 105); attribution requested
+- License evidence: https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/noaa-jpss.yaml
+- License quote: License: NOAA data disseminated through NODD are open to the public and can be used as desired. ... NOAA requests attribution for the use or dissemination of unaltered NOAA data. (The same YAML lists ATMS-SDR and arn:aws:s3:::noaa-nesdis-n20-pds.)
+- Natural record: One ATMS SDR granule file (SATMS_j01_*.h5, ~32 s of data, 12 scans): dataset /All_Data/ATMS-SDR_All/BrightnessTemperature UInt16 [12][96][22] = 25,344 values (50,688 bytes) per sample
+- Estimated samples: 2,000
+- Estimated primary values: 50,688,000
+- Estimated download bytes: 294,000,000
+- Estimated primary bytes: 101,376,000
+- Decode path: curl the pinned granule keys (sizes ~146.5-147 KB each, listed via S3 ListObjectsV2), then decode with pure-stdlib Python HDF5: find the superblock after the JPSS XML user block (512/1024-byte offsets), walk the v1 object headers/B-trees to /All_Data/ATMS-SDR_All/BrightnessTemperature (UInt16, byte order per the datatype message) and BrightnessTemperatureFactors (float32 [2]); emit the raw UInt16 array in C order [scan][fov][channel] as little-endian u16. JPSS fill codes 65528-65535 are kept and documented, or masked per the missing-value policy. Existing repo builds (e.g. itslive, esacci, tumvie) already carry pure-stdlib HDF5 readers to reuse as a pattern.
+- Novelty kind: new_modality
+- Measurement type: microwave_sounder_brightness_temperature
+- Instrument line: noaa20_atms_cross_track_microwave_sounder
+- Archive collection: noaa_nodd_jpss_aws_noaa-nesdis-n20-pds
+- Novelty evidence: novelty.py --type microwave_sounder_brightness_temperature returns 0 same-type recipes at any width; passive microwave sounding is absent from --vocabulary (the only microwave-radiometer attempt, cloudnet_hyytiala_hatpro_brt f32, was screened out and is a ground-based K/V-band radiometer). novelty.py --url on the ATMS-SDR prefix matches 'same host only' (noaa20_cris_fsr_sdr_radiance_spectra_f32, a different instrument: CrIS infrared interferometer, 32-bit float radiance spectra). No registry or ledger entries for ATMS. Not a geostationary imager or a Sentinel/MODIS product.
+- Homogeneity: Single instrument (ATMS on NOAA-20/JPSS-1), single product (ATMS-SDR operational, processing domain 'ops'), single quantity (brightness-temperature code), the same 22 channels and the same granule geometry in every sample. Recommend ~500 evenly spaced granules from each of 4 dates spread over a year (e.g. 2024-01-15, 2024-04-15, 2024-07-15, 2024-10-15) so global day/night, ocean/land and polar scenes are all represented. Do not mix in SNPP or NOAA-21 ATMS or the ATMS-TDR (antenna temperature) product.
+- Risks: (1) Pure-Python HDF5 decode needs user-block handling. The dataset is expected to be contiguous and uncompressed (147 KB granule vs a 50.7 KB BT array plus other fields), but the builder must verify layout and filters on the first granule. (2) Per-granule factors: the recipe emits native codes; document the scale/offset and check they stay constant across samples so the code lattice is homogeneous. (3) Many small GETs (~2000), all on S3 with pinned keys. (4) zlsim not measured. The 22-channel interleave with per-channel BT levels (~150-290 K) should give a distinctive period-22 structure, but a smooth-raster neighbour (goes18 ABI BT codes) or an interleaved-spectrum neighbour (OOI AC-S counts) is possible.
+- Probe evidence: S3 ListObjectsV2 on noaa-nesdis-n20-pds prefix ATMS-SDR/ shows years 2022-2026; 2024/06/15 holds 2700 granules totalling 394,879,992 bytes (~146.5 KB each). 1-KB and 24-KB range GETs on SATMS_j01_d20240615_t0000216_... returned an HDF5 file with the JPSS XML user block (<HDF_UserBlock><Mission_Name>S-NPP/JPSS ... <N_Collection_Short_Name>ATMS-SDR ...) and group names ATMS-SDR_All and ATMS-SDR_Gran_0. The license YAML on awslabs/open-data-registry lists ATMS-SDR and the bucket ARN, with the quoted NODD license sentence.
+
+Proposed by the autocollect scout on 2026-11-30 (transcript `.data/pipeline/logs/scout_16bit/scout.20261130_131633_273298.jsonl`).

@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# Fetch PhysioNet gaitndd 1.0.0: the release SHA256SUMS.txt and RECORDS, the
+# 64 WFDB headers and the 128 format-212 foot-force signal files (.let/.rit),
+# plus the project landing page as license evidence. Every data file is
+# pinned by size and SHA-256 (scripts/gaitndd_pins.py, taken from the release
+# SHA256SUMS.txt) and promoted from .part only on an exact match. The derived
+# .ts stride-interval files and subject-description.txt are not fetched.
+set -euo pipefail
+export PYTHONDONTWRITEBYTECODE=1
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+RECIPE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DATA_DIR="${DATA_DIR:-.data}"
+case "$DATA_DIR" in
+  /*) DATA_ROOT="$DATA_DIR" ;;
+  *) DATA_ROOT="$REPO_ROOT/$DATA_DIR" ;;
+esac
+DATASET_ID="physionet_gaitndd_fsr_foot_force_i16"
+DOWNLOAD_DIR="$DATA_ROOT/downloads/$DATASET_ID"
+LICENSE_DIR="$DATA_ROOT/downloads/$DATASET_ID/license"
+LOG_DIR="$DATA_ROOT/logs/$DATASET_ID"
+BASE_URL="https://physionet.org/files/gaitndd/1.0.0"
+LANDING_URL="https://physionet.org/content/gaitndd/1.0.0/"
+
+mkdir -p "$DOWNLOAD_DIR" "$LICENSE_DIR" "$LOG_DIR"
+RUN_TS="$(date +%Y%m%d_%H%M%S)"
+exec > >(tee "$LOG_DIR/download.$RUN_TS.log" "$LOG_DIR/download.latest.log") 2>&1
+echo "[$(date -Is)] download start dataset=$DATASET_ID data_root=$DATA_ROOT"
+
+file_size() { wc -c <"$1" | tr -d '[:space:]'; }
+file_sha256() {
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1
+  else shasum -a 256 "$1" | cut -d' ' -f1; fi
+}
+
+# All files are small (<= 135,000 B): fetch whole into .part (resuming a
+# partial one), check size and SHA-256, then promote.
+fetch_pinned() {
+  local name="$1" size="$2" sha="$3"
+  local target="$DOWNLOAD_DIR/$name" part="$DOWNLOAD_DIR/$name.part" attempt
+  if [[ -f "$target" && "$(file_size "$target")" == "$size" && "$(file_sha256 "$target")" == "$sha" ]]; then
+    return 0
+  fi
+  rm -f "$target"
+  for attempt in 1 2 3 4 5; do
+    if [[ -f "$part" ]] && (( $(file_size "$part") > size )); then rm -f "$part"; fi
+    if curl -fL -C - --retry 10 --retry-delay 5 --connect-timeout 30 \
+        --speed-limit 1024 --speed-time 120 --max-filesize 1000000 -sS -o "$part" "$BASE_URL/$name"; then
+      if [[ "$(file_size "$part")" == "$size" && "$(file_sha256 "$part")" == "$sha" ]]; then
+        mv "$part" "$target"
+        return 0
+      fi
+      echo "size/SHA-256 mismatch for $name (attempt $attempt); refetching"
+      rm -f "$part"
+    else
+      echo "curl failed for $name (attempt $attempt); will resume"
+      sleep 5
+    fi
+  done
+  echo "failed to fetch $name" >&2
+  exit 1
+}
+
+PINS_TSV="$(python3 - "$RECIPE_DIR/scripts" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
+import gaitndd_pins as p
+print(f"SHA256SUMS.txt\t{p.SHA256SUMS_BYTES}\t{p.SHA256SUMS_SHA256}")
+print(f"RECORDS\t{p.RECORDS_BYTES}\t{p.RECORDS_SHA256}")
+for r in p.record_rows():
+    print(f"{r['record']}.hea\t{r['hea_bytes']}\t{r['hea_sha256']}")
+    print(f"{r['record']}.let\t{p.SIGNAL_BYTES}\t{r['let_sha256']}")
+    print(f"{r['record']}.rit\t{p.SIGNAL_BYTES}\t{r['rit_sha256']}")
+PY
+)"
+
+n_files="$(grep -c . <<<"$PINS_TSV")"
+echo "pinned files: $n_files"
+count=0
+while IFS=$'\t' read -r -u 3 name size sha; do
+  [[ "$name" =~ ^(SHA256SUMS\.txt|RECORDS|(als|control|hunt|park)[0-9]{1,2}\.(hea|let|rit))$ ]] || { echo "unsafe pinned name: $name" >&2; exit 1; }
+  [[ "$size" =~ ^[0-9]+$ && "$sha" =~ ^[0-9a-f]{64}$ ]] || { echo "bad pin for $name" >&2; exit 1; }
+  fetch_pinned "$name" "$size" "$sha"
+  count=$((count + 1))
+  if (( count % 40 == 0 )); then echo "progress $count/$n_files"; fi
+done 3<<<"$PINS_TSV"
+echo "fetched/validated $count pinned files"
+
+# License evidence: site-rendered landing page (not hash-pinned) must carry the
+# access policy, the ODC-By 1.0 license name and the force-sensitive-resistor
+# description of the raw signals.
+LANDING="$LICENSE_DIR/gaitndd_1.0.0_landing.html"
+curl -fsSL --retry 10 --retry-delay 5 --connect-timeout 30 --max-time 300 \
+  --max-filesize 5000000 -o "$LANDING.part" "$LANDING_URL"
+for needle in \
+  "Anyone can access the files, as long as they conform to the terms of the specified license." \
+  "Open Data Commons Attribution License v1.0" \
+  "force-sensitive resistors"; do
+  grep -qF "$needle" "$LANDING.part" || { echo "landing page lacks: $needle" >&2; rm -f "$LANDING.part"; exit 1; }
+done
+mv "$LANDING.part" "$LANDING"
+
+python3 "$RECIPE_DIR/scripts/gaitndd_download_check.py" --download-dir "$DOWNLOAD_DIR"
+echo "[$(date -Is)] download done dataset=$DATASET_ID"

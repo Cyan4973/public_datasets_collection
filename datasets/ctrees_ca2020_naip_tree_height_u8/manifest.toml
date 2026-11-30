@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "ctrees_ca2020_naip_tree_height_u8"
+name = "CTrees California 2020 sub-metre (0.6 m) tree canopy height, native uint8 (height x 2.5), 7 whole forest quarter-quad tiles"
+description = "Native uint8 per-pixel tree canopy height codes (height in metres = code / 2.5, 255 = nodata) at 0.6 m from the CTrees California 2020 map (U-Net on 2020 NAIP imagery, trained with airborne lidar), one whole NAIP quarter-quad COG per sample, for 7 forest-dominated tiles in distinct California forest regions. Sample count is limited by the 1 GB output cap: each whole tile is 114-126 MB raw."
+homepage = "https://registry.opendata.aws/ctrees-california-vhr-tree-height/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Fabien H. Wagner, Sophia Roberts, Alison L. Ritz, Griffin Carter, Ricardo Dalagnol, Samuel Favrichon, Mayumi C.M. Hirye, Martin Brandt, Philippe Ciais, Sassan Saatchi. Sub-meter tree height mapping of California using aerial images and LiDAR-informed U-Net model. Remote Sensing of Environment, 2024. https://doi.org/10.1016/j.rse.2024.114099. Data: CTrees, Sub-Meter Canopy Tree Height of California in 2020, AWS Open Data (arn:aws:s3:::ctrees-tree-height-ca-2020)."
+notes = "The AWS Open Data registry entry (https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/ctrees-california-vhr-tree-height.yaml, fetched 2026-11-29) for the bucket arn:aws:s3:::ctrees-tree-height-ca-2020 states 'License: | https://creativecommons.org/licenses/by/4.0/' and gives the Wagner et al. 2024 citation. CC BY 4.0 requires attribution: keep the citation above with any redistribution or derived material."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official producer bucket (CTrees, managed by CTrees.org) in the AWS Open Data / ASDI program; anonymous public HTTPS, not requester-pays; no mirrors."
+usage_notes = "Model-derived tree height raster over forested public and private land at 0.6 m; the product contains heights only, no imagery, no personal data."
+
+[[origins]]
+id = "ctrees_s3"
+name = "CTrees California 2020 tree height bucket (AWS S3 ctrees-tree-height-ca-2020, us-west-2)"
+url = "https://ctrees-tree-height-ca-2020.s3.us-west-2.amazonaws.com/README.txt"
+type = "bucket"
+notes = "README.txt: 'The directory ./v1/ contains 11,076 COG GeoTIFFs of California tree height at 0.6 m spatial resolution for the year 2020 ... There is a scale factor of 2.5: the height in meters is the value of the pixel divided by 2.5.' Full ListObjectsV2 listing on 2026-11-29: 11,076 keys under v1/, 345,155,715,605 bytes, all LastModified 2024-04-16."
+
+[[resources]]
+id = "ca2020_tree_height_forest_tiles"
+origin = "ctrees_s3"
+url = "https://ctrees-tree-height-ca-2020.s3.us-west-2.amazonaws.com/v1/"
+type = "file"
+version = "v1 (S3 objects LastModified 2024-04-16; NAIP acquisitions 2020-05-27 .. 2020-08-05)"
+access = "Anonymous HTTPS GET of the 7 exact objects v1/<name>_tree_height.tif listed in sources.tsv (filename, region label, size, S3 ETag, LastModified, pinned IFD0 width/height, URL)."
+size_bytes = 585570569
+sha256 = ""
+local_path = "downloads/ctrees_ca2020_naip_tree_height_u8/tiles/"
+notes = "ETags are single-part multipart ETags ('<hex>-1' = md5(md5(file)) + '-1'); download.sh checks HEAD size/ETag before transfer and, after transfer, exact size, the recomputed ETag and the COG layout; per-file SHA-256 is recorded in download_plan.tsv and re-checked by build and verify."
+
+[local_paths]
+downloads = "downloads/ctrees_ca2020_naip_tree_height_u8/"
+filtered = "filtered/ctrees_ca2020_naip_tree_height_u8/"
+index = "index/ctrees_ca2020_naip_tree_height_u8/"
+samples = "samples/ctrees_ca2020_naip_tree_height_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ctrees_ca2020_naip_tree_height_u8/samples.jsonl"
+summary = "Download 7 pinned forest quarter-quad tree-height COGs, validate size/ETag/layout, decode the full-resolution IFD 0 of each (BigTIFF, 512x512 LZW tiles, predictor 2) with a pure-Python decoder, crop edge-tile padding, and emit one raw row-major uint8 raster per tile."
+deterministic_notes = "Fixed object list with size, ETag and IFD0 dimensions in sources.tsv; no live listing at download time. Samples are written as samples/<id>/tree_height_x2p5_u8/<naip_name>.bin (naip_name = object name without '_tree_height.tif'), index rows in sources.tsv order. The decoder self-test (synthetic LZW streams incl. KwKwK, clear codes and 12-bit codes, a known early-change vector, predictor round trips, synthetic GDAL-style BigTIFF COGs with edge tiles, block leaders/trailers and an overview IFD) runs before every build and verify. Verify re-decodes every image, requires byte equality, and re-decodes 24 tiles per image (all four corners included) with an independent bit-serial prefix/suffix LZW decoder and plain-loop predictor. Build and verify fail on any layout deviation, sparse tile, LZW error, block leader/trailer mismatch, nodata (255) fraction above 5%, zero fraction above 60%, fewer than 50 distinct codes, mean valid code below 10 (4 m), duplicate raster, or totals differing from this manifest. Floor: 7 samples, 114,379,200-126,164,500 values each (median 122,010,000). The sample count is cap-limited: 7 whole tiles = 850,051,200 bytes, and an eighth tile would exceed the 1e9-byte cap; tiles are never cropped or sharded."
+
+[[series]]
+id = "tree_height_x2p5_u8"
+description = "Per-pixel tree canopy height code at 0.6 m (height in metres = code / 2.5) for one whole 2020 NAIP quarter-quad, from the CTrees California 2020 tree height map v1."
+semantic_meaning = "uint8 code = tree canopy height in metres x 2.5 (0.4 m quantization; 0 = no tree / ground, realized per-tile maxima 161-212, i.e. 64-85 m), predicted per 0.6 m pixel by the CTrees U-Net from 2020 NAIP 4-band imagery and calibrated against airborne lidar; 255 = GDAL_NODATA (outside the image footprint, a thin border collar, 1.14-1.20% of each tile). Rows run north to south and columns west to east in the tile's NAD83 / UTM zone 10N or 11N grid."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The producer stores height as uint8 codes with GDAL metadata SCALE_FACTOR=2.5 in band 1 of each COG. The recipe only undoes the lossless TIFF LZW compression, the horizontal-differencing predictor and the 512x512 tiling (cropping edge-tile padding to ImageWidth x ImageLength); codes, including nodata 255, are emitted unchanged. The /2.5 scale is documentation only and is not applied."
+source_resources = ["ca2020_tree_height_forest_tiles"]
+source_format = "Cloud-Optimized GeoTIFF (little-endian BigTIFF, GDAL COG layout; IFD0 uint8 1 band, LZW, predictor 2, 512x512 tiles, GDAL_NODATA 255, SCALE_FACTOR 2.5; 5 overview IFDs not used)"
+source_field = "band 1 of IFD 0 (full resolution) of v1/<naip_name>_tree_height.tif: tree height code (metres x 2.5)"
+filtered_input_path = "filtered/ctrees_ca2020_naip_tree_height_u8/ingest_stats.json"
+filtering = "Seven forest-dominated quarter-quads, one per California forest region: southern Sierra / Kings Canyon giant sequoia (m_3611817_ne), south-central Sierra / Sierra NF (m_3711936_nw), central coast / Santa Cruz Mountains redwood (m_3712255_ne), central Sierra / Stanislaus (m_3812046_se), northern Sierra / Plumas (m_3912017_sw), Klamath Mountains (m_4112337_ne), north coast / Smith River redwood (m_4112416_sw). Selected among the largest compressed objects of their 1x1-degree blocks (73-92 MB, i.e. dense canopy) after header and overview probes; low-cover desert, agricultural and urban tiles are excluded for homogeneity. Only IFD 0 is decoded."
+missing_value_policy = "Code 255 is the documented GDAL_NODATA value and is preserved in place (not remapped or dropped); code 0 (no tree) is a real measurement and is preserved. A tile with more than 5% nodata, more than 60% zeros, fewer than 50 distinct codes, or a mean valid code below 10 fails build and verify."
+conversion = "Parse the BigTIFF header and IFD chain with struct; check the pinned IFD0 layout; for each of the across x down 512x512 tiles in row-major order, check the GDAL block leader (uint32 size) and trailer, TIFF-LZW-decode the payload (MSB-first 9-12 bit codes, 256 Clear, 257 EOI, early change) to exactly 262,144 bytes, undo predictor 2 per 512-byte tile row (running sum mod 256), crop to the real image width/height, and write the full raster row-major as raw uint8 (endianness irrelevant for 1-byte values)."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw uint8 raster, row-major height x width (per-sample shape in samples.jsonl)"
+sample_geometry = "naip_quarter_quad_tile_raster"
+sample_rank = 2
+sample_axes = ["utm_northing_row_north_to_south", "utm_easting_col_west_to_east"]
+natural_record_kind = "naip_quarter_quad_tree_height_cog"
+sample_count = 7
+total_size_bytes = 850051200
+output_path = "samples/ctrees_ca2020_naip_tree_height_u8/tree_height_x2p5_u8/"

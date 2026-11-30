@@ -1,0 +1,75 @@
+manifest_version = 1
+dataset_id = "fairmast_rgb_bremsstrahlung_camera_u16"
+name = "FAIR-MAST RGB Visible-Bremsstrahlung Camera Shot Movies UInt16"
+description = "Complete native-uint16 (12-bit) MAST tokamak RBG 2-D multi-colour visible-bremsstrahlung fast-camera movies, one 99 x 480 x 640 movie per discharge, from 15 evenly spread shots (24021-29285, January 2010 to July 2013) of the UKAEA FAIR-MAST level-1 Zarr archive with identical camera settings (Sector9U view, SW/B/B filter, 9090 us exposure, gain 6)."
+homepage = "https://ukaea.github.io/fair-mast/"
+
+[license]
+name = "Creative Commons Attribution-ShareAlike 4.0 International"
+spdx = "CC-BY-SA-4.0"
+url = "https://creativecommons.org/licenses/by-sa/4.0/"
+citation = "Jackson, S. et al. FAIR-MAST: A fusion device data management system. SoftwareX 27 (2024); Jackson, S. et al. An Open Data Service for Supporting Research in Machine Learning on Tokamak Data. IEEE Transactions on Plasma Science (2025), doi:10.1109/TPS.2025.3583419. Data: UKAEA MAST team, FAIR-MAST level-1 archive."
+notes = "https://ukaea.github.io/fair-mast/ (License section): 'Except where otherwise noted, the data hosted in the archive, the contents of the metadata database, and the content of this site is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License.' Share-alike: derived redistributions must keep CC BY-SA 4.0 and attribute UKAEA / FAIR-MAST."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official UKAEA FAIR-MAST public S3-compatible bucket (STFC Echo object store), anonymous HTTPS GETs; no mirrors."
+usage_notes = "Physical plasma-emission camera frames from a fusion experiment; no personal content."
+
+[[origins]]
+id = "fairmast_level1_s3"
+name = "FAIR-MAST level-1 Zarr archive (s3://mast/level1/shots/)"
+url = "https://s3.echo.stfc.ac.uk/mast/level1/shots/"
+type = "bucket"
+notes = "One consolidated Zarr v2 store per MAST shot; the rgb group holds the RBG camera movie as rgb/data. Objects last modified 2025-01-30/31; S3 ETags are the content MD5 (verified)."
+
+[[resources]]
+id = "rgb_zarr_objects"
+origin = "fairmast_level1_s3"
+url = "https://s3.echo.stfc.ac.uk/mast/level1/shots/<shot>.zarr/rgb/{.zattrs,data/.zarray,data/<t>.<y>.<x>}"
+type = "file"
+version = "level1 objects as listed 2026-11-29 (LastModified 2025-01)"
+access = "Anonymous HTTPS GET of the 990 objects pinned in sources.tsv (size + MD5 each): per shot rgb/.zattrs, rgb/data/.zarray and the 64 Blosc/LZ4 chunks."
+size_bytes = 465111504
+sha256 = ""
+local_path = "downloads/fairmast_rgb_bremsstrahlung_camera_u16/shots/"
+notes = "Per-object MD5 (= S3 ETag) and size pinned in sources.tsv; selection documented by discover.sh and selected_shots.tsv."
+
+[local_paths]
+downloads = "downloads/fairmast_rgb_bremsstrahlung_camera_u16/"
+index = "index/fairmast_rgb_bremsstrahlung_camera_u16/"
+samples = "samples/fairmast_rgb_bremsstrahlung_camera_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/fairmast_rgb_bremsstrahlung_camera_u16/samples.jsonl"
+summary = "Fetch the pinned rgb Zarr objects of 15 MAST shots, decode each Blosc1/LZ4 byte-shuffled uint16 chunk, and reassemble the full 99 x 480 x 640 C-order (time, height, width) movie of each shot as one raw little-endian uint16 sample."
+deterministic_notes = "Selection (discover.sh, metadata probes): of the 4,547 listed shots in [24000, 29500), 3,456 have an rgb group and 2,267 have the pinned rgb/.zattrs settings (shape [99,480,640], depth 12, exposure 9090, gain [6,0], offset [202,208], filter SW/B/B, view Sector9U, is_color 0, no binning, camera IPX-VGA210LCFN). These 2,267 are split into 15 windows of equal rank width; in each window the first shot (ascending) is taken whose rgb/data/.zarray is <u2 C-order chunks [25,120,160] blosc lz4 shuffle=1 with the complete 64-chunk set, and whose centre chunk 1.1.1 reaches max >= 2048 DN and mean >= 50 DN (skips dark/no-plasma movies). Result pinned in selected_shots.tsv and sources.tsv (990 objects, size + MD5 each). download.sh checks size and MD5 per object and re-checks the pinned attributes, array layout and Blosc headers. build.sh rejects values above 4095, dark movies (max < 1024 or fewer than 10 frames with mean >= 25 DN) and degenerate movies (< 256 distinct values). verify.sh re-derives every sample with the pure-Python LZ4 path and independent placement code and byte-compares; it also checks index rows, statistics and manifest totals."
+
+[[series]]
+id = "rgb_camera_frames_u16"
+description = "MAST RBG visible-bremsstrahlung fast-camera movie of one discharge."
+semantic_meaning = "Visible-bremsstrahlung plasma emission intensity in 12-bit camera pixel counts (FAIR-MAST level-1 'pixels'), frames of 480 x 640 pixels viewed tangentially from Sector 9 upper port through the SW/B/B filter, 99 frames at 9090 us exposure across the discharge."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "rgb/data is stored as little-endian uint16 ('<u2'); the values are copied unchanged. The original IPX-1 camera files used a JP2 codec; these are the FAIR-MAST level-1 pixel values as published (not re-derived from the IPX)."
+source_resources = ["rgb_zarr_objects"]
+source_format = "zarr_v2_blosc1_lz4_byteshuffle_uint16"
+source_field = "level1/shots/<shot>.zarr/rgb/data"
+filtering = "Only the rgb group of the pinned shots; rgc, rba, rbb, rco and all non-camera signals are excluded. Shots with other rgb settings (other shape/exposure, or black-level offset [100,72], which clips 20-30% of pixels to zero) are excluded. Lens string (Fujinon f/0.8 in 2010, f/0.85 in 2011-12, f/1.4 in 2013) and pre_exp (1000 vs 9090) vary across epochs and are recorded in selected_shots.tsv, not pinned. Every frame and pixel of each pinned movie is kept."
+missing_value_policy = "The Zarr fill_value is null and every one of the 64 chunks must be present; a missing or undecodable chunk is fatal. Zero-valued pixels are genuine camera output and kept. The padded frame 100 of the final time chunk (zarr chunk padding beyond shape) is dropped."
+conversion = "Blosc1 header v2, LZ4 codec, byte shuffle typesize 2, blocksize 262144: per block the full blocks carry two LZ4 streams (byte planes) and the short final block one stream; a stream whose csize equals its raw size is stored raw. Unshuffle per block, place chunk (t,y,x) frames t*25..t*25+24 (clipped to 99), rows y*120.., columns x*160.. into the C-order (99,480,640) array, and write it as raw little-endian uint16."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array"
+sample_geometry = "camera_movie_time_height_width"
+sample_rank = 3
+sample_axes = ["time", "height", "width"]
+natural_record_kind = "mast_shot_rgb_camera_movie"
+sample_count = 15
+total_size_bytes = 912384000
+output_path = "samples/fairmast_rgb_bremsstrahlung_camera_u16/rgb_camera_frames_u16/"

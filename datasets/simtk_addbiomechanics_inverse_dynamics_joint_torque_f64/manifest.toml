@@ -1,0 +1,105 @@
+manifest_version = 1
+dataset_id = "simtk_addbiomechanics_inverse_dynamics_joint_torque_f64"
+name = "AddBiomechanics v1.0 No_Arm Inverse-Dynamics Trial Tensors (Float64)"
+description = "Per-trial human musculoskeletal inverse-dynamics tensors from the AddBiomechanics 1.0 core dataset (Rajagopal 2015 model without arms, 23 DOFs): generalized joint torques (tau) and generalized coordinates (pos) of the DYNAMICS processing pass, copied as native little-endian float64 [frames, 23] arrays for every trial whose frames all carry measured, reviewed ground reaction forces. The stored velocities and accelerations are not emitted because they are exact finite differences of pos."
+homepage = "https://addbiomechanics.org/download_data.html"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Werling K, Kaneda J, Tan A, et al. AddBiomechanics Dataset: Capturing the Physics of Human Motion at Scale. arXiv:2406.18537 (2024). Source studies used here: Han et al. 2023 (GroundLink), Uhlrich et al. 2023 (OpenCap), Hamner & Delp 2013, Fregly et al. 2012 (Grand Challenge)."
+notes = "The official download page states: 'Below are (currently) the world's largest datasets of physically validated human motion, available for free under a Creative Commons BY 4.0 license.' and lists http://archive.simtk.org/addbiomechanics/addbiomechanics.zip as the AddBiomechanics 1.0 (High Quality Core Data) download. download.sh re-checks that the page still states 'Creative Commons BY 4.0' and lists the archive URL. Credit the AddBiomechanics paper and the four source studies."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official AddBiomechanics release hosted on the Stanford SimTK archive; subjects are anonymized participants of published biomechanics studies (folder names such as subject10 or s001_split2)."
+usage_notes = "Only generalized coordinates, their derivatives and generalized forces are emitted. Subject sex, height, mass, age, notes, marker names and model files present in the B3D headers are never written."
+
+[[origins]]
+id = "simtk_addbiomechanics"
+name = "AddBiomechanics Dataset 1.0 (High Quality Core Data), SimTK archive"
+url = "https://addbiomechanics.org/download_data.html"
+type = "mirrorless_archive"
+notes = "Single 417,665,422,113-byte ZIP64 archive (Last-Modified 2025-04-02, ETag 613ecc9321-631d01550d044) holding 1,137 subject .b3d files split train/test and No_Arm/With_Arm across 15 studies."
+
+[[resources]]
+id = "addb_no_arm_members"
+origin = "simtk_addbiomechanics"
+url = "http://archive.simtk.org/addbiomechanics/addbiomechanics.zip"
+type = "shard"
+version = "AddBiomechanics 1.0 core, archive Last-Modified 2025-04-02"
+access = "Public anonymous HTTP byte-range GETs of 42 pinned ZIP members (local header + DEFLATE stream) listed in members.tsv; offsets, sizes and CRC32 come from the archive's ZIP64 central directory (offset 417,665,090,353, 331,662 bytes)."
+size_bytes = 2796702077
+sha256 = ""
+local_path = "downloads/simtk_addbiomechanics_inverse_dynamics_joint_torque_f64/members/"
+notes = "Integrity is pinned per member by ZIP CRC32 and compressed/uncompressed size (members.tsv), checked after a full in-memory inflate in download.sh, build and verify; no archive-level hash exists for a 418 GB object. Members: Han2023 22 (2,229,232,271 B), Uhlrich2023 9 (488,164,363 B), Hamner2013 10 (58,414,304 B), Fregly2012 1 (20,891,139 B); 3,610,607,024 bytes inflated."
+
+[local_paths]
+downloads = "downloads/simtk_addbiomechanics_inverse_dynamics_joint_torque_f64/"
+filtered = "filtered/simtk_addbiomechanics_inverse_dynamics_joint_torque_f64/"
+index = "index/simtk_addbiomechanics_inverse_dynamics_joint_torque_f64/"
+samples = "samples/simtk_addbiomechanics_inverse_dynamics_joint_torque_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/simtk_addbiomechanics_inverse_dynamics_joint_torque_f64/samples.jsonl"
+summary = "Range-fetch 42 pinned No_Arm subject .b3d members, inflate each in memory (CRC32-checked), parse the B3D container (int64 header length + protobuf SubjectOnDiskHeader + fixed-stride frames), select each trial's DYNAMICS pass by its type enum, and copy the packed pos (field 1) and tau (field 4) doubles of every frame of every all-GRF-valid trial into one row-major [frames, 23] float64 sample per trial and quantity. vel (field 2) and acc (field 3) are structurally checked but not emitted: vel[t] == (pos[t]-pos[t-1])/trial_timestep bit-exactly at every position (vel[0] = 0) and acc is the forward difference of vel at 99.89% of positions, so they are derived duplicate views of pos."
+deterministic_notes = "Candidate scope: every non-empty No_Arm member of Falisse2017, Fregly2012, Hamner2013, Han2023, Tiziana2019 and Uhlrich2023 (110 members, 1,600 trials; scan_trials.tsv records each trial's decision). Trial policy: exactly one processing pass of type 1 (dynamics) and missing_GRF_reason == 0 on every frame. 213 trials in 42 members pass (expected_trials.tsv); Falisse2017 and Tiziana2019 have none (most frames are flagged manualReview). Members are processed in sorted name order and trials in file order. Structural checks are fatal: num_dofs == 23, sum(trial_length * (raw_frame_size + n_trial_passes * pass_frame_size)) equals the frame-body length, each of protobuf fields 1-4 of the DYNAMICS pass frame occurs once as one packed run of exactly 23 doubles, the pass-frame message ends exactly at pass_frame_size; all four fields must be finite for a trial to be kept, but only pos and tau are emitted (vel and acc are exact finite differences of pos and are excluded as derived views). build and verify both require the kept trial set to equal expected_trials.tsv. verify.sh re-derives every sample with a separate protobuf decoder and byte-compares it, checks index min/max from stored float64 values, rejects constant samples, non-finite values, series with half or more constant DOF columns, and manifest total mismatches."
+
+[[series]]
+id = "addb_dynamics_tau_f64"
+description = "Generalized forces from AddBiomechanics inverse dynamics, one [frames, 23] tensor per trial."
+semantic_meaning = "Per-frame generalized force on each of the 23 Rajagopal-2015 No_Arm DOFs (pelvis_tilt, pelvis_list, pelvis_rotation, pelvis_tx, pelvis_ty, pelvis_tz, hip_flexion/adduction/rotation, knee, ankle, subtalar, mtp per side, lumbar extension/bending/rotation): joint torques in N*m for the 17 joint DOFs, and the residual moments (N*m) and forces (N) left on the 6 pelvis root DOFs after the physically consistent fit to measured ground reaction forces."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Values are the float64 doubles stored by AddBiomechanics in SubjectOnDiskProcessingPassFrame.tau of the DYNAMICS pass; bytes are copied unchanged (B3D packed doubles are little-endian IEEE-754)."
+source_resources = ["addb_no_arm_members"]
+source_format = "AddBiomechanics B3D (SubjectOnDisk protobuf frames) inside a ZIP64 archive"
+source_field = "SubjectOnDiskProcessingPassFrame.tau (field 4) of the processing pass whose SubjectOnDiskTrialProcessingPassHeader.type == dynamics (1)"
+filtered_input_path = "filtered/simtk_addbiomechanics_inverse_dynamics_joint_torque_f64/trials.tsv"
+filtering = "No_Arm (23-DOF) members only; trials with a DYNAMICS pass and missing_GRF_reason == notMissingGRF on every frame (213 of 1,600 scanned trials); trials without a dynamics pass (53) or with any GRF-flagged frame (1,334) are skipped whole, never cut."
+missing_value_policy = "No values are imputed or dropped inside a kept trial. Any non-finite value would skip the whole trial in build and verify alike (none expected; the kept-trial set is pinned and must match). Structural anomalies are fatal."
+conversion = "Inflate the member in memory, walk the protobuf SubjectOnDiskHeader for num_dofs, frame sizes and trial headers, locate each frame at 8 + header_length + sum(previous trial_length * stride) + frame * stride + raw_frame_size + dynamics_pass_position * pass_frame_size, walk the pass-frame message tags, and append the 23 packed doubles (184 bytes) of field 4 for each frame in order: row-major [frames, 23] little-endian float64."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "frame_by_dof_matrix"
+sample_rank = 2
+sample_axes = ["frame", "dof"]
+natural_record_kind = "addbiomechanics_motion_trial_segment"
+sample_count = 213
+total_size_bytes = 33538048
+output_path = "samples/simtk_addbiomechanics_inverse_dynamics_joint_torque_f64/addb_dynamics_tau_f64/"
+
+[[series]]
+id = "addb_dynamics_pos_f64"
+description = "Generalized coordinates of the DYNAMICS pass, one [frames, 23] tensor per trial."
+semantic_meaning = "Per-frame joint angles (rad) of the 20 rotational DOFs and pelvis translation (m) for pelvis_tx/ty/tz, after AddBiomechanics' dynamics-consistent optimization, in the fixed 23-DOF order of the tau series."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "SubjectOnDiskProcessingPassFrame.pos doubles copied unchanged. Columns 3-5 are metres, the rest radians; this is the model's native interleaved state vector. The source's vel and acc fields are finite differences of this series and are not emitted."
+source_resources = ["addb_no_arm_members"]
+source_format = "AddBiomechanics B3D (SubjectOnDisk protobuf frames) inside a ZIP64 archive"
+source_field = "SubjectOnDiskProcessingPassFrame.pos (field 1) of the dynamics-type processing pass"
+filtered_input_path = "filtered/simtk_addbiomechanics_inverse_dynamics_joint_torque_f64/trials.tsv"
+filtering = "Same trials as addb_dynamics_tau_f64."
+missing_value_policy = "Same as addb_dynamics_tau_f64."
+conversion = "Same frame location as addb_dynamics_tau_f64; field 1 doubles, row-major [frames, 23] little-endian float64."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "frame_by_dof_matrix"
+sample_rank = 2
+sample_axes = ["frame", "dof"]
+natural_record_kind = "addbiomechanics_motion_trial_segment"
+sample_count = 213
+total_size_bytes = 33538048
+output_path = "samples/simtk_addbiomechanics_inverse_dynamics_joint_torque_f64/addb_dynamics_pos_f64/"

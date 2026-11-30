@@ -1,0 +1,21 @@
+# hf_loopce_gaussian_splat_params_f32
+
+- Date: 2026-11-30
+- Status: rejected
+- Candidate dataset: loopce Gaussian Splats (Hugging Face, CC BY 4.0): Trained 3D Gaussian Splatting Scene Primitives (Inria 3DGS, 30k iterations): Per-Gaussian DC Colour, Opacity Logit, Log-Scale and Rotation Quaternion, Native Float32 PLY
+- Source: https://huggingface.co/datasets/loopce/gaussiansplats
+- Why it looked promising: see `pipeline/cards/hf_loopce_gaussian_splat_params_f32.md`
+- Failure class: autocollect driver limit
+- What happened: byte-level breadth: every primary series is compression- and feature-equivalent to an existing family: gs_sh_dc_color_f32 ~ local:yearpredictionmsd_uci:msd_feat_006 (distance 0.0497, loss +0.018); gs_opacity_logit_f32 ~ downstream:jet_eta._0 (distance 0.0333, loss +0.001); gs_log_scale_f32 ~ local:dandi_001076_zebrafish_calcium_fluorescence_f32:suite2p_roi_fluorescence_f32 (distance 0.0243, loss +0.004); gs_rotation_quat_f32 ~ local:gaia_dr3_astrometry_f32:gaia_parallax_mas_f32 (distance 0.0334, loss -0.022)
+- Evidence:
+  - 2026-11-30T07:26:21 proposed: {"log": ".data/pipeline/logs/scout_32bit/scout.20261130_071232_230815.jsonl"}
+  - 2026-11-30T07:30:47 screened: {"decision": "approve", "reason": "New modality: optimized 3D Gaussian Splatting primitive parameters (fitted parameters with magnitude meaning, native float32). No splat or radiance-field family exists locally or downstream; the only URL match is the shared Hugging Face host. I confirmed the README
+  - 2026-11-30T07:54:12 builder: {"phase": "author", "status": "ready_for_download", "log": ".data/pipeline/logs/hf_loopce_gaussian_splat_params_f32/builder.20261130_074829_227370.jsonl", "cost": 1.2777885999999998}
+  - 2026-11-30T08:16:06 download: {"rc": 1, "reason": "", "bytes": 346, "log": ".data/pipeline/logs/hf_loopce_gaussian_splat_params_f32/download.20261130_081551.log"}
+  - 2026-11-30T08:23:17 builder: {"phase": "build", "status": "ready_for_download", "log": ".data/pipeline/logs/hf_loopce_gaussian_splat_params_f32/builder.20261130_082231_306075.jsonl", "cost": 0.11157360000000002}
+  - 2026-11-30T08:25:06 download: {"rc": 0, "reason": "", "bytes": 3691603696, "log": ".data/pipeline/logs/hf_loopce_gaussian_splat_params_f32/download.20261130_082318.log"}
+  - 2026-11-30T08:29:36 builder: {"phase": "build", "status": "ready_for_judge", "log": ".data/pipeline/logs/hf_loopce_gaussian_splat_params_f32/builder.20261130_082712_013552.jsonl", "cost": 0.339755}
+  - 2026-11-30T09:52:08 rebuild: {"ok": true}
+- Logs: `.data/pipeline/logs/hf_loopce_gaussian_splat_params_f32/`, `.data/logs/hf_loopce_gaussian_splat_params_f32/`
+- Decision: rejected
+- Retry conditions: Retry only with material whose bytes differ measurably (zlsim.py gate) from the existing families.

@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "fairmast_amm_efit_vessel_induced_current_f64"
+name = "FAIR-MAST EFIT Wall-Model Induced Passive-Structure Currents (amm) Shot Arrays Float64"
+description = "Native little-endian float64 MAST tokamak EFIT wall-model induced toroidal currents (kA) in 78 passive-structure elements (the whole amm IDA3 signal group: centre-column inconel, rings, graphite rods, top/bottom and end crowns, MAST Improved Divertor structure, P2-coil armour and divertor plates, horizontal and vertical walls) at 0.2 ms from t = -2 s up to each shot's stored EFIT cut-off (amm/tcutoff), one channel-major (78, n_time) array per shot, from 50 shots spread evenly over 28593-30447 (MAST 2012-2013 campaigns) of the UKAEA FAIR-MAST level-1 Zarr archive, values copied bit-for-bit."
+homepage = "https://ukaea.github.io/fair-mast/"
+
+[license]
+name = "Creative Commons Attribution-ShareAlike 4.0 International"
+spdx = "CC-BY-SA-4.0"
+url = "https://creativecommons.org/licenses/by-sa/4.0/"
+citation = "Jackson, S. et al. FAIR-MAST: A fusion device data management system. SoftwareX 27 (2024); Jackson, S. et al. An Open Data Service for Supporting Research in Machine Learning on Tokamak Data. IEEE Transactions on Plasma Science (2025), doi:10.1109/TPS.2025.3583419. Data: UKAEA MAST team, FAIR-MAST level-1 archive."
+notes = "https://ukaea.github.io/fair-mast/ (License section): 'Except where otherwise noted, the data hosted in the archive, the contents of the metadata database, and the content of this site is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License.' Same archive and license as the accepted fairmast_rgb_bremsstrahlung_camera_u16, fairmast_xsx_tcam_soft_xray_f32 and fairmast_rba_photron_fast_camera_u8. Share-alike: redistributions of the samples or derivatives must keep CC BY-SA 4.0 and attribute UKAEA / FAIR-MAST."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official UKAEA FAIR-MAST public S3-compatible bucket (STFC Echo object store), anonymous HTTPS GETs; no mirrors."
+usage_notes = "Model-computed eddy currents in the structure of a fusion experiment; no personal content."
+
+[[origins]]
+id = "fairmast_level1_s3"
+name = "FAIR-MAST level-1 Zarr archive (s3://mast/level1/shots/)"
+url = "https://s3.echo.stfc.ac.uk/mast/level1/shots/"
+type = "bucket"
+notes = "One consolidated Zarr v2 store per MAST shot. The amm group (IDA3 file ammNNNN.NN, signal_type 'Analysed', description 'Output from EFIT's wall model: calculated induced currents in toroidal vessel elements for input to EFIT') exists for shots 28412-30473; S3 ETags are plain MD5s of the objects."
+
+[[resources]]
+id = "amm_zarr_objects"
+origin = "fairmast_level1_s3"
+url = "https://s3.echo.stfc.ac.uk/mast/level1/shots/<shot>.zarr/amm/{.zattrs,time/{.zarray,0},tcutoff/{.zarray,0},<element>/{.zarray,.zattrs,<chunk>}}"
+type = "file"
+version = "level1 objects as listed 2026-11-30"
+access = "Anonymous HTTPS GET of the 5,450 objects pinned in sources.tsv (size + MD5 each): per shot 109 objects = amm/.zattrs, time/.zarray, time/0, tcutoff/.zarray, tcutoff/0, and for each of the 21 element arrays its .zarray, .zattrs and all in-grid chunks (62 element chunks)."
+size_bytes = 390627360
+sha256 = ""
+local_path = "downloads/fairmast_amm_efit_vessel_induced_current_f64/shots/"
+notes = "Per-object MD5 (= S3 ETag) and size pinned in sources.tsv; selection documented by discover.sh and selected_shots.tsv; layout (shapes, chunking, units, channel descriptions) pinned in layout.json from reference shot 30420."
+
+[local_paths]
+downloads = "downloads/fairmast_amm_efit_vessel_induced_current_f64/"
+index = "index/fairmast_amm_efit_vessel_induced_current_f64/"
+samples = "samples/fairmast_amm_efit_vessel_induced_current_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/fairmast_amm_efit_vessel_induced_current_f64/samples.jsonl"
+summary = "Fetch the pinned amm Zarr objects of 50 MAST shots, decode every Blosc1/LZ4 byte-shuffled float64 chunk, reassemble the 21 element arrays (78 channels x 30000 samples), keep samples 0..i_cut where i_cut is the stored EFIT cut-off amm/tcutoff on the 0.2 ms grid, and write each shot as one raw little-endian float64 channel-major (78, i_cut+1) array."
+deterministic_notes = "Selection (discover.sh, run 2026-11-30): of the 2,102 listed shots in [28000, 30474), 1,580 have amm (none below 28412), 438 of them carry tcutoff = 0 (EFIT wall model not run; arrays empty) and 2 a cut-off below 0.2 s; the remaining 1,140 shots (28593-30471) are split into 50 windows of equal rank width, and in each window the first shot (ascending) is taken whose amm prefix lists every pinned object with a plain-MD5 ETag, whose amm/.zattrs (amm, IDA3, Analysed) and 21 element .zarray/.zattrs equal layout.json (shapes, chunks, dtype <f8, blosc lz4 shuffle, units kA, 78 channel descriptions), whose time base is the 0.2 ms grid with tcutoff on it, whose incon rows 0-2 pass the data check (no NaN, exact zeros only past the cut-off, <= 1% zeros before it, >= 1000 distinct values, non-zero at the cut-off index), and whose first-column chunks hold >= 3 compressed bytes per computed value (rejects all-zero arrays). The first shot of every window passed. Result pinned in selected_shots.tsv and sources.tsv. download.sh checks size and MD5 per object and the pinned totals, re-checks layout, time grid and Blosc headers, and prunes shot directories not in the selection. build.sh decodes with liblz4 and fails on NaN/inf, any non-+0.0 value past the cut-off, a per-channel zero share above 1% or fewer than 1000 distinct values in the kept span, or fewer than 90% of channels non-zero at the cut-off index. verify.sh re-derives every sample with the pure-Python LZ4 path and its own trim/placement code, byte-compares, checks that every trimmed tail byte is zero, and re-checks index rows, statistics and manifest totals."
+
+[[series]]
+id = "amm_efit_vessel_induced_current_f64"
+description = "EFIT wall-model induced toroidal currents of one MAST discharge in 78 passive-structure elements (78 channels x n_time samples at 0.2 ms, t = -2 s to the EFIT cut-off)."
+semantic_meaning = "Toroidal eddy current (kA) induced in each modelled vacuum-vessel / passive-structure element of MAST, calculated by EFIT's wall (circuit) model from the measured poloidal-field and solenoid coil currents, for input to the EFIT equilibrium reconstruction. Channel order: botcol, endcrown_l, endcrown_u, incon[0..9], lhorw[0..5], mid[0..11], p2larm1-3, p2ldivpl1-2, p2uarm1-3, p2udivpl1-2, ring[0..9], rodgr[0..11], topcol, uhorw[0..5], vertw[0..7] (zarr array names, alphabetical; element positions R, Z in layout.json)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "amm arrays are published as little-endian float64 ('<f8', units kA, signal_type 'Analysed': model output archived as the native IDA3 product, not a local derivation); values are copied unchanged byte-for-byte. They are genuine full-mantissa doubles (in shot 30420 every kept value of every channel is distinct, and only the exact-zero tail is float32-representable). The only exact zero inside the kept span of each channel is the t0 initial condition. Magnitudes differ by element (centre-column inconel up to ~20 kA, centre-column rings ~0.05 kA) and by shot (peak |incon| 0.57 kA in shot 28593 up to ~20 kA; median ~13 kA): one quantity and unit, no tick lattice."
+source_resources = ["amm_zarr_objects"]
+source_format = "zarr_v2_blosc1_lz4_byteshuffle_float64"
+source_field = "level1/shots/<shot>.zarr/amm/<element> (21 element arrays; time and tcutoff used only for trimming)"
+filtering = "Only the 21 current arrays of amm of the 50 pinned shots. Excluded from the primary series: amm/time (float32 time base), amm/tcutoff and amm/tolerance (scalars), amm/substeps (int32 integrator step counts), amm/passnumber, and the *_channel index arrays; all other IDA groups and the level-2 resampled pf_passive currents. Each channel is kept from t = -2 s (index 0) through the stored EFIT cut-off index; the exact-zero tail after the cut-off (EFIT not computed there) is removed."
+missing_value_policy = "The Zarr fill_value is NaN; every in-grid chunk must be present and any NaN or infinite value anywhere in the full arrays is fatal (none expected). Values past the cut-off must be exactly +0.0 (fatal otherwise) and are dropped. Inside the kept span a channel may hold at most 1% exact zeros (realized: exactly one, the t0 initial condition), at least 1000 distinct values, and at least 90% of channels must be non-zero at the cut-off index."
+conversion = "Blosc1 header v2, LZ4, byte shuffle typesize 8, one block per chunk (2-D chunks [rows,15000] = 360000 or 240000 bytes, 1-D chunks [30000] = 240000 bytes); streams whose csize equals the raw size are stored raw. Row k of chunk (r,c) is channel r*rows+k (edge-chunk padding rows dropped), samples c*15000..c*15000+14999. The time base amm/time is float32 with accumulated rounding drift (t[13691] = 0.73865 vs nominal 0.7382 in shot 30420), so the cut-off index is taken on the nominal grid: t0 = time[0] rounded to 0.1 ms (-2.0000 s, or -1.9999 s for shot 28593), i_cut = round((tcutoff - t0) / 0.0002), required within 0.01 step of an integer; samples 0..i_cut are kept. The 78 channel rows are concatenated in the fixed order above (channel-major) and written as raw little-endian float64."
+numeric_kind = "float"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "multichannel_time_series_channel_time"
+sample_rank = 2
+sample_axes = ["channel", "time"]
+natural_record_kind = "mast_shot_amm_ida_signal_group"
+sample_count = 50
+total_size_bytes = 437955648
+output_path = "samples/fairmast_amm_efit_vessel_induced_current_f64/amm_efit_vessel_induced_current_f64/"
+measurement_type = "tokamak_passive_structure_current"
+instrument_line = "mast_efit_wall_model_amm"
+archive_collection = "s3.echo.stfc.ac.uk/mast"

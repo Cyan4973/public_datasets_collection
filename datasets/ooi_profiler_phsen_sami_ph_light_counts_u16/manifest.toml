@@ -1,0 +1,80 @@
+manifest_version = 1
+dataset_id = "ooi_profiler_phsen_sami_ph_light_counts_u16"
+name = "OOI Cabled Array Sunburst SAMI-pH (PHSEN-A) Raw Photodiode Light Counts (Blank + 23-Step Indicator Mixing, 434/578 nm) UInt16"
+description = "Native 12-bit photodiode light-intensity counts stored as uint16 from the Sunburst Sensors SAMI-pH spectrophotometric seawater pH sensor (OOI PHSEN-A). Each type-0A measurement record holds 4 blank cycles and 23 indicator (meta-cresol purple) mixing cycles of the 434 nm reference, 434 nm signal, 578 nm reference and 578 nm signal photodiodes. Source: six instruments on the OOI Cabled Array shallow profilers and 200 m platforms (CE04OSPS, RS01SBPS, RS03AXPS), 2014-10 .. 2026-10. One sample per eligible daily raw port-agent file."
+homepage = "https://rawdata.oceanobservatories.org/files/"
+
+[license]
+name = "OOI Data Use Policy 1102-00010 v2-00 with User Terms and Conditions 1102-00020"
+spdx = "LicenseRef-OOI-Data-Use-Policy"
+url = "https://oceanobservatories.org/wp-content/uploads/2024/01/1102-00010_Data_Use_Policy_OOI.pdf"
+citation = "Ocean Observatories Initiative (OOI), funded by the U.S. National Science Foundation. Cabled Array shallow profilers and 200 m platforms (CE04OSPS-SF01B/PC01B, RS01SBPS-SF01A/PC01A, RS03AXPS-SF03A/PC03A) pH sensor PHSEN-A raw data, https://rawdata.oceanobservatories.org/files/, accessed 2026-11-30."
+notes = "Data Use Policy section 4.1: 'all OOI data will be made publicly available, free of charge ... The User is granted the right to use OOI data and web sites for any legal and non-prohibited purpose whatsoever ... -- to access, link to and use, create derivative works, publish, distribute, disseminate, transfer, or copy.' The User Terms and Conditions (1102-00020) add the NSF/OOI acknowledgement requirement. Not an SPDX license: a broad written grant plus mandatory attribution, the same terms as the accepted OOI recipes ooi_ce04osps_optaa_acs_spectral_counts_u16, ooi_ce02shbp_vel3d_adv_amplitude_correlation_u8 and ooi_rca_axial_botpt_nano_bottom_pressure_f64. Policy PDF sha256 52dc5db1709f3a264eec678fa8e71a107d3209b83f5ee7999ea1bf11d8b990d2 (155,027 bytes, re-fetched 2026-11-30; unchanged since 2026-10-09)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official OOI raw-data archive (OOI Cabled Array, University of Washington / Oregon State University), anonymous HTTPS. Instrument telemetry from moored and profiling ocean chemistry sensors; no human subjects."
+usage_notes = "Only the 108 light-count words of checksum-valid SAMI-pH type-0A records are emitted. Port-agent framing, command echoes, status lines, control records, timestamps, thermistor, battery, reserved and checksum words are dropped."
+
+[[origins]]
+id = "ooi_rawdata"
+name = "OOI Raw Data Archive"
+url = "https://rawdata.oceanobservatories.org/files/"
+type = "data_portal"
+notes = "Directory listings of raw instrument port-agent streams, with one file per UTC day per instrument port (a new file also starts after a port restart)."
+
+[[resources]]
+id = "phsen_day_files"
+origin = "ooi_rawdata"
+url = "https://rawdata.oceanobservatories.org/files/"
+type = "file"
+version = "18,370 daily files from six PHSEN-A instruments (PHSENA101 RS01SBPS/SF01A, PHSENA102 RS01SBPS/PC01A, PHSENA106 CE04OSPS/PC01B, PHSENA108 CE04OSPS/SF01B, PHSENA301 RS03AXPS/SF03A, PHSENA302 RS03AXPS/PC03A), file dates 2014-10-08 .. 2026-10-31. Listed and HEAD-pinned 2026-11-30/12-01 by discover.sh."
+access = "Direct anonymous HTTPS. Exact URLs, byte sizes, ETags and Last-Modified are in sources.tsv."
+size_bytes = 524294074
+sha256 = ""
+local_path = "downloads/ooi_profiler_phsen_sami_ph_light_counts_u16/"
+notes = "OOI publishes no checksums. Each file is pinned by size and nginx ETag (hex size-mtime). download.sh captures each response's ETag and requires the pinned one, checks size and container integrity, and self-hashes every file (SHA-256) into download_plan.tsv. build.sh and verify.sh re-check those hashes."
+
+[local_paths]
+downloads = "downloads/ooi_profiler_phsen_sami_ph_light_counts_u16/"
+filtered = "filtered/ooi_profiler_phsen_sami_ph_light_counts_u16/"
+index = "index/ooi_profiler_phsen_sami_ph_light_counts_u16/"
+samples = "samples/ooi_profiler_phsen_sami_ph_light_counts_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ooi_profiler_phsen_sami_ph_light_counts_u16/samples.jsonl"
+summary = "Reassemble each daily file's SAMI serial text (port-agent type-1 payloads, or the 2014-2017 OOI-TS text wrappers), keep checksum-valid type-0A pH records (LEN 0xE7), and emit each record's 16 blank and 92 indicator-mixing light words as little-endian uint16, records in stream order, shape [records, 27, 4]. Days with an instrument fault are dropped whole."
+deterministic_notes = "File selection (scripts/select_files.py, run by discover.sh) takes every listed <INSTRUMENT>_<ip>_2101_<YYYYMMDD>T<HHMM>_UTC.dat of the six instruments with file date <= 2026-10-31 and listed size 8K..100K (rejecting the 1 KB empties and the multi-MB or status-flood files). This is the whole remaining population; there is no subsampling. Containers: (a) port-agent frames (sync a3 9d 7a, BE length, XOR checksum verified on every frame, type-1 payloads concatenated; only printable text such as <OOI-CMD> echoes and '#### at' notes may appear between frames); (b) text files, where <OOI-CMD> blocks, '<OOI-TS ... TS|XS>' openers, '<\\OOI-TS>' closers and '#### at' note lines are removed in that order. Record acceptance: '*' ID(2 hex) 'E70A' followed by 458 uppercase hex characters, with sum(bytes LEN..before CHECKSUM) mod 256 equal to CHECKSUM (OOI mi-instrument sunburst calc_crc). After an accepted record the scan resumes past it; otherwise it resumes one character later. Day eligibility (documented per file in ingest_stats.json): >= 12 accepted records; no kept word above 4095 (failed or blocked channels read about 0 and wrap to 65532-65535, so the whole day is dropped); median over records of the indicator dip (1 - min of the 23 mixing-cycle signal counts / mean of the 4 blank signal counts) >= 0.30 on both the 434 and 578 nm signal channels (probed days are bimodal: 0.55-0.97 with indicator mixing, 0.00-0.05 with no indicator response, e.g. exhausted reagent); no constant channel. A file whose container check fails twice with byte-identical content is kept as an archive-side defect (status container_error) and not emitted. Sample file name <INSTRUMENT>_<YYYYMMDD>T<HHMM>.bin; index rows in sources.tsv order (instrument, file name)."
+
+[[series]]
+id = "phsen_light_counts_u16"
+description = "Sunburst SAMI-pH raw photodiode light-intensity counts: 4 blank cycles and 23 indicator-mixing cycles, each holding the 434 nm reference, 434 nm signal, 578 nm reference and 578 nm signal counts. Records in stream order within one daily file."
+semantic_meaning = "In every SAMI-pH measurement (about hourly; more often on the profiler-mounted units in some periods), seawater is flushed through the optical cell and 4 blank intensity cycles are read. Meta-cresol purple indicator is then injected and mixed, and 23 cycles are read while the indicator's acid (434 nm) and base (578 nm) absorption bands develop and decay. Each cycle reads a reference photodiode (LED output) and a signal photodiode (light through the cell) per wavelength. Signal/reference ratios against the blanks give the absorbances from which seawater pH is computed."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Each record's REF (16 words) and MEAS (92 words) hex fields are 4-hex-digit big-endian unsigned counts from the instrument's 12-bit ADC (observed 65..3706 in eligible probe days). They are parsed unchanged and stored as little-endian uint16 in native cycle-major, channel-minor order. The 4-channel interleave is kept, not split into synthetic sub-series."
+source_resources = ["phsen_day_files"]
+source_format = "OOI port-agent framed (or OOI-TS text-wrapped) Sunburst SAMI-pH ASCII-hex serial stream"
+source_field = "SAMI-pH type-0A data record: 16 reference (blank) light measurements + 92 (23 x 4) pH light measurements (OOI parameters reference_light_measurements, ph_light_measurements)"
+filtered_input_path = "filtered/ooi_profiler_phsen_sami_ph_light_counts_u16/ingest_stats.json"
+filtering = "All checksum-valid type-0A records of every eligible daily file. Control records, status ':' lines, other record types, thermistor/battery/reserved/checksum words, corrupt or truncated records, and ineligible days (thin, above-12-bit fault, no indicator response, constant channel, container defect) are dropped."
+missing_value_policy = "No values are imputed or substituted. Corrupt or truncated records are skipped whole (counted per file). Days failing the eligibility rules are not emitted (reason recorded in ingest_stats.json). A size or ETag mismatch at download time is fatal."
+conversion = "Per record: bytes.fromhex of the 462 hex characters after '*'+ID. The 108 big-endian uint16 words at byte offsets 8..223 (after LEN, TYPE, TIME and the start thermistor) are written as little-endian uint16. Records are concatenated in stream order: shape [records, 27 cycles, 4 channels], channel order ref_434, sig_434, ref_578, sig_578."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 record x cycle x channel count array"
+sample_geometry = "record_by_cycle_by_channel_3d"
+sample_rank = 3
+sample_axes = ["record", "cycle", "channel"]
+natural_record_kind = "daily_phsen_port_agent_file"
+sample_count = 13022
+total_size_bytes = 73384488
+output_path = "samples/ooi_profiler_phsen_sami_ph_light_counts_u16/phsen_light_counts_u16/"
+measurement_type = "spectrophotometric_ph_sensor_light_counts"
+instrument_line = "Sunburst Sensors SAMI-pH (OOI PHSEN-A) on OOI Cabled Array shallow profilers and 200 m platforms"
+archive_collection = "ooi_rawdata"

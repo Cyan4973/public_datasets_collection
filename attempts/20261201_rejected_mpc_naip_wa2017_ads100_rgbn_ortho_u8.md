@@ -1,0 +1,35 @@
+# mpc_naip_wa2017_ads100_rgbn_ortho_u8
+
+- Date: 2026-12-01
+- Status: rejected
+- Candidate dataset: USDA NAIP 2017 Washington aerial orthoimagery at 1 m, 4 bands, Leica ADS100. Six whole quarter-quad tiles (DOQQs), each the full-resolution image (IFD 0) as raw pixel-interleaved uint8 R,G,B,NIR. 996,416,784 bytes in total.
+- Source: Microsoft Planetary Computer NAIP mirror, `https://naipeuwest.blob.core.windows.net/naip/v002/wa/2017/wa_100cm_2017/`, with the paired per-tile FGDC files in `wa_fgdc_2017/`. Anonymous HTTPS.
+- Why it looked promising:
+  - airborne photogrammetric 4-band imagery is a new instrument line for the 8-bit corpus
+  - clean rights: the FGDC files say "no limitations for access" and "Use_Constraints: None", and NAIP is a US government work
+  - one homogeneous regime: WA 2017, 1 m, ADS100
+  - lossless Deflate with predictor 2, decodable with a pure-stdlib reader
+  - contrasting landscapes: urban, alpine, dryland wheat, scabland, tide flats, forest
+- Failure class: not novel (byte-level breadth redundancy)
+- What happened:
+  - Download: 865.8 MB in 55 s.
+  - Build: 6 samples, no all-zero pixels, most common byte value 0.96-4.79% of a sample.
+  - Verify: passed after one fix. The producer's overviews use quadratic-mean (RMS) resampling. Plain 4×4 block means sat up to 4.32 DN below them; block RMS matches within 0.90 DN (r 0.972-0.999).
+  - gate.py: PASS with no warnings.
+  - `zlsim.py gate`: verdict WEAK, so the only primary series is redundant.
+- Evidence:
+  - zlsim match: downstream `adcp_echo_intensity_u8`, compression loss 0.0129 (limit 0.03), feature distance 0.0447 (limit 0.05).
+  - Other neighbours:
+    - local `zenodo_adcp_pd0_backscatter_quality_u8`: loss 0.0281, distance 0.0447
+    - local `zenodo_offaxis_dhm_holograms_u8`: distance 0.0387, loss 0.163
+    - local `empiar_13192_sbfsem_vessel_slices_u8`: distance 0.0482, loss 0.26
+  - The recipe's own compression ratio is 1.758, and the most common byte value takes 6.35% of the held-out bytes.
+  - A smooth 4-channel interleaved uint8 signal compresses like interleaved 4-beam ADCP echo intensity.
+- Logs:
+  - `.data/logs/mpc_naip_wa2017_ads100_rgbn_ortho_u8/{build,verify}.latest.log`
+  - `.data/pipeline/logs/mpc_naip_wa2017_ads100_rgbn_ortho_u8/download.20261201_011750.log`
+  - zlsim JSON: `/tmp/autocollect/mpc_naip_wa2017_ads100_rgbn_ortho_u8/zlsim.json`
+- Decision: reject. I did not split bands into planes or re-pick tiles to push the score past the threshold; that would game the measure and break the keep-native-RGBN-order requirement. The recipe stays in staging and is working (download, build and verify all pass).
+- Retry conditions:
+  - the zlsim breadth thresholds are recalibrated, or the `adcp_echo_intensity_u8` families leave the 8-bit library, and a rerun of `zlsim.py gate` returns OK or STRONG
+  - or another NAIP regime (for example a 3-band or JPEG-free 60 cm year) measures as non-redundant without changing the native representation

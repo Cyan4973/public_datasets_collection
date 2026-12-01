@@ -1,0 +1,100 @@
+manifest_version = 1
+dataset_id = "darus_spring_flow_fw_left_f16"
+name = "Spring Benchmark Ground-Truth Forward Optical Flow, Left Camera, Native IEEE Float16"
+description = "Rendered ground-truth forward optical-flow fields (per-pixel u, v displacement in pixels to the next frame) of the Spring scene-flow / optical-flow / stereo benchmark (Mehl et al., CVPR 2023), rendered with Blender Cycles from the Blender Studio open movie Spring at 3840x2160 (2x the 1920x1080 image resolution per axis). One native IEEE binary16 [2160, 3840, 2] frame per scene, the middle frame of 25 of the 37 training scenes, cut by HTTP byte range out of the official DaRUS train_flow_FW_left.zip."
+homepage = "https://spring-benchmark.org/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "http://creativecommons.org/licenses/by/4.0"
+citation = "Lukas Mehl, Jenny Schmalfuss, Azin Jahedi, Yaroslava Nalivayko, Andres Bruhn: Spring: A High-Resolution High-Detail Dataset and Benchmark for Scene Flow, Optical Flow and Stereo. Proc. IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), 2023 (arXiv:2303.01943). Data: doi:10.18419/darus-3376 (DaRUS, University of Stuttgart). Rendered from 'Spring' (2019), Blender Studio / Blender Foundation open movie, CC BY 4.0."
+notes = "The DaRUS dataset API (doi:10.18419/darus-3376, version 2.0, released 2023-07-17) declares latestVersion.license = {name: 'CC BY 4.0', uri: 'http://creativecommons.org/licenses/by/4.0'} for the dataset, which covers every file including train_flow_FW_left.zip (datafile 199011, restricted = false). download.sh re-fetches that JSON and fails unless the license, file id, size and MD5 still match. The spring-benchmark.org home page states 'The Spring movie assets by Blender Foundation are licensed under CC BY 4.0' (download.sh re-checks it, warning only). Attribution required for both: Mehl et al. (Spring benchmark, DaRUS) and Blender Studio / Blender Foundation (movie Spring)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official University of Stuttgart DaRUS Dataverse file, fetched anonymously by range requests through the DaRUS access API (303 redirect to the institute's S3 store, re-resolved on every request). Content is synthetic ground truth rendered from an animated open movie; no people or personal data."
+usage_notes = "Computer-graphics ground truth published for research benchmarking; emitted unchanged as binary16 words for numeric compression research. CC BY 4.0 attribution to the Spring authors and to Blender Studio applies."
+
+[[origins]]
+id = "darus"
+name = "DaRUS (Data Repository of the University of Stuttgart), dataset doi:10.18419/darus-3376"
+url = "https://darus.uni-stuttgart.de/dataset.xhtml?persistentId=doi:10.18419/darus-3376"
+type = "data_portal"
+notes = "Dataverse; 18 files. The access URL /api/access/datafile/<id> answers 303 with a presigned S3 URL (expires; HEAD refused) that serves Range requests with 206."
+
+[[origins]]
+id = "spring_benchmark_site"
+name = "Spring benchmark website"
+url = "https://spring-benchmark.org/"
+type = "website"
+notes = "Project page; documents the 4x super-resolution (3840x2160) scene-flow ground truth and the Blender Studio CC BY 4.0 asset license."
+
+[[resources]]
+id = "train_flow_fw_left_members"
+origin = "darus"
+url = "https://darus.uni-stuttgart.de/api/access/datafile/199011"
+type = "exact_file_selection"
+version = "DaRUS dataset version 2.0 (2023-07-17); train_flow_FW_left.zip 47,214,992,751 bytes, MD5 5cf887fa4b2003909db31336ab917664, S3 ETag \"0ba29b3ee0f73403e47703a4d3e062d4-9006\", Last-Modified 2023-03-10"
+access = "Anonymous HTTP range GETs only, each re-resolved through the DaRUS redirect: zip tail (128 KiB), central directory (664,461 bytes at offset 47,214,328,192, sha256 34b766317004eb081f56a65f5c08cb37df2482e39697a89bfecd723f1238f35c), then local header + compressed bytes of 25 members. The 47 GB archive is never fetched whole."
+size_bytes = 245498280
+sha256 = ""
+local_path = "downloads/darus_spring_flow_fw_left_f16/members/"
+notes = "25 deflated members spring/train/<scene>/flow_FW_left/flow_FW_left_<NNNN>.flo5 (2.99-17.5 MB compressed, 244,194,241 bytes over the wire plus ~0.8 MB tail/CD). size_bytes is the total inflated .flo5 size kept on disk; each member's offset, compressed/inflated size and CRC-32 are pinned in sources.tsv, and the sidecar JSON records its sha256."
+
+[[resources]]
+id = "darus_dataset_metadata"
+origin = "darus"
+url = "https://darus.uni-stuttgart.de/api/datasets/:persistentId/?persistentId=doi:10.18419/darus-3376"
+type = "api_query_result"
+version = "dataset version 2.0"
+access = "Anonymous JSON GET."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/darus_spring_flow_fw_left_f16/upstream/darus_dataset.json"
+notes = "License evidence and file identity; checked field by field (scripts/check_darus.py) rather than hash-pinned because Dataverse may reorder JSON keys."
+
+[local_paths]
+downloads = "downloads/darus_spring_flow_fw_left_f16/"
+filtered = "filtered/darus_spring_flow_fw_left_f16/"
+index = "index/darus_spring_flow_fw_left_f16/"
+samples = "samples/darus_spring_flow_fw_left_f16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/darus_spring_flow_fw_left_f16/samples.jsonl"
+summary = "Range-GET the central directory of the DaRUS train_flow_FW_left.zip, select the middle frame of 25 evenly spaced training scenes, range-GET and raw-inflate only those .flo5 members, decode the float16[2160, 3840, 2] HDF5 dataset 'flow' with a pure-stdlib reader, and emit its binary16 words unchanged as one sample per frame."
+deterministic_notes = "Selection (scripts/selection.py over the sha256-pinned central directory): all 4963 members must match spring/train/<SSSS>/flow_FW_left/flow_FW_left_<NNNN>.flo5 over 37 scenes with contiguous frame ids; scenes sorted, index k*37//25 for k = 0..24; frame = element len//2 of the scene's sorted frame ids. The 25-scene cap comes from the 1 GB output cap (one frame is 33,177,600 bytes; 25 frames = 829,440,000 bytes). download.sh re-derives the selection and requires it to equal sources.tsv, checks the 206 Content-Range total, the local-header name, the inflated size and CRC-32, and fully decodes each HDF5. build.sh runs a synthetic self-test, then decodes each member (superblock v0, symbol-table root group, v1 object header, chunked layout v3 with 135x240x1 deflate chunks in a v1 B-tree, complete 16x16x2 chunk grid required). verify.sh re-derives the selection, re-decodes every member and requires byte identity, recomputes statistics with an independent bit-level binary16 decoder, checks chunk seams, and enforces the same policy plus floors, cap and manifest scope."
+
+[[series]]
+id = "flow_fw_left_f16"
+description = "Ground-truth forward optical flow of every pixel of one Spring frame (left camera), 2160 rows x 3840 columns x 2 components (u, v), IEEE binary16."
+semantic_meaning = "For each pixel of the 2x super-resolved left-camera frame t, the horizontal (u) and vertical (v) displacement in pixels to its position in frame t+1, rendered as ground truth from the Blender scene geometry and motion (Blender Cycles, Spring movie assets). Signed, piecewise smooth over objects with sharp motion boundaries; magnitudes depend on camera and character motion in each scene. Pixels where flow is undefined are NaN (see missing_value_policy)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The upstream HDF5 datatype is IEEE binary16 (class 1, size 2, sign bit 15, exponent 5 bits at bit 10, mantissa 10 bits, bias 15, little-endian), so the words are emitted exactly as stored, without widening or rescaling."
+source_resources = ["train_flow_fw_left_members", "darus_dataset_metadata"]
+source_format = "HDF5 file per frame (.flo5; superblock v0, chunked 135x240x1, deflate level 5) stored deflated inside the DaRUS zip64 archive"
+source_field = "flow[2160, 3840, 2] float16 forward optical flow (u, v) in pixels"
+float_format = "ieee754"
+filtered_input_path = "filtered/darus_spring_flow_fw_left_f16/build_stats.json"
+filtering = "One frame per selected scene (see deterministic_notes): 25 of the 37 training scenes, forward flow of the left camera only (no backward flow, right camera, disparity or images from the other DaRUS files). Every pixel and both components of a selected frame are kept."
+missing_value_policy = "No value is filtered, rounded, clipped or imputed. NaN words (undefined flow; about 0.03% of values in the scout's probe frame) and any Inf words are kept bit-exact and counted per sample (nan_value_count, inf_value_count, u_nan_count, v_nan_count in the index); min/max/u_min/u_max/v_min/v_max are taken over finite stored binary16 values only, and verify.sh recomputes them with the same rule. Fatal (build and verify fail): a member that does not match its pins or does not decode to float16[2160, 3840, 2]; more than 5% non-finite values in a frame; any finite |value| > 8192 px. Dropped and recorded in build_stats.json (degenerate content, re-derived by verify): one 16-bit word covering more than 90% of a frame, or fewer than 256 distinct words. Frames whose most common word exceeds 50% are listed in build_stats.json but kept."
+conversion = "Range-GET the deflated zip member, raw-inflate it (zlib wbits -15) and check the CRC-32, then do a pure-stdlib HDF5 decode: superblock v0, the root symbol table to the link 'flow', the v1 object header (dataspace, IEEE binary16 datatype, deflate-only filter pipeline, layout v3 chunked), the v1 chunk B-tree (512 chunks), then zlib-inflate each 135x240x1 chunk and scatter it into C order. Write the 16,588,800 little-endian binary16 words unchanged in (row, column, component) order, u and v interleaved as stored. One sample per frame."
+numeric_kind = "float"
+bit_width = 16
+endianness = "little"
+sample_format = "raw little-endian IEEE binary16 array, C order [2160, 3840, 2]"
+sample_geometry = "image_rows_by_columns_by_vector_component"
+sample_rank = 3
+sample_axes = ["image_row", "image_column", "flow_component_uv"]
+natural_record_kind = "rendered_frame_forward_optical_flow_field"
+sample_count = 25
+total_size_bytes = 829440000
+output_path = "samples/darus_spring_flow_fw_left_f16/flow_fw_left_f16/"
+measurement_type = "dense_vector_field"
+instrument_line = "blender_cycles_spring_render_groundtruth"
+archive_collection = "darus.uni-stuttgart.de/darus-3376"

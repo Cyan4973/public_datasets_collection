@@ -1,0 +1,26 @@
+# Open-H-RF Dartmouth Ring-Array Ultrasound Computed Tomography (USCT) of Digital Breast Phantoms, 3D k-Wave Simulations: Single-Transmit Channel Waveforms (256-element 110.9 mm ring, 1.5 MHz toneburst, 2161 samples at 12 MHz), Native Float32
+
+- Candidate id: `hf_openhrf_dartmouth_usct_3d_kwave_rf_f32`
+- Width: float32
+- Quantity: Simulated acoustic pressure (a.u.) received on each of 256 ring elements after a single-element 1.5 MHz 5-cycle toneburst transmit, from kspaceFirstOrder3D propagation through VICTRE-derived breast phantoms. It contains through-transmission plus scattered arrivals, with a very large dynamic range (about ±2e11 down to ~1e-1).
+- Source: https://huggingface.co/datasets/nvidia/Open-H-RF/tree/main/dartmouth-uct
+- Resources: https://huggingface.co/datasets/nvidia/Open-H-RF/resolve/4d1c88e8898a68f2d91e09c4b0259fc9638a72fc/dartmouth-uct/README.md, https://huggingface.co/api/datasets/nvidia/Open-H-RF/tree/4d1c88e8898a68f2d91e09c4b0259fc9638a72fc/dartmouth-uct/data/3d, https://huggingface.co/datasets/nvidia/Open-H-RF/resolve/4d1c88e8898a68f2d91e09c4b0259fc9638a72fc/dartmouth-uct/data/3d/phantom_-1036931238_zoff+34.hdf5
+- License: CC-BY-4.0
+- License evidence: https://huggingface.co/datasets/nvidia/Open-H-RF/blob/main/dartmouth-uct/README.md
+- License quote: license: cc-by-4.0 ... License / Terms of Use: Creative Commons Attribution 4.0 International (CC BY 4.0). Retain attribution and identify modifications when reusing the data.
+- Natural record: One single-transmit channel-capture frame (the card's unit: '476 x 64 (3D-sim) ... single-Tx channel-capture frames'). It is raw_data[0, tx] with shape (2161 time samples, 256 receive elements) = 553,216 float32 values (2.21 MB). The 3D-sim set has 476 acquisitions (phantom x ring z-offset) with 64 transmits each, about 30,464 frames.
+- Estimated samples: 300
+- Estimated primary values: 166,000,000
+- Estimated download bytes: 590,000,000
+- Estimated primary bytes: 664,000,000
+- Decode path: The files are zea v0.1.6 HDF5. tracks/track_0/data/raw_data has shape (1, 64, 2161, 256, 1), float32, chunked 3 transmits per chunk (6,638,592 decoded bytes), filter 32001 blosc1/zstd/bitshuffle with typesize 4. Use the same pure-stdlib HDF5 walker and blosc primitives as datasets/hf_openhrf_ulmshare_mouse_brain_iq_i16/scripts (generalise typesize to 4). Range-read the metadata blocks and then one chunk per acquisition (about 5.8 MB stored) from about 100 of the 476 3D-sim files. Split each decoded chunk into its 3 single-transmit (2161 x 256) frames in C order. Restrict strictly to data/3d/: the 2D-sim files are fp16-cached and widened to float32, which would be a hollow width.
+- Novelty kind: new_modality
+- Measurement type: ultrasound_computed_tomography_waveform
+- Instrument line: kwave_3d_ring256_r110.9mm_1.5mhz_toneburst
+- Archive collection: huggingface_nvidia_open_h_rf
+- Novelty evidence: There is no USCT or ring-array transmission-ultrasound type in novelty.py --vocabulary. The nearest types are sim_acoustic_wavefield (The Well maze: 2-D spatial pressure snapshots, a different structure), ultrasound_rf_channel_data (16-bit in-vivo pulse-echo IQ, ulmshare) and ct_projection (X-ray/neutron sinograms). This candidate is full-ring transmission + reflection waveforms from a 3-D k-Wave solver, with no measurement noise and a wide float dynamic range. novelty.py found no usct, dartmouth or k-Wave match in the recipes, registry, ledger or downstream.
+- Homogeneity: 3D-sim only: one solver (kspaceFirstOrder3D), one PURE-calibrated 110.9 mm 256-element ring, the same 1.5 MHz 5-cycle toneburst, 12 MHz sampling and 2161 samples, the same phantom family (VICTRE breast) and the same a.u. pressure scale. Exclude the 2D-sim subset (different geometry, 6.67 MHz, fp16-faithful values).
+- Risks: (1) Synthetic (simulation) material. It is an open, pinned model output, which the priorities welcome as a simulation class, but the judge may weigh it differently. (2) Byte-gate risk: a CASSM crosswell shot-gather f32 family was rejected as near wmap_temperature. These noise-free k-Wave waveforms have exact zeros before first arrival and exponents spread over about 14 octaves, which should separate them, but this is untested. (3) Splitting a 3-transmit chunk into single-transmit frames must be justified as the card's natural unit and not tiling. Alternatively, keep whole 3-transmit chunks as recorded. (4) HF anonymous API rate limits; CDN range GETs worked.
+- Probe evidence: The tree listing at revision 4d1c88e8 shows data/3d with 476 files, 59.52 GB, each file 124.8-126.5 MB. For phantom_-1036931238_zoff+34.hdf5 (125,042,688 B), the metadata parsed and chunk (0,18,0,0,0) resolved (each chunk holds 3 transmits). Range-GET of the 5,797,846-byte chunk: blosc v2, flags 0x94, typesize 4, nbytes 6,638,592. Decoded 1,659,648 float32 values: min -1.90e11, max 1.86e11, 331,580 distinct of 331,930 subsampled values, zeros 0.05%. Exponents span 135..148 (2^8..2^21) plus small values. The time series starts with exact zeros before arrival. The card says 3D-sim RF is 'the native float32 simulation output'.
+
+Proposed by the autocollect scout on 2026-11-30 (transcript `.data/pipeline/logs/scout_32bit/scout.20261130_173859_220990.jsonl`).

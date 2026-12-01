@@ -1,0 +1,105 @@
+manifest_version = 1
+dataset_id = "rodare_gelbe_cebr3_pmt_waveform_u16"
+name = "RODARE 2807 gELBE CeBr3 + R13408 PMT Raw Digitizer Waveforms (14-bit ADC, uint16)"
+description = "Raw 2.5 GS/s 14-bit digitizer waveforms of a 1-inch CeBr3 scintillator on a Hamamatsu R13408-100 PMT under the 13 MHz ELBE bremsstrahlung beam: one bounded leading block (1600 RF frames = 4,000,000 samples = 1.6 ms) of chA.bin per measurement run, for 29 beam-on runs sharing one detector configuration."
+homepage = "https://doi.org/10.14278/rodare.2807"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Raw data of the gELBE beam time 23203137-ST (October 2023), 'High-count rate photon detection with scintillators coupled to photomultiplier tubes and fast digitizers', Rodare, Helmholtz-Zentrum Dresden-Rossendorf, version 1.0 (2024-04-16), DOI 10.14278/rodare.2807."
+notes = "The record API (https://rodare.hzdr.de/api/records/2807) declares metadata.license.id = CC-BY-4.0 and access_right = open; download.sh re-checks both on every run. Attribute the RODARE record and DOI."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official HZDR RODARE repository record; raw detector physics data from an accelerator beam time. No personal data."
+usage_notes = "Only the 14-bit ADC field of chA.bin is emitted. DAQ screenshots, ROOT logs, and operator notes are read only for validation/selection and are not emitted."
+
+[[origins]]
+id = "rodare_2807"
+name = "RODARE record 2807 (HZDR)"
+url = "https://rodare.hzdr.de/record/2807"
+type = "data_portal"
+version = "1.0 (published 2024-04-16)"
+notes = "444 files, 7.22 TB: one tar.gz per measurement (folder named by acquisition start time) plus Data_table.xlsx. The file server answers accept-ranges: none and ignores HTTP Range."
+
+[[resources]]
+id = "record_metadata"
+origin = "rodare_2807"
+url = "https://rodare.hzdr.de/api/records/2807"
+type = "api_query_result"
+version = "live"
+access = "Anonymous JSON API."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/rodare_gelbe_cebr3_pmt_waveform_u16/record_2807.json"
+notes = "Not hash-pinned (live record JSON); validated for license CC-BY-4.0, DOI 10.14278/rodare.2807, open access, and the exact size + md5 of every pinned run tar.gz and of Data_table.xlsx."
+
+[[resources]]
+id = "data_table"
+origin = "rodare_2807"
+url = "https://rodare.hzdr.de/api/files/843325d3-377a-44e5-97b5-5e0be0974e1f/Data_table.xlsx"
+type = "file"
+version = "md5 71e58afa066e73e1a255eb59d43e5ecb"
+access = "Anonymous HTTPS."
+size_bytes = 56290
+sha256 = "c2fe7229d0c89082e0b61396634c37152586ae6874abad20981432f21efc6f90"
+local_path = "downloads/rodare_gelbe_cebr3_pmt_waveform_u16/Data_table.xlsx"
+notes = "Per-measurement settings (PMT, divider base, CB board, HV, gate voltage, paddle count, source, baseline, completion flag, comments). Parsed with zipfile + ElementTree to re-derive and assert the pinned run selection."
+
+[[resources]]
+id = "run_prefixes"
+origin = "rodare_2807"
+url = "https://rodare.hzdr.de/api/files/843325d3-377a-44e5-97b5-5e0be0974e1f/<run>%2B0200.tar.gz"
+type = "bounded_stream_prefix_selection"
+version = "29 runs pinned in runs.tsv"
+access = "Bounded stream 'curl -sL URL | head -c 6291456' per run (the server ignores Range); at most 3 bounded attempts per run, never a full-file fetch."
+size_bytes = 182452224
+sha256 = ""
+local_path = "downloads/rodare_gelbe_cebr3_pmt_waveform_u16/prefixes/"
+notes = "29 x 6,291,456 bytes. runs.tsv pins, per run, the full tar.gz size and md5 (checked against the live record) and the SHA-256 of the leading 1,048,576 bytes (measured on 2026-11-30); download.sh also records the SHA-256 of the full 6 MiB prefix on first fetch (prefix_sha256.tsv) and fails if a later fetch differs. Each prefix inflates to ~11 MB: the run directory, chA.root, gui.png, log.root, optional hv*.txt and zdt.log, then the head of chA.bin (GNU base-256 size 17,179,869,184)."
+
+[local_paths]
+downloads = "downloads/rodare_gelbe_cebr3_pmt_waveform_u16/"
+filtered = "filtered/rodare_gelbe_cebr3_pmt_waveform_u16/"
+index = "index/rodare_gelbe_cebr3_pmt_waveform_u16/"
+samples = "samples/rodare_gelbe_cebr3_pmt_waveform_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/rodare_gelbe_cebr3_pmt_waveform_u16/samples.jsonl"
+summary = "Stream a fixed 6 MiB prefix of each of 29 pinned run archives, inflate the truncated gzip stream, walk the tar headers to chA.bin, skip its 32-word DAQ preamble, and emit the next 4,000,000 words masked to their 14-bit ADC field as one little-endian uint16 sample per run."
+deterministic_notes = "Run selection is a fixed rule over Data_table.xlsx (PMT 3, base 6, CB 4, HV 900 V, RF 13 MHz, Active 1, Completed 2, 16 GiB chA.bin, recorded 2023-10-20 before 15:00, PaddleCount >= 2000), re-derived and asserted equal to runs.tsv on every download and build. The 15:00 cut follows the operator log: from the 15:15 run on the acquisition order changed to 'first run DAQ => init beam', and a 77-run prefix survey (2026-11-30) confirmed that leading chA.bin blocks of later runs are beam-off (2-27 kcps of source/background pulses) while the selected runs are beam-on from the first sample. Samples are a fixed 1600 RF frames (2500 samples = 13 periods of 13 MHz) counted from the first post-preamble word. Builder decodes with a hand-written zlib + tar walk; verify.sh re-derives every sample with stdlib tarfile 'r|gz' streaming and byte-compares. Degeneracy rules (both scripts): mode fraction <= 0.90, >= 100 distinct codes, range >= 300 codes, >= 40 pulses exceeding the median by 300 codes."
+
+[[series]]
+id = "cebr3_pmt_anode_adc14_u16"
+description = "Continuous 2.5 GS/s digitized anode signal of a CeBr3 scintillator + R13408-100 PMT under pulsed bremsstrahlung, 14-bit ADC codes."
+semantic_meaning = "AD9689 14-bit ADC code (0..16383 over 1.7 Vpp) of the shaped PMT anode signal, sampled every 0.4 ns phase-locked to the 13 MHz ELBE RF: a noisy baseline (median about code 85-150, sigma ~37 codes) with fast scintillation pulses up to several thousand codes and an RF-locked prompt-gamma structure every 192.3 samples; pulse rate rises across runs with beam current (~0.05-1.2 Mcps of >300-code pulses), with ADC underflow (code 0) reaching ~9% of samples in the highest-rate runs."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Each stored chA.bin word packs the 14-bit ADC code in bits 0-13 and the negated paddle beam-monitor logic level in bit 14 (record description); the primary value is the documented field extraction value & 0x3FFF, left at its native 16-bit container width with no rescaling. The paddle bit is a 1-bit logic flag and is not emitted (its low-fraction per run is recorded in ingest_stats.json)."
+source_resources = ["run_prefixes", "data_table", "record_metadata"]
+source_format = "gzip-compressed GNU tar per run; member chA.bin = headerless little-endian uint16 digitizer words after a 32-word DAQ preamble"
+source_field = "chA.bin ADC field (bits 0-13 of each little-endian 16-bit word)"
+filtered_input_path = "filtered/rodare_gelbe_cebr3_pmt_waveform_u16/ingest_stats.json"
+filtering = "29 runs selected by the Data_table.xlsx rule in processing.deterministic_notes. Within each run: skip the 32-word preamble (words 0-15 fixed markers 0xBEEF/0xDEAD x4 and 0xAFFE x8, words 16-27 zero, words 28-31 variable), keep the next 4,000,000 words, require bit 15 clear in all of them."
+missing_value_policy = "No missing values in a continuous digitizer stream. ADC underflow (code 0) and overflow (code 16383) are native clipped readings and are preserved. A short prefix, a changed preamble, any post-preamble word with bit 15 set, or a failed degeneracy rule is fatal."
+conversion = "Inflate the truncated gzip stream (zlib wbits 31), walk 512-byte tar headers (checksum, ustar magic, member names and order, GNU base-256 size 17,179,869,184 for chA.bin), read words 32..4,000,031 of chA.bin as little-endian uint16, AND with 0x3FFF, write as little-endian uint16 in source order."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw little-endian uint16 14-bit ADC waveform"
+sample_geometry = "1d_time_series"
+sample_rank = 1
+sample_axes = ["time_0p4ns"]
+natural_record_kind = "leading_1600_rf_frame_block_of_one_measurement_run_chA_waveform"
+sample_count = 29
+total_size_bytes = 232000000
+output_path = "samples/rodare_gelbe_cebr3_pmt_waveform_u16/cebr3_pmt_anode_adc14_u16/"
+measurement_type = "scintillator_pmt_waveform"
+instrument_line = "HZDR CeBr3 1in + Hamamatsu R13408-100 PMT, Struck SFMC01+SIS1160 (AD9689) 2.5 GS/s 14-bit at ELBE gELBE"
+archive_collection = "rodare_hzdr"

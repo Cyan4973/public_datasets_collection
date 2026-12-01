@@ -1,0 +1,154 @@
+manifest_version = 1
+dataset_id = "dataverse_mst_phri_robot_handle_force_torque_f64"
+name = "Missouri S&T Overground pHRI Robot: 1 kHz Handle Force/Torque and Arm/Base Angles per Trial (Float64)"
+description = "Every usable trial (239 of 240) of the Missouri S&T overground physical human-robot interaction experiment (Regmi, Burns, Song; Harvard Dataverse doi:10.7910/DVN/CC355J, CC0). Five participants guided a mobile robot through its handle; a cRIO logger recorded the ATI Mini45 handle force/torque and the robot angles at 1 kHz. Each trial workbook yields three float64 samples: the interleaved force triplet (N), the interleaved torque triplet (Nm), and the interleaved Th1/Th2/Beta angle triplet (rad), copied exactly from the doubles stored in the xlsx cells."
+homepage = "https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/CC355J"
+
+[license]
+name = "Creative Commons Zero 1.0 Universal (public domain dedication)"
+spdx = "CC0-1.0"
+url = "http://creativecommons.org/publicdomain/zero/1.0"
+citation = "Regmi, Sambad; Burns, Devin; Song, Yun Seong. Experiment dataset for the journal - \"A Robot for Overground Physical Human-Robot Interaction Experiments\". Harvard Dataverse, V1 (released 2022-10-21), doi:10.7910/DVN/CC355J. Article: Regmi S, Burns D, Song YS (2022) A robot for overground physical human-robot interaction experiments. PLOS ONE 17(11): e0276980, doi:10.1371/journal.pone.0276980."
+notes = "Dataverse native API, dataset version 1.0 (RELEASED 2022-10-21): license {name: 'CC0 1.0', uri: http://creativecommons.org/publicdomain/zero/1.0, rightsIdentifier: CC0-1.0}; termsOfUse empty; all 240 files restricted=false. download.sh re-checks license, version state and every file pin before fetching."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Harvard Dataverse deposit by the Missouri University of Science and Technology pHRI lab; original xlsx uploads fetched through the Dataverse access API (?format=original), which redirects to the Dataverse S3 store."
+usage_notes = "Human-participant study, but the deposit is de-identified (subject_01..subject_05) and holds only robot-side force/torque and angle channels, with no demographic or identifying fields."
+
+[[origins]]
+id = "harvard_dataverse_cc355j_v1"
+name = "Harvard Dataverse: Experiment dataset for 'A Robot for Overground Physical Human-Robot Interaction Experiments'"
+url = "https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/CC355J"
+type = "data_portal"
+version = "1.0"
+notes = "240 files: subject_01..05 x 48 trials (4 blocks x 12 cases) named block_BB_case_CC. 239 were ingested by Dataverse as .tab with the xlsx kept as original; subject_04/block_01_case_02.xlsx (datafile 4977316, 6,209 bytes) was never ingested and carries the depositor description 'Corrupted file - Discard this file!!', so it is excluded."
+
+[[resources]]
+id = "dataverse_version_metadata"
+origin = "harvard_dataverse_cc355j_v1"
+url = "https://dataverse.harvard.edu/api/datasets/:persistentId/versions/1.0?persistentId=doi:10.7910/DVN/CC355J"
+type = "api_query_result"
+version = "1.0"
+access = "Anonymous Dataverse native API."
+size_bytes = 219187
+sha256 = ""
+local_path = "downloads/dataverse_mst_phri_robot_handle_force_torque_f64/dataset_version_1.0.json"
+notes = "Re-validates license, version state and per-file id / folder / original name / original size / MD5 / restricted against sources.tsv. Size is indicative (the JSON may be re-serialized), so it is not hash-pinned."
+
+[[resources]]
+id = "trial_workbooks"
+origin = "harvard_dataverse_cc355j_v1"
+url = "https://dataverse.harvard.edu/api/access/datafile/{file_id}?format=original"
+type = "file"
+version = "1.0"
+access = "Anonymous; HTTP redirect to a presigned S3 GET, re-resolved on each attempt; resumable."
+size_bytes = 418751871
+sha256 = ""
+local_path = "downloads/dataverse_mst_phri_robot_handle_force_torque_f64/subject_NN/block_BB_case_CC.xlsx"
+notes = "239 original xlsx uploads (1.2-2.6 MB each), pinned by Dataverse datafile id, originalFileSize and MD5 in sources.tsv (Dataverse publishes MD5 of the original bytes, not SHA-256; confirmed on 4 probe downloads). The ingested .tab derivatives are not used."
+
+[local_paths]
+downloads = "downloads/dataverse_mst_phri_robot_handle_force_torque_f64/"
+filtered = "filtered/dataverse_mst_phri_robot_handle_force_torque_f64/"
+index = "index/dataverse_mst_phri_robot_handle_force_torque_f64/"
+samples = "samples/dataverse_mst_phri_robot_handle_force_torque_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/dataverse_mst_phri_robot_handle_force_torque_f64/samples.jsonl"
+summary = "Fetch the 239 pinned trial workbooks, parse each worksheet with a stdlib xlsx reader (zipfile + ElementTree; shared-string header, cell references resolved), and emit three raw little-endian float64 samples per trial: [rows, 3] force, torque and angle triplets in source row order."
+deterministic_notes = "sources.tsv (generated by scripts/discover.py from the version 1.0 JSON) fixes the trial list, order, datafile ids, sizes and MD5s. Every data row of every trial is kept in file order: no resampling, deduplication, rounding or unit change. The F/T channel is sample-and-hold within the 1 kHz log (repeated consecutive rows) and the time column has occasional 2-7 ms gaps; both are native and kept. Header must equal the 11 expected column names; every data row must have exactly 11 numeric cells A..K, contiguous row numbers, finite values, integer strictly increasing Time (mSec), at least 1,000 rows. Drop policy (same in build and verify): a trial is removed from all three series if any of the 9 emitted lanes has fewer than 50 distinct values; verify fails if more than 5% of trials are dropped. verify_phri.py re-parses every workbook with an independent regex tokenizer and requires byte-identical samples, an exact index (min/max from the stored float64, sha256, provenance), matching manifest totals, no duplicate samples and a float32-exact share of at most 0.5 per series."
+
+[[series]]
+id = "force_xyz_f64"
+description = "Handle interaction force Fx, Fy, Fz (N) for one trial, 1 kHz, row-major [rows, 3]."
+semantic_meaning = "Interaction force measured by the ATI Mini45 six-axis force/torque sensor under the robot's handle while a participant physically guided the overground robot (columns 'Fx (N)', 'Fy (N)', 'Fz (N)'), logged once per 1 ms tick by the robot's NI cRIO 9045 LabVIEW program; the sensor value is sample-and-hold between updates."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The xlsx cells store IEEE doubles written by Excel as up-to-17-significant-digit decimals (e.g. 0.54159299999999999); float() recovers each stored double exactly and it is packed unchanged. The logger quantized values to 6 decimal places before Excel stored them as doubles; the double is the stored type (probe: float32-exact share 0.0000)."
+source_resources = ["trial_workbooks", "dataverse_version_metadata"]
+source_format = "Office Open XML spreadsheet (xlsx), single worksheet, header row of shared strings then one numeric row per 1 ms logger tick"
+source_field = "columns B-D 'Fx (N)', 'Fy (N)', 'Fz (N)'"
+filtered_input_path = "filtered/dataverse_mst_phri_robot_handle_force_torque_f64/build_summary.json"
+filtering = "All 239 pinned trials and every data row; only trials failing the degenerate-lane drop policy are excluded (recorded in build_summary.json). Time (mSec) and Cases (perturbation-phase label) are not emitted; Time first/last and the dt histogram are recorded per trial in build_summary.json."
+missing_value_policy = "The source has no blanks or sentinels. Any missing, empty, non-numeric or non-finite cell, a row gap, a wrong header or a non-increasing time column is fatal in download.sh (check-file), build and verify; nothing is filled, interpolated or dropped at row level."
+conversion = "float(cell text) for Fx, Fy, Fz of each row; struct.pack('<3d') per row in file order; write samples/<id>/force_xyz_f64/<subject>_<block>_<case>.f64."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array, row-major [rows, 3]"
+sample_geometry = "multichannel_time_series"
+sample_rank = 2
+sample_axes = ["logger_tick_1ms", "force_axis"]
+natural_record_kind = "phri_trial_recording"
+measurement_type = "robot_handle_force_torque"
+instrument_line = "Missouri S&T pHRI overground robot: ATI Mini45 handle F/T sensor and Kollmorgen AKM32E arm encoders logged by an NI cRIO 9045 at 1 kHz"
+archive_collection = "harvard_dataverse"
+sample_count = 239
+total_size_bytes = 117009840
+output_path = "samples/dataverse_mst_phri_robot_handle_force_torque_f64/force_xyz_f64/"
+
+[[series]]
+id = "torque_xyz_f64"
+description = "Handle interaction torque Tx, Ty, Tz (Nm) for one trial, 1 kHz, row-major [rows, 3]."
+semantic_meaning = "Interaction torque measured by the same ATI Mini45 handle force/torque sensor (columns 'Tx (Nm)', 'Ty (Nm)', 'Tz (Nm)'), logged once per 1 ms tick, sample-and-hold between sensor updates. Kept separate from force because the unit and scale differ."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Same storage as force: Excel doubles recovered exactly by float(), 6-decimal logger quantization, float32-exact share 0.0001 in probes."
+source_resources = ["trial_workbooks", "dataverse_version_metadata"]
+source_format = "Office Open XML spreadsheet (xlsx), single worksheet, header row of shared strings then one numeric row per 1 ms logger tick"
+source_field = "columns E-G 'Tx (Nm)', 'Ty (Nm)', 'Tz (Nm)'"
+filtered_input_path = "filtered/dataverse_mst_phri_robot_handle_force_torque_f64/build_summary.json"
+filtering = "Same trials and rows as force_xyz_f64."
+missing_value_policy = "Same as force_xyz_f64: no blanks or sentinels exist; any malformed or non-finite cell is fatal."
+conversion = "float(cell text) for Tx, Ty, Tz of each row; struct.pack('<3d') per row in file order; write samples/<id>/torque_xyz_f64/<subject>_<block>_<case>.f64."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array, row-major [rows, 3]"
+sample_geometry = "multichannel_time_series"
+sample_rank = 2
+sample_axes = ["logger_tick_1ms", "torque_axis"]
+natural_record_kind = "phri_trial_recording"
+measurement_type = "robot_handle_force_torque"
+instrument_line = "Missouri S&T pHRI overground robot: ATI Mini45 handle F/T sensor and Kollmorgen AKM32E arm encoders logged by an NI cRIO 9045 at 1 kHz"
+archive_collection = "harvard_dataverse"
+sample_count = 239
+total_size_bytes = 117009840
+output_path = "samples/dataverse_mst_phri_robot_handle_force_torque_f64/torque_xyz_f64/"
+
+[[series]]
+id = "joint_angles_f64"
+description = "Robot angles Th1, Th2, Beta (rad) for one trial, 1 kHz, row-major [rows, 3]."
+semantic_meaning = "Robot angle channels 'Th1 (rad)', 'Th2 (rad)', 'Beta (rad)' logged with the force data at 1 kHz. The paper (PLOS ONE e0276980) describes a two-motor closed-loop five-bar arm whose handle position is computed from the motor encoders; Th1/Th2 are the arm angles derived from those encoders. Beta is not defined in the paper or deposit; its range and smoothness suggest a further angle of the arm/handle kinematics. All three are radians from the same logger."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Same storage as force: Excel doubles recovered exactly by float(), 6-decimal logger quantization, float32-exact share 0.0001 in probes."
+source_resources = ["trial_workbooks", "dataverse_version_metadata"]
+source_format = "Office Open XML spreadsheet (xlsx), single worksheet, header row of shared strings then one numeric row per 1 ms logger tick"
+source_field = "columns H-J 'Th1 (rad)', 'Th2 (rad)', 'Beta (rad)'"
+filtered_input_path = "filtered/dataverse_mst_phri_robot_handle_force_torque_f64/build_summary.json"
+filtering = "Same trials and rows as force_xyz_f64."
+missing_value_policy = "Same as force_xyz_f64: no blanks or sentinels exist; any malformed or non-finite cell is fatal."
+conversion = "float(cell text) for Th1, Th2, Beta of each row; struct.pack('<3d') per row in file order; write samples/<id>/joint_angles_f64/<subject>_<block>_<case>.f64."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array, row-major [rows, 3]"
+sample_geometry = "multichannel_time_series"
+sample_rank = 2
+sample_axes = ["logger_tick_1ms", "angle_channel"]
+natural_record_kind = "phri_trial_recording"
+measurement_type = "robot_joint_angles"
+instrument_line = "Missouri S&T pHRI overground robot: ATI Mini45 handle F/T sensor and Kollmorgen AKM32E arm encoders logged by an NI cRIO 9045 at 1 kHz"
+archive_collection = "harvard_dataverse"
+sample_count = 239
+total_size_bytes = 117009840
+output_path = "samples/dataverse_mst_phri_robot_handle_force_torque_f64/joint_angles_f64/"

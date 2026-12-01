@@ -1,0 +1,13 @@
+# opentopography_ca21_bunds_sfm_point_rgb_u8
+
+- Date: 2026-11-30
+- Status: rejected
+- Candidate dataset: native 8-bit per-point photogrammetric colour from the OpenTopography CA21_Bunds structure-from-motion dense point cloud (Southern San Andreas Fault survey OT.092021.32611.1, CC BY 4.0, doi 10.5069/G94M92RG). One sample per LAZ tile, R,G,B interleaved per point, in stored point order.
+- Source: https://opentopography.s3.sdsc.edu/pc-bulk/CA21_Bunds/ (anonymous public bucket). The recipe pinned the 40 tiles of 1-50 MB by key, size, LastModified and LAS header point count.
+- Why it looked promising: the licence is clear and access is anonymous. The colour is native 8-bit: the LAS x257 words decode losslessly with v//257, and every word passed that check. The modality, SfM point colour, was not yet collected. A zlsim preview on 6 small tiles gave verdict OK (nearest distance 0.033, every neighbour losing 17% or more).
+- Failure class: not novel (byte-level redundancy, zlsim WEAK)
+- What happened: download, build, verify and the static gate all succeeded. That gave 40 samples, 52,792,775 points and 158,378,325 bytes, a byte-identical independent re-derivation, and gate.py PASS. The production `zlsim.py gate` on the full build then returned verdict WEAK, redundant=true. The stream compresses only 1.485x, so it behaves like near-incompressible noisy 8-bit data. Several existing 8-bit families compress it within 3% of its own compressor and also sit within feature distance 0.05.
+- Evidence: zlsim thresholds are loss ≤ 0.03 and distance ≤ 0.05. The matches are local:csiro_parkes_uwl_search_mode_u8:parkes_uwl_search_aa_u8 (distance 0.0385, loss 0.0083), local:noaa_rstn_sagamore_hill_srs_spectra_u8:srs_band_b_75_180mhz_u8 (0.0421, 0.0017), local:nasa_pds_magellan_fmidr_sar_u8 (0.0429, 0.0219) and downstream:cov_hillshade (0.0488, 0.0029). Own ratio 1.4852, mode share 0.033.
+- Logs: .data/logs/opentopography_ca21_bunds_sfm_point_rgb_u8/{build,verify}.latest.log; .data/pipeline/logs/opentopography_ca21_bunds_sfm_point_rgb_u8/download.20261130_220720.log; zlsim report at /tmp/autocollect/opentopography_ca21_bunds_sfm_point_rgb_u8/zlsim_full.json
+- Decision: rejected. The screener said to stop on a WEAK result rather than tune the layout or point order. Aerial RGB in point order is redundant with existing u8 families, as the screener already found for the Harney Silver lidar-RGB card.
+- Retry conditions: only if the zlsim library or thresholds change so that this family measures OK on the full 40-tile build. Do not retry by reordering points or switching to planar channels to dodge the measurement. Other OpenTopography SfM/lidar RGB surveys (ID19_Bello, CA21_Salt, CA21_Ferrum, Harney) should be expected to fail the same way.

@@ -1,0 +1,87 @@
+manifest_version = 1
+dataset_id = "mpc_sentinel3_olci_wfr_chl_oc4me_u8"
+name = "Sentinel-3 OLCI L2 Water Full Resolution OC4Me Chlorophyll-a (log10-scaled uint8 codes), One Open-Ocean 3-Minute Granule per Sample"
+description = "Thirty-six complete Sentinel-3A/3B OLCI OL_2_WFR (Level-2 water, 300 m full resolution, NT timeliness, EUMETSAT marine centre, processing baseline OL__L2M.003.05.01 / IPF-OL-2 07.06) granules from 2024-12 to 2025-11, emitted as the native uint8 CHL_OC4ME raster of each granule's chl_oc4me.nc: the OC4Me maximum-band-ratio algal pigment (chlorophyll-a) concentration stored as code c with log10(chl [mg m-3]) = 0.015748031*c - 2.0, fill 255 kept in place."
+homepage = "https://planetarycomputer.microsoft.com/dataset/sentinel-3-olci-wfr-l2-netcdf"
+
+[license]
+name = "Copernicus Sentinel Data legal notice (free, full and open access; Regulation (EU) No 377/2014 and Delegated Regulation (EU) No 1159/2013)"
+spdx = "LicenseRef-Copernicus-Sentinel-Data"
+url = "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
+citation = "Contains modified Copernicus Sentinel data 2024-2025 (Sentinel-3 OLCI OL_2_WFR, EUMETSAT marine centre), accessed through Microsoft Planetary Computer collection sentinel-3-olci-wfr-l2-netcdf."
+notes = "Legal notice text (PDF, 115,881 bytes, same document cited by the accepted recipe mpc_sentinel3_sral_sar_ku_waveform_u16): 'the law provides that users shall have a free, full and open access to Copernicus Sentinel Data ... EU law grants free access to Copernicus Sentinel Data and Service Information for the purpose of the following use in so far as it is lawful: (a) reproduction; (b) distribution; (c) communication to the public; (d) adaptation, modification and combination with other data and information; (e) any combination of points (a) to (d).' Required notice: 'Contains modified Copernicus Sentinel data [Year]' when adapted (here: decoded from NetCDF4 and re-serialized). The Planetary Computer STAC license field is 'proprietary' with no license link; it is not relied on as the grant."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Operational EU Copernicus satellite ocean-colour retrievals over open ocean; no people, personal data, or sensitive content. Files are the EUMETSAT products mirrored by Microsoft Planetary Computer; Azure Content-MD5 equals the STAC file:checksum."
+usage_notes = "Keep the Copernicus attribution notice."
+
+[[origins]]
+id = "planetary_computer_s3_olci_wfr"
+name = "Microsoft Planetary Computer sentinel-3-olci-wfr-l2-netcdf STAC collection"
+url = "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-3-olci-wfr-l2-netcdf"
+type = "api"
+notes = "STAC items (one per OL_2_WFR SAFE product = one 3-minute frame) with one asset per product member; asset chl-oc4me is the chl_oc4me.nc member. Blob access requires an anonymous short-lived SAS from https://planetarycomputer.microsoft.com/api/sas/v1/token/sentinel3euwest/sentinel-3; no account, key, or login."
+
+[[origins]]
+id = "copernicus_legal_notice"
+name = "Legal notice on the use of Copernicus Sentinel Data and Service Information"
+url = "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
+type = "website"
+notes = "European Commission legal notice granting reproduction, distribution, communication to the public and adaptation."
+
+[[resources]]
+id = "s3_ol_2_wfr_chl_oc4me_003"
+origin = "planetary_computer_s3_olci_wfr"
+url = "https://sentinel3euwest.blob.core.windows.net/sentinel-3/OLCI/OL_2_WFR___/"
+type = "file"
+version = "36 exact STAC items S3A_/S3B_OL_2_WFR_2024-12 .. 2025-11 (3 per month), SAFE products ..._MAR_O_NT_003.SEN3, member chl_oc4me.nc; hrefs, sizes and MD5 pinned in download.sh; processing_baseline OL__L2M.003.05.01, source IPF-OL-2 07.06"
+access = "Public anonymous HTTPS with a Planetary Computer SAS appended per run; resumable curl into .part files."
+size_bytes = 497400570
+sha256 = ""
+local_path = "downloads/mpc_sentinel3_olci_wfr_chl_oc4me_u8/nc/"
+notes = "NetCDF4 (netCDF 4.8.1, HDF5 1.12.1). Root links columns, rows, CHL_OC4ME, CHL_OC4ME_unc. CHL_OC4ME is H5T uint8 [rows=4090|4091][columns=4865], _FillValue 255, scale_factor 0.015748031437397003, add_offset -2.0, units 'lg(re mg.m-3)', chunked 1364x1622 (3x3 chunks, padded edge chunks) with shuffle + deflate level 5. Integrity: exact size plus MD5 (STAC file:checksum = Azure Content-MD5); download.sh also checks product_name, processing_baseline, processor, and CHL_OC4ME type/shape/chunking/filters/attributes."
+
+[local_paths]
+downloads = "downloads/mpc_sentinel3_olci_wfr_chl_oc4me_u8/"
+filtered = "filtered/mpc_sentinel3_olci_wfr_chl_oc4me_u8/"
+index = "index/mpc_sentinel3_olci_wfr_chl_oc4me_u8/"
+samples = "samples/mpc_sentinel3_olci_wfr_chl_oc4me_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/mpc_sentinel3_olci_wfr_chl_oc4me_u8/samples.jsonl"
+summary = "Fetch 36 pinned OL_2_WFR chl_oc4me.nc files, validate size/MD5/HDF5 structure, walk the HDF5 metadata with a pure-stdlib reader, inflate the 9 CHL_OC4ME chunks (shuffle is a no-op for 1-byte elements), clip the padded edge chunks, and write each granule's complete [rows][4865] uint8 raster, one sample per granule."
+deterministic_notes = "discover.sh documents the STAC selection that produced the pins on 2026-11-30: one search per calendar month 2024-12 .. 2025-11 on collection sentinel-3-olci-wfr-l2-netcdf with s3:saline_water >= 80, eo:cloud_cover <= 20, s3:processing_timeliness NT; then s3:land == 0, platform 3A/3B, href ending _MAR_O_NT_003.SEN3/chl_oc4me.nc, s3:shape [4090|4091, 4865]; per month 2xS3A+1xS3B or 1xS3A+2xS3B alternating, evenly spaced over UTC time of day (a longitude proxy, so ocean basins vary). Result: 18 S3A + 18 S3B granules. Sample order: index rows follow the plan (start time). build.sh runs a synthetic self-test first (two-level v1 chunk B-tree, deflate+shuffle, edge-chunk clipping on both axes). Exclusion rule applied identically in build and verify: a granule whose CHL_OC4ME fill (255) share exceeds 0.40 is excluded whole (never cropped); at least 30 granules must remain. verify.sh re-decodes every planned file on a second path and byte-compares."
+
+[[series]]
+id = "olci_wfr_chl_oc4me_log10_code_u8"
+description = "Sentinel-3 OLCI Level-2 full-resolution OC4Me algal pigment (chlorophyll-a) concentration, native log10-scaled uint8 codes, one complete 3-minute open-ocean granule raster per sample."
+semantic_meaning = "For every 300 m OLCI full-resolution pixel of a 3-minute daytime frame (about 1,200 km along-track x 1,270 km across-track), the near-surface chlorophyll-a concentration retrieved by the EUMETSAT OC4Me maximum-band-ratio algorithm from water-leaving reflectance, stored by the producer as uint8 code c in 0..254 with log10(chl [mg m-3]) = 0.015748031437397003*c - 2.0 (about 0.01 .. 100 mg m-3), 255 = _FillValue (land, cloud or otherwise unretrieved pixels). Open-ocean fields show mesoscale eddies, fronts and filaments plus retrieval noise."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "CHL_OC4ME is natively an HDF5 uint8 dataset with CF scale_factor/add_offset in log10 space; the recipe only removes the HDF5 chunking, shuffle and deflate. No unpacking to mg m-3, no masking with WQSF flags, no re-gridding, cropping or reordering. CHL_OC4ME_unc (uncertainty, same file) and all other OL_2_WFR members (CHL_NN, TSM_NN, reflectances, WQSF) are not emitted."
+source_resources = ["s3_ol_2_wfr_chl_oc4me_003"]
+source_format = "netcdf4_hdf5_eumetsat_sentinel3_ol_2_wfr_chl_oc4me"
+source_field = "CHL_OC4ME"
+filtered_input_path = "filtered/mpc_sentinel3_olci_wfr_chl_oc4me_u8/build_summary.json"
+filtering = "All pixels of CHL_OC4ME of each kept granule (one granule = one sample). Granules were selected at the STAC level to be open ocean (s3:land 0, s3:saline_water >= 80, eo:cloud_cover <= 20). A granule whose decoded fill share exceeds 0.40 is excluded whole by build.sh and verify.sh alike and listed in build_summary.json."
+missing_value_policy = "_FillValue 255 is preserved in place (never remapped or cropped); per-sample fill counts and fractions are recorded in the index. Granules with fill fraction > 0.40 are excluded whole. Kept granules must have >= 50 distinct non-fill codes and a median non-fill code in 20..200 (0.02 .. 14 mg m-3), else build and verify fail. Missing chunks, unexpected filters, baseline/processor mismatches, and size/MD5/structure mismatches are fatal."
+conversion = "Parse HDF5 metadata (superblock v2, v2 object headers, compact links, dense attributes, v1 chunk B-tree), zlib-inflate each of the 9 chunks (the declared shuffle filter is a no-op for 1-byte elements), place the chunk rows into a C-order [rows][4865] array clipping the padded right/bottom edge chunks, and write the unchanged uint8 codes. One sample per granule: <item_id>.bin. Decode: chl_mg_m3 = 10 ** (0.015748031437397003 * code - 2.0) for code != 255."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array, C order [row][column]"
+sample_geometry = "olci_fr_swath_rows_x_4865_columns"
+sample_rank = 2
+sample_axes = ["rows", "columns"]
+natural_record_kind = "sentinel3_olci_ol_2_wfr_3min_granule_chl_oc4me_raster"
+sample_count = 36
+total_size_bytes = 716449090
+output_path = "samples/mpc_sentinel3_olci_wfr_chl_oc4me_u8/olci_wfr_chl_oc4me_log10_code_u8/"
+measurement_type = "ocean_colour_chlorophyll"
+instrument_line = "Sentinel-3 OLCI (Ocean and Land Colour Instrument), EUMETSAT marine L2 processor IPF-OL-2"
+archive_collection = "planetarycomputer.microsoft.com/sentinel-3"

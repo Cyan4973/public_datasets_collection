@@ -1,0 +1,26 @@
+# MOSAiC DataHawk2 Uncrewed Aircraft System A1-Level Flight Files (CU Boulder, Arctic Data Center doi:10.18739/A2DR2P96F, CC0): 800 Hz Pitot-Static Indicated Airspeed per Flight over Central-Arctic Sea Ice, Native Float64
+
+- Candidate id: `arcticdata_mosaic_datahawk2_uas_800hz_pitot_airspeed_f64`
+- Width: float64
+- Quantity: Indicated airspeed (m/s) from the DataHawk2 fixed-wing UAS pitot-static probe, logged at 800 Hz (variable Airspeed_Pitot on dimension time_800hz), over whole flights in the central Arctic boundary layer during MOSAiC (Mar-Sep 2020). The signal holds boundary-layer turbulence and wind-relative flight dynamics (orbits, climbs, spirals).
+- Source: https://arcticdata.io/catalog/view/doi:10.18739/A2DR2P96F
+- Resources: https://arcticdata.io/metacat/d1/mn/v2/object/doi:10.18739/A2DR2P96F, https://arcticdata.io/metacat/d1/mn/v2/object/urn:uuid:0dd022e6-3083-4ee6-9294-5742fdc3509b, https://arcticdata.io/metacat/d1/mn/v2/query/solr/?q=resourceMap:%22resource_map_doi:10.18739/A2DR2P96F%22&fl=id,fileName,size&rows=500&wt=json
+- License: CC0 1.0 (public domain dedication)
+- License evidence: https://arcticdata.io/metacat/d1/mn/v2/object/doi:10.18739/A2DR2P96F
+- License quote: <intellectualRights><para>This work is dedicated to the public domain under the Creative Commons Universal 1.0 Public Domain Dedication. To view a copy of this dedication, visit https://creativecommons.org/publicdomain/zero/1.0/.</para></intellectualRights>
+- Natural record: One DataHawk2 flight: the complete Airspeed_Pitot 800 Hz series from one CU_DH2_<date>_<time>_A1.nc file. Observed lengths are 326,363 / 536,000 / 1,035,197 / 2,184,776 samples; the median is about 1.2M values (about 9.8 MB).
+- Estimated samples: 40
+- Estimated primary values: 48,000,000
+- Estimated download bytes: 390,000,000
+- Estimated primary bytes: 384,000,000
+- Decode path: NetCDF-3 classic (CDF\x01, big-endian), pure stdlib. download.sh range-GETs the first ~20 KB of each A1 object (header), parses dims and variable begin offsets, then range-GETs only the Airspeed_Pitot byte span (vsize = 8 x len(time_800hz)). Arctic Data Center honours Range: a test returned HTTP 206 with 'content-range: bytes 55132128-55232127/*'. Build converts BE f64 to LE f64. NaN policy: keep or document NaN (none seen in the sampled pitot block). Per-file offsets differ, so parse each header.
+- Novelty kind: new_modality
+- Measurement type: uas_pitot_airspeed_turbulence
+- Instrument line: CU Boulder DataHawk2 fixed-wing UAS pitot-static probe (800 Hz on-board SD logging)
+- Archive collection: arctic_data_center_mosaic
+- Novelty evidence: novelty.py --url arcticdata DataHawk2 landing with --terms DataHawk/MOSAiC/pitot/uncrewed: no URL match; term hits are only unrelated 'mosaic' image recipes. The arcticdata archive has only the screened-out PISM candidate (different material). --type airborne_turbulence_airspeed --archive arctic_data_center: 0 and 0. The vocabulary has no UAS/aircraft in-situ atmospheric probe type; the nearest are met_station_obs and the eddy-covariance types, which are fixed-tower.
+- Homogeneity: One airframe and sensor type (DataHawk2 pitot-static probe), one processing level (A1, native-rate, synchronized), one variable, unit and rate (m/s at 800 Hz), one campaign (MOSAiC 2020). All checked A1 files (Mar and Jul) have the same 46-variable layout with Airspeed_Pitot as 'd' on time_800hz. Do not mix in the 100 Hz U/V/W winds or the B1 10 Hz files. Use only the latest package version (doi:10.18739/A2DR2P96F); two older versions list the same file names.
+- Risks: (1) Width honesty: pitot values are full-mantissa computed doubles (12,481 distinct of 12,500 sampled, 0 float32-exact, low 29 mantissa bits never zero), so not widened. Consecutive samples come in near-equal pairs (17.233987, 17.234019), which suggests a 400 Hz-like update pattern; the builder should state this honestly. (2) The cold-wire temperature (Air_Temp_Coldwire) is a linear regression of quantized voltage (3,302 distinct of 12,500), and Volt_HW is float32-exact, so both would be widening; do not use them as primaries. (3) Flight files include on-ground pre- and post-flight segments (airspeed near 0) and Flght_Flag; keep whole records. (4) The raw-data package abstract says 'Please contact the authors if you plan to use this dataset' (a courtesy request; CC0 governs). (5) All 87 flights would be about 950 MB (near the 1 GB cap), so take about 40 evenly spaced flights. (6) Byte similarity to existing turbulent f64 series (e.g. the UR5 wrench) is untested.
+- Probe evidence: Solr on the latest version doi:10.18739/A2DR2P96F: 87 A1 files (sizes 17/95/194 MB min/median/max, 9,179 MB total; months 2020-03:7, 04:30, 05:9, 06:7, 07:34). Header of CU_DH2_20200414_074121_A1.nc parsed: 46 'd' variables; dims time_5hz 6471, time_10hz 12940, time_100hz 129400, time_800hz 1035197; Airspeed_Pitot begins at 46850552, vsize 8281576. Range GETs (206) of 100 KB from Airspeed_Pitot, Air_Temp_Coldwire, Volt_HW and U_orig gave the statistics above. Two other flights (Mar, Jul) have the same layout. EML intellectualRights is CC0 on both the A1 and raw packages.
+
+Proposed by the autocollect scout on 2026-11-30 (transcript `.data/pipeline/logs/scout_64bit/scout.20261130_194055_684715.jsonl`).

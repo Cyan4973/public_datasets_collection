@@ -1,0 +1,92 @@
+manifest_version = 1
+dataset_id = "hf_slippi_melee_gcc_raw_stick_x_i8"
+name = "Slippi Public Dataset v3.7: Raw GameCube Controller Stick X (int8)"
+description = "Native signed 8-bit raw analog-stick X readings of human GameCube controllers, one value per game frame (60 fps), decoded from the Project Slippi pre-frame events of 1,200 pinned Super Smash Bros. Melee tournament replays (CC0 Slippi Public Dataset v3, HF mirror); one sample per human player per game."
+homepage = "https://huggingface.co/datasets/erickfm/slippi-public-dataset-v3.7"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal (public-domain dedication)"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "Slippi Public SLP Dataset v3, compiled by altf4 with contributions from nikki and yashichi (Slippi Discord, 2020-10-26); Hugging Face mirror erickfm/slippi-public-dataset-v3.7, revision c82be5f6e43f3388555cfe0cf8652580601f396d."
+notes = "The HF dataset card (README.md at the pinned revision, sha256 70d989a4f9cdf447f0a12d9e11436dfaa1cade562dd9103a07e4756d86252368, re-checked by download.sh) declares 'license: cc0-1.0' in its YAML header, ends with 'CC0 1.0 — Public domain. Use however you want.' and quotes the compiler's release post: 'Public SLP Dataset v3 is ready! ... All tournament sets, with varying skill levels. ... CC0 Licensed, so use it however you want — altf4, Slippi Discord (10/26/2020)'. The CC0 dedication is made by the compiler of the replay collection (not by each tournament organiser); the replays are game-state and controller-input logs recorded by Project Slippi and contain no Nintendo assets."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Replays recorded at public Melee tournaments by Project Slippi, compiled and CC0-dedicated by altf4, mirrored on Hugging Face by erickfm. Repo file names and the UBJSON metadata contain player tags / connect codes; the recipe stores downloads under their SHA-256, names samples by ordinal + hash prefix, and emits no tags, names, codes, dates or metadata, only the raw stick X bytes."
+usage_notes = "Public, ungated, CC0. Emitted samples are anonymous controller-axis readings."
+
+[[origins]]
+id = "hf_slippi"
+name = "Hugging Face dataset erickfm/slippi-public-dataset-v3.7"
+url = "https://huggingface.co/datasets/erickfm/slippi-public-dataset-v3.7"
+type = "repository"
+notes = "Git/Xet-backed HF dataset repo pinned at revision c82be5f6e43f3388555cfe0cf8652580601f396d. 221,943 .slp files in 25 character directories (some with batch_XX subdirectories); each game appears under every character directory it belongs to, and some directories hold the same file both at top level and in a batch, so there are 94,482 unique LFS objects (plus 32 tiny non-LFS blobs)."
+
+[[resources]]
+id = "slippi_replay_selection"
+origin = "hf_slippi"
+url = "https://huggingface.co/datasets/erickfm/slippi-public-dataset-v3.7/resolve/c82be5f6e43f3388555cfe0cf8652580601f396d/"
+type = "file"
+version = "revision c82be5f6e43f3388555cfe0cf8652580601f396d; 1,200 files listed in sources.tsv"
+access = "Anonymous HTTPS (HF resolve -> CDN redirect). download.sh fetches each pinned file completely with resumable curl and checks size, Git-LFS SHA-256 and the Slippi UBJSON header."
+size_bytes = 2814421058
+sha256 = ""
+local_path = "downloads/hf_slippi_melee_gcc_raw_stick_x_i8/slp/"
+notes = "Selection (discover.sh + scripts/select_replays.py, reproducible from the paged tree API): all .slp LFS files, de-duplicated by LFS SHA-256 (94,482 unique games), files below 200,000 bytes dropped (102), the remaining 94,380 sorted by LFS SHA-256 and 1,200 taken at even intervals round(i*(n-1)/1199). The content-hash order is independent of character, event and player, so the pick is an unbiased spread over the whole population (character-directory memberships of the pick: FOX 717, MARTH 510, FALCO 482, CPTFALCON 445, ZELDA_SHEIK 270, PEACH 81, and 18 other characters). Sizes 443,913 .. 7,436,621 bytes, pinned with SHA-256 in sources.tsv."
+
+[[resources]]
+id = "slippi_dataset_card"
+origin = "hf_slippi"
+url = "https://huggingface.co/datasets/erickfm/slippi-public-dataset-v3.7/resolve/c82be5f6e43f3388555cfe0cf8652580601f396d/README.md"
+type = "file"
+version = "revision c82be5f6e43f3388555cfe0cf8652580601f396d"
+access = "Anonymous HTTPS."
+size_bytes = 3656
+sha256 = "70d989a4f9cdf447f0a12d9e11436dfaa1cade562dd9103a07e4756d86252368"
+local_path = "downloads/hf_slippi_melee_gcc_raw_stick_x_i8/README.dataset_card.md"
+notes = "License evidence (cc0-1.0 + quoted altf4 CC0 dedication)."
+
+[local_paths]
+downloads = "downloads/hf_slippi_melee_gcc_raw_stick_x_i8/"
+filtered = "filtered/hf_slippi_melee_gcc_raw_stick_x_i8/"
+index = "index/hf_slippi_melee_gcc_raw_stick_x_i8/"
+samples = "samples/hf_slippi_melee_gcc_raw_stick_x_i8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/hf_slippi_melee_gcc_raw_stick_x_i8/samples.jsonl"
+summary = "Download 1,200 pinned complete .slp replays, walk each raw event stream with a pure-stdlib walker driven by the replay's own 0x35 event-payload size table, collect the Pre-Frame Update (0x37) raw analog X byte of every human, non-follower port, and write one little-endian int8 file per player per game in frame order."
+deterministic_notes = "Sources pinned by HF revision, size and LFS SHA-256. Replays are processed in sources.tsv order; samples are named <replay_key>_p<port 1-4>.i8 where replay_key = g<ordinal>_<first 12 hex of LFS SHA-256>. A whole replay is rejected when its header is not '{U\\x03raw[$U#l', the event stream has an unknown command or a truncated event (finalized replays), there is no Game Start, or the Pre-Frame payload is shorter than 0x3B bytes (no raw X field; Slippi < 1.2.0). A port is rejected when its Game Start player type is not 0 (human), its frame numbers are not contiguous after rollback de-duplication, it has fewer than 1,000 frames, it is constant, it has fewer than 64 distinct codes (digital box/keyboard-style controller: observed 3-19 distinct fixed levels vs 100+ for analog sticks; 50 ports), its most frequent value exceeds 60% of its frames (idle/AFK guard; analog neutral-dwell shares run continuously up to 0.55, so no analog port is cut), or its stream duplicates an earlier one. All frames recorded by Slippi are kept, from the first frame (-123, including the ~2 s pre-GO countdown in which the stick is live) to the last frame of the game; the countdown is part of the natural per-game record and is under 1.5% of a typical game. Reject counts by reason and the Slippi version histogram are written to filtered/hf_slippi_melee_gcc_raw_stick_x_i8/build_summary.json. verify.sh re-walks every replay with an independent walker, re-applies the same policy and compares sample bytes, every index field (incl. stored-int8 min/max and top-value share), manifest totals and floors, and rejects degenerate streams (fewer than 16 distinct values or range below 40 codes)."
+
+[[series]]
+id = "gcc_raw_stick_x_i8"
+description = "Raw GameCube controller main-stick X reading per frame, one sample per human player per tournament game."
+semantic_meaning = "Signed 8-bit raw X-axis deflection of the player's GameCube controller main analog stick as read by Super Smash Bros. Melee NTSC 1.02 and recorded by Project Slippi each game frame (60 fps), before the game's deadzone, clamping and float conversion. Native controller codes, roughly -110..+110 with a per-controller neutral offset near 0; captures dash-dance oscillations, full-tilt plateaus, smash flicks and neutral dwell with sensor jitter."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The s8 byte is copied unchanged from the Pre-Frame Update payload; no rescaling. Only the raw X field is emitted: the processed float joystick/C-stick/trigger values, buttons, raw Y (only present in spec >= 3.15) and post-frame state are excluded."
+source_resources = ["slippi_replay_selection"]
+source_format = "Project Slippi replay (.slp): UBJSON-wrapped raw event stream, spec 2.x-3.x"
+source_field = "Pre-Frame Update (command 0x37) 'Raw Analog X' s8 at spec offset 0x3B (payload offset 0x3A)"
+filtered_input_path = "filtered/hf_slippi_melee_gcc_raw_stick_x_i8/games.jsonl"
+filtering = "Human ports only (Game Start player type 0); Ice Climbers follower (Nana, pre-frame byte 5 != 0) events excluded; CPU/empty ports, digital (< 64 distinct codes) controllers, ports with frame gaps, < 1,000 frames, constant or > 60% single-value streams, and duplicate streams are dropped (see processing.deterministic_notes)."
+missing_value_policy = "No imputation and no sentinels. Rollback re-sends of the same (frame, port) keep the last occurrence; a port whose de-duplicated frames are not contiguous is dropped whole; an unfinalized replay (raw length 0) is decoded up to its last complete event; malformed finalized replays are dropped whole."
+conversion = "Walk events after the 0x35 size table; for each 0x37 event read frame (i32 BE, payload 0..3), port (payload 4), follower (payload 5) and raw X (payload 0x3A, s8); order each port's values by frame and write the bytes as raw int8 (endianness trivially little) to one file per port per game."
+numeric_kind = "int"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous int8 array"
+sample_geometry = "game_frame_time_series_1d"
+sample_rank = 1
+sample_axes = ["game_frame"]
+natural_record_kind = "player_controller_stream_per_tournament_game"
+sample_count = 2356
+total_size_bytes = 22967508
+output_path = "samples/hf_slippi_melee_gcc_raw_stick_x_i8/gcc_raw_stick_x_i8/"
+measurement_type = "game_controller_analog_input"
+instrument_line = "Nintendo GameCube controller analog stick read by SSBM NTSC 1.02, recorded per frame by Project Slippi (replay spec 2.x-3.x)"
+archive_collection = "huggingface"

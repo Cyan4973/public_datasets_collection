@@ -1,0 +1,26 @@
+# Remote Sensing Systems QuikSCAT (SeaWinds Ku-band Scatterometer) Version-4 Daily Ocean Wind Bytemaps: Native 8-bit 10-m Ocean Surface Wind Direction Codes (1.5 deg/count, oceanographic 'flowing-to' convention, 0.25-deg grid, ascending+descending passes), One Daily File per Sample, UInt8
+
+- Candidate id: `remss_quikscat_v4_bytemap_wind_direction_u8`
+- Width: uint8
+- Quantity: 10-m ocean surface vector wind DIRECTION retrieved from Ku-band scatterometer backscatter (Ku-2011 GMF), native byte code IVAL with winddir = IVAL*1.5 deg (valid 0-239 codes; 251-255 are no-data/ice/land/bad flags)
+- Source: https://www.remss.com/missions/qscat/
+- Resources: https://data.remss.com/qscat/bmaps_v04/, https://data.remss.com/qscat/bmaps_v04/y2005/m01/qscat_20050101v4.gz, https://data.remss.com/qscat/scatterometer_bmap_support/readme_bmap_quikscat_v4.txt, https://data.remss.com/qscat/scatterometer_bmap_support/fortran/get_scat_daily_v4.f, https://data.remss.com/qscat/scatterometer_bmap_support/python/quikscat_daily_v4.py, https://data.remss.com/qscat/readme_scatterometer.txt
+- License: Remote Sensing Systems terms of data use (NASA-sponsored product): permission granted to use data in research and publications with the QuikScat attribution statement; no explicit CC license
+- License evidence: https://www.remss.com/support/terms-of-use
+- License quote: Permission is granted to use these data and images in research and publications when accompanied by the appropriate instrument- or product-specific statements ... QuikScat Statement: QuikScat data are produced by Remote Sensing Systems and sponsored by NASA. Data are available at www.remss.com
+- Natural record: One RSS daily bytemap file qscat_YYYYMMDDv4.gz = one UTC day of global QuikSCAT coverage, gzip of a raw 1440x720x4x2 uint8 array (layout [pass(asc/desc)][variable(mingmt,windspd,winddir,rain)][lat 720][lon 1440]); sample = the winddir layer of both passes, valid ocean cells only (flag codes 251-255 dropped as missing), in file order
+- Estimated samples: 124
+- Estimated primary values: 136,000,000
+- Estimated download bytes: 190,000,000
+- Estimated primary bytes: 136,000,000
+- Decode path: curl the .gz files (listing-driven, ~1.5 MB each; 1st of each month 1999-08..2009-11); Python gzip.open -> bytes of length 1440*720*4*2 = 8,294,400 (validate exact length); winddir layer for pass p at offset (p*4+2)*1036800, 1,036,800 bytes; keep bytes <=250 (valid codes 0-239), drop 251-255 (nodata/ice/land/bad); write raw uint8. Self-check against RSS qscat_v4_daily_verify.txt in quikscat_verify/.
+- Novelty kind: new_quantity
+- Measurement type: scatterometer_ocean_wind_vector
+- Instrument line: NASA SeaWinds Ku-band pencil-beam scatterometer on QuikSCAT (RSS v4 Ku-2011 GMF)
+- Archive collection: Remote Sensing Systems data.remss.com bytemaps
+- Novelty evidence: novelty.py --url https://data.remss.com --terms remss bytemap quikscat scatterometer: no URL matches, no registry/ledger/downstream hits (only an unrelated ESA CCI soil-moisture f32 mention of 'scatterometer'). Vocabulary has no ocean-surface wind vector, scatterometer, or wind-direction type at any width (only station wind speed u8 from ASOS and modelled wind-speed rasters f32). Circular direction field (wraparound at 0/360, 1.5-deg codes) is a structurally different quantity from every 8-bit raster/intensity family.
+- Homogeneity: Single instrument (SeaWinds on QuikSCAT), single processing version (RSS v4, Ku-2011 GMF, reprocessed April 2011), single grid (0.25 deg), single quantity and code scale (1.5 deg/count). Daily files only (exclude _3day/weekly/monthly averages, which are a different, smoothed regime). Do not mix SeaWinds/ADEOS-II (v3) or ASCAT/WindSat directions.
+- Risks: (1) Rights: RSS terms grant permission for research and publications with attribution but carry no explicit CC/open license; screener may judge 'research and publications' as scope-limited (cf. NHANES DUA screen-out), though there is no prohibition and the product is NASA-sponsored. (2) zlsim: global swath-patchwork rasters at 8 bits have hit WEAK before; direction's circular wrap and high order-0 entropy with strong spatial correlation should differ from smooth rasters and from noise, but unmeasured. (3) Dropping flag cells concatenates ocean cells across lat rows; builder may alternatively keep full grid but then land code 255 is ~29% of each layer (under 35%, combined with nodata could approach the dominance flag) - prefer valid-only with documented missing policy. (4) IIS server lists HREFs in upper case; parse case-insensitively.
+- Probe evidence: Root and directory listings live (IIS, HTTP 200): /qscat/bmaps_v04/ has y1999..y2009 and weeks/; y2005/m01 lists qscat_20050101v4.gz 1,533,629 B and daily files ~1.48-1.53 MB plus _3day files. One-byte range GET with -L on qscat_20050101v4.gz -> HTTP 206, 1 byte. Format and scales confirmed in get_scat_daily_v4.f header ('1440 x 720 x 4 x 2', 'Wind Direction: winddir = IVAL*1.5 (direction wind is flowing to, North is 0 deg)') and quikscat_daily_v4.py (_shape (2,4,720,1440), scale winddir 1.5, flags 251-255). y2009 lists m11/m12 (mission end Nov 2009).
+
+Proposed by the autocollect scout on 2026-12-01 (transcript `.data/pipeline/logs/scout_8bit/scout.20261201_004551_440638.jsonl`).

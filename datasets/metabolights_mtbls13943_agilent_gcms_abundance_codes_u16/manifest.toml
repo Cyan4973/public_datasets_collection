@@ -1,0 +1,157 @@
+# Staged recipe (autocollect). total_size_bytes values are filled from the realized build.
+manifest_version = 1
+dataset_id = "metabolights_mtbls13943_agilent_gcms_abundance_codes_u16"
+name = "MetaboLights MTBLS13943 Agilent 5977B GC-EI-MS Full-Scan Ion Abundance Codes (uint16)"
+description = "Native ChemStation uint16 packed ion-abundance codes (14-bit mantissa, 2-bit base-8 exponent), one sample per GC-MS run, from the full-scan data.ms of 105 honey-bee hindgut metabolomics injections (Agilent GC + 5977B single-quadrupole EI MSD, MSTFA derivatization) in MetaboLights study MTBLS13943."
+homepage = "https://www.ebi.ac.uk/metabolights/MTBLS13943"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "MetaboLights MTBLS13943: A defined community of core gut microbiota members promotes cognitive performance in honey bees. https://www.ebi.ac.uk/metabolights/MTBLS13943"
+notes = "The study's i_Investigation.txt carries 'Comment[License]<TAB>CC0 1.0 Universal'; download.sh re-fetches it and fails unless that exact line is present."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official EMBL-EBI MetaboLights public FTP/HTTPS study directory. Material is honey-bee (Apis mellifera carnica) hindgut extracts; no human subjects."
+usage_notes = "Only instrument mass-spectral numbers are emitted (abundance codes, m/z codes, scan pair counts, retention times)."
+
+[[origins]]
+id = "metabolights_ftp"
+name = "EMBL-EBI MetaboLights public study FTP (HTTPS)"
+url = "https://ftp.ebi.ac.uk/pub/databases/metabolights/studies/public/MTBLS13943/"
+type = "repository"
+notes = "Public anonymous HTTPS directory listing with byte-range support (Apache)."
+
+[[resources]]
+id = "investigation_license"
+origin = "metabolights_ftp"
+url = "https://ftp.ebi.ac.uk/pub/databases/metabolights/studies/public/MTBLS13943/i_Investigation.txt"
+type = "file"
+version = "as served 2026-11-30"
+access = "Direct public download; license line checked, not hash-pinned, because MetaboLights may revise metadata."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/metabolights_mtbls13943_agilent_gcms_abundance_codes_u16/i_Investigation.txt"
+notes = "License and study identifier gate."
+
+[[resources]]
+id = "raw_run_datams_members"
+origin = "metabolights_ftp"
+url = "https://ftp.ebi.ac.uk/pub/databases/metabolights/studies/public/MTBLS13943/FILES/RAW_FILES/"
+type = "exact_file_selection"
+version = "105 selected <run>.D.zip archives (of 110; blanks BL-01..03 and source-damaged D-20, H-14 excluded) (Last-Modified 2026-02-27); member byte ranges pinned in members.tsv"
+access = "One HTTP range GET per run covering the '<run>.D\\data.ms' ZIP member (local header + DEFLATE data, ending at the next member's local header). Range offsets, compressed/uncompressed sizes, CRC32 and archive size pinned in members.tsv (from discover.sh, which reads each archive's central directory with an 8 KiB suffix range)."
+size_bytes = 622277442
+sha256 = ""
+local_path = "downloads/metabolights_mtbls13943_agilent_gcms_abundance_codes_u16/members/"
+notes = "Upstream HASHES/data_sha256.json covers whole ZIPs only, so member integrity rests on the pinned CRC32, sizes and exact Content-Range (archive size). The 3 blank injections (BL-01..03), the 2 source-damaged runs D-20 and H-14 (data.ms zero-filled from 0x480000 / 0x400000 to EOF, per-scan index all zeros, CRC-consistent so damaged upstream), dataSim.ms (SIM channel) and the MassHunter AcqData/*.bin files are not fetched."
+
+[local_paths]
+downloads = "downloads/metabolights_mtbls13943_agilent_gcms_abundance_codes_u16/"
+filtered = "filtered/metabolights_mtbls13943_agilent_gcms_abundance_codes_u16/"
+index = "index/metabolights_mtbls13943_agilent_gcms_abundance_codes_u16/"
+samples = "samples/metabolights_mtbls13943_agilent_gcms_abundance_codes_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/metabolights_mtbls13943_agilent_gcms_abundance_codes_u16/samples.jsonl"
+summary = "Range-fetch each run's data.ms ZIP member, inflate and CRC-check it, decode the ChemStation GC/MS v2 scan records strictly, and emit the stored uint16 abundance codes of all scans (scan order, descending m/z within scan) as one little-endian sample per run, with aligned m/z codes, per-scan pair counts and retention times as auxiliary series."
+deterministic_notes = "Fixed 105-run selection (members.tsv, run name order; all RAW_FILES runs except blanks BL-01..03 and the source-damaged D-20, H-14). Every run must report data name = run, method ScanSIM_Trp_MSTFA_2, MS model 5977B; every scan must satisfy wc = 14 + 2*npairs, header words (wc-8, 1, 0), trailer words (5, 4), strictly increasing retention time, strictly descending m/z codes within m/z 50-600, and sum of decoded abundances within 0.5% of the stored TIC plus npairs counts; the scan chain must end exactly where the N x 12-byte per-scan index begins and that index must end exactly at EOF and agree with every scan. verify.sh re-derives everything through the trailing index instead of the length chain and compares SHA-256 of every sample, every index row, and manifest totals; it rejects primary samples with < 1000 values, < 256 distinct codes, a single code above 20% share, or a single exponent class."
+
+[[series]]
+id = "abundance_codes_u16"
+description = "Full-scan EI ion abundance codes per GC-MS run (native ChemStation packed uint16)."
+semantic_meaning = "Detected ion abundance of each (m/z, abundance) peak of every full-scan EI mass spectrum of one GC-MS injection, as the instrument stores it: a 16-bit word with a 14-bit mantissa and a 2-bit base-8 exponent, abundance = (v & 0x3FFF) * 8**(v >> 14). Scans in acquisition order; within a scan, peaks in the stored descending-m/z order."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The packed word is the value the Agilent MSD writes to data.ms (like a GRIB packed code); it is emitted bit-exact, only byte-swapped from big- to little-endian. Decoded abundances reach ~8.4e6 and would need 32 bits; the decoding is confirmed by the stored per-scan TIC (sum of decoded abundances agrees within 3e-4 on probed runs and is enforced within 0.5% + npairs counts for every scan; a single-peak A-23 scan decodes to 15 vs TIC 14)."
+source_resources = ["raw_run_datams_members"]
+source_format = "Agilent ChemStation GC/MS data.ms v2 ('GC / MS Data File', MSD 5977B)"
+source_field = "scan ion abundance word (second u16 of each (mass, abundance) pair of every scan record)"
+filtered_input_path = "filtered/metabolights_mtbls13943_agilent_gcms_abundance_codes_u16/run_stats.json"
+filtering = "All scans of the full-scan data.ms of each of the 105 selected runs. dataSim.ms (SIM channel), MassHunter AcqData files, blank injections and the source-damaged runs D-20 and H-14 (zero-filled data.ms tails) are excluded. Empty scans (npairs = 0) contribute no values and are kept as zeros in scan_pair_counts_u16."
+missing_value_policy = "No missing values exist in this representation. Any structural inconsistency (word counts, header/trailer words, retention order, m/z order or range, TIC disagreement, scan count vs index, trailing bytes, CRC32/size mismatch, method/model/name mismatch) is fatal."
+conversion = "Inflate the data.ms member (raw DEFLATE), read every scan's npairs x (BE u16 mass code, BE u16 abundance code), take the abundance words, write as little-endian uint16, one .bin per run named <run>.bin."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array"
+sample_geometry = "concatenated_scan_peak_abundances_of_one_run"
+sample_rank = 1
+sample_axes = ["scan_peak"]
+natural_record_kind = "gcms_full_scan_acquisition_run"
+sample_count = 105
+total_size_bytes = 370370872
+output_path = "samples/metabolights_mtbls13943_agilent_gcms_abundance_codes_u16/abundance_codes_u16/"
+
+[[series]]
+id = "mass_codes_u16"
+description = "Aligned m/z codes (m/z * 20) of the peaks in abundance_codes_u16."
+semantic_meaning = "Stored mass code of each peak, m/z = v / 20, aligned 1:1 with abundance_codes_u16; strictly descending within each scan, m/z 50.0-549.9 observed."
+role = "auxiliary"
+representation_class = "native_numeric"
+representation_notes = "Kept auxiliary: within a scan it is a descending walk on a 0.05-Th lattice concentrated near nominal masses, so it is alignment metadata for the abundances rather than an independent compression target. Never interleaved with the primary."
+source_resources = ["raw_run_datams_members"]
+source_format = "Agilent ChemStation GC/MS data.ms v2"
+source_field = "scan ion mass word (first u16 of each pair)"
+missing_value_policy = "Same as abundance_codes_u16."
+conversion = "Mass words of every scan, little-endian uint16, one .bin per run."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array"
+sample_rank = 1
+sample_axes = ["scan_peak"]
+natural_record_kind = "gcms_full_scan_acquisition_run"
+sample_count = 105
+total_size_bytes = 370370872
+output_path = "samples/metabolights_mtbls13943_agilent_gcms_abundance_codes_u16/mass_codes_u16/"
+
+[[series]]
+id = "scan_pair_counts_u16"
+description = "Number of peaks per scan (scan boundaries for the two pair series)."
+semantic_meaning = "npairs of each scan in acquisition order, including empty scans (0)."
+role = "auxiliary"
+representation_class = "native_numeric"
+source_resources = ["raw_run_datams_members"]
+source_format = "Agilent ChemStation GC/MS data.ms v2"
+source_field = "scan header npairs word"
+missing_value_policy = "Same as abundance_codes_u16."
+conversion = "Little-endian uint16, one .bin per run."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array"
+sample_rank = 1
+sample_axes = ["scan"]
+natural_record_kind = "gcms_full_scan_acquisition_run"
+sample_count = 105
+total_size_bytes = 843990
+output_path = "samples/metabolights_mtbls13943_agilent_gcms_abundance_codes_u16/scan_pair_counts_u16/"
+
+[[series]]
+id = "scan_retention_ms_u32"
+description = "Scan retention times in milliseconds."
+semantic_meaning = "Retention time of each scan (ms after injection), strictly increasing."
+role = "auxiliary"
+representation_class = "native_numeric"
+source_resources = ["raw_run_datams_members"]
+source_format = "Agilent ChemStation GC/MS data.ms v2"
+source_field = "scan header retention time (BE u32, ms)"
+missing_value_policy = "Same as abundance_codes_u16."
+conversion = "Little-endian uint32, one .bin per run."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_rank = 1
+sample_axes = ["scan"]
+natural_record_kind = "gcms_full_scan_acquisition_run"
+sample_count = 105
+total_size_bytes = 1687980
+output_path = "samples/metabolights_mtbls13943_agilent_gcms_abundance_codes_u16/scan_retention_ms_u32/"

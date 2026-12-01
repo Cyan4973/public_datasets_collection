@@ -1,0 +1,27 @@
+# mhkdr_unh_tdp_crossflow_turbine_thrust_f64
+
+- Date: 2026-12-01
+- Status: rejected
+- Candidate dataset: UNH/AMEC TDP Fall 2022 crossflow tidal turbine calibrated combined thrust (MHKDR submission 569, Thrust.zip), float64
+- Source: https://mhkdr.openei.org/files/569/Thrust.zip (403,714,048 B; one deflate member, Thrust/thrust_2022_all.csv, 1,204,544,254 B, CRC32 d9f23f2a); CC BY 4.0, DOI 10.15473/2481243
+- Why it looked promising:
+  - 100 Hz float64 field measurement (%.15g text, not float32-representable) from a tidal turbine load cell.
+  - About 34.6M rows from a public, CC BY source; a new physical quantity for the 64-bit width.
+- Failure class: degenerate / thin scope. Almost all of the material is an unloaded sensor noise floor.
+- What happened:
+  - The download validated (zip structure plus a full streaming CRC check).
+  - The build first stopped on 180,412 rows with a literal `NaN` timestamp (11 blocks, each inside a recording gap). Those rows are now dropped and start a new segment.
+  - The build then split the record at timestamp gaps over 1 s and at the 6 clock steps of exactly −36.99 s. None of those steps duplicate data.
+  - Result: 59 kept segments, 34,449,785 values, 275,598,280 B; 3 fragments under 1,000 values dropped. verify.sh and gate.py passed.
+  - Per-sample statistics show that 54 of the 59 segments are near-iid white noise around a fixed baseline (mean ~5.56–5.69, σ ~0.04–0.13, lag-1 autocorrelation ~−0.07 to +0.07). This includes the 9–12 h records seg0053, seg0055 and seg0057, whose 10-minute means stay at 5.64–5.67 throughout, with no tidal modulation.
+  - The values do not sit on a quantization grid: there are about 186k distinct values in 200k, with irregular gaps between them. Each value therefore carries close to 52 random mantissa bits.
+  - Physical load signal (10-minute σ > 0.3, values from about −7.9 to 14.5) appears only in parts of seg0006 (Oct 25), seg0019 and seg0020 (Oct 26), seg0051 (Nov 22) and seg0058 (Dec 8). That is about 31 ten-minute windows, roughly 5 h, 1.9M values or 15 MB, and the idle baseline still dominates even those segments.
+- Evidence:
+  - Every segment, with its repeat fraction and the cause of each split, is listed in .data/filtered/mhkdr_unh_tdp_crossflow_turbine_thrust_f64/ingest_stats.json.
+  - The per-sample mean, σ, lag-1 autocorrelation, distinct fraction and 10-minute rolling means were computed with scratch scripts in /tmp/autocollect/mhkdr_unh_tdp_crossflow_turbine_thrust_f64/.
+  - I did not finish a zlsim run, so there is no breadth verdict.
+- Logs: .data/logs/mhkdr_unh_tdp_crossflow_turbine_thrust_f64/build.latest.log, verify.latest.log; download log .data/pipeline/logs/mhkdr_unh_tdp_crossflow_turbine_thrust_f64/download.20261130_235824.log
+- Decision: rejected.
+  - Collecting at natural boundaries yields a corpus that is about 93% sensor noise floor, which is weak training material.
+  - Carving out only the loaded periods would use a derived activity filter instead of natural record boundaries, and would leave just 5 short episodes, an intrinsically thin scope.
+- Retry conditions: MHKDR or UNH publishes the thrust record from longer turbine-operating periods (many tidal cycles under load), for example a later TDP campaign or a reprocessed release, so that most natural segments carry real hydrodynamic load rather than the idle baseline.

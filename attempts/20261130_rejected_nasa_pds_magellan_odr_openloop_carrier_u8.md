@@ -1,0 +1,23 @@
+# nasa_pds_magellan_odr_openloop_carrier_u8
+
+- Date: 2026-11-30
+- Status: rejected
+- Candidate dataset: Magellan Solar-Conjunction Solar-Wind Scintillation Campaign (PDS PPI MGN-SS-RSS-1-ODR-OPENLOOP-SW-SCINT-V1.0): DSN Radio Science Open-Loop Receiver Original Data Records, Native 8-bit ADC Samples of the Coronal-Scintillated Spacecraft Carrier (1000 sps regime), UInt8
+- Source: https://pds-ppi.igpp.ucla.edu/data/MGN-SS-RSS-1-ODR-OPENLOOP-SW-SCINT-V1.0/
+- Why it looked promising: see `pipeline/cards/nasa_pds_magellan_odr_openloop_carrier_u8.md`
+- Failure class: autocollect driver limit
+- What happened: byte-level breadth: every primary series is compression- and feature-equivalent to an existing family: ad1_carrier_u8 ~ local:csiro_parkes_uwl_search_mode_u8:parkes_uwl_search_aa_u8 (distance 0.045, loss +0.006)
+- Evidence:
+  - 2026-11-30T17:56:43 proposed: {"log": ".data/pipeline/logs/scout_8bit/scout.20261130_173708_378796.jsonl"}
+  - 2026-11-30T18:03:43 screened: {"decision": "approve", "reason": "New modality. No raw DSN open-loop receiver ADC samples exist at 8-bit locally or downstream; the only prior open-loop attempt was the Juno RSR 16-bit complex I/Q, rejected at a different width and representation. The data are PDS public (AAREADME asks only for ack
+  - 2026-11-30T18:24:27 builder: {"phase": "author", "status": "ready_for_download", "log": ".data/pipeline/logs/nasa_pds_magellan_odr_openloop_carrier_u8/builder.20261130_180502_475012.jsonl", "cost": 3.1112776}
+  - 2026-11-30T18:35:56 download: {"rc": 1, "reason": "", "bytes": 311452219, "log": ".data/pipeline/logs/nasa_pds_magellan_odr_openloop_carrier_u8/download.20261130_183305.log"}
+  - 2026-11-30T18:43:01 builder: {"phase": "build", "status": "ready_for_download", "log": ".data/pipeline/logs/nasa_pds_magellan_odr_openloop_carrier_u8/builder.20261130_184038_405374.jsonl", "cost": 0.2427612}
+  - 2026-11-30T18:50:30 download: {"rc": 1, "reason": "", "bytes": 1092478275, "log": ".data/pipeline/logs/nasa_pds_magellan_odr_openloop_carrier_u8/download.20261130_184349.log"}
+  - 2026-11-30T18:54:57 builder: {"phase": "build", "status": "ready_for_download", "log": ".data/pipeline/logs/nasa_pds_magellan_odr_openloop_carrier_u8/builder.20261130_185221_468387.jsonl", "cost": 0.3383542}
+  - 2026-11-30T18:57:32 download: {"rc": 0, "reason": "", "bytes": 1355386593, "log": ".data/pipeline/logs/nasa_pds_magellan_odr_openloop_carrier_u8/download.20261130_185544.log"}
+  - 2026-11-30T19:03:01 builder: {"phase": "build", "status": "ready_for_judge", "log": ".data/pipeline/logs/nasa_pds_magellan_odr_openloop_carrier_u8/builder.20261130_185922_896032.jsonl", "cost": 0.3539484}
+  - 2026-11-30T19:25:50 rebuild: {"ok": true}
+- Logs: `.data/pipeline/logs/nasa_pds_magellan_odr_openloop_carrier_u8/`, `.data/logs/nasa_pds_magellan_odr_openloop_carrier_u8/`
+- Decision: rejected
+- Retry conditions: Retry only with material whose bytes differ measurably (zlsim.py gate) from the existing families.

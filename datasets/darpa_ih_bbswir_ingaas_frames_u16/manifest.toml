@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "darpa_ih_bbswir_ingaas_frames_u16"
+name = "DARPA Invisible Headlights Off-Road Dataset (Kitware, CC BY 4.0), April 2021 Campaign: Broadband SWIR Camera Raw Frames (1024x1280 uint16, native dense 12-bit counts)"
+description = "One mid-sequence raw frame (1024x1280 uint16 digital counts, 12-bit full scale 4095) of the vehicle-mounted broadband short-wave-infrared (BBSWIR) camera for each of 169 distinct Path/Step scenes of the IHTest_202104 campaign of the DARPA Invisible Headlights dataset, restricted to collects recorded on the native dense 12-bit code lattice (no digital gain), unsaturated and not dark. Fetched by HTTP byte-range from the public AWS Open Data bucket s3://ihdataset-01."
+homepage = "https://registry.opendata.aws/darpa-invisible-headlights/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Yellin, F., McCloskey, S., Hill, C., Smith, E., Clipp, B. Concurrent Band Selection and Traversability Estimation From Long-Wave Hyperspectral Imagery in Off-Road Settings. IEEE/CVF WACV 2024, pp. 7483-7492. Data: DARPA Invisible Headlights Dataset, Kitware, s3://ihdataset-01 (AWS Open Data Registry)."
+notes = "AWS Open Data Registry entry (https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/darpa-invisible-headlights.yaml), License field: 'This work is licensed under CC BY 4.0. This dataset was developed with funding from the Defense Advanced Research Projects Agency (DARPA). Distribution Statement A: Approved for public release. Distribution is unlimited. ... If you find this data useful, please cite our WACV 2024 publication.' Managed by Kitware (ihdataset-aws@kitware.com). Preserve attribution and the WACV 2024 citation."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Kitware-managed AWS Open Data bucket ihdataset-01 (us-east-2), anonymous HTTPS GET with byte ranges; every response is checked against the pinned S3 ETag and object size. Distribution Statement A (approved for public release, unlimited)."
+usage_notes = "Forward-looking vehicle imagery of off-road test courses (vegetation, trails, terrain). Only raw SWIR pixel counts are collected; no annotations, positions or identities. No people are targeted."
+
+[[origins]]
+id = "aws_ihdataset_01"
+name = "DARPA Invisible Headlights Dataset, s3://ihdataset-01 (AWS Open Data, Kitware)"
+url = "https://ihdataset-01.s3.us-east-2.amazonaws.com/?list-type=2&prefix=IHTest_202104_DistStA/"
+type = "bucket"
+notes = "45,941 keys under IHTest_202104_DistStA/ (2026-11-30 listing); 388 BBSWIR .raw/.hdr pairs in 29 Path folders (369 distinct Path/Step scenes). Objects last modified 2024-05-02. Selection procedure: scripts/discover.py."
+
+[[resources]]
+id = "bbswir_envi_headers"
+origin = "aws_ihdataset_01"
+url = "https://ihdataset-01.s3.us-east-2.amazonaws.com/IHTest_202104_DistStA/<Path>/.../IHTest_202104_<scene>_BBSWIR_DistStA.hdr"
+type = "file"
+version = "S3 objects pinned by key, size and ETag in scripts/selection.tsv"
+access = "Anonymous HTTPS GET, 169 small text files."
+size_bytes = 44079
+sha256 = ""
+local_path = "downloads/darpa_ih_bbswir_ingaas_frames_u16/hdr/"
+notes = "ENVI headers: samples 1280, lines 1024, bands 180-3541, header offset 0, data type 12 (uint16), interleave BSQ, byte order 0, sensor type Unknown, wavelength units Unknown. The free-text 'description' field is unreliable upstream (107/388 name another collect) and is recorded but not enforced."
+
+[[resources]]
+id = "bbswir_mid_frame_ranges"
+origin = "aws_ihdataset_01"
+url = "https://ihdataset-01.s3.us-east-2.amazonaws.com/IHTest_202104_DistStA/<Path>/.../IHTest_202104_<scene>_BBSWIR_DistStA.raw (Range: bytes k*2621440 .. (k+1)*2621440-1)"
+type = "other"
+version = "S3 objects pinned by key, size (bands*2,621,440 bytes) and multipart ETag in scripts/selection.tsv; k = bands//2"
+access = "Anonymous HTTPS byte-range GET (206 Partial Content), one 2,621,440-byte frame per object; Content-Range and ETag are checked against the pins."
+size_bytes = 443023360
+sha256 = ""
+local_path = "downloads/darpa_ih_bbswir_ingaas_frames_u16/frames/"
+notes = "169 single-frame byte ranges out of .raw objects of 0.47-9.3 GB (only 443 MB of ~110 GB is transferred)."
+
+[local_paths]
+downloads = "downloads/darpa_ih_bbswir_ingaas_frames_u16/"
+filtered = "filtered/darpa_ih_bbswir_ingaas_frames_u16/"
+index = "index/darpa_ih_bbswir_ingaas_frames_u16/"
+samples = "samples/darpa_ih_bbswir_ingaas_frames_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/darpa_ih_bbswir_ingaas_frames_u16/samples.jsonl"
+summary = "For each of 169 pinned BBSWIR collects, fetch the ENVI header and byte-range exactly one BSQ band (the mid-sequence frame k = bands//2) of the .raw; emit it unchanged as a raw little-endian uint16 1024x1280 raster after header, ETag, Content-Range, 12-bit and regime checks."
+deterministic_notes = "Keys, sizes, ETags, band counts and frame indices are pinned in scripts/selection.tsv (resolved by scripts/discover.py, documented there): one scene per (Path, Step), lowest passing Collect, mid frame. download.sh rejects any response whose status is not 206/200, whose Content-Range/ETag differ from the pins, whose header is not 1280x1024/type 12/BSQ/byte order 0/offset 0/pinned bands, or whose payload exceeds 4095 or is constant. build.sh re-checks the header and skips (lists in filtered/<id>/ingest_stats.json) frames with >2% pixels at 4095, >1% zeros, a mode >20%, p99-p1 < 20, or a sparse code lattice (distinct codes / (p95-p5+1) < 0.90, i.e. a digitally gained collect). Output order follows selection.tsv (Path, Step). verify.sh re-derives everything with its own TSV/ENVI parsers and a 4096-bin histogram and checks bytes, sha256, index fields, skip reasons and manifest scope."
+
+[[series]]
+id = "bbswir_dn_u16"
+description = "Raw broadband SWIR camera frame, 1024x1280 uint16 digital counts exactly as stored (12-bit full scale 4095, native dense code lattice)."
+semantic_meaning = "Uncalibrated digital number of each pixel of the broadband short-wave-infrared camera of the DARPA Invisible Headlights vehicle sensor rig (forward-looking, off-road test courses, April 2021 campaign). Not dark-subtracted, not radiometrically calibrated, not non-uniformity corrected by this recipe. Camera model, detector and bit depth are not documented in the headers ('sensor type = Unknown'); the 'InGaAs' attribution comes from the usual BBSWIR technology and is not confirmed by the source. The 12-bit depth is inferred from the data: every collect clips at exactly 4095 and no probed value exceeds 0x0FFF (download.sh and build.sh enforce <= 4095)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Values are the stored ENVI data type 12 (uint16, little-endian) samples of one BSQ band, copied byte-for-byte. Only collects on the dense native code lattice are kept: other 202104 BBSWIR collects carry digital gain (code gaps of ~2, ~3.4 or ~25-30 DN, occupancy 0.03-0.5) and are a different quantization regime, excluded rather than mixed. Pre-survey of the selected mid frames (4x4 sampled rows each): min 136, p1 175-1193, median 200-2199, p99 228-3755, max up to 4095 (a few specular pixels). Realized full frames (169): min 0 (isolated dead pixels in 15 frames), per-frame p1 176-1087, p99 230-3547, median of medians 717, max 4095 in 67 frames (at most 0.05% of pixels), largest mode fraction 0.038; per-frame values are recorded in the index and in ingest_stats.json."
+source_resources = ["bbswir_envi_headers", "bbswir_mid_frame_ranges"]
+source_format = "ENVI Standard flat binary (.raw + .hdr), data type 12 uint16, BSQ, byte order 0"
+source_field = "BBSWIR pixel digital counts of BSQ band k = bands//2 (one camera frame, lines x samples = 1024 x 1280)"
+filtered_input_path = "filtered/darpa_ih_bbswir_ingaas_frames_u16/ingest_stats.json"
+filtering = "IHTest_202104 campaign, BBSWIR sensor only (never 202108, MWIR, LWIR, hyperspectral or polarimetric products). One frame per distinct Path/Step scene (lowest passing Collect; repeat collects excluded). Collects whose sampled mid frame was saturated (>1% at 4095; 60 files, mostly Paths 10/11/31), dark/flat (Path26 Steps 11-12), or digitally gained (sparse code lattice; Paths 5, 6, 9, 11, 26, 27, 28, 29, 31, 32, 36 partly or wholly) were not selected. build.sh re-applies full-frame degenerate and lattice tests and skips failures."
+missing_value_policy = "The source has no missing-value sentinel. Zeros, clipped 4095 pixels and dark pixels are genuine readings and are preserved inside kept frames; frames with >2% pixels at 4095, >1% zeros, a mode above 20%, p99-p1 < 20 DN or a sparse code lattice are skipped and listed. Any value above 4095, a header mismatch, an ETag/Content-Range mismatch or a short frame is fatal."
+conversion = "Byte-range GET bytes [k*2,621,440, (k+1)*2,621,440) of the .raw (BSQ: band k is one contiguous lines x samples frame); the bytes are already little-endian uint16 (ENVI byte order 0) in row-major (y, x) order and are written unchanged: 1024 x 1280 = 1,310,720 values per sample."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw little-endian uint16 grayscale raster"
+sample_geometry = "2d_raster"
+sample_rank = 2
+sample_axes = ["y", "x"]
+natural_record_kind = "bbswir_camera_frame"
+sample_count = 169
+total_size_bytes = 443023360
+output_path = "samples/darpa_ih_bbswir_ingaas_frames_u16/bbswir_dn_u16/"

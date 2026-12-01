@@ -1,0 +1,91 @@
+manifest_version = 1
+dataset_id = "auger_opendata_sd1500_wcd_pmt_traces_f32"
+name = "Pierre Auger Open Data SD-1500 Vertical Events: Water-Cherenkov PMT FADC Traces (VEM-Peak, Float32)"
+description = "Calibrated 768-bin, 40 MHz FADC traces of every water-Cherenkov surface-detector PMT in 1,197 SD-1500 vertical cosmic-ray air-shower events from the Pierre Auger Observatory Open Data release 3, one float32 sample per event."
+homepage = "https://opendata.auger.org/data.php"
+
+[license]
+name = "Creative Commons Attribution-ShareAlike 4.0 International"
+spdx = "CC-BY-SA-4.0"
+url = "https://creativecommons.org/licenses/by-sa/4.0/"
+citation = "Pierre Auger Collaboration, Auger Open Data release 2024 (release 3), Zenodo, DOI 10.5281/zenodo.10488964 (concept DOI 10.5281/zenodo.4487612)."
+notes = "opendata.auger.org index page: 'The Open Data are released under the (CC BY-SA 4.0) International License. All datasets have a DOI that you are requested to cite in any applications or publications. The current release should be cited as: Pierre Auger Collaboration, Auger Open Data release 2024, DOI:10.5281/zenodo.10488964'. DataCite for 10.5281/zenodo.10488964 (version 3, 2024): rightsIdentifier cc-by-sa-4.0. Attribution and share-alike apply to derived copies; the Collaboration does not endorse derived work."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Pierre Auger Collaboration open-data portal, anonymous HTTPS, one JSON file per released event. Station names in the source are detector nicknames, not people; they are not emitted."
+usage_notes = "Physics instrument data (cosmic-ray air-shower detector traces); no personal or sensitive content."
+
+[[origins]]
+id = "auger_opendata_portal"
+name = "Pierre Auger Observatory Open Data portal, release 3"
+url = "https://opendata.auger.org/data.php"
+type = "data_portal"
+version = "release 3 (2024-03-20); SD-1500 events reconstructed with Offline v3r99p1-icrc-2019 (2018 events: v3r99p2a-icrc-2019)"
+notes = "Release 3 republishes the 10% SD-1500 vertical (0-60 deg) sample first released in release 1 (2021, ICRC-2019 dataset); files under releases/3/ carry meta.release=1, format=2. The 826 MB Zenodo bulk zip is the same content but Zenodo returned 403 to this network, so per-event portal GETs are used."
+
+[[resources]]
+id = "sd1500_vertical_event_json"
+origin = "auger_opendata_portal"
+url = "https://opendata.auger.org/releases/3/data/dataSD1500/Auger_<evid>.json"
+type = "file"
+version = "release 3; Last-Modified Thu, 18 Jan 2024 08:57:15 GMT for every pinned file"
+access = "Anonymous HTTPS GET per event id listed in events.tsv; paced sequential curl with retries."
+size_bytes = 449763710
+sha256 = ""
+local_path = "downloads/auger_opendata_sd1500_wcd_pmt_traces_f32/events/"
+notes = "1,197 event files = every 19th id (index 0, 19, 38, ...) of the 22,731 ascending SD-1500 vertical event ids returned by display_selection.php?evsel=1 (id-list SHA-256 1779029dcee8476e1cb7353912faeaa9b4d2617f18b7c9835df0738f431bb9ad; stride-list SHA-256 9bda4f1b67a262184fcae435404bc71cb551aa3056fc91b005a14930c16126d2). Per-file Content-Length and ETag are pinned in events.tsv; download.sh rejects size mismatches and semantically invalid JSON and records per-file SHA-256 in download_manifest.tsv."
+
+[[resources]]
+id = "event_selection_listing"
+origin = "auger_opendata_portal"
+url = "https://opendata.auger.org/display_selection.php?evsel=1&nbmin=&nbmax=&emin=&emax=&thetamin=&thetamax=&gpsmin=&gpsmax="
+type = "api_query_result"
+version = "2026-11-30 (count 22731)"
+access = "Discovery only (discover.sh); not fetched by download.sh. The resolved stride list is pinned in events.tsv."
+size_bytes = 5137248
+sha256 = ""
+local_path = "discovery/auger_opendata_sd1500_wcd_pmt_traces_f32/selection_evsel1.json"
+notes = "HTML-in-JSON listing of all SD-1500 vertical event ids (regex data-evid=\"(\\d+)\")."
+
+[local_paths]
+downloads = "downloads/auger_opendata_sd1500_wcd_pmt_traces_f32/"
+filtered = "filtered/auger_opendata_sd1500_wcd_pmt_traces_f32/"
+index = "index/auger_opendata_sd1500_wcd_pmt_traces_f32/"
+samples = "samples/auger_opendata_sd1500_wcd_pmt_traces_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/auger_opendata_sd1500_wcd_pmt_traces_f32/samples.jsonl"
+summary = "Fetch 1,197 pinned SD-1500 vertical event JSON files, decode stations[*].pmt1..pmt3 (768 bins each), and emit one little-endian float32 [n_traces, 768] sample per event; empty PMTs are skipped and recorded in a sidecar."
+deterministic_notes = "Event ids are pinned in events.tsv (sorted ascending, deterministic stride 19 over the full evsel=1 selection). Emission order: stations in source JSON order, then pmt1, pmt2, pmt3. Values are struct-packed IEEE float32 of the published JSON decimals (including the published sign of -0.0). Index min/max are computed from the stored float32. verify.sh re-parses every file with Decimal tokens, checks at most two decimals per bin and exactly 768 bins per non-empty trace, byte-compares every sample, and checks the trace-layout sidecar, manifest scope, floors, and per-sample degeneracy (non-constant, >= 32 distinct values, peak >= 1 VEM-peak, no single value above 90%)."
+
+[[series]]
+id = "auger_sd1500_wcd_pmt_trace_vem_f32"
+description = "Water-Cherenkov surface-detector PMT FADC traces of one SD-1500 vertical air-shower event, in VEM-peak units."
+semantic_meaning = "Baseline-subtracted FADC signal of each 9-inch PMT of each triggered surface-detector station, 768 consecutive 25 ns bins (19.2 us, UB electronics at 40 MHz), divided by that PMT's VEM-peak calibration, as published by the Auger Collaboration with 0.01 resolution."
+role = "primary"
+representation_class = "derived_operational_numeric"
+representation_notes = "The source publishes calibrated pseudo-raw traces, (ADC - baseline) / VEM_peak rounded to 0.01, as JSON decimals; it does not publish integer ADC counts. Each PMT therefore lives on its own lattice (one ADC count = 1/VEM_peak, e.g. ~0.01-0.02 for high-gain-matched PMTs or ~0.5-0.6 for others, rounded to 0.01). No attempt is made to recover integer ADC; values are stored exactly as the float32 nearest to each published decimal. This is the Collaboration's pinned, machine-facing release format consumed by its own event display and analysis notebooks, not a local remap."
+source_resources = ["sd1500_vertical_event_json"]
+source_format = "Auger open-data event JSON (meta.format = 2), one file per event"
+source_field = "stations[*].pmt1, stations[*].pmt2, stations[*].pmt3 (768-element numeric arrays, VEM-peak units)"
+filtered_input_path = "filtered/auger_opendata_sd1500_wcd_pmt_traces_f32/trace_layout.jsonl"
+filtering = "All 1,197 pinned events, all stations of each event, all non-empty PMT traces. Only SD-1500 (flags.sd1500 = 1, sd750 = 0) vertical (theta < 60 deg) events of the evsel=1 selection, reconstructed with Offline v3r99p1-icrc-2019 or (2018 events) v3r99p2a-icrc-2019, are accepted; anything else is fatal."
+missing_value_policy = "A PMT published as an empty list (or null / absent) is skipped without padding and listed under missing_pmts in trace_layout.jsonl and missing_pmt_count in the index. A non-empty trace whose length is not exactly 768, or any non-finite / non-numeric bin, is fatal. Baseline values (near 0) are real measurements and are kept; they are never treated as fill."
+conversion = "json.loads -> for each station in source order, for pmt1, pmt2, pmt3: struct.pack('<768f', *values). A sample is the concatenation of an event's non-empty traces, shape [n_traces, 768], float32 little-endian, one file per event (Auger_<evid>.bin). Saturation flags, station signal, timing, start/stop bins and positions stay in the sidecar only."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 matrix, trace-major"
+sample_geometry = "air_shower_event_station_pmt_trace_matrix_2d"
+sample_rank = 2
+sample_axes = ["station_pmt_trace", "fadc_bin_25ns"]
+natural_record_kind = "auger_sd1500_air_shower_event_all_station_pmt_traces"
+sample_count = 1197
+total_size_bytes = 76391424
+output_path = "samples/auger_opendata_sd1500_wcd_pmt_traces_f32/auger_sd1500_wcd_pmt_trace_vem_f32/"

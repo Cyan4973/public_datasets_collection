@@ -1,0 +1,26 @@
+# PV_EL_HDR_BW_Test_DB (Mendeley Data pxyzzkbs4b, CC BY 4.0): Near-IR Electroluminescence Images of Photovoltaic Cells Under 84 Progressively Induced Damage Conditions (IDS U3-36P0XCP + BP800 filter, 2970x2559, rectified/cropped), Native 8-bit Grayscale PNG, UInt8
+
+- Candidate id: `mendeley_pv_cell_damage_electroluminescence_nir_u8`
+- Width: uint8
+- Quantity: Electroluminescence intensity: near-IR (~800 nm band-pass) radiative-recombination emission of a forward-biased crystalline-silicon PV cell, imaged per pixel as 8-bit camera DN. It maps local carrier lifetime, busbar and finger shading, microcracks and inactive regions under each damage state.
+- Source: https://data.mendeley.com/datasets/pxyzzkbs4b/1
+- Resources: https://data.mendeley.com/public-api/datasets/pxyzzkbs4b/files?folder_id=0e5a3547-e5fd-47ba-85f7-397b5880ee7d&version=1, https://data.mendeley.com/public-files/datasets/pxyzzkbs4b/files/30979c26-0057-4fb6-b3bf-f7ee993a268a/file_downloaded, https://data.mendeley.com/public-files/datasets/pxyzzkbs4b/files/a7f73ed7-6a92-4892-86ec-cb5c92ed5e15/file_downloaded, https://pmc.ncbi.nlm.nih.gov/articles/PMC13507806/
+- License: CC-BY-4.0
+- License evidence: https://data.mendeley.com/public-api/datasets/pxyzzkbs4b
+- License quote: data_licence: {'short_name': 'CC BY 4.0', 'full_name': 'Creative Commons Attribution 4.0 International', 'url': 'http://creativecommons.org/licenses/by/4.0', 'description': 'You can share, copy and modify this dataset so long as you give appropriate credit, provide a link to the CC BY license...'}
+- Natural record: One EL image per damage-condition experiment (images/EL/<CellID>_<DamageID>_EL_rt_cr.png), 2970x2559 (±3 px from cropping) = ~7.6 M uint8 values. The BW (NIR reflectance) and HDR (visible) images are different modalities and must be excluded.
+- Estimated samples: 84
+- Estimated primary values: 638,000,000
+- Estimated download bytes: 204,456,870
+- Estimated primary bytes: 638,000,000
+- Decode path: The Mendeley public API lists EL folder 0e5a3547-... with 84 files, each carrying a sha256 and a stable download_url (expiry 2126). download.sh fetches each with curl -fL -C - and verifies the sha256 from the API JSON, which is pinned. FILE_INFO.CSV declares bit=8 for every EL file. A pure-stdlib PNG decoder (zlib + unfilter) handles color type 0, bit depth 8. I validated it on 0.1_D01_EL_rt_cr.png: IHDR 2970x2559 ct=0 bd=8.
+- Novelty kind: new_modality
+- Measurement type: pv_electroluminescence_image
+- Instrument line: IDS U3-36P0XCP-M-GL monochrome camera + MidOpt BP800 band-pass, forward-bias EL of c-Si PV cells (PV_EL_HDR_BW_Test_DB)
+- Archive collection: mendeley_data
+- Novelty evidence: novelty.py --url https://data.mendeley.com/datasets/pxyzzkbs4b --terms electroluminescence photovoltaic 'solar cell': zero matches in recipes, registry, ledger, downstream and downstream_registry. novelty.py --type pv_electroluminescence_image --archive mendeley_data: same_measurement_type 0. The archive has 2 recipes (milling force f32, SNS HVCM f32), both different material at 32 bits. --vocabulary has no PV/EL/photoluminescence imaging type; the energy-domain types present are battery_eis, battery_voltage, grid_*, energy_load_series, magnetic_core_excitation_waveform and pulsed_power. This is the energy focus domain.
+- Homogeneity: One camera (IDS U3-36P0XCP-M-GL with MidOpt BP800), one protocol (EXPERIMENTAL PARAMETERS.txt) and one rectify/crop pipeline (_rt_cr). Every EL file is 8-bit grayscale at ~2970x2559 and 500 DPI. Damage IDs D## (mechanical and other damage) and S# (soiling) are the same measurement on the same two cells. Pool all 84 EL images and keep BW and HDR out.
+- Risks: (1) Thin scope: only two physical PV cells/panels (CellID 0.1 and 0.2), imaged across 84 progressive damage states. A judge may call this a few-entity scope or near-duplicate imagery, but these are 84 distinct experiments with 7.6 M values each. (2) zlsim: on one image, my pre-build probe (zlsim.sample_features plus percentile_distance against the 370-family 8-bit library) put the nearest family at 0.058 (fairmast_rba_photron_fast_camera_u8), then modis emissivity at 0.078 and junocam at 0.081. That is just above the 0.05 redundancy threshold, so this is borderline OK, not STRONG. Stats: H0 6.10, delta-H 2.55, zlib 0.42, lzma 0.36, top value 1 (3.8%). (3) The dataset description says 'Further images ... intended to be added in future versions', so pin version 1 by file id and sha256. (4) Mendeley file download URLs redirect to signed storage; liveness was fine (a 64-byte range GET with -L returned the PNG signature).
+- Probe evidence: The Mendeley public API dataset JSON gave the license CC BY 4.0, version 1, published 2026-02-09. The EL folder listing returned 84 files totalling 204,456,870 bytes (e.g. 0.1_D01_EL_rt_cr.png, 2,404,117 B). FILE_INFO.CSV (12.9 KB) rows show 'EL;PNG;...;2970;2559;500;8'. A range GET on one EL file returned the PNG IHDR 0x0b9a x 0x09ff, bit depth 8, color type 0. I fully decoded one 2.4 MB image in /tmp for the stats above. NAMING_CONVENCTIONS.txt confirms CellID 0.1/0.2 and DamageID D##/S#.
+
+Proposed by the autocollect scout on 2026-11-30 (transcript `.data/pipeline/logs/scout_8bit/scout.20261130_215329_860496.jsonl`).

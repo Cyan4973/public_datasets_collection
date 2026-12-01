@@ -1,0 +1,102 @@
+manifest_version = 1
+dataset_id = "irrmc_ssrl_bl122_pilatus6m_cbf_frames_i32"
+name = "IRRMC JCSG Protein-Crystal X-ray Diffraction Frames, SSRL BL12-2 DECTRIS PILATUS 6M S/N 60-0101, Int32"
+description = "29 native signed 32-bit 2463x2527 raw X-ray diffraction images (one rotation frame per crystal/project) from 29 Joint Center for Structural Genomics (JCSG) structure-determination datasets collected 2011-2015 on the single DECTRIS PILATUS 6M hybrid photon-counting pixel detector S/N 60-0101 at SSRL beamline 12-2, with one pinned detector regime (threshold 6000 eV, trim p6m0101_T8p0_vrf_m0p3_090729). The frames are decoded from CBF byte-offset .cbf members at the head of the IRRMC project tarballs, fetched as bounded byte-range prefixes."
+homepage = "https://proteindiffraction.org/"
+
+[license]
+name = "Creative Commons CC0 1.0 Universal Public Domain Dedication"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "Integrated Resource for Reproducibility in Macromolecular Crystallography (IRRMC), https://proteindiffraction.org/ (Grabowski M, et al. Acta Cryst D72:1181-1193 (2016); Grabowski M, et al. IUCrJ 6:1-13 (2019)). Per-dataset DOIs (10.18430/...) are listed in scripts/projects.tsv and in every index row."
+notes = "IRRMC home page: 'Data downloaded from IRRMC may be freely used under the Creative Commons license CC0 ( Public Domain Dedication Waiver).' download.sh fetches the home page and fails if that sentence disappears, and build.sh re-checks it. IRRMC asks users to credit the resource and cite dataset DOIs. That is a request, not a licence condition."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official IRRMC data server (data.proteindiffraction.org, University of Virginia), anonymous HTTPS with byte ranges; no mirrors. Protein crystals of bacterial, archaeal and eukaryotic structural-genomics targets; no human-subject material."
+usage_notes = "Samples hold only detector pixel values. CBF header metadata (exposure, wavelength, distance, angles, count cutoff, excluded-pixel count) is copied into index rows; it contains no personal data."
+
+[[origins]]
+id = "irrmc"
+name = "Integrated Resource for Reproducibility in Macromolecular Crystallography (proteindiffraction.org)"
+url = "https://proteindiffraction.org/"
+type = "data_portal"
+notes = "Raw diffraction image archive of PDB depositions by the structural-genomics centres. The search 'beamline=BL12-2' returned 82 projects on 2026-11-30 (one result page), 52 of them JCSG gzip tarballs under https://data.proteindiffraction.org/jcsg/deposited/."
+
+[[resources]]
+id = "irrmc_home"
+origin = "irrmc"
+url = "https://proteindiffraction.org/"
+type = "file"
+version = "fetched at download time"
+access = "Anonymous HTML; must contain the CC0 sentence."
+size_bytes = 24134
+sha256 = ""
+local_path = "downloads/irrmc_ssrl_bl122_pilatus6m_cbf_frames_i32/irrmc_home.html"
+notes = "Licence evidence only. Size is indicative, not enforced."
+
+[[resources]]
+id = "project_pages"
+origin = "irrmc"
+url = "https://proteindiffraction.org/project/<project>/"
+type = "file"
+version = "fetched at download time"
+access = "Anonymous HTML, one per pinned project; must name the project, carry its pinned DOI and download URL, and list a dataset with equipment 'BL12-2 at SSRL'."
+size_bytes = 1050000
+sha256 = ""
+local_path = "downloads/irrmc_ssrl_bl122_pilatus6m_cbf_frames_i32/pages/<project>.html"
+notes = "Metadata only; about 36 KB each. Size is indicative."
+
+[[resources]]
+id = "tarball_prefixes"
+origin = "irrmc"
+url = "https://data.proteindiffraction.org/jcsg/deposited/psi_biology/<year>/<project>.tz|.tar.gz"
+type = "other"
+version = "29 archives pinned in scripts/projects.tsv by URL, archive size (Content-Range total), Last-Modified, ETag, DOI, first .cbf member name and size, and the CBF header values timestamp/exposure/period/count cutoff/excluded pixels/wavelength/distance/beam/start angle/increment/X-Binary-Size/Content-MD5"
+access = "Range GETs from byte 0. The prefix grows from 4 MiB in 1 MiB steps (cap 16 MiB) until the first .cbf tar member inflates completely. Every chunk must be an exact 206 with Content-Range total equal to the pinned archive size and Content-Length equal to the requested range length."
+size_bytes = 124780544
+sha256 = ""
+local_path = "downloads/irrmc_ssrl_bl122_pilatus6m_cbf_frames_i32/<project>.tgz.prefix"
+notes = "The 29 archives total 110.9 GB. Only 4-6 MiB is fetched from each (124,780,544 bytes in total, realized 2026-11-30; per-archive lengths are logged and recorded in filtered/<id>/ingest_stats.json). The frame payload is pinned before download by the CBF Content-MD5 (base64 MD5 of the byte-offset binary section) and X-Binary-Size read from the discovery probes; download.sh, build.sh and verify.sh all enforce them. The JCSG archives are single-member gzip; decoding loops zlib over unused_data so multi-member gzip works too."
+
+[local_paths]
+downloads = "downloads/irrmc_ssrl_bl122_pilatus6m_cbf_frames_i32/"
+filtered = "filtered/irrmc_ssrl_bl122_pilatus6m_cbf_frames_i32/"
+index = "index/irrmc_ssrl_bl122_pilatus6m_cbf_frames_i32/"
+samples = "samples/irrmc_ssrl_bl122_pilatus6m_cbf_frames_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/irrmc_ssrl_bl122_pilatus6m_cbf_frames_i32/samples.jsonl"
+summary = "Range-fetch a bounded gzip prefix of 29 pinned JCSG project tarballs, inflate it, walk the tar to the first regular .cbf member, validate the CBF header against one exact detector regime and the per-frame pins, check the Content-MD5, decode the CBF byte-offset stream to 6,224,001 signed 32-bit pixels and emit them unchanged as one raw little-endian sample per crystal (29 samples, 721,984,116 bytes)."
+deterministic_notes = "discover.sh documents the selection: all 52 JCSG .tz/.tar.gz links from the IRRMC 'beamline=BL12-2' search are byte-sorted and each is probed with one 262,144-byte range; every project whose first .cbf header matches the regime exactly is kept (29), with no subsampling. Excluded: 10 archives from 2009 (MarCCD .mccd frames, no CBF), 2 on PILATUS 6M S/N 60-0113 (different detector, threshold 5300 eV, different CBFlib header), 11 on S/N 60-0101 whose header has a blank Trim_directory line (Feb-Mar 2012). Regime lines (each exactly once): CBFlib v0.7.8 SLS/DECTRIS banner, header_convention SLS_1.0, 'Detector: PILATUS 6M, S/N 60-0101 SSRL', Pixel_size 172e-6 m, Silicon 0.000320 m, Tau 110.0e-09 s, Threshold_setting 6000 eV, Excluded_pixels badpix_mask.tif, Flat_field (nil), Trim_directory p6m0101_T8p0_vrf_m0p3_090729, Energy_range (0, 0), Detector_Voffset 0, Detector_2theta 0, Polarization 0.990, Oscillation_axis X CW, N_oscillations 1, conversions x-CBF_BYTE_OFFSET, BINARY, X-Binary-ID 1, signed 32-bit integer, LITTLE_ENDIAN, 6224001 elements, 2463 fastest, 2527 second, padding 4095. download.sh additionally checks the CC0 sentence, each project page (name, DOI, URL, 'BL12-2 at SSRL'), exact 206 Content-Range/Content-Length, tar header checksums, the pinned member name and size, the pinned header values, the Content-MD5 and a full decode. The byte-offset decoder handles the 0x80 -> int16, 0x8000 -> int32 and 0x80000000 -> int64 escapes and requires exactly 6,224,001 values in exactly X-Binary-Size bytes, every value within int32; scripts/selftest.py exercises every escape at its boundaries plus a tar with a directory, a symlink, a non-CBF file and a GNU long-name member, and build.sh runs it first. build.sh and verify.sh reject each frame unless: values >= -2; at least 128 distinct values; modal fraction at most 0.5; at least 85% pixels >= 0; every pixel of the 11 x 17-row and 4 x 7-column inter-module gap lattice equals -1; max >= 256 with at least 20 pixels >= 100; at most 16 constant rows outside the gap rows; no duplicate frame. verify.sh re-derives every frame with gzip.GzipFile and the tarfile module, parses the header with its own code, decodes with an independent byte-by-byte decoder, byte-compares the samples, recomputes statistics and index fields, checks that the sample directory matches the index, and checks manifest sample_count and total_size_bytes. Samples are written in project-name order."
+
+[[series]]
+id = "pilatus6m_sn60_0101_diffraction_frame_i32"
+description = "Raw rotation-method X-ray diffraction images of protein crystals, one 2463x2527 frame per JCSG project, from the DECTRIS PILATUS 6M hybrid photon-counting pixel detector S/N 60-0101 at SSRL BL12-2."
+semantic_meaning = "Each value is the photon count of one 172 um pixel of the 5x12-module PILATUS 6M (320 um silicon sensor, single-photon counting with a 6000 eV comparator threshold, rate-corrected by the camserver with Tau 110 ns). Each frame integrates 0.2-3.0 s of 11.9-16.5 keV (0.751-1.040 A) synchrotron X-rays while the crystal rotates 0.2-1.0 degree, at 200-580 mm from the crystal. Content: Bragg reflections from a protein crystal on a Poisson background of a few counts per pixel (no read noise, no pedestal), solvent and ice rings, and the beam-stop shadow. Two detector-native negative values: -1 fills every pixel of the inter-module gaps (8.45% of the frame, a fixed lattice), and -2 marks the excluded pixels of the bad-pixel mask (1238-1784 per frame, equal to the header's N_excluded_pixels in all 29 frames, as build and verify both check). A few dozen unmasked hot or defective pixels sit at fixed detector positions and are present in every frame (1-32 such recurring positions above 32,767 per frame, up to about 1.1e6 counts); they are detector-native and kept as stored."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Every frame header declares X-Binary-Element-Type 'signed 32-bit integer', LITTLE_ENDIAN, 2463 fastest x 2527 second. The CBF byte-offset compression is lossless; the decoded values are written as the stored int32 type, unchanged. int32 is the type the CBF header declares and the narrowest one that holds the stored values without a remap or clipping: the -1/-2 sentinels rule out any unsigned type; raw stored values exceed 65,535 in 26 of 29 frames (253 pixels, at most 26 per frame), mostly at unmasked hot pixels (218 of the 253 lie at 63 fixed positions that exceed 32,767 in two or more frames); genuine, frame-unique, spot-like reflections exceed 32,767 in 9 frames and 65,535 in 4, which also rules out int16 (definitions and script: scripts/hot_pixel_census.py). Most pixels are small background counts, so the upper bytes are essentially 0x00, or 0xFF on the gap lattice and bad pixels; build.sh records the per-frame fraction of -1 and of values above 65,535."
+source_resources = ["tarball_prefixes"]
+source_format = "Crystallographic Binary File (CBF 1.5, SLS/DECTRIS PILATUS header convention SLS_1.0) with an x-CBF_BYTE_OFFSET compressed binary section, first .cbf member of a gzip-compressed tar project archive"
+source_field = "_array_data.data binary section (X-Binary-Element-Type signed 32-bit integer, 2463 fastest x 2527 second): photon counts per detector pixel"
+filtered_input_path = "filtered/irrmc_ssrl_bl122_pilatus6m_cbf_frames_i32/ingest_stats.json"
+filtering = "Only JCSG .tz/.tar.gz projects found by the IRRMC 'beamline=BL12-2' search ('other', 'pandda1' and 'ssgcid' packaging ignored). Only detector S/N 60-0101 in the single regime above; S/N 60-0113, MarCCD frames and S/N 60-0101 frames whose header leaves the trim directory blank are excluded. One frame per project: the first regular .cbf member in tar order (an arbitrary frame of a sweep, not necessarily the first exposure), so each sample is a different crystal. Consecutive frames of one sweep would be near-duplicates. Every pixel of each kept frame is emitted, with no crop or mask."
+missing_value_policy = "Detector sentinels are kept as native values, never remapped: -1 = inter-module gap pixel (no sensor), -2 = pixel excluded by the bad-pixel mask (badpix_mask.tif). Both are documented and counted per frame in the index (count_minus1, fraction_minus1, count_minus2). No other negative value is allowed. Values above 65,535 stay in place (pixels_gt_65535, fraction_gt_65535): most are unmasked hot pixels at fixed detector positions (218 of 253), which are detector-native and not masked by the header's bad-pixel list; the other 35 are frame-unique: 27 of them, in 4 frames, have spot-like neighbourhoods and are genuine strong reflections, and 8 are isolated pixels of unclear origin (definitions in scripts/hot_pixel_census.py). Hot pixels are not remapped or flagged. Fatal, identically in build and verify: any Content-Range, gzip, tar checksum, CBF regime or pin deviation; a Content-MD5 mismatch; a byte-offset stream that does not yield exactly 6,224,001 int32 values in exactly X-Binary-Size bytes; a truncated member; a value below -2; a gap pixel that is not -1; a constant or degenerate frame (fewer than 128 distinct values, modal fraction above 0.5, fewer than 85% pixels >= 0, no signal: max < 256 or fewer than 20 pixels >= 100, more than 16 constant rows outside the gaps); a duplicate frame."
+conversion = "Inflate the gzip prefix (zlib wbits=31, looping over unused_data), walk the tar headers (checksum-verified; directories, symlinks, hard links, pax headers and non-.cbf files skipped; GNU 'L' long names honoured) to the first regular .cbf member, split the CBF text header at the 0x0C 0x1A 0x04 0xD5 binary marker, validate it, check the Content-MD5 of the X-Binary-Size-byte binary section, decode the byte-offset stream (running sum from 0 of int8 deltas with 0x80 -> int16, 0x8000 -> int32, 0x80000000 -> int64 escapes) and write the 6,224,001 values as little-endian int32, 2527 rows of 2463 (slow axis first, as stored). No rescaling, flip, crop, mask or sentinel remap."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian int32 X-ray diffraction frame"
+sample_geometry = "xray_diffraction_detector_frame_2d"
+sample_rank = 2
+sample_shape = [2527, 2463]
+sample_axes = ["detector_slow_y", "detector_fast_x"]
+natural_record_kind = "rotation_method_cbf_diffraction_frame"
+sample_count = 29
+total_size_bytes = 721984116
+output_path = "samples/irrmc_ssrl_bl122_pilatus6m_cbf_frames_i32/pilatus6m_sn60_0101_diffraction_frame_i32/"

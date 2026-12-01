@@ -1,0 +1,80 @@
+manifest_version = 1
+dataset_id = "worldbank_len_dmsp_ols_night_vis_u8"
+name = "World Bank Light Every Night: DMSP F18 2013 nightly OLS visible (PMT) orbit segments, native 6-bit DN 0-63, valid swath pixels, uint8, 12 segments"
+description = "Uncalibrated night-time low-light visible digital numbers (DN 0-63) of the DMSP F18 Operational Linescan System photomultiplier-tube channel, from 12 whole nightly orbit segments of 2013 (one per month, the 15th, start hour rotated by 2 h per month so the segments cover all longitudes) in the World Bank Light Every Night archive (NOAA NCEI OIS data regridded by the University of Michigan to 30-arcsec cloud-optimized GeoTIFFs). One sample = every valid (non-255) pixel of one segment's full-resolution grid in row-major order."
+homepage = "https://registry.opendata.aws/wb-light-every-night/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "World Bank, NOAA NCEI and University of Michigan. Light Every Night - World Bank Nighttime Light Data (DMSP-OLS nightly orbit segments), s3://globalnightlight, https://registry.opendata.aws/wb-light-every-night/ . Underlying data: NOAA National Centers for Environmental Information (NCEI) DMSP-OLS archive."
+notes = "World Bank dataset terms of use (https://www.worldbank.org/ext/en/legal/terms-conditions/datasets, fetched 2026-11-30): 'Unless specifically labeled otherwise, these Datasets are provided to you under a Creative Commons Attribution 4.0 International License (CC BY 4.0), with the additional terms below.' The AWS Open Data registry entry (https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/wb-light-every-night.yaml, fetched 2026-11-30) says 'The data is published and openly available under the terms of the World Bank's open data license' and lists 'License: [World Bank Open Database License (ODbL)](https://creativecommons.org/licenses/by/4.0/)': the label says ODbL but the link is the CC BY 4.0 legal code; the World Bank's own dataset terms grant CC BY 4.0, which this recipe follows. The underlying DMSP-OLS data are US-government (NOAA NCEI) sourced. Attribution: keep the citation above."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official World Bank Light Every Night bucket (managed by the World Bank Group, AWS Open Data / ASDI program, us-east-1); anonymous public HTTPS, not requester-pays; no mirrors."
+usage_notes = "Coarse (~0.5-2.7 km) night-time satellite imagery of artificial lights, fires, moonlit clouds and snow; no personal data."
+
+[[origins]]
+id = "globalnightlight_s3"
+name = "World Bank Light Every Night bucket (AWS S3 globalnightlight, us-east-1)"
+url = "https://globalnightlight.s3.amazonaws.com/?list-type=2&prefix=F182013/"
+type = "bucket"
+notes = "ListObjectsV2 of prefix F182013/ on 2026-11-30: 31 pages, 5,145 '<F18YYYYMMDDhhmm>.night.OIS.vis.co.tif' objects (2.0-41.4 MB, median 30.2 MB; all single-part uploads, ETag = MD5), each with sibling .tir/.flag/.samples/.li COGs and a .vis.co.json STAC item. README: https://worldbank.github.io/OpenNightLights/wb-light-every-night-readme.html ('.vis.co.tif : a COG with a single band containing the visible nighttime imagery ... Data range: [0, 63]  No-data value: 255  Data type: byte  Units: Digital Number (DN) or unitless'; 'OIS -> acronym for OLS Interleaved Smooth'; '.night -> orbit is cropped to only nighttime data')."
+
+[[resources]]
+id = "f18_2013_vis_segments"
+origin = "globalnightlight_s3"
+url = "https://globalnightlight.s3.amazonaws.com/F182013/"
+type = "file"
+version = "F182013 OIS night vis COGs (S3 LastModified 2021-01-16; IFD0 DateTime 2018)"
+access = "Anonymous HTTPS GET of the 12 exact objects F182013/<filename> listed in sources.tsv (filename, start UTC, size, ETag, LastModified, IFD0 width/height, grid north-west corner, selection estimates, URL)."
+size_bytes = 353305788
+sha256 = ""
+local_path = "downloads/worldbank_len_dmsp_ols_night_vis_u8/segments/"
+notes = "Selected by scripts/select_segments.py (rule in README; log in selection_log.tsv). download.sh checks HEAD size/ETag before transfer and, after transfer, exact size, MD5 = pinned ETag, and the TIFF layout; per-file SHA-256 is recorded in download_plan.tsv and re-checked by build and verify."
+
+[local_paths]
+downloads = "downloads/worldbank_len_dmsp_ols_night_vis_u8/"
+filtered = "filtered/worldbank_len_dmsp_ols_night_vis_u8/"
+index = "index/worldbank_len_dmsp_ols_night_vis_u8/"
+samples = "samples/worldbank_len_dmsp_ols_night_vis_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/worldbank_len_dmsp_ols_night_vis_u8/samples.jsonl"
+summary = "Download 12 pinned F18 2013 nightly vis COGs, validate size/MD5/layout, decode the full-resolution IFD 0 of each (classic TIFF, 256x256 LZW tiles, no predictor) with a pure-Python decoder, clip edge tiles to width x height, drop the 255 no-data pixels, and emit the remaining DN of each segment in row-major order as one raw uint8 sample."
+deterministic_notes = "Fixed object list with size, ETag and IFD0 dimensions in sources.tsv; no live listing at download time. Samples are written as samples/<id>/dmsp_f18_2013_ols_vis_dn_u8/<F18YYYYMMDDhhmm>.bin, index rows in sources.tsv (month) order. The decoder self-test (synthetic LZW streams incl. KwKwK, clear codes and 12-bit codes, a known early-change vector, synthetic classic-TIFF COGs with 0-padded edge tiles, fill tiles and a 2x nearest overview, corrupted-tile rejection) runs before every build and verify. Verify re-decodes every segment through a separate full-grid path and requires byte equality, re-decodes 24 tiles per segment with an independent bit-serial LZW decoder, and requires exact agreement (0 mismatches realized on all 12 segments) between the GDAL-written IFD 1 overview and the decoded grid resampled with GDAL's legacy nearest index int(0.5 + i*W/OW) (for these odd-sized grids it drifts from 2i to 2i-1 half-way across). Build and verify fail on any layout deviation, LZW error, non-fill value above 63, a per-sample mode share above 0.35, fewer than 32 distinct DN, fewer than 20M valid pixels, duplicate samples, or totals differing from this manifest. Selection estimates (overview IFD 5): 54.4M-91.8M valid pixels per segment, mode share 0.07-0.14. Realized: 54,565,471-91,479,085 valid pixels per segment (887,382,240 total), mode share 0.070-0.134, 64 distinct DN in every segment. 12 samples are cap-limited (~74M values each; a second segment per month would exceed the 1e9-byte cap); segments are never cropped or sharded."
+
+[[series]]
+id = "dmsp_f18_2013_ols_vis_dn_u8"
+description = "Night-time OLS photomultiplier-tube visible-band digital number of every valid 30-arcsec grid cell of one DMSP F18 nightly orbit segment (2013), row-major."
+semantic_meaning = "Uncalibrated 6-bit DN (0-63) of the OLS PMT low-light visible channel at night: dark-scene sensor noise and airglow at a few DN, moonlit clouds, snow and ice at mid DN, city lights, gas flares and fires up to the 63 saturation value. The on-board gain follows lunar illumination along the orbit, so DN are not radiometrically calibrated; that is inherent to the instrument. Each value is the swath pixel that NCEI/U-Michigan assigned to the grid cell by nearest-neighbour regridding: at high latitude and near the swath edges one OLS pixel fills several adjacent grid cells, so runs of repeated values are real regridding structure, not interpolation (no new DN values are created). Pixels follow the grid's row-major order (rows north to south, columns west to east; longitudes may run past 180 for antimeridian-crossing segments); 255 cells (outside the swath) are omitted, so row boundaries are not marked in the stream."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Values are the stored uint8 DN of band 1 of IFD 0, unchanged. The recipe only undoes the lossless TIFF LZW compression and the 256x256 tiling (clipping edge-tile padding, which is 0 in the upstream files, to ImageWidth x ImageLength) and drops the documented no-data value 255. Keeping the full grid would make each sample 58-76% no-data; the valid swath pixels are the natural content of a segment."
+source_resources = ["f18_2013_vis_segments"]
+source_format = "Cloud-optimized GeoTIFF (classic little-endian TIFF written by IDL 8.5.1, GDAL COG layout; IFD0 uint8 1 band, LZW, predictor 1, 256x256 tiles, WGS84 lat/lon 1/120 degree pixels; 6 overview IFDs not used for samples)"
+source_field = "band 1 of IFD 0 (full resolution) of F182013/<F18YYYYMMDDhhmm>.night.OIS.vis.co.tif: OLS visible-band DN"
+filtered_input_path = "filtered/worldbank_len_dmsp_ols_night_vis_u8/ingest_stats.json"
+filtering = "One satellite (F18) and year (2013), the vis layer only (no tir/flag/samples/li layers, no other satellites). Twelve segments chosen by a fixed rule (scripts/select_segments.py): for month m, the first segment starting on the 15th at or after 2*(m-1) h UTC whose overview-estimated mode share is <= 0.30 and estimated valid-pixel count is 40M-95M (all 12 first candidates passed). Within a segment every non-255 pixel of IFD 0 is kept."
+missing_value_policy = "255 is the documented no-data value (outside the swath) and is dropped; nothing else is dropped or remapped. DN 0 is a real measurement and is kept. IFD 0 edge-tile padding (value 0) lies outside ImageWidth x ImageLength and is clipped before filtering. Any non-fill value above 63, in the grid or the stream, is fatal in build and verify."
+conversion = "Parse the classic TIFF header and IFD chain with struct; check the pinned IFD0 layout; for each of the across x down 256x256 tiles in row-major order TIFF-LZW-decode the payload (MSB-first 9-12 bit codes, 256 Clear, 257 EOI, early change; decoding stops at exactly 65,536 bytes and the trailer must be EOI at the current or pre-increment code width, optionally after Clear, matching the libtiff encoder's trailer) to exactly 65,536 bytes, copy the part inside ImageWidth x ImageLength into a band of 256 grid rows, and append each grid row with its 255 values removed. Output is raw uint8 (endianness irrelevant for 1-byte values), one file per segment."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw uint8 stream of valid grid cells, row-major (grid shape and fill count per sample in samples.jsonl)"
+sample_geometry = "orbit_segment_valid_swath_pixels"
+sample_rank = 1
+sample_axes = ["valid_grid_cell_row_major"]
+natural_record_kind = "dmsp_ols_nightly_orbit_segment_vis_cog"
+sample_count = 12
+total_size_bytes = 887382240
+output_path = "samples/worldbank_len_dmsp_ols_night_vis_u8/dmsp_f18_2013_ols_vis_dn_u8/"
+measurement_type = "nighttime_low_light_visible_imagery"
+instrument_line = "DMSP F18 Operational Linescan System (OLS) photomultiplier-tube visible channel, night segments (NCEI OIS, U-Michigan COG regrid)"
+archive_collection = "aws_worldbank_light_every_night"

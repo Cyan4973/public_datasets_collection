@@ -1,0 +1,103 @@
+manifest_version = 1
+dataset_id = "eia930_ba_hourly_balance_mw_i32"
+name = "U.S. EIA-930 Balancing-Authority Hourly Demand and Net Generation (Integer MW), Int32"
+description = "Raw reported hourly integer-megawatt Demand and Net Generation for every U.S. balancing authority (BA) in the EIA-930 Hourly Electric Grid Monitor six-month BALANCE files, 2015 H2 through 2026 H1: one int32 sample per BA, half-year and quantity."
+homepage = "https://www.eia.gov/electricity/gridmonitor/"
+
+[license]
+name = "Public domain (U.S. Government work)"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.eia.gov/about/copyrights_reuse.php"
+citation = "Source: U.S. Energy Information Administration, Form EIA-930 Hourly Electric Grid Monitor, six-month BALANCE files (retrieved 2026)."
+notes = "EIA copyright page: 'U.S. government publications are in the public domain and are not subject to copyright protection. You may use and/or distribute any of our data, files, databases, reports, graphs, charts, and other information products that are on our website...' EIA asks for an acknowledgment that includes the publication date."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official EIA bulk CSVs from www.eia.gov; system-level operating data reported by grid operators, no personal data."
+usage_notes = "Public domain; acknowledge EIA as source."
+
+[[origins]]
+id = "eia_gridmonitor"
+name = "U.S. EIA Hourly Electric Grid Monitor (Form EIA-930)"
+url = "https://www.eia.gov/electricity/gridmonitor/"
+type = "data_portal"
+notes = "Six-month bulk files at https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/EIA930_BALANCE_<YYYY>_<Jan_Jun|Jul_Dec>.csv. The first file is 2015_Jul_Dec (EIA-930 started July 2015; 2015_Jan_Jun is served as an HTML soft-404). 2026_Jul_Dec was still in progress on 2026-11-30 and is excluded."
+
+[[resources]]
+id = "eia930_balance_six_month_csvs"
+origin = "eia_gridmonitor"
+url = "https://www.eia.gov/electricity/gridmonitor/sixMonthFiles/"
+type = "file"
+version = "22 six-month files 2015_Jul_Dec .. 2026_Jan_Jun, as reissued by EIA (all Last-Modified 2026-11-30 at authoring)"
+access = "Direct public HTTPS download, whole files (eia.gov ignores Range). The list of 22 URLs is sources.tsv."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/eia930_ba_hourly_balance_mw_i32/"
+notes = "Not pinned by hash: EIA reissues these files with revised data (sizes changed between screening and authoring). HEAD sizes on 2026-11-30 ranged from 30.97 MB (2015 H2) to 48.26 MB (2025 H2), about 0.89 GB total (2026_Jan_Jun sent no Content-Length). download.sh validates each file semantically and records observed bytes, md5 and Last-Modified in logs/eia930_ba_hourly_balance_mw_i32/observed_sources.tsv."
+
+[local_paths]
+downloads = "downloads/eia930_ba_hourly_balance_mw_i32/"
+filtered = "filtered/eia930_ba_hourly_balance_mw_i32/"
+index = "index/eia930_ba_hourly_balance_mw_i32/"
+samples = "samples/eia930_ba_hourly_balance_mw_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/eia930_ba_hourly_balance_mw_i32/samples.jsonl"
+summary = "Parse each six-month BALANCE CSV by header name, key rows by (BA, UTC hour end), and emit for each BA and each of the two quantities Demand (MW) and Net Generation (MW) the raw reported integer values in UTC order as little-endian int32. Total Interchange (MW) is deliberately not emitted (it equals Net Generation for generation-only BAs, equals NG - D on a median 99.9% of hours, and is hollow as int32; see README)."
+deterministic_notes = "Only the raw reported columns are used, never the (Imputed) or (Adjusted) variants, and no generation-by-fuel columns. Policy shared by build and the independent verifier: duplicate (BA, UTC hour) rows keep the first in file order; malformed rows (empty BA, unparseable or non-exact-hour UTC) are skipped; cells with thousands separators stripped must be integer literals with |value| <= 300,000 MW (physical bound: the largest BA, PJM, peaks near 165 GW; larger raw values are sentinels/overflow glitches such as 2147480000 or 4294975xx and number 277 cells), otherwise missing; leading/trailing missing hours are trimmed; a BA-half-quantity is kept only if it has >= 1000 values, <= 5% missing hours inside its span, a most-common value covering <= 50% of values, >= 32 distinct values, and no identical run longer than 168 hours. Interior missing hours are omitted, not imputed; their count is in the index (missing_hours). Samples are named <BA>_<period>.bin; index rows are sorted by series, period, BA. verify.sh re-derives every sample from the CSVs with a separate parser and byte-compares, and checks that all sample payloads are pairwise distinct by sha256 (no byte-identical samples across or within the two series)."
+
+[[series]]
+id = "eia930_ba_demand_mw_i32"
+description = "Hourly BA demand as reported on Form EIA-930."
+semantic_meaning = "Hourly integrated electricity demand of one U.S. balancing authority, integer MW, hour-ending UTC order, one BA x one six-month file."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "EIA publishes integer MW; values are copied after stripping thousands separators."
+source_resources = ["eia930_balance_six_month_csvs"]
+source_format = "EIA-930 six-month BALANCE CSV"
+source_field = "Demand (MW)"
+filtered_input_path = "filtered/eia930_ba_hourly_balance_mw_i32/build_summary.json"
+filtering = "All BAs in each of the 22 files; BA-halves failing the missing-value or degeneracy policy (see processing.deterministic_notes) are dropped and counted in build_summary.json. Generation-only BAs reporting constant zero demand fall out by the dominant-value rule."
+missing_value_policy = "Empty or non-integral cells, implausible cells with |value| > 300,000 MW (telemetry sentinels/wraps such as 2147480000; 277 cells corpus-wide), and absent hourly rows are missing; leading/trailing missing trimmed; drop the BA-half if interior missing > 5% of span, < 1000 values, a single value > 50%, < 32 distinct values, or an identical run > 168 h; interior missing hours omitted (count recorded)."
+conversion = "Strip thousands separators, int(), struct.pack('<i') in ascending UTC hour order."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian int32 hourly series"
+sample_geometry = "hourly_time_series"
+sample_rank = 1
+sample_axes = ["utc_hour"]
+natural_record_kind = "eia930_balancing_authority_six_month_file_quantity"
+sample_count = 1154
+total_size_bytes = 20135096
+output_path = "samples/eia930_ba_hourly_balance_mw_i32/eia930_ba_demand_mw_i32/"
+
+[[series]]
+id = "eia930_ba_net_generation_mw_i32"
+description = "Hourly BA net generation as reported on Form EIA-930."
+semantic_meaning = "Hourly integrated net generation within one U.S. balancing authority, integer MW, hour-ending UTC order, one BA x one six-month file."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "EIA publishes integer MW; values are copied after stripping thousands separators."
+source_resources = ["eia930_balance_six_month_csvs"]
+source_format = "EIA-930 six-month BALANCE CSV"
+source_field = "Net Generation (MW)"
+filtered_input_path = "filtered/eia930_ba_hourly_balance_mw_i32/build_summary.json"
+filtering = "All BAs in each of the 22 files; BA-halves failing the missing-value or degeneracy policy are dropped and counted in build_summary.json. Fuel-type breakdown columns are excluded."
+missing_value_policy = "Empty or non-integral cells, implausible cells with |value| > 300,000 MW (telemetry sentinels/wraps such as 2147480000; 277 cells corpus-wide), and absent hourly rows are missing; leading/trailing missing trimmed; drop the BA-half if interior missing > 5% of span, < 1000 values, a single value > 50%, < 32 distinct values, or an identical run > 168 h; interior missing hours omitted (count recorded)."
+conversion = "Strip thousands separators, int(), struct.pack('<i') in ascending UTC hour order."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian int32 hourly series"
+sample_geometry = "hourly_time_series"
+sample_rank = 1
+sample_axes = ["utc_hour"]
+natural_record_kind = "eia930_balancing_authority_six_month_file_quantity"
+sample_count = 1303
+total_size_bytes = 22687748
+output_path = "samples/eia930_ba_hourly_balance_mw_i32/eia930_ba_net_generation_mw_i32/"

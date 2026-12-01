@@ -1,0 +1,94 @@
+manifest_version = 1
+dataset_id = "magenta_groove_td11_drum_fills_pcm_i16"
+name = "Magenta Groove MIDI Dataset v1.0.0: Roland TD-11 Drum-Fill Audio, 16-bit 44.1 kHz Stereo PCM"
+description = "All 646 drum-fill performances of the Groove MIDI Dataset (GMD) v1.0.0 that ship with audio: professional drummers playing short fills on a Roland TD-11 electronic kit, captured as the module's synthesized stereo audio output (44.1 kHz, 16-bit). One sample per fill WAV: its complete PCM data chunk, interleaved L/R little-endian int16, unchanged. Beats and MIDI files are not collected."
+homepage = "https://magenta.tensorflow.org/datasets/groove"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Jon Gillick, Adam Roberts, Jesse Engel, Douglas Eck, and David Bamman. 'Learning to Groove with Inverse Sequence Transformations.' International Conference on Machine Learning (ICML), 2019. Groove MIDI Dataset v1.0.0, Google LLC / Magenta, https://magenta.tensorflow.org/datasets/groove"
+notes = "Dataset page (https://magenta.tensorflow.org/datasets/groove, section License): 'The dataset is made available by Google LLC under a Creative Commons Attribution 4.0 International (CC BY 4.0) License.' The archive's own groove/LICENSE (sha256 d8902a29b2ee2387c1d3ae16f6bcac9e0dcf06c8979864255612f9f1177275f0, fetched and checked by download.sh) reads: 'This work is licensed under the Creative Commons Attribution 4.0 International License. To view a copy of this license, visit http://creativecommons.org/licenses/by/4.0/ ...'. The licence covers the whole release (MIDI and WAV). Attribution to Google LLC / Magenta and the ICML 2019 paper is required."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Google/Magenta release on the magentadata Google Cloud Storage bucket (public, anonymous). Drummers are anonymized (drummer1..drummer10); the audio is electronic drum-module output with no voices."
+usage_notes = "Instrumental drum audio under CC BY 4.0; keep the Magenta attribution and citation."
+
+[[origins]]
+id = "magenta_gcs"
+name = "Magenta datasets bucket (Google Cloud Storage), Groove MIDI Dataset v1.0.0"
+url = "https://magenta.tensorflow.org/datasets/groove"
+type = "bucket"
+notes = "Single release archive groove-v1.0.0.zip (ZIP64, 2,315 entries: 1,150 MIDI, 1,090 WAV, info.csv, LICENSE, README, Finder 'Icon' files)."
+
+[[resources]]
+id = "groove_fill_wav_members"
+origin = "magenta_gcs"
+url = "https://storage.googleapis.com/magentadata/datasets/groove/groove-v1.0.0.zip"
+type = "archive"
+version = "groove-v1.0.0.zip, content-length 5,111,599,714, ETag \"99db7e2a087761a913b2abfb19e86181\" (GCS md5), x-goog-generation 1556582299849385, Last-Modified Mon, 29 Apr 2019 23:58:19 GMT"
+access = "Anonymous HTTP byte-range GETs: the 64 KiB tail, the exact 286,341-byte central directory at offset 5,111,313,275, then one exact local-header-plus-DEFLATE range per selected member (646 + 3 evidence members). Every response must be 206 with Content-Range total 5,111,599,714; the tail response must carry the pinned ETag, generation and Last-Modified."
+size_bytes = 341536118
+sha256 = ""
+local_path = "downloads/magenta_groove_td11_drum_fills_pcm_i16/wav/"
+notes = "The 5.1 GB archive is never downloaded whole. Integrity: central directory SHA-256 1020c8fd18f95beed44b3c92abdcc11b6d8937bd2d66ceca09ba3796beef2537, per-member CRC-32 and sizes pinned in selection.tsv. size_bytes is the 646 inflated WAVs; the transferred member ranges total about 255.1 MB (255,030,422 compressed bytes plus local headers)."
+
+[[resources]]
+id = "groove_evidence_members"
+origin = "magenta_gcs"
+url = "https://storage.googleapis.com/magentadata/datasets/groove/groove-v1.0.0.zip"
+type = "file"
+version = "members groove/LICENSE (251 B, CRC 43920592), groove/README (60 B, CRC 35c901a6), groove/info.csv (206,476 B, CRC d0e44bc1)"
+access = "Same byte-range mechanism as the WAV members (evidence_members.tsv)."
+size_bytes = 206787
+sha256 = ""
+local_path = "downloads/magenta_groove_td11_drum_fills_pcm_i16/evidence/"
+notes = "Licence text, README pointer to the dataset page, and the per-performance metadata table (drummer, session, style, bpm, beat_type, time_signature, duration, split). download.sh requires that info.csv's beat_type=fill rows with audio are exactly the 646 selected members; build copies style/bpm/split into the index. Not emitted as series."
+
+[local_paths]
+downloads = "downloads/magenta_groove_td11_drum_fills_pcm_i16/"
+filtered = "filtered/magenta_groove_td11_drum_fills_pcm_i16/"
+index = "index/magenta_groove_td11_drum_fills_pcm_i16/"
+samples = "samples/magenta_groove_td11_drum_fills_pcm_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/magenta_groove_td11_drum_fills_pcm_i16/samples.jsonl"
+summary = "Range-extract the 646 '*_fill_*.wav' members from groove-v1.0.0.zip (ZIP64 central directory, raw DEFLATE, CRC-32), validate RIFF/WAVE fmt (PCM, 2 ch, 44,100 Hz, 16 bit), and emit each WAV's complete data chunk as one raw little-endian interleaved-stereo int16 sample."
+deterministic_notes = "Selection rule (scripts/groove_zip.py derive): every central-directory member whose name ends in .wav and contains '_fill_' (646: drummer1 408, drummer7 234, drummer3 4), sorted by name; info.csv lists 647 fills, one of which (drummer2/session2/5_rock_130_fill_4-4) has no audio upstream. All 444 beat WAVs and all MIDI files are excluded. download.sh re-derives selection.tsv and evidence_members.tsv from the live central directory and requires byte equality with the pinned tables. Each member range runs from its local header to the next member's local header (the archive uses no data descriptors, asserted), so the DEFLATE stream must end exactly at the range end. The WAVs carry a JUNK chunk before fmt and Logic/BWF chunks (LGWV, ResU, cue, LIST, bext; odd sizes padded) after data; chunks are walked, never assumed at offset 44. Degeneracy policy (fatal in build_samples.py and, separately implemented, verify_samples.py): constant sample, < 1,024 distinct values, > 90% exact zeros, or L==R on > 95% of frames. Informational flags recorded per sample in the index: near_silent (peak |x| < 1,000), clipping (> 0.1% of values at -32768/32767) and zero_majority (> 50% exact zeros; 9 fills, all from leading digital silence before the first hit, kept untrimmed). verify.sh re-walks every WAV with an independent RIFF parser, requires the sample bytes to equal the data chunk, checks the WAV CRC-32 against selection.tsv, recomputes min/max/zero/rail/L==R fractions, distinct count and SHA-256 from the stored int16 bytes, and checks manifest sample_count/total_size_bytes and the acceptance floors."
+
+[[series]]
+id = "groove_td11_fill_pcm_s16_stereo"
+description = "Roland TD-11 drum-module stereo audio of one human-performed drum fill (typically 1-4 s, up to 38 s), 44.1 kHz, signed 16-bit."
+semantic_meaning = "Signed 16-bit linear PCM amplitude of the TD-11 electronic drum module's synthesized stereo audio output while a professional drummer played a short fill to a click track (Groove MIDI Dataset; the audio is aligned to within 2 ms of the released MIDI). Frames are interleaved left/right at 44,100 Hz, exactly as stored in the release WAV."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The upstream WAVs store WAVE_FORMAT_PCM 16-bit stereo; emitted values are the data-chunk int16 samples with unchanged bytes (no resampling, remixing, trimming or dithering). The audio is sample-based synthesis by the drum module driven by a human performance (as for the accepted nsynth family), not an acoustic microphone recording."
+source_resources = ["groove_fill_wav_members"]
+source_format = "RIFF/WAVE WAVE_FORMAT_PCM, 2 channels, 44,100 Hz, 16 bits per sample (JUNK, fmt, data, LGWV, ResU, cue, LIST, bext chunks), DEFLATE-compressed inside a ZIP64 archive"
+source_field = "WAVE data chunk interleaved int16 PCM audio samples (left, right)"
+filtered_input_path = "filtered/magenta_groove_td11_drum_fills_pcm_i16/ingest_stats.json"
+filtering = "Keep all 646 fill WAV members listed in selection.tsv; exclude beat WAVs, MIDI files and metadata files. Each WAV's data chunk is kept whole; non-audio chunks are validated (fmt) or skipped."
+missing_value_policy = "PCM has no missing-value sentinel. Missing members, HTTP/Content-Range mismatches, DEFLATE boundary, CRC-32 or size mismatches, a fmt other than (1, 2, 44100, 176400, 4, 16), a missing or misaligned data chunk, and degenerate samples (constant, < 1,024 distinct values, > 90% zeros, L==R on > 95% of frames) are fatal; nothing is trimmed, dropped or imputed. Near-silent, clipping or zero-majority (leading-silence) samples are kept and flagged in the index."
+conversion = "Range-GET local header + DEFLATE data, inflate with raw zlib, check CRC-32/size, walk the RIFF chunks and write the data chunk bytes verbatim as <drummer>__<session>__<file stem>.bin: raw little-endian int16, frames interleaved L,R."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw interleaved little-endian int16 stereo PCM (L,R,L,R,...)"
+sample_geometry = "interleaved_stereo_waveform"
+sample_rank = 2
+sample_shape = [-1, 2]
+sample_axes = ["time_frame_44100hz", "channel_left_right"]
+sample_rate_hz = 44100
+natural_record_kind = "single_drum_fill_performance_audio_take"
+sample_count = 646
+total_size_bytes = 340226444
+output_path = "samples/magenta_groove_td11_drum_fills_pcm_i16/groove_td11_fill_pcm_s16_stereo/"
+measurement_type = "pcm_audio"
+instrument_line = "roland_td11_drum_module_stereo_audio"
+archive_collection = "magenta_groove_midi_gcs"

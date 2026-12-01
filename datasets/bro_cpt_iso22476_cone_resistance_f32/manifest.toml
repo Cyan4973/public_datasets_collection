@@ -1,0 +1,150 @@
+manifest_version = 1
+dataset_id = "bro_cpt_iso22476_cone_resistance_f32"
+name = "BRO Geotechnical CPT Cone Resistance and Sleeve Friction Profiles (ISO 22476-1, IMBRO) Float32"
+description = "Per-sounding float32 depth profiles of electric-cone tip resistance qc and sleeve friction fs (MPa) from 3,115 distinct Dutch BRO IMBRO cone penetration tests (3,124 pinned objects minus 9 double registrations) (cptStandard ISO22476D1, registered 2024-01-01..2024-06-30, penetration >= 20 m)."
+homepage = "https://www.broloket.nl/"
+
+[license]
+name = "Creative Commons Zero 1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "Basisregistratie Ondergrond (BRO), Geotechnisch sondeeronderzoek (CPT); TNO Geologische Dienst Nederland / Ministerie van BZK."
+notes = "data.overheid.nl CKAN record 82536 'BRO - Geotechnisch sondeeronderzoek (CPT) as-is' (publisher TNO, metadata_modified 2026-08-17) declares license_id http://creativecommons.org/publicdomain/zero/1.0/deed.nl, license_title 'CC-0 (1.0)'. The parent record 22497 'Basisregistratie Ondergrond (BRO) [DONL]' is marked 'Publiek domein' (Public Domain Mark). Evidence URL: https://data.overheid.nl/data/api/3/action/package_search?q=sondeeronderzoek (fetched 2026-11-30)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official public BRO CPT API (publiek.broservices.nl), anonymous GETs of registered IMBRO objects. Soundings are delivered by companies and public bodies; the only party identifier in the XML is the delivering organisation's Chamber-of-Commerce number, which is not emitted."
+usage_notes = "Only the decoded coneResistance and localFriction measurement columns are emitted; locations, party ids, layer descriptions and other metadata are not."
+
+[[origins]]
+id = "bro_cpt_api"
+name = "BRO CPT public API v1 (Basisregistratie Ondergrond)"
+url = "https://publiek.broservices.nl/sr/cpt/v1/openapi.json"
+type = "api"
+notes = "OpenAPI 3.1, API-Version 3.2.x. POST /characteristics/searches (max 2000 results per query) lists objects; GET /objects/{broId} returns one IMBRO dispatchDataResponse XML (dscpt 1.1 / cptcommon 1.1)."
+
+[[resources]]
+id = "bro_cpt_characteristics_2024h1"
+origin = "bro_cpt_api"
+url = "https://publiek.broservices.nl/sr/cpt/v1/characteristics/searches"
+type = "api_query_result"
+version = "searched 2026-11-30"
+access = "discover.sh: 12 half-month POST searches {registrationPeriod 2024-01-01..2024-06-30, cptStandard ISO22476D1, qualityRegime IMBRO, NL bounding box lat 50.5-53.8 lon 3.0-7.4}; 7,351 characteristics, of which 3,124 are registered, not under review and have finalDepth - predrilledDepth >= 20.0 m."
+size_bytes = 215655
+sha256 = "e0e73c723923826722a2832043fcfcb0501d8445f5fc68f8ef799f6e7cf4b424"
+local_path = "sources.tsv"
+notes = "The resulting broId list is pinned in the recipe as sources.tsv (size/sha256 above); download.sh never re-runs the search."
+
+[[resources]]
+id = "bro_cpt_objects_2024h1"
+origin = "bro_cpt_api"
+url = "https://publiek.broservices.nl/sr/cpt/v1/objects/{broId}"
+type = "api_query_result"
+version = "3,124 objects pinned in sources.tsv (2026-11-30)"
+access = "One anonymous GET per broId with curl; each response must be HTTP 200 XML with the matching broId, a CPT_O element, qualityRegime IMBRO, cptStandard ISO22476D1 and a complete cptResult; then every file is fully parsed and recorded with size and SHA-256 in downloads/<id>/download_manifest.tsv."
+size_bytes = 933340247
+sha256 = ""
+local_path = "downloads/bro_cpt_iso22476_cone_resistance_f32/objects/"
+notes = "Responses embed a dispatchTime, so file hashes cannot be pinned in advance. Expected total about 1.0 GB (estimated at ~11 kB per metre of penetration over 90,718 m). The full-register PDOK ATOM GPKG (brocptvolledigeset_v2_0.zip, 6,850,437,428 B) is larger than the byte cap and holds the whole register, so it is not used."
+
+[local_paths]
+downloads = "downloads/bro_cpt_iso22476_cone_resistance_f32/"
+filtered = "filtered/bro_cpt_iso22476_cone_resistance_f32/"
+index = "index/bro_cpt_iso22476_cone_resistance_f32/"
+samples = "samples/bro_cpt_iso22476_cone_resistance_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/bro_cpt_iso22476_cone_resistance_f32/samples.jsonl"
+summary = "Fetch 3,124 pinned BRO CPT IMBRO XML objects, decode the 25-field cptResult text block, and emit one float32 sample per sounding for cone resistance (split by reporting resolution) and for sleeve friction."
+deterministic_notes = "Column positions come from the cptcommon 1.1 ParametersType sequence (https://schema.broservices.nl/xsd/cptcommon/1.1/cptcommon.xsd): index 3 coneResistance, index 18 localFriction; each object's own cptcommon:parameters element must list the same 25 names in the same order. -999999 tokens are dropped per column only. Double registrations (a later broId, in sorted order, whose qc and fs token columns are identical to an earlier one; 9 found) are dropped from all series and listed in build_stats.json duplicate_of. Reporting resolution per sounding and column: '0.1' if >= 50% of values are multiples of 0.1 MPa, else '0.01' if >= 50% are multiples of 0.01 MPa, else '0.001'. Samples are written in source row order; index sorted by series then broId. verify.sh re-derives every sample with an independent string parser and compares bytes."
+
+[[series]]
+id = "cpt_cone_resistance_qc_res0001mpa_f32"
+description = "Cone tip resistance qc profiles reported at 0.001 MPa resolution."
+semantic_meaning = "Measured cone resistance qc (MPa) of an electric (piezo)cone pushed into the ground at 2 cm/s, one reading per penetration-length step (usually 2 cm, some contractors 1 cm), from the predrilled depth to the final depth of one sounding."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Source tokens are 3-decimal MPa text; float() of each token is rounded once to IEEE-754 binary32. Values span roughly 0-60 MPa, layered and spiky (clay/peat ~0.1-1 MPa, sand 5-40 MPa)."
+source_resources = ["bro_cpt_objects_2024h1"]
+source_format = "BRO IMBRO CPT XML (dscpt 1.1), cptcommon:cptResult swe TextEncoding values block"
+source_field = "coneResistance (field 4 of the 25-field ConePenetrationTestResultRecord)"
+filtered_input_path = "filtered/bro_cpt_iso22476_cone_resistance_f32/build_stats.json"
+filtering = "Soundings whose coneResistance column is classified at 0.001 MPa resolution and has at least 10 distinct values; double registrations removed."
+missing_value_policy = "Rows whose coneResistance token is -999999 are dropped from this sample only; other columns do not affect it. Non-numeric tokens or rows without 25 fields fail the build."
+conversion = "Split the values text on ';' and ',', take field index 3, drop -999999, pack as little-endian float32 in source row order."
+numeric_kind = "float"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 array"
+sample_geometry = "cpt_depth_profile_1d"
+sample_rank = 1
+sample_axes = ["penetration_length_step"]
+natural_record_kind = "bro_cpt_sounding_cone_resistance_profile"
+sample_count = 2167
+total_size_bytes = 14306928
+output_path = "samples/bro_cpt_iso22476_cone_resistance_f32/cpt_cone_resistance_qc_res0001mpa_f32/"
+measurement_type = "cone_penetration_test"
+instrument_line = "electric_piezocone_iso22476_1"
+archive_collection = "bro_publiek_broservices"
+
+[[series]]
+id = "cpt_cone_resistance_qc_res001mpa_f32"
+description = "Cone tip resistance qc profiles reported at 0.01 MPa resolution."
+semantic_meaning = "Same quantity as cpt_cone_resistance_qc_res0001mpa_f32, from soundings whose contractor reports qc on a 0.01 MPa lattice (written with three decimals, last digit predominantly 0)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Kept as a separate series because the tick lattice differs by a factor of 10 from the 0.001 MPa soundings; float() of each 3-decimal token is rounded once to IEEE-754 binary32."
+source_resources = ["bro_cpt_objects_2024h1"]
+source_format = "BRO IMBRO CPT XML (dscpt 1.1), cptcommon:cptResult swe TextEncoding values block"
+source_field = "coneResistance (field 4 of the 25-field ConePenetrationTestResultRecord)"
+filtered_input_path = "filtered/bro_cpt_iso22476_cone_resistance_f32/build_stats.json"
+filtering = "Soundings whose coneResistance column is classified at 0.01 MPa resolution and has at least 10 distinct values. Soundings at 0.1 MPa resolution are excluded and counted; double registrations removed."
+missing_value_policy = "Rows whose coneResistance token is -999999 are dropped from this sample only; other columns do not affect it. Non-numeric tokens or rows without 25 fields fail the build."
+conversion = "Split the values text on ';' and ',', take field index 3, drop -999999, pack as little-endian float32 in source row order."
+numeric_kind = "float"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 array"
+sample_geometry = "cpt_depth_profile_1d"
+sample_rank = 1
+sample_axes = ["penetration_length_step"]
+natural_record_kind = "bro_cpt_sounding_cone_resistance_profile"
+sample_count = 938
+total_size_bytes = 6209732
+output_path = "samples/bro_cpt_iso22476_cone_resistance_f32/cpt_cone_resistance_qc_res001mpa_f32/"
+measurement_type = "cone_penetration_test"
+instrument_line = "electric_piezocone_iso22476_1"
+archive_collection = "bro_publiek_broservices"
+
+[[series]]
+id = "cpt_local_friction_fs_res0001mpa_f32"
+description = "Sleeve friction fs profiles reported at 0.001 MPa resolution."
+semantic_meaning = "Measured local (sleeve) friction fs (MPa) on the friction sleeve behind the cone, one reading per penetration-length step of one sounding; typically 0-0.5 MPa."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Source tokens are 3-decimal MPa text; float() of each token is rounded once to IEEE-754 binary32. Column identity was cross-checked: frictionRatio (field 25) matches 100*fs/qc to within the sleeve-offset shift on the probed soundings."
+source_resources = ["bro_cpt_objects_2024h1"]
+source_format = "BRO IMBRO CPT XML (dscpt 1.1), cptcommon:cptResult swe TextEncoding values block"
+source_field = "localFriction (field 19 of the 25-field ConePenetrationTestResultRecord)"
+filtered_input_path = "filtered/bro_cpt_iso22476_cone_resistance_f32/build_stats.json"
+filtering = "Soundings whose parameters element declares localFriction = ja, whose localFriction column is classified at 0.001 MPa resolution and has at least 10 distinct values. Soundings without fs (e.g. pore-pressure-only cones) are absent from this series only; double registrations removed."
+missing_value_policy = "Rows whose localFriction token is -999999 are dropped from this sample only (typically the first few rows before the sleeve enters the ground); other columns do not affect it."
+conversion = "Split the values text on ';' and ',', take field index 18, drop -999999, pack as little-endian float32 in source row order."
+numeric_kind = "float"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 array"
+sample_geometry = "cpt_depth_profile_1d"
+sample_rank = 1
+sample_axes = ["penetration_length_step"]
+natural_record_kind = "bro_cpt_sounding_sleeve_friction_profile"
+sample_count = 3092
+total_size_bytes = 20384320
+output_path = "samples/bro_cpt_iso22476_cone_resistance_f32/cpt_local_friction_fs_res0001mpa_f32/"
+measurement_type = "cone_penetration_test"
+instrument_line = "electric_piezocone_iso22476_1"
+archive_collection = "bro_publiek_broservices"

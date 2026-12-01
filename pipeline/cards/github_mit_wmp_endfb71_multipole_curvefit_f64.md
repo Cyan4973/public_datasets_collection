@@ -1,0 +1,26 @@
+# MIT CRPG Windowed Multipole (WMP) Library v1.1 (ENDF/B-VII.1, 423 Nuclides, MIT License): Per-Window Doppler-Broadenable Polynomial Curve-Fit Coefficients for Scattering/Absorption/Fission Cross Sections (plus Complex Resonance Poles and Residues), Native HDF5 Float64
+
+- Candidate id: `github_mit_wmp_endfb71_multipole_curvefit_f64`
+- Width: float64
+- Quantity: Primary: curvefit, a double array indexed [reaction (scattering, absorption, fission), coefficient order 0..N, window]. These are the per-window polynomial coefficients c_n of the smooth background term sum c_n E^(n/2-1) in the windowed-multipole representation of neutron cross sections (barn-eV units per the WMP formalism). Auxiliary or optional: data, the complex resonance poles p_j in sqrt(E) space and residues r_j1..r_j3 as compound (r,i) doubles. These are new physics but only 352 values per nuclide at the median, so below the 1000 floor.
+- Source: https://github.com/mit-crpg/WMP_Library
+- Resources: https://github.com/mit-crpg/WMP_Library/releases/download/v1.1/WMP_Library_v1.1.tar.gz, https://raw.githubusercontent.com/mit-crpg/WMP_Library/master/LICENSE, https://raw.githubusercontent.com/mit-crpg/WMP_Library/master/wmp_format.md, https://raw.githubusercontent.com/mit-crpg/WMP_Library/master/nuclides.md
+- License: MIT (repository license covering the library files hosted in the repository and its release assets)
+- License evidence: https://raw.githubusercontent.com/mit-crpg/WMP_Library/master/LICENSE
+- License quote: Copyright (c) 2018-2021 Massachusetts Institute of Technology. Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction...
+- Natural record: One nuclide's WMP HDF5 file (e.g. 092235.h5); the curvefit array of that nuclide is one sample.
+- Estimated samples: 423
+- Estimated primary values: 1,557,696
+- Estimated download bytes: 12,235,448
+- Estimated primary bytes: 12,461,568
+- Decode path: tar.gz via tarfile/gzip stdlib, then HDF5 superblock v0 with old-style groups (symbol-table B-tree TREE/SNOD/HEAP, verified). The datasets are contiguous (no chunk B-trees found in the probed file), so a minimal pure-Python HDF5 v0 reader is needed: object headers v1, dataspace, datatype and contiguous layout messages. Read /<nuclide>/curvefit as LE float64 [3, N+1, n_windows] and write it unchanged. Optionally read /<nuclide>/data as an aux compound {r,i} f64.
+- Novelty kind: new_quantity
+- Measurement type: neutron_cross_section_multipole_representation
+- Instrument line: MIT CRPG vector fitting + OpenW windowed-multipole processing of ENDF/B-VII.1 (WMP format v1.1)
+- Archive collection: github_releases
+- Novelty evidence: novelty.py --url github.com/mit-crpg/WMP_Library: same host only (generic GitHub), with no path, registry, ledger or downstream matches for multipole/WMP. The accepted openmc_fendl32_neutron_reaction_xs_f64 holds pointwise sigma(E) tables from a different library file and representation (FENDL-3.2 via openmc.org). WMP is a vector-fitted pole/residue + windowed polynomial representation of ENDF/B-VII.1, so it is a different source file, evaluation and quantity. --type windowed_multipole_cross_section_fit has 0 matches.
+- Homogeneity: Single generation process (vector fitting + OpenW, target max relative error 0.1%, ENDF/B-VII.1) and the same array semantics for all 423 nuclides. Only the curvefit order (2-7) and window count vary per nuclide. Do not mix in the ENDF/B-VIII.0 WMP set, which is distributed separately via Dropbox, and do not concatenate poles into the curvefit samples.
+- Risks: (1) Small family: about 12.5 MB primary, though it is the whole natural population (423 nuclides). (2) For non-fissile nuclides the fission row of curvefit is presumably all zeros, so about a third of values could be zero fill; the judge needs to accept or ask to drop the zero fission row. (3) Byte breadth: polynomial coefficient arrays may land near the DE440s Chebyshev-coefficient family, which has matched other candidates (SINEX, PKDGRAV) in zlsim. (4) The more novel complex poles/residues fail the per-sample median floor (median 352 values), so they can only be auxiliary. (5) The rights basis is the repository's MIT license on files inside the same repository and release; it is a code-style license on data, but the data is hosted in that same repo, unlike the Kubric case. Build is cheap (12 MB), so a failure costs little.
+- Probe evidence: One-byte range GET -L on the v1.1 release tarball returned 206, content-range total 12,235,448. A 64 KB range of the tarball decompressed to member list WMP_Library/001001.h5 ... (h5 per nuclide). The GitHub LFS media copy of 092235.h5 (580,946 bytes) has superblock v0, 2 TREE / 2 SNOD / 2 HEAP (group index only, no chunked datasets), and dataset names spacing, sqrtAWR, E_min, E_max, data, windows, broaden_poly, curvefit. nuclides.md lists 423 nuclides with poles/windows/CF order. Computed: curvefit totals 1,557,696 doubles with median 1575 per nuclide; poles data totals 360,896 doubles with median 352 over the 383 nuclides that have poles.
+
+Proposed by the autocollect scout on 2026-11-30 (transcript `.data/pipeline/logs/scout_64bit/scout.20261130_210810_479691.jsonl`).

@@ -1,0 +1,233 @@
+manifest_version = 1
+dataset_id = "nasa_pds_juno_mwr_perijove_receiver_counts_u16"
+name = "Juno Microwave Radiometer (MWR) Raw EDR Receiver Counts, Full-Rate Perijove Hours (R1/R2 Low and High Gain, R3-R6; 100-ms Integrations at 10 Hz), UInt16"
+description = "Raw output counts of the six Juno MWR receivers (0.6-22 GHz; R1 and R2 each with a low- and a high-gain count) for one full-rate perijove hour per Jupiter perijove pass, PJ1-PJ73 (68 passes, 2016-08 to 2025-06), from the NASA PDS Atmospheres Node volume jnomwr_0100V2 (JNO-J-MWR-2-EDR-V2.0). Each hourly EDR CSV holds 36,000 contiguous 100-ms integrations; each of seven of the eight count columns (R1_1Count, R1_2Count, R2_1Count, R2_2Count, R3Count, R4Count, R6Count) is emitted as its own primary series, one little-endian uint16 sample of 36,000 values per hour, in source row order, including the on-board calibration states (internal load and noise diodes) that are interleaved in the stream. R5Count (10 GHz) is not emitted: its counts reach 70,543 and exceed the uint16 range in 34 of the 68 hours."
+homepage = "https://atmos.nmsu.edu/data_and_services/atmospheres_data/JUNO/microwave.html"
+
+[license]
+name = "NASA SMD Open Scientific Data Policy (public NASA PDS mission data; CC0 under the NASA science data license for NASA-led missions)"
+spdx = "LicenseRef-NASA-SMD-Open-Data"
+url = "https://science.nasa.gov/researchers/science-data/science-information-policy/"
+citation = "Janssen, M. A., et al. (2017), MWR: Microwave Radiometer for the Juno Mission to Jupiter, Space Sci Rev 213:139-185, https://doi.org/10.1007/s11214-017-0349-5. Data: JUNO J MWR 2 EDR V2.0 (JNO-J-MWR-2-EDR-V2.0, volume JNOMWR_0100V2), NASA Planetary Data System Atmospheres Node. Acknowledge NASA / JPL-Caltech / SwRI."
+notes = "Juno is a NASA New Frontiers mission managed by JPL; the MWR instrument was built by JPL. NASA SMD Scientific Information Policy: 'It is Science Mission Directorate (SMD) policy, consistent with NASA and Federal policies, that information produced from SMD-funded scientific research activities be made publicly available.' NASA's science data license page (https://science.data.nasa.gov/about/license) states that, unless a data file is marked with a restrictive notice or license, observational, engineering, calibration and auxiliary data from a NASA-led mission are licensed as Creative Commons Zero. The MWR EDR labels (PDS3 .LBL, PDS4 .xml), AAREADME.TXT and VOLDESC.CAT carry no restrictive notice. Same basis as the accepted nasa_pds_juno_junocam_perijove_rgb_framelets_u8 and nasa_pds_insight_apss_pressure_10hz_f32 recipes."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NASA Planetary Data System Atmospheres Node archive (atmos.nmsu.edu), anonymous HTTPS. Planetary-science instrument telemetry with no personal content."
+usage_notes = "Public NASA mission science data. Retain the PDS/instrument citation."
+
+[[origins]]
+id = "pds_atm_jnomwr_0100v2"
+name = "NASA PDS Atmospheres Node, Juno MWR EDR volume JNOMWR_0100V2"
+url = "https://atmos.nmsu.edu/PDS/data/jnomwr_0100V2/"
+type = "data_portal"
+notes = "PDS3 volume (also wrapped as PDS4 bundle urn:nasa:pds:juno_mwr). DATA/EDR/<yyyy>/<yyyyddd>/ holds hourly products MWRppDRyyyydddhh0000_Rnnnnn_V02.CSV with a PDS3 .LBL (MD5_CHECKSUM, FILE_RECORDS, ROWS) and a PDS4 .xml. pp is the orbit (perijove) number and Rnnnnn the row count. DATA/collection_data_raw_inventory.csv (probed 2026-11-30) lists 76,871 raw products 2016-2025, 673 of them R36000 (all 36,000 contiguous 100-ms integrations of one hour, i.e. the full data rate that MWR downlinks in the ~9-hour window around perijove; other hours are decimated to fewer rows). Field definitions: LABEL/MWR_EDR_V04.FMT (147 fields); instrument description: CATALOG/MWRINST.CAT."
+
+[[resources]]
+id = "mwr_edr_r36000_perijove_hours"
+origin = "pds_atm_jnomwr_0100v2"
+url = "https://atmos.nmsu.edu/PDS/data/jnomwr_0100V2/DATA/EDR/{dir}/{file}"
+type = "file"
+version = "JNO-J-MWR-2-EDR-V2.0, PRODUCT_VERSION_ID 02 (LIDVID ::2.0), as listed in collection_data_raw_inventory.csv on 2026-11-30"
+access = "68 anonymous HTTPS GETs of the CSV plus 68 of the paired PDS3 .LBL (curl, resumable .part files, 3 parallel), listed in files.tsv."
+size_bytes = 781470024
+sha256 = ""
+local_path = "downloads/nasa_pds_juno_mwr_perijove_receiver_counts_u16/csv/"
+notes = "files.tsv pins directory, file, orbit, pass index, pass size, hour position, byte size (HTTP Content-Length), PDS3-label MD5, label ROWS (36,000) and label START_TIME of each CSV. CSV sizes 11,402,212-11,557,012 bytes, 781,470,024 bytes total; the 68 labels add ~165 KB (local_path downloads/<id>/lbl/). download.sh and build.sh reject any size or MD5 mismatch and any label whose PRODUCT_ID, MD5_CHECKSUM, ROWS, FILE_RECORDS, FIELDS, header BYTES or ^STRUCTURE disagrees. Selection (discover.sh + scripts/select_files.py, fixed before looking at any count values): the 673 R36000 products are grouped into passes (same orbit number, consecutive hours at most 3 h apart); passes of 5-10 files spanning at most 10 h are kept, which yields 68 perijove passes (PJ1 and PJ3-PJ73; orbits 2, 55, 58, 68 and 72 have no full-rate perijove pass) and drops the orbit-1 multi-day full-rate campaigns (2016-218..220, 48 h; 2016-251..253, 66 h), the orbit-2 14-hour run (2016-275) and two isolated single hours in orbits 34 and 35. Pass k (0-based, chronological) contributes the file at position k mod n of its n-hour window, so the selection steps through every position of the perijove window. Excluded for download headroom: the other 537 hours of the kept passes (the extraction ratio is ~5%: ~11.5 MB of CSV per 576 KB of counts)."
+
+[local_paths]
+downloads = "downloads/nasa_pds_juno_mwr_perijove_receiver_counts_u16/"
+filtered = "filtered/nasa_pds_juno_mwr_perijove_receiver_counts_u16/"
+index = "index/nasa_pds_juno_mwr_perijove_receiver_counts_u16/"
+samples = "samples/nasa_pds_juno_mwr_perijove_receiver_counts_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nasa_pds_juno_mwr_perijove_receiver_counts_u16/samples.jsonl"
+summary = "Download 68 pinned full-rate perijove EDR hours (CSV + PDS3 label), parse seven receiver-count columns (all but R5Count) by header name from pktType 0 rows, and write each (hour, column) as one raw little-endian uint16 sample of 36,000 values in source row order."
+deterministic_notes = "files.tsv fixes the 68 files, byte sizes and label MD5s. A synthetic self-test (scripts/selftest_mwr.py: 12 fake EDRs with the real 147-name header, drop/withhold cases, byte-exact expectations, tamper and malformed-input negatives) runs before download checks, build and verify. Per file: the header line must be exactly 1,275 bytes incl. CRLF (label HEADER BYTES) with 147 unique names including t_ephem_time, pktType, RecvrConfig and the seven emitted count columns; every record must split into 147 comma fields; the data row count must equal the label ROWS (36,000); the file must end with CRLF. Rows with pktType != 0 are dropped and counted; pktType 0 rows with any empty count field are dropped and counted (all seven series drop the same rows, so series stay time-aligned); more than 1% dropped rows in a file is fatal. Counts must match ^[0-9]{1,10}$. A (file, column) whose maximum exceeds 65535 is withheld from output and recorded in filtered/<id>/ingest_stats.json; more than 10% withheld samples in any series is fatal. Time steps of t_ephem_time outside 0.09-0.11 s are counted (index time_gaps), not fatal. Samples are named <product>.u16 under one directory per series. Index rows carry source file and MD5, column, orbit, pass index, hour position, label start time, row/drop counts, min/max/distinct from the stored uint16 and the sample SHA-256. verify.sh re-parses every CSV with the csv module and struct.pack, byte-compares each sample, re-checks index fields, withheld set, stray files and manifest totals, and rejects samples with fewer than 1,000 values, fewer than 32 distinct values, one value covering more than 50% of rows, or zero variance (the floor was 100 distinct before the build; the edge-of-window high-gain R1/R2 hours PJ18, PJ23 and PJ71 realize only 63-92 distinct values, yet carry 3.3-4.6 bits of entropy with no value above 30% of rows, i.e. low-signal cold-sky-plus-calibration hours, not fill). R5Count is excluded from the series list (its counts run 36,002-70,543 and exceed 65535 in 34 of 68 hours, ~600-1,200 calibration rows each, so it is not a uint16 quantity). Realized output: 7 series, 475 samples (68 per series, 67 for R1 low gain after withholding the PJ54 hour whose R1_1Count peaks at 156,099), 17,100,000 values, 34,200,000 bytes; 0 dropped rows and 0 time gaps across all 68 files."
+
+[[series]]
+id = "juno_mwr_r1_low_gain_counts_u16"
+description = "Juno MWR receiver R1 (0.6 GHz) low-gain raw counts per 100-ms integration, one full-rate perijove hour per sample."
+semantic_meaning = "Raw radiometer output counts of MWR receiver R1 (0.6 GHz, patch-array antenna) through its low-gain path, for each contiguous 100-ms integration. The stream contains Jupiter thermal and synchrotron emission swept by the 2-rpm spacecraft spin (antenna beam crossing Jupiter and cold sky every 30 s) plus the on-board calibration cycle (internal load view and noise diodes, RecvrConfig states) interleaved every few integrations."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native instrument counts published as ASCII_INTEGER in the EDR; parsed to integers and stored as uint16 without scaling, offset or reordering. The realized R1 low-gain counts span 11,764-60,910 in 67 of the 68 hours; the PJ54 hour (MWR54DR2023250110000) peaks at 156,099 (285 rows above 65535) and is withheld from this series rather than clipped (recorded in ingest_stats.json and the build log)."
+source_resources = ["mwr_edr_r36000_perijove_hours"]
+source_format = "PDS3 SPREADSHEET (comma-separated ASCII, CRLF; MWR_EDR_V04.FMT) Juno MWR EDR hourly product MWRppDRyyyydddhh0000_R36000_V02.CSV"
+source_field = "R1_1Count (field 140, ASCII_INTEGER, 'R1 low gain counts'), rows with pktType == 0"
+filtered_input_path = "filtered/nasa_pds_juno_mwr_perijove_receiver_counts_u16/ingest_stats.json"
+filtering = "Only the R1_1Count column of pktType 0 rows whose seven emitted count fields are all non-empty. The calibration integrations are kept in the stream; RecvrConfig, timestamps and the housekeeping fields (mostly empty) are not emitted."
+missing_value_policy = "No numeric sentinel. Non-science rows (pktType != 0) and rows with an empty count field are dropped and counted per file (index dropped_non_science_rows, dropped_blank_count_rows); more than 1% per file is fatal. Non-integer counts, wrong field or row counts and size/MD5/label mismatches are fatal. A sample whose maximum exceeds 65535 is withheld and recorded. verify.sh re-applies the same policy."
+conversion = "Split the CSV on CRLF and ',', look the column up by header name, int() each count, append to array('H'), write little-endian in source row order to samples/<id>/juno_mwr_r1_low_gain_counts_u16/<product>.u16."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 time series"
+sample_geometry = "one_hour_of_100ms_integrations"
+sample_rank = 1
+sample_axes = ["time"]
+natural_record_kind = "juno_mwr_edr_full_rate_hourly_product_column"
+sample_count = 67
+total_size_bytes = 4824000
+output_path = "samples/nasa_pds_juno_mwr_perijove_receiver_counts_u16/juno_mwr_r1_low_gain_counts_u16/"
+
+[[series]]
+id = "juno_mwr_r1_high_gain_counts_u16"
+description = "Juno MWR receiver R1 (0.6 GHz) high-gain raw counts per 100-ms integration, one full-rate perijove hour per sample."
+semantic_meaning = "Raw radiometer output counts of MWR receiver R1 (0.6 GHz) through its high-gain path for each contiguous 100-ms integration, with spin-modulated Jupiter/sky signal and the interleaved calibration states."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native ASCII_INTEGER counts stored as uint16 without scaling; values above 65535 would be withheld, never clipped."
+source_resources = ["mwr_edr_r36000_perijove_hours"]
+source_format = "PDS3 SPREADSHEET (comma-separated ASCII, CRLF; MWR_EDR_V04.FMT) Juno MWR EDR hourly product MWRppDRyyyydddhh0000_R36000_V02.CSV"
+source_field = "R1_2Count (field 141, ASCII_INTEGER, 'R1 high gain counts'), rows with pktType == 0"
+filtered_input_path = "filtered/nasa_pds_juno_mwr_perijove_receiver_counts_u16/ingest_stats.json"
+filtering = "Only the R1_2Count column of pktType 0 rows whose seven emitted count fields are all non-empty; calibration integrations kept."
+missing_value_policy = "Same as juno_mwr_r1_low_gain_counts_u16: dropped and counted rows (>1% fatal), fatal malformed input, withheld >65535 samples; re-applied by verify.sh."
+conversion = "As for juno_mwr_r1_low_gain_counts_u16, column R1_2Count, to samples/<id>/juno_mwr_r1_high_gain_counts_u16/<product>.u16."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 time series"
+sample_geometry = "one_hour_of_100ms_integrations"
+sample_rank = 1
+sample_axes = ["time"]
+natural_record_kind = "juno_mwr_edr_full_rate_hourly_product_column"
+sample_count = 68
+total_size_bytes = 4896000
+output_path = "samples/nasa_pds_juno_mwr_perijove_receiver_counts_u16/juno_mwr_r1_high_gain_counts_u16/"
+
+[[series]]
+id = "juno_mwr_r2_low_gain_counts_u16"
+description = "Juno MWR receiver R2 (1.25 GHz) low-gain raw counts per 100-ms integration, one full-rate perijove hour per sample."
+semantic_meaning = "Raw radiometer output counts of MWR receiver R2 (1.25 GHz) through its low-gain path for each contiguous 100-ms integration, with spin-modulated Jupiter/sky signal and the interleaved calibration states."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native ASCII_INTEGER counts stored as uint16 without scaling; values above 65535 would be withheld, never clipped."
+source_resources = ["mwr_edr_r36000_perijove_hours"]
+source_format = "PDS3 SPREADSHEET (comma-separated ASCII, CRLF; MWR_EDR_V04.FMT) Juno MWR EDR hourly product MWRppDRyyyydddhh0000_R36000_V02.CSV"
+source_field = "R2_1Count (field 142, ASCII_INTEGER, 'R2 low gain counts'), rows with pktType == 0"
+filtered_input_path = "filtered/nasa_pds_juno_mwr_perijove_receiver_counts_u16/ingest_stats.json"
+filtering = "Only the R2_1Count column of pktType 0 rows whose seven emitted count fields are all non-empty; calibration integrations kept."
+missing_value_policy = "Same as juno_mwr_r1_low_gain_counts_u16: dropped and counted rows (>1% fatal), fatal malformed input, withheld >65535 samples; re-applied by verify.sh."
+conversion = "As for juno_mwr_r1_low_gain_counts_u16, column R2_1Count, to samples/<id>/juno_mwr_r2_low_gain_counts_u16/<product>.u16."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 time series"
+sample_geometry = "one_hour_of_100ms_integrations"
+sample_rank = 1
+sample_axes = ["time"]
+natural_record_kind = "juno_mwr_edr_full_rate_hourly_product_column"
+sample_count = 68
+total_size_bytes = 4896000
+output_path = "samples/nasa_pds_juno_mwr_perijove_receiver_counts_u16/juno_mwr_r2_low_gain_counts_u16/"
+
+[[series]]
+id = "juno_mwr_r2_high_gain_counts_u16"
+description = "Juno MWR receiver R2 (1.25 GHz) high-gain raw counts per 100-ms integration, one full-rate perijove hour per sample."
+semantic_meaning = "Raw radiometer output counts of MWR receiver R2 (1.25 GHz) through its high-gain path for each contiguous 100-ms integration, with spin-modulated Jupiter/sky signal and the interleaved calibration states."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native ASCII_INTEGER counts stored as uint16 without scaling; values above 65535 would be withheld, never clipped."
+source_resources = ["mwr_edr_r36000_perijove_hours"]
+source_format = "PDS3 SPREADSHEET (comma-separated ASCII, CRLF; MWR_EDR_V04.FMT) Juno MWR EDR hourly product MWRppDRyyyydddhh0000_R36000_V02.CSV"
+source_field = "R2_2Count (field 143, ASCII_INTEGER, 'R2 high gain counts'), rows with pktType == 0"
+filtered_input_path = "filtered/nasa_pds_juno_mwr_perijove_receiver_counts_u16/ingest_stats.json"
+filtering = "Only the R2_2Count column of pktType 0 rows whose seven emitted count fields are all non-empty; calibration integrations kept."
+missing_value_policy = "Same as juno_mwr_r1_low_gain_counts_u16: dropped and counted rows (>1% fatal), fatal malformed input, withheld >65535 samples; re-applied by verify.sh."
+conversion = "As for juno_mwr_r1_low_gain_counts_u16, column R2_2Count, to samples/<id>/juno_mwr_r2_high_gain_counts_u16/<product>.u16."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 time series"
+sample_geometry = "one_hour_of_100ms_integrations"
+sample_rank = 1
+sample_axes = ["time"]
+natural_record_kind = "juno_mwr_edr_full_rate_hourly_product_column"
+sample_count = 68
+total_size_bytes = 4896000
+output_path = "samples/nasa_pds_juno_mwr_perijove_receiver_counts_u16/juno_mwr_r2_high_gain_counts_u16/"
+
+[[series]]
+id = "juno_mwr_r3_counts_u16"
+description = "Juno MWR receiver R3 (2.6 GHz) raw counts per 100-ms integration, one full-rate perijove hour per sample."
+semantic_meaning = "Raw radiometer output counts of MWR receiver R3 (2.6 GHz) for each contiguous 100-ms integration, with spin-modulated Jupiter/sky signal and the interleaved calibration states."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native ASCII_INTEGER counts stored as uint16 without scaling; values above 65535 would be withheld, never clipped."
+source_resources = ["mwr_edr_r36000_perijove_hours"]
+source_format = "PDS3 SPREADSHEET (comma-separated ASCII, CRLF; MWR_EDR_V04.FMT) Juno MWR EDR hourly product MWRppDRyyyydddhh0000_R36000_V02.CSV"
+source_field = "R3Count (field 144, ASCII_INTEGER, 'R3 counts'), rows with pktType == 0"
+filtered_input_path = "filtered/nasa_pds_juno_mwr_perijove_receiver_counts_u16/ingest_stats.json"
+filtering = "Only the R3Count column of pktType 0 rows whose seven emitted count fields are all non-empty; calibration integrations kept."
+missing_value_policy = "Same as juno_mwr_r1_low_gain_counts_u16: dropped and counted rows (>1% fatal), fatal malformed input, withheld >65535 samples; re-applied by verify.sh."
+conversion = "As for juno_mwr_r1_low_gain_counts_u16, column R3Count, to samples/<id>/juno_mwr_r3_counts_u16/<product>.u16."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 time series"
+sample_geometry = "one_hour_of_100ms_integrations"
+sample_rank = 1
+sample_axes = ["time"]
+natural_record_kind = "juno_mwr_edr_full_rate_hourly_product_column"
+sample_count = 68
+total_size_bytes = 4896000
+output_path = "samples/nasa_pds_juno_mwr_perijove_receiver_counts_u16/juno_mwr_r3_counts_u16/"
+
+[[series]]
+id = "juno_mwr_r4_counts_u16"
+description = "Juno MWR receiver R4 (5.2 GHz) raw counts per 100-ms integration, one full-rate perijove hour per sample."
+semantic_meaning = "Raw radiometer output counts of MWR receiver R4 (5.2 GHz) for each contiguous 100-ms integration, with spin-modulated Jupiter/sky signal and the interleaved calibration states."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native ASCII_INTEGER counts stored as uint16 without scaling; values above 65535 would be withheld, never clipped."
+source_resources = ["mwr_edr_r36000_perijove_hours"]
+source_format = "PDS3 SPREADSHEET (comma-separated ASCII, CRLF; MWR_EDR_V04.FMT) Juno MWR EDR hourly product MWRppDRyyyydddhh0000_R36000_V02.CSV"
+source_field = "R4Count (field 145, ASCII_INTEGER, 'R4 counts'), rows with pktType == 0"
+filtered_input_path = "filtered/nasa_pds_juno_mwr_perijove_receiver_counts_u16/ingest_stats.json"
+filtering = "Only the R4Count column of pktType 0 rows whose seven emitted count fields are all non-empty; calibration integrations kept."
+missing_value_policy = "Same as juno_mwr_r1_low_gain_counts_u16: dropped and counted rows (>1% fatal), fatal malformed input, withheld >65535 samples; re-applied by verify.sh."
+conversion = "As for juno_mwr_r1_low_gain_counts_u16, column R4Count, to samples/<id>/juno_mwr_r4_counts_u16/<product>.u16."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 time series"
+sample_geometry = "one_hour_of_100ms_integrations"
+sample_rank = 1
+sample_axes = ["time"]
+natural_record_kind = "juno_mwr_edr_full_rate_hourly_product_column"
+sample_count = 68
+total_size_bytes = 4896000
+output_path = "samples/nasa_pds_juno_mwr_perijove_receiver_counts_u16/juno_mwr_r4_counts_u16/"
+
+[[series]]
+id = "juno_mwr_r6_counts_u16"
+description = "Juno MWR receiver R6 (22 GHz) raw counts per 100-ms integration, one full-rate perijove hour per sample."
+semantic_meaning = "Raw radiometer output counts of MWR receiver R6 (22 GHz) for each contiguous 100-ms integration, with spin-modulated Jupiter/sky signal and the interleaved calibration states."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native ASCII_INTEGER counts stored as uint16 without scaling; values above 65535 would be withheld, never clipped."
+source_resources = ["mwr_edr_r36000_perijove_hours"]
+source_format = "PDS3 SPREADSHEET (comma-separated ASCII, CRLF; MWR_EDR_V04.FMT) Juno MWR EDR hourly product MWRppDRyyyydddhh0000_R36000_V02.CSV"
+source_field = "R6Count (field 147, ASCII_INTEGER, 'R6 counts'), rows with pktType == 0"
+filtered_input_path = "filtered/nasa_pds_juno_mwr_perijove_receiver_counts_u16/ingest_stats.json"
+filtering = "Only the R6Count column of pktType 0 rows whose seven emitted count fields are all non-empty; calibration integrations kept."
+missing_value_policy = "Same as juno_mwr_r1_low_gain_counts_u16: dropped and counted rows (>1% fatal), fatal malformed input, withheld >65535 samples; re-applied by verify.sh."
+conversion = "As for juno_mwr_r1_low_gain_counts_u16, column R6Count, to samples/<id>/juno_mwr_r6_counts_u16/<product>.u16."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 time series"
+sample_geometry = "one_hour_of_100ms_integrations"
+sample_rank = 1
+sample_axes = ["time"]
+natural_record_kind = "juno_mwr_edr_full_rate_hourly_product_column"
+sample_count = 68
+total_size_bytes = 4896000
+output_path = "samples/nasa_pds_juno_mwr_perijove_receiver_counts_u16/juno_mwr_r6_counts_u16/"

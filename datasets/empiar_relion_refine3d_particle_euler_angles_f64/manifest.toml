@@ -1,0 +1,144 @@
+manifest_version = 1
+dataset_id = "empiar_relion_refine3d_particle_euler_angles_f64"
+name = "EMPIAR RELION Refinement Particle Tables: Per-Particle Euler Angles (rot, tilt, psi) Float64"
+description = "Per-particle 3-D orientation estimates (ZYZ Euler angles _rlnAngleRot, _rlnAngleTilt, _rlnAnglePsi, degrees) from 25 deposited RELION single-particle refinement particle tables (STAR files) in 22 EMPIAR entries. Each angle column of each file becomes one little-endian float64 sample in file row order: three series (rot, tilt, psi) of 25 samples each, one value per particle."
+homepage = "https://www.ebi.ac.uk/empiar/"
+
+[license]
+name = "Creative Commons CC0 1.0 Universal Public Domain Dedication"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "Iudin A et al. (2023) EMPIAR: the Electron Microscopy Public Image Archive. Nucleic Acids Res 51:D1503-D1511. Per-entry DOIs 10.6019/EMPIAR-<id> for the 22 entries listed in scripts/star_files.tsv."
+notes = "EMPIAR FAQ (https://www.ebi.ac.uk/empiar/faq): 'All data in EMPIAR is freely and publicly available to the global community under the CC0 license'. The sentence is served only to a non-default User-Agent; download.sh fetches the FAQ with User-Agent 'openzl-public-datasets-acquisition/1.0' and fails if the sentence is absent. The same sentence backs the accepted recipe empiar_10017_falcon_integrated_micrograph_f32."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official EMPIAR archive files served anonymously over HTTPS by ftp.ebi.ac.uk; no mirrors. STAR files hold image-processing metadata for particle images of purified macromolecules (proteins, nucleic-acid complexes, viral particles)."
+usage_notes = "Only the three angle columns are emitted. Image and micrograph path strings (which can contain acquisition dates and session folder names) are parsed for token counting only and never written to samples or the index."
+
+[[origins]]
+id = "empiar"
+name = "Electron Microscopy Public Image Archive (EMBL-EBI)"
+url = "https://ftp.ebi.ac.uk/empiar/world_availability/"
+type = "data_portal"
+notes = "Entries resolved by discover.sh: 19 files from the autocollect scout crawl (entries up to ~12100; a 20th, EMPIAR-10641, was dropped after download for coarse HEALPix sampling) and 6 from the builder crawl of EMPIAR-12100..13350 (entry JSON API -> particle imagesets -> autoindex listings -> 400 KB range probes)."
+
+[[resources]]
+id = "empiar_faq_license"
+origin = "empiar"
+url = "https://www.ebi.ac.uk/empiar/faq"
+type = "file"
+version = "fetched at download time"
+access = "Anonymous HTML; must contain the CC0 sentence."
+size_bytes = 44045
+sha256 = ""
+local_path = "downloads/empiar_relion_refine3d_particle_euler_angles_f64/empiar_faq.html"
+notes = "Licence evidence only. Size is indicative, not enforced."
+
+[[resources]]
+id = "relion_star_files"
+origin = "empiar"
+url = "https://ftp.ebi.ac.uk/empiar/world_availability/"
+type = "file"
+version = "25 files pinned in scripts/star_files.tsv (exact size, Last-Modified 2020-11-18 .. 2026-10-02, SHA-256 of the first 65,536 bytes and whole-file SHA-256)"
+access = "Whole-file HTTPS GET per file, resumable from .part, stall-bounded (curl -C - --speed-limit 1024 --speed-time 120, no --max-time)."
+size_bytes = 2964351324
+sha256 = ""
+local_path = "downloads/empiar_relion_refine3d_particle_euler_angles_f64/star/"
+notes = "Files range from 20,689,931 to 335,532,268 bytes. EMPIAR publishes no checksums. STAR text is the only deposited form of these per-particle parameters, so roughly 95 % of the downloaded bytes (path strings, CTF and bookkeeping columns) are discarded."
+
+[local_paths]
+downloads = "downloads/empiar_relion_refine3d_particle_euler_angles_f64/"
+filtered = "filtered/empiar_relion_refine3d_particle_euler_angles_f64/"
+index = "index/empiar_relion_refine3d_particle_euler_angles_f64/"
+samples = "samples/empiar_relion_refine3d_particle_euler_angles_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/empiar_relion_refine3d_particle_euler_angles_f64/samples.jsonl"
+summary = "Download 25 pinned RELION particle STAR files, locate the single loop carrying _rlnAngleRot/_rlnAngleTilt/_rlnAnglePsi (data_particles for RELION >= 3.1, the bare data_ block for 3.0 and earlier; data_optics is skipped), and emit each angle column as one raw little-endian float64 sample per file in file row order."
+deterministic_notes = "Column indices are taken from each file's own label list (_rlnXxx #n, the #n must equal the label position); nothing is hard-coded. Data rows are split on whitespace and must have exactly as many tokens as labels; any malformed row in the angle loop is fatal. A blank line, loop_ or data_ ends the loop. Exactly one loop per file may carry all three angle labels. Per-file guard, recomputed independently in download, build and verify: the fraction of _rlnAngleTilt tokens that reproduce exactly after a float32 round trip at their printed number of decimals must be < 0.5 (RELION double output measures about 0.10-0.24; float32-sourced cryoSPARC/pyem exports measure about 1.0). Per sample: >= 10,000 values, all finite, |value| <= 360, >= 5,000 distinct values, std >= 1 degree, no value covering more than 1 % of the sample, no duplicate payload across the 75 samples. verify.sh re-derives every sample with a second byte-oriented STAR reader that converts tokens through decimal.Decimal, byte-compares it with the stored sample, recomputes every index statistic, checks that the sample directory matches the index exactly, and checks manifest sample_count and total_size_bytes. Index min/max/mean are computed from the stored float64 values."
+
+[[series]]
+id = "angle_rot_f64"
+description = "RELION first Euler angle (rot, rotation about Z) per particle, one sample per deposited refinement particle table."
+semantic_meaning = "Each value is the first ZYZ Euler angle (_rlnAngleRot, degrees) that RELION's expectation-maximisation refinement (3D auto-refine or 3D classification, then possibly carried through Bayesian polishing) assigned to one particle image as its most likely orientation relative to the reconstructed 3-D map. It is a fitted parameter held as a C++ double (RFLOAT) inside RELION. Range (-180, 180], roughly uniform for asymmetric particles; restricted or structured for symmetric ones (e.g. 13110 is a D6 dodecamer)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "RELION computes and stores the angle as a double and writes it as fixed-point text with 5 or 6 decimals (8-9 significant digits; scientific notation for a few tiny magnitudes). float() of the token gives the nearest double, emitted unchanged. Width evidence (all rows, index f32_printed_fraction): 6.9-89.6 % of rot tokens per file (median about 58 %) survive a float32 round trip at printed precision, because large-magnitude values lose the sixth decimal in the 12-character field. rot is therefore the weakest of the three series on width honesty; the bitwise fraction of stored values that are exactly float32-representable (index f32_exact_fraction) is near 0."
+source_resources = ["relion_star_files"]
+source_format = "RELION STAR text (CIF-like): data_ blocks with loop_ tables, whitespace-separated columns, one row per particle"
+source_field = "_rlnAngleRot column of the particle loop (data_particles, or data_ for RELION <= 3.0)"
+filtered_input_path = "filtered/empiar_relion_refine3d_particle_euler_angles_f64/ingest_stats.json"
+filtering = "25 pinned files (scripts/star_files.tsv): one RELION single-particle refinement table per particle set; helical refinements, subtomogram tables, focused re-refinements of an already selected particle set, other iterations of the same refinement, and float32-sourced exports are excluded (see README). All particle rows of each file are kept in file order."
+missing_value_policy = "No missing values are expected and none are tolerated: a non-finite token, a token that does not parse as a number, a malformed row (token count != label count), a file failing the tilt float32 guard, or a sample failing the sanity checks is fatal in download, build and verify alike. No rows are dropped silently and no sentinels are emitted."
+conversion = "float(token) -> IEEE-754 double -> struct/array little-endian '<d'. One sample per file, values in file row order (no sorting, sharding or concatenation across files). Sample path samples/<id>/angle_rot_f64/<key>.bin."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian IEEE-754 float64 vector"
+sample_geometry = "source_record_measurement"
+sample_rank = 1
+sample_axes = ["particle_row"]
+natural_record_kind = "relion_refinement_particle_table"
+sample_count = 25
+total_size_bytes = 48085224
+output_path = "samples/empiar_relion_refine3d_particle_euler_angles_f64/angle_rot_f64/"
+
+[[series]]
+id = "angle_tilt_f64"
+description = "RELION second Euler angle (tilt, rotation about Y') per particle, one sample per deposited refinement particle table."
+semantic_meaning = "Each value is the second ZYZ Euler angle (_rlnAngleTilt, degrees) RELION assigned to one particle image: the polar angle of the viewing direction, in [0, 180], sin-weighted for isotropic views and peaked for preferred orientations. Fitted parameter held as a double inside RELION."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Tilt is always below 180, so the 12-character field keeps 6 decimals (9 significant digits) for values >= 10; only 12.8-23.1 % of tokens per file survive a float32 round trip at printed precision (index f32_printed_fraction, and the per-file guard requires < 50 %). This is the series where float64 is clearly needed to keep the deposited values."
+source_resources = ["relion_star_files"]
+source_format = "RELION STAR text (CIF-like): data_ blocks with loop_ tables, whitespace-separated columns, one row per particle"
+source_field = "_rlnAngleTilt column of the particle loop (data_particles, or data_ for RELION <= 3.0)"
+filtered_input_path = "filtered/empiar_relion_refine3d_particle_euler_angles_f64/ingest_stats.json"
+filtering = "Same 25 files and rows as angle_rot_f64."
+missing_value_policy = "Same as angle_rot_f64: any non-finite, unparsable or malformed row, a guard failure, or a sanity failure is fatal; nothing is dropped or filled."
+conversion = "float(token) -> IEEE-754 double -> little-endian '<d'; one sample per file in file row order. Sample path samples/<id>/angle_tilt_f64/<key>.bin."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian IEEE-754 float64 vector"
+sample_geometry = "source_record_measurement"
+sample_rank = 1
+sample_axes = ["particle_row"]
+natural_record_kind = "relion_refinement_particle_table"
+sample_count = 25
+total_size_bytes = 48085224
+output_path = "samples/empiar_relion_refine3d_particle_euler_angles_f64/angle_tilt_f64/"
+
+[[series]]
+id = "angle_psi_f64"
+description = "RELION third Euler angle (psi, in-plane rotation) per particle, one sample per deposited refinement particle table."
+semantic_meaning = "Each value is the third ZYZ Euler angle (_rlnAnglePsi, degrees) RELION assigned to one particle image: its in-plane rotation, range (-180, 180], close to uniform. Fitted parameter held as a double inside RELION."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Same text format as rot; 25.1-59.3 % of psi tokens per file survive a float32 round trip at printed precision (index f32_printed_fraction), because |psi| >= 100 loses the sixth decimal in the 12-character field. Bitwise float32-exact stored values are near 0 %."
+source_resources = ["relion_star_files"]
+source_format = "RELION STAR text (CIF-like): data_ blocks with loop_ tables, whitespace-separated columns, one row per particle"
+source_field = "_rlnAnglePsi column of the particle loop (data_particles, or data_ for RELION <= 3.0)"
+filtered_input_path = "filtered/empiar_relion_refine3d_particle_euler_angles_f64/ingest_stats.json"
+filtering = "Same 25 files and rows as angle_rot_f64."
+missing_value_policy = "Same as angle_rot_f64: any non-finite, unparsable or malformed row, a guard failure, or a sanity failure is fatal; nothing is dropped or filled."
+conversion = "float(token) -> IEEE-754 double -> little-endian '<d'; one sample per file in file row order. Sample path samples/<id>/angle_psi_f64/<key>.bin."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian IEEE-754 float64 vector"
+sample_geometry = "source_record_measurement"
+sample_rank = 1
+sample_axes = ["particle_row"]
+natural_record_kind = "relion_refinement_particle_table"
+sample_count = 25
+total_size_bytes = 48085224
+output_path = "samples/empiar_relion_refine3d_particle_euler_angles_f64/angle_psi_f64/"

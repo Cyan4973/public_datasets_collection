@@ -1,0 +1,25 @@
+# freedoom_v0130_dmx_sfx_pcm_u8
+
+- Date: 2026-11-30
+- Status: deferred
+- Candidate dataset: Freedoom v0.13.0 (BSD-3-Clause free-content Doom-engine game): Native 8-bit Unsigned PCM Digital Sound Effects (ds*.wav, mono, 11025/22050 Hz), One Sample per Sound Effect, UInt8
+- Source: https://github.com/freedoom/freedoom/tree/v0.13.0/sounds
+- Why it looked promising: see `pipeline/cards/freedoom_v0130_dmx_sfx_pcm_u8.md`
+- Failure class: autocollect driver limit
+- What happened: recipe did not pass the driver rebuild check after 4 cycles
+- Evidence:
+  - 2026-11-30T16:42:12 rebuild: {"ok": true}
+  - 2026-11-30T17:05:48 judge: {"decision": "repair", "summary": "The mechanics, decoding and bytes are sound. Gate passes with no warnings; my own verify.sh run exits 0. The output is 108 natural WAV data chunks of native u8 PCM, centred on 128, with no duplicates. zlsim gives OK at 0.069 from asterisk mu-law.\n\nRights fail as
+  - 2026-11-30T17:08:08 builder: {"phase": "repair", "status": "ready_for_judge", "log": ".data/pipeline/logs/freedoom_v0130_dmx_sfx_pcm_u8/builder.20261130_170548_960423.jsonl", "cost": 0.5134698}
+  - 2026-11-30T17:09:58 rebuild: {"ok": true}
+  - 2026-11-30T17:11:00 download: {"rc": 0, "reason": "", "bytes": 4753121, "log": ".data/pipeline/logs/freedoom_v0130_dmx_sfx_pcm_u8/download.20261130_171045.log"}
+  - 2026-11-30T17:12:34 builder: {"phase": "build", "status": "ready_for_judge", "log": ".data/pipeline/logs/freedoom_v0130_dmx_sfx_pcm_u8/builder.20261130_171203_946169.jsonl", "cost": 0.1021002}
+  - 2026-11-30T17:15:32 rebuild: {"ok": true}
+  - 2026-11-30T17:37:04 judge: {"decision": "repair", "summary": "Every check passes except one bytes defect, and the fix is trivial.\n- The repair-cycle-1 rights exclusions are applied correctly: 22 files excluded and 88 kept.\n- gate.py passes with no warnings, and my own verify.sh run exits 0.\n- My independent RIFF parse matc
+  - 2026-11-30T17:38:57 builder: {"phase": "repair", "status": "ready_for_judge", "log": ".data/pipeline/logs/freedoom_v0130_dmx_sfx_pcm_u8/builder.20261130_173707_762667.jsonl", "cost": 0.4641182}
+  - 2026-11-30T17:42:06 rebuild: {"ok": true}
+  - 2026-11-30T17:46:42 download: {"rc": 0, "reason": "", "bytes": 4747486, "log": ".data/pipeline/logs/freedoom_v0130_dmx_sfx_pcm_u8/download.20261130_174624.log"}
+  - 2026-11-30T17:47:30 builder: {"phase": "build", "status": "ready_for_judge", "log": ".data/pipeline/logs/freedoom_v0130_dmx_sfx_pcm_u8/builder.20261130_174643_376691.jsonl", "cost": 0.1209254}
+- Logs: `.data/pipeline/logs/freedoom_v0130_dmx_sfx_pcm_u8/`, `.data/logs/freedoom_v0130_dmx_sfx_pcm_u8/`
+- Decision: deferred
+- Retry conditions: Revisit manually; see the driver rebuild logs.

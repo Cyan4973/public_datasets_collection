@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "nasa_gsfc_grace_rl06v2_mascon_ewh_f64"
+name = "NASA GSFC GRACE/GRACE-FO RL06 v2.0 Global Mascon EWH Anomalies (OBP-ICE6GD) Float64"
+description = "All 258 monthly global solutions (Apr 2002 - Jun 2026) of the NASA GSFC RL06 v2.0 GRACE/GRACE-FO mascon product: per-month vectors of 41,168 equal-area mascon surface-mass anomalies in cm of equivalent water height (land hydrology, ice sheets/glaciers, ocean bottom pressure), native little-endian float64."
+homepage = "https://earth.gsfc.nasa.gov/geo/data/grace-mascons"
+
+[license]
+name = "Creative Commons Zero 1.0 (NASA-led mission data default; U.S. Government work)"
+spdx = "CC0-1.0"
+url = "https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-guidance"
+citation = "Loomis, B.D., Luthcke, S.B. & Sabaka, T.J. (2019) Regularization and error characterization of GRACE mascons. J Geod 93, 1381-1398. https://doi.org/10.1007/s00190-019-01252-y"
+notes = "NASA Earthdata data-use guidance: 'Unless the content is marked with a use restriction or license, data provided from a NASA-led mission are licensed as Creative Commons Zero (CC0).' and 'NASA material is not protected by copyright within the United States, unless noted.' GRACE (NASA/DLR) and GRACE-FO (NASA/GFZ) are NASA-led; the product is produced and hosted by NASA GSFC (Geodesy and Geophysics Laboratory). The GSFC page states no use restriction and only asks users to cite Loomis et al. (2019)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NASA GSFC product download (earth.gsfc.nasa.gov); no mirrors. Global geophysical mass-anomaly fields only."
+usage_notes = "Public CC0 / U.S. Government geophysical data; cite Loomis et al. (2019)."
+
+[[origins]]
+id = "nasa_gsfc_geodesy"
+name = "NASA GSFC Geodesy and Geophysics Laboratory - GRACE/GRACE-FO Mascons"
+url = "https://earth.gsfc.nasa.gov/geo/data/grace-mascons"
+type = "website"
+notes = "Landing page lists the monthly OBP-ICE6GD and SLA-ICE6GD HDF5 products (Data Span: April 2002 - June 2026), the half-degree NetCDF, and the HDF5 format document gsfc_mascons_hdf5_format_rl06v2.pdf."
+
+[[resources]]
+id = "gsfc_rl06v2_obp_ice6gd_h5"
+origin = "nasa_gsfc_geodesy"
+url = "https://earth.gsfc.nasa.gov/sites/default/files/geo/GSFC.glb_.200204_202606_RL06v2.0_OBP-ICE6GD.h5"
+type = "file"
+version = "RL06 v2.0, solution span 200204_202606 (Last-Modified 2026-10-27T17:08:11Z, ETag a618da2-65ed57dcc6497)"
+access = "Direct public HTTPS download, no login. Byte ranges were honored (206) on 2026-11-30 although a scout saw them ignored earlier; download.sh resumes with -C - and restarts from scratch on curl exit 33."
+size_bytes = 174165410
+sha256 = "2078d0ac3bce7bd0d6a04ed3160c54399e9148b4332bbfac568e52f198bca3e7"
+local_path = "downloads/nasa_gsfc_grace_rl06v2_mascon_ewh_f64/GSFC.glb_.200204_202606_RL06v2.0_OBP-ICE6GD.h5"
+notes = "Only the OBP (ocean bottom pressure, GAD restored) variant is used; the SLA variant is the same solution with the mean GAD removed over the ocean and is never mixed in. GSFC replaces the file (new name) when months are added; a newer file means a recipe update. sha256 pinned from the first full download (2026-11-30); size, HDF5 structure, shape, dtype, layout and time tags are validated as well."
+
+[local_paths]
+downloads = "downloads/nasa_gsfc_grace_rl06v2_mascon_ewh_f64/"
+filtered = "filtered/nasa_gsfc_grace_rl06v2_mascon_ewh_f64/"
+index = "index/nasa_gsfc_grace_rl06v2_mascon_ewh_f64/"
+samples = "samples/nasa_gsfc_grace_rl06v2_mascon_ewh_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nasa_gsfc_grace_rl06v2_mascon_ewh_f64/samples.jsonl"
+summary = "Decode /solution/cmwe from the pinned GSFC mascon HDF5 with a pure-stdlib reader, transpose the row-major [41168 mascons, 258 months] float64 matrix, and emit one contiguous little-endian float64 vector of all 41,168 mascons per monthly solution."
+deterministic_notes = "Pinned URL, size and sha256. The reader (scripts/gsfc_h5.py) handles the file's v0 superblock, v1 object headers with scattered continuation blocks, and compact link-message groups; it rejects filters, dense link storage in needed paths, and any shape/dtype/layout drift. /size/N_mascons = 41168 and /size/N_mascon_times = 258 are checked against the dataspace; /time/yyyy_doy_yrplot_middle and /time/ref_days_middle must be strictly increasing. Samples are named cmwe_s<index>_<year>_doy<doy>.bin in solution order; mascon order is the fixed source row order. verify.sh re-derives every month through a strided memoryview of the mmap'd file (independent of build's array slicing), byte-compares, and rejects non-finite, constant, low-distinctness or repeated month vectors. A synthetic HDF5 self-test runs before build and verify."
+
+[[series]]
+id = "gsfc_rl06v2_mascon_cmwe_f64"
+description = "Monthly global GRACE/GRACE-FO mascon surface-mass anomalies, one vector of 41,168 mascons per solution month."
+semantic_meaning = "Surface mass anomaly in cm of equivalent water height (relative to the 2004.0-2010.0 mean) for each 1-arc-degree equal-area mascon from the GSFC regularized least-squares mascon inversion of GRACE/GRACE-FO Level-1B data: terrestrial water storage over land, ice mass change over ice sheets and glaciers, ocean bottom pressure over the ocean (GAD restored), with ICE-6G_D GIA and TN-14 C20/C30 corrections."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The HDF5 dataset is IEEE float64 little-endian; values are copied bit-exactly, only regrouped from the stored mascon-major order into one month per sample."
+source_resources = ["gsfc_rl06v2_obp_ice6gd_h5"]
+source_format = "HDF5 (superblock v0, MATLAB-written) contiguous unfiltered float64 dataset"
+source_field = "/solution/cmwe (cm water equivalent), HDF5 dims [41168 mascons, 258 solution months]; one column per sample"
+filtered_input_path = "filtered/nasa_gsfc_grace_rl06v2_mascon_ewh_f64/ingest_stats.json"
+filtering = "All 258 monthly solutions in the file and all 41,168 mascons per month are kept. Excluded: /uncertainty/noise_2sigma (also [41168, 258] f64 but exactly rank-1 - a static per-mascon pattern times a monthly scale factor, so its monthly vectors are scaled copies of one another), /uncertainty/leakage_* (per-mascon constants), /mascon/* coordinates, areas and basin codes, /time/* and /size/* bookkeeping."
+missing_value_policy = "Months without a GRACE/GRACE-FO solution (e.g. the Jul 2017 - May 2018 mission gap and earlier battery-management gaps) are absent from the file rather than filled, so no sentinel exists. Every value must be finite; NaN or Inf is fatal in build and verify. A month vector that is constant, has fewer than half distinct values, or repeats the previous month is fatal."
+conversion = "Read the 84,970,752-byte contiguous block of /solution/cmwe, view it as row-major [41168, 258] little-endian float64, take column j (stride 258) for j = 0..257 and write it as a contiguous little-endian float64 file of 41,168 values (329,344 bytes) in mascon source order."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 vector"
+sample_geometry = "global_equal_area_mascon_vector"
+sample_rank = 1
+sample_axes = ["mascon"]
+natural_record_kind = "monthly_global_mascon_gravity_solution"
+sample_count = 258
+total_size_bytes = 84970752
+output_path = "samples/nasa_gsfc_grace_rl06v2_mascon_ewh_f64/gsfc_rl06v2_mascon_cmwe_f64/"

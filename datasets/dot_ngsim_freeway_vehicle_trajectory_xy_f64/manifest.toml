@@ -1,0 +1,102 @@
+manifest_version = 1
+dataset_id = "dot_ngsim_freeway_vehicle_trajectory_xy_f64"
+name = "US DOT NGSIM Freeway Vehicle Trajectories (US-101, I-80): Global X/Y State-Plane Passage Tracks Float64"
+description = "Per-vehicle passage tracks from the FHWA Next Generation Simulation (NGSIM) freeway trajectory data: interleaved Global_X,Global_Y California State Plane coordinates (US survey feet, 0.001 ft print lattice) at 10 Hz, transcribed by NGVIDEO from synchronized overhead video on southbound US-101 (Los Angeles, 2005-06-15) and eastbound I-80 (Emeryville, 2005-04-13). One little-endian float64 sample per continuous vehicle passage."
+homepage = "https://data.transportation.gov/Automobiles/Next-Generation-Simulation-NGSIM-Vehicle-Trajector/8ect-6jqj"
+
+[license]
+name = "Creative Commons Attribution-ShareAlike 3.0 Unported"
+spdx = "CC-BY-SA-3.0"
+url = "https://creativecommons.org/licenses/by-sa/3.0/legalcode"
+citation = "U.S. Department of Transportation Federal Highway Administration. (2016). Next Generation Simulation (NGSIM) Vehicle Trajectories and Supporting Data. [Dataset]. Provided by ITS DataHub through Data.transportation.gov. http://doi.org/10.21949/1504477"
+notes = "The Socrata view metadata (https://data.transportation.gov/api/views/8ect-6jqj.json, fetched 2026-11-30 and re-fetched and checked by download.sh) declares \"licenseId\": \"CC_30_BY_SA\", \"license\": {\"name\": \"Creative Commons Attribution | Share Alike 3.0 Unported\", \"termsLink\": \"http://creativecommons.org/licenses/by-sa/3.0/legalcode\"}. Attribution: U.S. DOT ITS Joint Program Office / FHWA, DOI 10.21949/1504477. Share-alike: redistributed adaptations must carry CC BY-SA 3.0 or a compatible license."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official US DOT ITS DataHub table on data.transportation.gov, anonymous SODA API access, no app token. Vehicles are anonymous numeric IDs assigned by the transcription software; no plates, images or personal attributes are fetched."
+usage_notes = "Public, CC BY-SA 3.0 government research data published for traffic-simulation research."
+
+[[origins]]
+id = "dot_its_datahub_socrata"
+name = "US DOT ITS DataHub on data.transportation.gov (Socrata), view 8ect-6jqj"
+url = "https://data.transportation.gov/resource/8ect-6jqj.csv"
+type = "api"
+notes = "SODA 2.1 resource endpoint. The view holds all four NGSIM sites in one table (column location: us-101, i-80, lankershim, peachtree); data rowsUpdatedAt = 1535394233 (2018-08-27)."
+
+[[resources]]
+id = "view_metadata"
+origin = "dot_its_datahub_socrata"
+url = "https://data.transportation.gov/api/views/8ect-6jqj.json"
+type = "file"
+version = "rowsUpdatedAt 1535394233"
+access = "Anonymous HTTPS GET."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/dot_ngsim_freeway_vehicle_trajectory_xy_f64/view_metadata.json"
+notes = "License and column evidence. download.sh requires licenseId CC_30_BY_SA and rowsUpdatedAt 1535394233. Not hash-pinned, because Socrata rewrites view statistics in this JSON."
+
+[[resources]]
+id = "us101_rows"
+origin = "dot_its_datahub_socrata"
+url = "https://data.transportation.gov/resource/8ect-6jqj.csv?$select=:id,vehicle_id,frame_id,global_time,global_x,global_y&$where=location='us-101'&$order=vehicle_id,global_time,:id&$limit=50000"
+type = "api_query_result"
+version = "rowsUpdatedAt 1535394233; server count 4,802,933 rows (2026-11-30)"
+access = "Anonymous SODA keyset paging, 50,000 rows per page; next-page predicate (vehicle_id, global_time, :id) > last row."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/dot_ngsim_freeway_vehicle_trajectory_xy_f64/pages/us-101/"
+notes = "About 363 MB of CSV across 97 pages (estimated at 75.5 bytes/row). Includes 704,000 surplus exact-duplicate rows (704,000 (vehicle_id, global_time) keys each appear twice server-side; all are identical in the projected columns), vehicles 341-1656 between global_time 1118848010100 and 1118848558700. Per-page SHA-256 values are recorded in downloads/<id>/download_manifest.tsv."
+
+[[resources]]
+id = "i80_rows"
+origin = "dot_its_datahub_socrata"
+url = "https://data.transportation.gov/resource/8ect-6jqj.csv?$select=:id,vehicle_id,frame_id,global_time,global_x,global_y&$where=location='i-80'&$order=vehicle_id,global_time,:id&$limit=50000"
+type = "api_query_result"
+version = "rowsUpdatedAt 1535394233; server count 4,566,387 rows (2026-11-30)"
+access = "Anonymous SODA keyset paging, 50,000 rows per page; next-page predicate (vehicle_id, global_time, :id) > last row."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/dot_ngsim_freeway_vehicle_trajectory_xy_f64/pages/i-80/"
+notes = "About 345 MB of CSV across 92 pages. No duplicated (vehicle_id, global_time) keys server-side."
+
+[local_paths]
+downloads = "downloads/dot_ngsim_freeway_vehicle_trajectory_xy_f64/"
+filtered = "filtered/dot_ngsim_freeway_vehicle_trajectory_xy_f64/"
+index = "index/dot_ngsim_freeway_vehicle_trajectory_xy_f64/"
+samples = "samples/dot_ngsim_freeway_vehicle_trajectory_xy_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/dot_ngsim_freeway_vehicle_trajectory_xy_f64/samples.jsonl"
+summary = "Keyset-page the projected US-101 and I-80 rows from the SODA CSV endpoint, drop exact duplicate rows, segment each vehicle_id into continuous passages (global_time +100 ms and frame_id +1 per row), and emit each passage of at least 100 frames as interleaved Global_X,Global_Y little-endian float64."
+deterministic_notes = "Pinned: view 8ect-6jqj, rowsUpdatedAt 1535394233, server row counts (us-101 4,802,933; i-80 4,566,387), exact-duplicate counts (us-101 704,000; i-80 0), per-site Global_X/Global_Y min/max. Pages must have the exact header, integer IDs and times, global_time on the 100 ms grid, Global_X/Y as plain decimals with at most 3 fractional digits inside the pinned ranges, and strictly increasing (vehicle_id, global_time, :id) across pages. Page sequence and totals are rechecked after download. Lankershim and Peachtree (arterial sites; Peachtree is Georgia State Plane with a non-epoch global_time) are not fetched. Samples are sorted by path in the index; file names are <site>_veh<vehicle_id>_t<first global_time ms>.bin."
+
+[[series]]
+id = "ngsim_freeway_global_xy_f64"
+description = "One NGSIM vehicle passage through the US-101 or I-80 study section, as interleaved Global_X,Global_Y float64 pairs at 10 Hz."
+semantic_meaning = "Position of the front centre of one vehicle in California State Plane coordinates (NAD83, feet; the Socrata column description reads 'feet based on CA State Plane III in NAD83' for both sites; the site magnitudes differ, X about 6.45e6 vs 6.04e6 and Y about 1.87e6 vs 2.13e6 for US-101 vs I-80), transcribed by NGVIDEO from synchronized overhead video every 0.1 s. Freeway car-following and lane-changing kinematics; congested and uncongested periods (US-101 07:50-08:35, I-80 16:00-16:15 and 17:00-17:30)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Published Global_X/Global_Y decimal text (0.001 ft lattice, trailing zeros not printed) parsed to the nearest binary64. No re-centring, offsetting, unit conversion or reprojection. float32 cannot hold these values: X is about 6.04e6-6.45e6 and Y about 1.87e6-2.13e6 with 3 decimals, i.e. 10 significant digits; only 5 of 5,000 probed US-101 Global_X values round-trip float32."
+source_resources = ["us101_rows", "i80_rows"]
+source_format = "Socrata SODA 2.1 CSV export of NGSIM trajectory table 8ect-6jqj (projected columns :id, vehicle_id, frame_id, global_time, global_x, global_y)"
+source_field = "global_x and global_y columns, interleaved per row"
+filtered_input_path = "filtered/dot_ngsim_freeway_vehicle_trajectory_xy_f64/build_stats.json"
+filtering = "Sites us-101 and i-80 only. Per vehicle_id, rows ordered by global_time; a passage ends wherever the next row is not exactly +100 ms and +1 frame (vehicle IDs are reused across the 15-minute periods, so one vehicle_id can contain several passages). Passages shorter than 100 frames (10 s) are dropped, as are passages in which either coordinate is constant. Counts of every split reason and drop are in build_stats.json."
+missing_value_policy = "The projected columns have no nulls server-side (count(global_x) = count(*) per site); a blank, non-decimal or out-of-range value fails the download. Exact duplicate rows (same vehicle_id, frame_id, global_time, global_x, global_y) are dropped and counted; their counts are pinned (us-101 704,000, i-80 0). A repeated (vehicle_id, global_time) with different content is fatal. No interpolation or gap filling."
+conversion = "float() of each global_x and global_y token (correctly rounded to binary64); values appended as x0,y0,x1,y1,... in global_time order and written as little-endian float64. value_count = 2 x frames. verify.sh recomputes each value from integer milli-feet as n/1000 and requires identical bytes."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw little-endian float64 array of interleaved Global_X,Global_Y pairs"
+sample_geometry = "vehicle_passage_position_sequence_xy_pairs"
+sample_rank = 2
+sample_axes = ["frame_10hz", "global_x_global_y"]
+natural_record_kind = "ngsim_vehicle_passage"
+sample_count = 11779
+total_size_bytes = 138645120
+output_path = "samples/dot_ngsim_freeway_vehicle_trajectory_xy_f64/ngsim_freeway_global_xy_f64/"

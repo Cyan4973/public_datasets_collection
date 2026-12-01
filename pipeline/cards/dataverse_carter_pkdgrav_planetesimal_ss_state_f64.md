@@ -1,0 +1,26 @@
+# Carter & Stewart 2020 'Colliding in the shadows of giants' (Harvard Dataverse DVN/5YQDU9, CC0): PKDGRAV Planetesimal-Disk N-Body Snapshots (ss files) with Growing/Migrating Jupiter and Saturn, Per-Particle Heliocentric Position and Velocity (plus mass, radius), Native Big-Endian Float64
+
+- Candidate id: `dataverse_carter_pkdgrav_planetesimal_ss_state_f64`
+- Width: float64
+- Quantity: Full per-particle dynamical state of 20k-100k-body planetesimal disks perturbed by growing and migrating gas giants (PKDGRAV with collisions). Heliocentric Cartesian position x, y, z (au) and velocity vx, vy, vz (au per yr/2pi), plus particle mass (Msun) and radius (au), at initial-condition, intermediate and final (6e6-step) times.
+- Source: https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/5YQDU9
+- Resources: https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/5YQDU9, https://dataverse.harvard.edu/api/access/datafile/4005011, https://dataverse.harvard.edu/api/access/datafile/4005316, https://dataverse.harvard.edu/api/access/datafile/4005743
+- License: CC0 1.0
+- License evidence: https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/5YQDU9
+- License quote: Dataverse dataset metadata: latestVersion.license.name = "CC0 1.0" for 'Replication Data for: "Colliding in the shadows of giants: Planetesimal collisions during the growth and migration of gas giants"' (Carter & Stewart 2020, PSJ 1, 45).
+- Natural record: One PKDGRAV ss file = one simulation snapshot: 16-byte header (t f64, N i32, magic i32), then N fixed 96-byte records (11 big-endian f64 [m, r, x, y, z, vx, vy, vz, sx, sy, sz] + 2 i32 [color, org_idx]). N is about 20k-100k, so 6 state doubles per particle give about 0.4M values per snapshot.
+- Estimated samples: 127
+- Estimated primary values: 38,000,000
+- Estimated download bytes: 630,000,000
+- Estimated primary bytes: 310,000,000
+- Decode path: curl the 127 ss files (initcond/*.ss 25 files 115 MB, timesnapshots/* 36 files 243 MB, finaloutput/* 66 files 271 MB; skip the *.origin_bins text files, 1.3 GB). Address them by Dataverse datafile id from the dataset JSON, pinning sizes. Parse with struct '>dii' for the header and '>11d2i' per record. Check file size == 16 + 96*N. Primary series: interleaved x, y, z, vx, vy, vz per particle as LE f64. Optional secondary series: mass and radius. Drop the spin triplet: README says 'spin is not used' and it is all zeros. Optionally keep color/org_idx in the index only.
+- Novelty kind: new_quantity
+- Measurement type: planetesimal_nbody_particle_state
+- Instrument line: PKDGRAV collisional N-body code (Carter & Stewart 2020), planetesimal disk with growing/migrating Jupiter and Saturn
+- Archive collection: harvard_dataverse
+- Novelty evidence: novelty.py --url DVN/5YQDU9 and --terms pkdgrav/planetesimal: only same-host Dataverse matches with unrelated recipes; no term matches in recipes, registry, ledger or downstream. Nearest local families are mdpl2_nbody_dm_particle_xyz_f64 (cosmological dark-matter box positions in Mpc/h, uniform-ish 3-D) and zenodo_janus_solar_system_integer_phase_space_i64 (8-body fixed-point integer states). This is a collisional heliocentric planetesimal disk with interleaved position and velocity phase space in au units, a different generating process and value distribution.
+- Homogeneity: Same code (PKDGRAV), same ss format, same units (au, au/(yr/2pi), Msun) and the same physical setup family (planetesimal disk 1-15 au with Jupiter/Saturn, color 2/11) across all files. Runs differ in giant-planet growth/migration timescales and N (20k/50k/100k), which are scenario parameters, not representation changes. Initial conditions are shared by several runs, so the builder should dedupe the 25 IC files (already unique files). The few giant-planet records (color 2, 11) are part of the snapshot and fine to keep.
+- Risks: 1) Possible byte-level proximity to mdpl2 particle xyz f64 (both are N-body particle positions in f64); interleaving velocities and the disk geometry should separate them, but this is unmeasured. 2) Mass and radius columns are near-constant in IC files (equal-mass planetesimals), hence the advice to keep them out of the primary series or as a separate secondary. 3) Spin columns are exactly zero and must be dropped, or the sample would be dominated by zeros. 4) Only 127 snapshots; the population is fully taken, which is fine. 5) The source is big-endian XDR, so the recipe must byte-swap to LE.
+- Probe evidence: Dataverse API: 297 files, 1,979.5 MB total, CC0 1.0; categories initcond 25 / timesnapshots 36 / finaloutput 66 ss files plus origin_bins, collisions .dat, pkdgrav_ss.py and README.txt. A range GET of 208 bytes of datafile 4005011 (finaloutput/growthis1e5_100k_1_ss.06000000, 7,115,440 B) returned 206. Header: t=1884955.59, N=74119, magic=-1, and 16+96*74119 = 7,115,440, exactly the file size. First records: (m 9.548e-4 [Jupiter], r 4.69e-4, x 4.886, y 1.774, z 2.28e-6, vx -0.1496, vy 0.4124, vz -7.48e-8, 0, 0, 0, color 2, idx 0) and (Saturn-mass, color 11). README and pkdgrav_ss.py confirm the field order and units, and that spin is unused.
+
+Proposed by the autocollect scout on 2026-11-30 (transcript `.data/pipeline/logs/scout_64bit/scout.20261130_162648_662071.jsonl`).

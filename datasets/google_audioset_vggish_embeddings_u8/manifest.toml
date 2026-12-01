@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "google_audioset_vggish_embeddings_u8"
+name = "Google AudioSet v1 VGGish 128-D 8-bit Audio Embeddings (eval + balanced_train)"
+description = "Google's released 8-bit quantized, PCA-ed VGGish-style 128-dimensional audio embeddings at 1 Hz, one uint8 frames-by-128 matrix per labelled 10-second YouTube segment, for the whole AudioSet v1 balanced evaluation and balanced training splits."
+homepage = "https://research.google.com/audioset/download.html"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Gemmeke, J. F., Ellis, D. P. W., Freedman, D., Jansen, A., Lawrence, W., Moore, R. C., Plakal, M., Ritter, M. Audio Set: An ontology and human-labeled dataset for audio events. ICASSP 2017. Features: Hershey, S. et al. CNN Architectures for Large-Scale Audio Classification. ICASSP 2017."
+notes = "The AudioSet download page states: 'The dataset is made available by Google Inc. under a Creative Commons Attribution 4.0 International (CC BY 4.0) license, while the ontology is available under a Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0) license.' download.sh re-fetches that page and checks the sentence. Only the released feature vectors are emitted; the ontology is not used."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Google Cloud Storage object linked from the AudioSet download page. Emitted values are learned acoustic embeddings, not audio; no waveform, speech, or video content is recoverable from them in any practical sense."
+usage_notes = "YouTube video ids, segment times and label ids are kept only as auxiliary build metadata under filtered/, never as primary samples."
+
+[[origins]]
+id = "google_audioset"
+name = "Google AudioSet v1 released features"
+url = "https://research.google.com/audioset/download.html"
+type = "bucket"
+notes = "storage.googleapis.com/us_audioset (also eu_ and asia_ mirrors of the same object). Bucket listing is not public; the object URL is published on the download page."
+
+[[resources]]
+id = "features_tar_gz_prefix"
+origin = "google_audioset"
+url = "https://storage.googleapis.com/us_audioset/youtube_corpus/v1/features/features.tar.gz"
+type = "archive"
+version = "v1, GCS generation 1488737414213291, Last-Modified Sun, 05 Mar 2017 18:10:14 GMT, ETag \"1e44f31aec58d8c2506aedc53d6e69f5\" (MD5 of the whole object)"
+access = "Anonymous HTTP range GET of bytes 0-59999999 of the 2,588,881,044-byte object, conditioned on the pinned generation and ETag (HTTP 412 otherwise)."
+size_bytes = 60000000
+sha256 = ""
+local_path = "downloads/google_audioset_vggish_embeddings_u8/features.tar.gz.prefix_0_59999999"
+notes = "Only a byte prefix is fetched. Member order in the gzip tar is audioset_v1_embeddings/eval/ (4,062 tfrecord files), bal_train/ (4,070 files), then unbal_train/; a streaming probe (2026-11-30) saw the unbal_train/ directory header at compressed offset <= 52,822,016, so the 60,000,000-byte prefix holds both balanced splits whole. The prefix SHA-256 is recorded by download.sh next to the file and re-checked by build.sh; integrity of every decoded record is also enforced by TFRecord masked CRC32C checks and ustar header checksums."
+
+[[resources]]
+id = "download_page"
+origin = "google_audioset"
+url = "https://research.google.com/audioset/download.html"
+type = "file"
+version = "fetched at download time"
+access = "Direct public download."
+size_bytes = 17572
+sha256 = ""
+local_path = "downloads/google_audioset_vggish_embeddings_u8/download.html"
+notes = "License and feature-description evidence; download.sh requires the CC BY 4.0 sentence and the 128-D/1 Hz/quantized description to be present."
+
+[local_paths]
+downloads = "downloads/google_audioset_vggish_embeddings_u8/"
+filtered = "filtered/google_audioset_vggish_embeddings_u8/"
+index = "index/google_audioset_vggish_embeddings_u8/"
+samples = "samples/google_audioset_vggish_embeddings_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/google_audioset_vggish_embeddings_u8/samples.jsonl"
+summary = "Range-fetch a fixed 60 MB prefix of the pinned features.tar.gz, stream-inflate it, walk ustar headers through the eval/ and bal_train/ tfrecord members (stopping at the unbal_train/ header), decode each TFRecord tf.SequenceExample, and emit its audio_embedding frames as one uint8 frames-by-128 sample."
+deterministic_notes = "Pinned object generation and ETag; fixed prefix length; deterministic tar order. Sample path = samples/<id>/<series>/<split>/<tar member ordinal:05d>_<record index in member:03d>.bin. Every ustar header checksum and every TFRecord length/data masked CRC32C is checked; a prefix that ends before the unbal_train/ header is fatal, so no partial member or record is ever decoded. Segment metadata (split, tar member, record index, video_id, start/end seconds, label ids, frame count) is written to filtered/<id>/segments.jsonl and build_summary.json. verify.sh re-derives every sample with an independent decoder (stdlib tarfile stream reader plus its own TFRecord/protobuf walk) and compares bytes and SHA-256."
+
+[[series]]
+id = "audioset_vggish_audio_embedding_u8"
+description = "Per-second 128-D audio embeddings of one labelled 10-s AudioSet YouTube segment, as released by Google: VGG-like acoustic CNN activations, PCA-ed and quantized to 8 bits."
+semantic_meaning = "Row t holds the 128 quantized PCA components of the VGGish-style embedding of second t of the segment; each byte is an ordered quantization level (0..255) of one PCA coordinate, 0 and 255 being the clipped extremes."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Google publishes the embeddings already quantized to uint8 (YouTube-8M-compatible quantizer). Bytes are copied unchanged; no rescaling, dequantization or reordering."
+source_resources = ["features_tar_gz_prefix"]
+source_format = "TFRecord SequenceExample"
+source_field = "feature_lists/audio_embedding"
+filtered_input_path = "filtered/google_audioset_vggish_embeddings_u8/segments.jsonl"
+filtering = "All SequenceExamples in every tfrecord member of audioset_v1_embeddings/eval/ and audioset_v1_embeddings/bal_train/ (both splits taken whole, in tar order). The unbal_train/ split is not fetched. Short segments (fewer than 10 frames) are kept as their own natural records; segments are never joined."
+missing_value_policy = "No missing values exist in the source encoding. A record lacking audio_embedding, with zero frames, with a frame that is not exactly one 128-byte bytes_list value, with a CRC mismatch, or with missing context keys is fatal. Values 0 and 255 are genuine quantizer clipping levels and are preserved."
+conversion = "Concatenate the 128-byte bytes_list values of feature_lists['audio_embedding'] in stored (time) order and write them as raw uint8, row-major frames x 128. Single-byte values, so byte order is irrelevant."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw uint8 matrix, row-major, frames x 128"
+sample_geometry = "per_second_embedding_frames_by_pca_dimension"
+sample_rank = 2
+sample_axes = ["second", "embedding_dimension"]
+natural_record_kind = "audioset_10s_youtube_segment_sequence_example"
+sample_count = 42531
+total_size_bytes = 54106752
+output_path = "samples/google_audioset_vggish_embeddings_u8/audioset_vggish_audio_embedding_u8/"

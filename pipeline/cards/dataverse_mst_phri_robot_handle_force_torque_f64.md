@@ -1,0 +1,26 @@
+# Missouri S&T Overground Physical Human-Robot Interaction Experiments (Harvard Dataverse DVN/CC355J, CC0): 1 kHz Six-Axis Handle Force/Torque Wrench and Robot Joint Angles per Trial, Native Float64
+
+- Candidate id: `dataverse_mst_phri_robot_handle_force_torque_f64`
+- Width: float64
+- Quantity: Interaction wrench measured by the six-axis force/torque sensor at the human-robot interaction handle: forces Fx, Fy, Fz (N) and torques Tx, Ty, Tz (Nm). Also the robot joint/heading angles Th1, Th2, Beta (rad). Logged at 1 kHz (Time in ms; the F/T channel is sample-and-hold, so some rows repeat) while participants physically guided an overground mobile robot. Suggested split: force_xyz_f64 (N, row-major interleaved), torque_xyz_f64 (Nm, row-major interleaved) and joint_angles_f64 (rad). Time(mSec) and Cases stay auxiliary.
+- Source: https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/CC355J
+- Resources: https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/CC355J, https://dataverse.harvard.edu/api/access/datafile/4977178?format=original, https://dataverse.harvard.edu/api/access/datafile/4977178
+- License: CC0 1.0
+- License evidence: https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/CC355J
+- License quote: latestVersion.license = {'name': 'CC0 1.0', 'uri': 'http://creativecommons.org/publicdomain/zero/1.0'} (dataset version 1.0, released 2022-10-21; termsOfUse empty)
+- Natural record: One experimental trial file: subject_NN/block_BB_case_CC (xlsx original, also exposed as a Dataverse-ingested .tab). The trial is a single continuous 1 kHz recording of about 16k-27k rows. Per trial that gives roughly 50k-80k values per 3-channel series.
+- Estimated samples: 240
+- Estimated primary values: 43,000,000
+- Estimated download bytes: 440,000,000
+- Estimated primary bytes: 350,000,000
+- Decode path: Download originals with curl (api/access/datafile/<id>?format=original). Each is an .xlsx: parse with zipfile + xml.etree, reading xl/worksheets/sheet1.xml <c><v> numeric cells (IEEE doubles written as decimal, e.g. 0.54159299999999999) and xl/sharedStrings.xml for the header. float() the cells and pack '<d'. Alternatively the ingested .tab (no ?format) is plain TSV with the same doubles, readable with the csv module. One trial (block_01_case_02.xlsx) was never ingested, so the xlsx route is uniform. All stdlib.
+- Novelty kind: new_modality
+- Measurement type: robot_handle_force_torque
+- Instrument line: Missouri S&T pHRI lab overground mobile robot: six-axis force/torque sensor at the human interaction handle plus robot joint/heading encoders, 1 kHz logger
+- Archive collection: harvard_dataverse
+- Novelty evidence: novelty.py --url: no URL or term match beyond the same-host-root Dataverse recipes (different datasets). The terms 'physical human-robot', CC355J and 'overground' hit only Fukuchi force-plate/marker recipes, via the word 'overground'. No registry or ledger hits. --type robot_handle_force_torque: 0 same-type families. Closest vocabulary types are force_plate_signal (f32), machining_cutting_force (f32) and crash_test_transducer (f32). There is no robot-mounted six-axis F/T wrench family at any width, and none at 64 bits. Pre-screen with zlsim's own feature fingerprint (read-only: family_features + percentile_distance vs the 64-bit library) on 4 trials: F/T interleaved nearest = globalcmt_mrr_f64 at 0.0957, joint angles nearest = binance bookdepth at 0.0882. Both are well above the 0.05 redundancy distance.
+- Homogeneity: Single lab rig: one robot, one F/T sensor, one logging program and one unit set across 5 de-identified subjects x 48 trials (block/case = experimental condition). Forces (N) and torques (Nm) differ in scale, so emit them as separate series rather than one 6-channel interleave. Joint angles (rad) are a third series. Do not bundle with any other robot dataset.
+- Risks: (1) Width honesty: values carry 6 decimal places. However, xlsx stores them as IEEE doubles and 0% round-trip through float32 (measured on 4 trials), so f64 is the native stored type; still, expect the judge to ask. (2) Sample-and-hold: the F/T sensor updates slower than 1 kHz, so consecutive rows repeat (about 35-43k distinct out of 95k values per 16k rows). This is native logging behaviour, not fill. (3) The Dataverse filesize field reports the ingested .tab size (461 MB total); the xlsx originals are about 8-10% smaller. Pin per-file md5 from the API. (4) Human-participant data, but de-identified subject_01..05 with only force and angle channels, so no PII. (5) Only 5 subjects; the trial count (240) is healthy. (6) The 'Cases' column is a condition label and must stay auxiliary or be dropped.
+- Probe evidence: Dataset API: 240 files (239 .tab + 1 .xlsx), 48 per subject_01..05, CC0 1.0. Ranged GET of datafile 4977178 (.tab) returned header 'Time(mSec) Fx(N) Fy(N) Fz(N) Tx(Nm) Ty(Nm) Tz(Nm) Th1(rad) Th2(rad) Beta(rad) Cases' and 1 ms rows. Fetched one full original xlsx (2,305,012 bytes, HTTP 200): sheet1.xml cells such as <v>0.54159299999999999</v>, i.e. double-precision. Parsed the first 1.5 MB of 4 trials: about 15.8k rows each, dt in {1,7} ms, f32 round-trip 0.000.
+
+Proposed by the autocollect scout on 2026-11-30 (transcript `.data/pipeline/logs/scout_64bit/scout.20261130_154654_730000.jsonl`).

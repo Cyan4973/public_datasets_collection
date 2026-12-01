@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "arpae_perform_ercot_dayahead_wind_quantile_forecasts_f64"
+name = "ARPA-E PERFORM ERCOT 2018 Day-Ahead Site-Level Probabilistic Wind-Power Forecasts (1-99 Percentiles) Float64"
+description = "Full-year hourly 1st-99th percentile wind-power forecast matrices (MW, 8760 x 99 native float64) for 53 ERCOT wind plants, from NREL's ARPA-E PERFORM day-ahead probabilistic forecasts (Bayesian Model Averaging over the 51-member ECMWF ensemble)."
+homepage = "https://registry.opendata.aws/arpa-e-perform/"
+
+[license]
+name = "Creative Commons Attribution 3.0 United States"
+spdx = "CC-BY-3.0-US"
+url = "https://creativecommons.org/licenses/by/3.0/us/"
+citation = "Sergi, Brian, Feng, Cong, Zhang, Flora, Hodge, Bri-Mathias, Ring-Jarvi, Ross, Bryce, Richard, Doubleday, Kate, Rose, Megan, Buster, Grant, and Rossol, Michael. 2022. \"ARPA-E PERFORM datasets\". United States. https://dx.doi.org/10.25984/1891136. https://data.openei.org/submissions/5772."
+notes = "The AWS Open Data Registry entry for the arpa-e-perform bucket (awslabs/open-data-registry datasets/arpa-e-perform.yaml, ManagedBy: National Renewable Energy Laboratory) states 'License: Creative Commons Attribution 3.0 United States License'. Attribution to NREL and the ARPA-E PERFORM program, with the recommended citation, must be preserved."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NREL-produced forecast files read anonymously from the public arpa-e-perform S3 bucket (AWS Open Data). Wind plants are identified by public plant names only."
+usage_notes = "Model output (probabilistic forecasts of simulated plant power), not metered generation. Only the numeric forecast matrices are emitted."
+
+[[origins]]
+id = "arpa_e_perform_s3"
+name = "ARPA-E PERFORM Forecast data (AWS Open Data, NREL)"
+url = "https://arpa-e-perform.s3.amazonaws.com/"
+type = "bucket"
+notes = "Public anonymous S3 bucket s3://arpa-e-perform/ (us-west-2). Documentation: https://github.com/PERFORM-Forecasts/documentation."
+
+[[resources]]
+id = "ercot_2018_wind_dayahead_site_h5"
+origin = "arpa_e_perform_s3"
+url = "https://arpa-e-perform.s3.amazonaws.com/ERCOT/2018/Wind/Forecasts/Day-ahead/Site_level/"
+type = "file"
+version = "ERCOT Phase I forecasts (2018), listing taken 2026-11-30"
+access = "Direct anonymous HTTPS GET per object; keys, byte sizes and single-part ETag MD5s pinned in sites.tsv."
+size_bytes = 307494530
+sha256 = ""
+local_path = "downloads/arpae_perform_ercot_dayahead_wind_quantile_forecasts_f64/"
+notes = "53 files: every 5th key (indices 0, 5, ..., 260) of the 264-key Site_level listing sorted by code point (discover.sh). Each file is checked for name pattern *_wind_day-ahead_fcst_2018.h5, exact size, MD5 and HDF5 structure."
+
+[local_paths]
+downloads = "downloads/arpae_perform_ercot_dayahead_wind_quantile_forecasts_f64/"
+filtered = "filtered/arpae_perform_ercot_dayahead_wind_quantile_forecasts_f64/"
+index = "index/arpae_perform_ercot_dayahead_wind_quantile_forecasts_f64/"
+samples = "samples/arpae_perform_ercot_dayahead_wind_quantile_forecasts_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/arpae_perform_ercot_dayahead_wind_quantile_forecasts_f64/samples.jsonl"
+summary = "Download 53 pinned site HDF5 files, decode the 'forecasts' dataset with a pure-stdlib HDF5 reader (v1 B-tree walk, single deflate chunk), and write each site's 8760 x 99 matrix unchanged as one little-endian float64 sample."
+deterministic_notes = "Site selection is a fixed rule over the sorted listing and is pinned (key, size, MD5) in sites.tsv. The reader requires superblock v0, v1 object headers, a symbol-table root group, chunked layout v3 with exactly one chunk at the origin whose dims equal the dataspace (8760, 99) plus element size 8, filter pipeline equal to deflate alone (no shuffle or fletcher32), filter mask 0, an IEEE little-endian float64 datatype, and an exact 6,937,920-byte inflated payload; forecast_time must be the 8760 consecutive UTC hours of 2018. The parser is self-tested on hand-built synthetic HDF5 files (accept and reject paths) at every build. verify.sh re-decodes every download, compares bytes and SHA-256, and recomputes per-sample statistics."
+
+[[series]]
+id = "perform_ercot_da_wind_site_percentiles_f64"
+description = "Hourly day-ahead probabilistic wind-power forecast matrices (percentiles 1-99) for one ERCOT wind plant over 2018."
+semantic_meaning = "Row h is the forecast for target hour h of 2018 (UTC, 2018-01-01 00:00 + h hours); column p-1 is the p-th percentile (p = 1..99) of forecast plant power output in MW. Rows are non-decreasing quantile vectors, bounded below by exact zeros (no output) and above by plant capacity (clipping)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The upstream 'forecasts' dataset is stored as IEEE little-endian float64; the inflated chunk bytes are written unchanged."
+source_resources = ["ercot_2018_wind_dayahead_site_h5"]
+source_format = "HDF5 (superblock v0, chunked deflate dataset)"
+source_field = "forecasts (time-steps x 99 percentiles) float64 dataset"
+filtered_input_path = "filtered/arpae_perform_ercot_dayahead_wind_quantile_forecasts_f64/build_stats.json"
+filtering = "Only ERCOT/2018/Wind/Forecasts/Day-ahead/Site_level/ files; BA-level and zone-level aggregates, other horizons (intra-day, intra-hour), solar, load, other ISOs and the 'meta' / 'issue_time' datasets are excluded. Every 5th site of the sorted listing is kept (53 of 264)."
+missing_value_policy = "Values are copied bit-exactly; NaNs would be preserved as stored (none are expected) and counted in the index. Infinite values, more than 50% NaN, fewer than 1,000 distinct values, a constant finite range, or more than 1% decreasing adjacent-percentile pairs are fatal in both build and verify. Zeros and capacity-clipped values are kept."
+conversion = "zlib-inflate the single deflate chunk of 'forecasts' located through the v1 type-1 B-tree, check it holds exactly 8760*99 8-byte values, and write it row-major (hour x percentile) as raw little-endian float64, one file per site."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 matrix, row-major 8760 x 99"
+sample_geometry = "site_hourly_forecast_by_percentile_matrix"
+sample_rank = 2
+sample_axes = ["forecast_hour_2018_utc", "percentile_1_to_99"]
+natural_record_kind = "per_site_annual_day_ahead_probabilistic_wind_forecast_file"
+sample_count = 53
+total_size_bytes = 367709760
+output_path = "samples/arpae_perform_ercot_dayahead_wind_quantile_forecasts_f64/perform_ercot_da_wind_site_percentiles_f64/"

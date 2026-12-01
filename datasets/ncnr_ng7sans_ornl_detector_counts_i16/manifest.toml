@@ -1,0 +1,81 @@
+manifest_version = 1
+dataset_id = "ncnr_ng7sans_ornl_detector_counts_i16"
+name = "NCNR NG7 30-m SANS raw ORNL 128x128 detector count frames (2009-2015 VAX files), int16"
+description = "Raw neutron counts per pixel of the NG7 30-m small-angle neutron scattering instrument's 128x128 ORNL area detector, one sample per raw scattering measurement file, decoded from NCNR's VAX-format raw files of the 2009-2015 cycles and emitted as the verbatim little-endian I*2 detector words."
+homepage = "https://www.ncnr.nist.gov/pub/ncnrdata/ng7sans/"
+
+[license]
+name = "NIST Center for Neutron Research data policy (unrestricted use and distribution, attribution required)"
+spdx = "LicenseRef-NIST-NCNR-Data-Policy"
+url = "https://www.nist.gov/ncnr/for-users/data-and-tools/ncnr-data-management-plan"
+citation = "NIST Center for Neutron Research data repository, https://www.ncnr.nist.gov/pub/ncnrdata/, DOI 10.18434/t4201b. Raw data from the NG7 30-m SANS instrument; experiment identifiers (cycle/NG7SANSnn) and run file names per sample are listed in sources.tsv and the sample index."
+notes = "NCNR Data Management Plan: 'All NCNR raw data within the scope stated above are made available to the public following an experiment' and 'Permission is granted to all for unrestricted use and distribution of all NCNR raw data and published data within the scope stated above, subject to the following conditions: Publications and presentations that use the raw data must cite or acknowledge the researchers who generated the raw data and the NCNR must be acknowledged for the use of its facilities in generating the raw data.' Proprietary-use and CRADA data are out of scope and are not posted on the public server. Instrument grant acknowledgements apply when relevant."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NCNR public raw-data web server (https://www.ncnr.nist.gov/pub/ncnrdata/ng7sans/); files pinned by path, size and the server-listed SHA-256."
+usage_notes = "Only the 16,384 detector count words are emitted. Header free text (sample labels) is not copied into outputs; the index carries only cycle, experiment id, run file name, URL and hashes."
+
+[[origins]]
+id = "ncnr_pub_ncnrdata"
+name = "NIST Center for Neutron Research public data repository"
+url = "https://www.ncnr.nist.gov/pub/ncnrdata/"
+type = "data_portal"
+notes = "Anonymous HTTPS directory tree with JSON-LD listings (?format=jsonld) that report contentSize and sha256 per file. DOI 10.18434/t4201b."
+
+[[resources]]
+id = "ng7sans_vax_raw_files"
+origin = "ncnr_pub_ncnrdata"
+url = "https://www.ncnr.nist.gov/pub/ncnrdata/ng7sans/<cycle>/<experiment>/data/<file>.SA2_*"
+type = "file"
+version = "listings crawled 2026-11-30 (cycles 200902-201511)"
+access = "Direct public HTTPS download, one GET per file, pinned in sources.tsv."
+size_bytes = 287083972
+sha256 = ""
+local_path = "downloads/ncnr_ng7sans_ornl_detector_counts_i16/raw/"
+notes = "8,617 files of exactly 33,316 bytes from 440 experiments in 40 cycles; per-file SHA-256 (from the server listing) pinned in sources.tsv. Selection: up to 20 evenly spaced eligible files per experiment (discover.sh + scripts/select_sources.py)."
+
+[local_paths]
+downloads = "downloads/ncnr_ng7sans_ornl_detector_counts_i16/"
+filtered = "filtered/ncnr_ng7sans_ornl_detector_counts_i16/"
+index = "index/ncnr_ng7sans_ornl_detector_counts_i16/"
+samples = "samples/ncnr_ng7sans_ornl_detector_counts_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ncnr_ng7sans_ornl_detector_counts_i16/samples.jsonl"
+summary = "Fetch 8,617 pinned NG7 SANS VAX raw files, decode the 514-byte header and 16,401 I*2 words, drop the 17 VAX record-marker words (word index k % 1022 == 0), keep scattering frames under a pinned rule, and emit each kept frame's 16,384 detector words verbatim as little-endian int16."
+deterministic_notes = "sources.tsv pins cycle, experiment, file name, size and SHA-256 for every file; download.sh rejects size/hash mismatches and audits the VAX/ORNL structure. Frame rule, in order: structure (RAW run type, 'ORNL ' detector at 0xD6, all 17 marker words zero) -> exclude any frame containing a negative word (NCNR I*2 compression code for counts > 32767) -> header RUN.DETCNT (VAX F at byte 47) must equal the word sum -> exclude beam-stop X (VAX F at byte 368) <= -5 cm (stop parked out: transmission, empty-beam, direct-beam) -> exclude total counts < 16,384 -> exclude frames with more than 1,638 zero pixels (10%) -> exclude exact duplicate payloads. Sources are processed in sources.tsv order. verify.sh re-derives every decision and byte-compares every sample with an independent decoder."
+
+[[series]]
+id = "ng7sans_ornl_detector_counts_i16"
+description = "Raw 128x128 neutron count frames of the NG7 SANS ORNL area detector, one per scattering measurement."
+semantic_meaning = "Neutrons counted per detector pixel (5 mm ORNL position-sensitive proportional counter pixels) during one SANS scattering measurement: beam-stop shadow, radially decaying small-angle scattering from the sample, Poisson counting noise."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The VAX raw file stores the detector as signed little-endian I*2 words; kept frames contain only direct counts 0..32767, which are emitted bit-for-bit. No scaling, decompression or reordering."
+source_resources = ["ng7sans_vax_raw_files"]
+source_format = "NCNR VAX-format SANS raw file (514-byte header + 16,401 little-endian I*2 words with VAX segmented-record markers)"
+source_field = "detector count array (128x128 I*2 words after removing the 17 record-marker words at word index k % 1022 == 0)"
+filtered_input_path = "filtered/ncnr_ng7sans_ornl_detector_counts_i16/decisions.jsonl"
+filtering = "Only NG7 (.SA2_) VAX raw files of cycles 2009-2015 with detector type ORNL. Keep scattering frames only: beam-stop X > -5 cm, total counts >= 16,384, at most 1,638 zero pixels; transmission, empty-beam, blocked-beam, alignment and very short/sparse frames are excluded. Per-reason counts are written to filtered/.../build_summary.json."
+missing_value_policy = "No sentinels. Frames containing any negative I*2 word (NCNR nonlinear compression codes for counts above 32767) are excluded entirely, not decoded. Frames failing structure or header-count consistency are excluded and counted."
+conversion = "Read words from byte 514 as little-endian int16, drop indexes 0, 1022, ..., 16352, and write the remaining 16,384 words in file order (detector x fastest, 128 rows of 128) as little-endian int16; one sample file per raw file."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian int16 128x128 detector count frame"
+sample_geometry = "sans_area_detector_count_frame_2d"
+sample_rank = 2
+sample_shape = [128, 128]
+sample_axes = ["detector_y", "detector_x"]
+natural_record_kind = "ncnr_ng7sans_raw_scattering_measurement_file"
+sample_count = 3678
+total_size_bytes = 120520704
+output_path = "samples/ncnr_ng7sans_ornl_detector_counts_i16/ng7sans_ornl_detector_counts_i16/"
+measurement_type = "small_angle_scattering_detector_image"
+instrument_line = "NCNR NG7 30-m SANS, ORNL 128x128 position-sensitive area detector"
+archive_collection = "ncnr.nist.gov/pub/ncnrdata/ng7sans"

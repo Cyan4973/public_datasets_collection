@@ -1,0 +1,115 @@
+manifest_version = 1
+dataset_id = "contact_engineering_nanoscope_afm_height_codes_i16"
+name = "contact.engineering Nanoscope AFM Height Images: Native int16 Z Codes from Original .spm/.00x Files"
+description = "First Height image of each original Digital Instruments/Veeco/Bruker Nanoscope (file versions 5.12-7.30) atomic-force-microscopy file in 28 CC BY 4.0 contact.engineering publications, as the stored little-endian int16 Z codes (unscaled, unflipped): 218 maps. Split into unprocessed instrument captures (plane-fit coefficients all zero) and files saved after NanoScope offline plane fitting."
+homepage = "https://contact.engineering/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "contact.engineering (TopoBank) publications 25-29 (Thimons et al.), 39, 42-44 (Gujrati et al.), 193-196 (Ma et al.), 263-265, 408 (Ugar et al.), 270-273 (Cihan et al.), 340, 342, 345, 347 (Esawi et al.), 343, 344, 349 (Persson et al.); DOIs 10.57703/ce-* listed per sample in samples.jsonl and sources.tsv."
+notes = "Each pinned publication record (https://contact.engineering/go/publication/<id>/ with Accept: application/json) returns \"license\":\"ccby-4.0\". download.sh re-checks every publication at run time and aborts unless the license is ccby-4.0 or cc0-1.0 and equals the pinned value. All realized files are CC BY 4.0 (the 7 CC0 publications that hold .di files only contain v9+ 4-byte ZSensor files, which are excluded). Attribute the authors and cite the per-sample DOIs."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official contact.engineering (TopoBank) public publication records and the original uploaded instrument files, served from the platform's S3 store through anonymous signed links that the public API issues. Only published surfaces are used."
+usage_notes = "Materials-surface metrology; author names appear only in citations and publication metadata."
+
+[[origins]]
+id = "contact_engineering"
+name = "contact.engineering (TopoBank) public REST API"
+url = "https://contact.engineering/"
+type = "api"
+notes = "Anonymous GET of /go/publication/<id>/ (Accept: application/json) and /manager/api/surface/<id>/; datafile URLs are signed S3 links (s3.bwsfs.uni-freiburg.de) regenerated on every API call."
+
+[[resources]]
+id = "contact_engineering_api_records"
+origin = "contact_engineering"
+url = "https://contact.engineering/manager/api/surface/?limit=400"
+type = "api_query_result"
+version = "28 publication records and their 28 surfaces, as listed on 2026-11-30"
+access = "Public anonymous JSON; per-publication and per-surface records fetched fresh on every download run for license checks and signed datafile URLs."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/contact_engineering_nanoscope_afm_height_codes_i16/api/"
+notes = "Not pinned by hash (the embedded signed URLs change on every call). The resolver checks the license, the publication-surface links, and every pinned topography's datafile id, filename, kind 'raw', format 'di' and resolution."
+
+[[resources]]
+id = "nanoscope_afm_files"
+origin = "contact_engineering"
+url = "https://contact.engineering/go/publication/39/"
+type = "file"
+version = "225 original Nanoscope datafiles (file versions 0x05120000, 0x05330001, 0x07200000, 0x07300000)"
+access = "Signed S3 URLs from the surface API; resumable curl; size and MD5 (S3 single-part ETag) pinned per file in sources.tsv."
+size_bytes = 419602432
+sha256 = ""
+local_path = "downloads/contact_engineering_nanoscope_afm_height_codes_i16/nanoscope/"
+notes = "sources.tsv pins series, publication, surface, topography id, datafile id, filename, byte size, MD5, Nanoscope version, image dimensions, license and DOI. Each payload is structurally checked by scripts/nanoscope.py check."
+
+[local_paths]
+downloads = "downloads/contact_engineering_nanoscope_afm_height_codes_i16/"
+filtered = "filtered/contact_engineering_nanoscope_afm_height_codes_i16/"
+index = "index/contact_engineering_nanoscope_afm_height_codes_i16/"
+samples = "samples/contact_engineering_nanoscope_afm_height_codes_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/contact_engineering_nanoscope_afm_height_codes_i16/samples.jsonl"
+summary = "Re-query the contact.engineering API for license and fresh signed URLs, fetch 225 pinned Nanoscope v5-v7 files, and emit the first Height image of each as raw little-endian int16 codes, one series per header-declared processing regime, dropping maps with more than 1% of codes at either rail (the map's own minimum or maximum code)."
+deterministic_notes = "Selection is pinned by topography id in sources.tsv: every Nanoscope file ('di' format) on a published contact.engineering surface whose first image section is '@2:Image Data: S [Height] \"Height\"' with Bytes/pixel 2 and version 5.x-7.x (247 of 370 .di files; the other 123 are v9/v10 files whose first image is a 4-byte ZSensor). Excluded: 15 version-0x05320001 *_mod.00x files of publications 221, 225, 235 and 236 (surfaces 4013, 4017, 4027, 4028; topographies 31327, 31329, 31332, 31333, 31405, 31412, 31414, 31465-31468, 31471-31474) whose capture-like headers carry non-zero plane-fit coefficients (e.g. '2350.1 1165.2 2671.22 5'; 13 of them have every row mean exactly 0), i.e. processed after capture but not full-range re-quantized; 4 files (publications 286-289) whose header has a non-standard Z scale (hard value ~1e-8 V/LSB, neither regime), and 3 byte-identical re-uploads on surface 4188 (publication 350) of files already pinned from publications 343, 344 and 349. Build and verify enforce pinned size and MD5, the version, the first-image channel and Bytes/pixel, Data length == lines*samps*2, Data offset == header length, the regime markers (capture requires Plane fit exactly '0 0 0 5'), non-degeneracy (at least 64 distinct codes, mode below 50%; smooth 100 nm scans legitimately span only ~200 codes), unique image content, byte equality with the source image, the saturation drop rule, and the manifest counts."
+
+[[series]]
+id = "nanoscope_capture_height_codes_i16"
+description = "Native int16 Height-channel Z codes of unprocessed Nanoscope AFM captures (Extended BioScope, Extended MultiMode, Dimension V), as written by the controller at acquisition."
+semantic_meaning = "AFM surface height per pixel as the controller's signed 16-bit Z code, stored as acquired (header declares Realtime planefit 'Line' for 129 maps and 'Offset' for 6; the stored rows keep per-line offsets, e.g. topography 29364's row means range from -17501 to -3633, and no map is flagged row_means_zero). Height = code x Z-scale hard value (V/LSB, 0.0050354 or 0.006713765 per file) x Z piezo sensitivity (nm/V, '@Sens. Zsens' or 'Zscan'), recorded per sample in samples.jsonl but not applied. One sample is one complete scan (one file's first image)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The image's little-endian int16 array is copied verbatim from the file: no scaling, offset, detrending, flipping or transposition."
+source_resources = ["nanoscope_afm_files", "contact_engineering_api_records"]
+source_format = "Bruker/Veeco/Digital Instruments Nanoscope v5-v7 image file (.spm, .00N) with backslash text header"
+source_field = "first '\\*Ciao image list' section: '@2:Image Data: S [Height]', Bytes/pixel 2, Data offset/Data length"
+filtered_input_path = "filtered/contact_engineering_nanoscope_afm_height_codes_i16/ingest_stats.json"
+filtering = "Pinned files whose first image header shows 'Offline planefit: None', 'Plane fit: 0 0 0 5' exactly (all three plane coefficients zero, no offline fit) and a full-range Z scale (soft value = hard V/LSB x 65536), i.e. data as captured. 142 pinned files on 12 surfaces (publications 39, 42-44, 193-196, 270-273), all 512x512, versions 0x05120000 x75 and 0x07200000 x60 after drops. Saturation is counted at each map's own extremes (rail_low_count = codes equal to the map minimum, rail_high_count = codes equal to the map maximum; the capture high rail is +32766); maps over 1% at either are dropped and listed in ingest_stats.json (7 dropped: topographies 29365, 31864, 31865, 31903, 31910 at 1.9-12.4% on -32768 and 31873, 31874 at 4.64%/4.28% on +32766; 135 retained, the worst kept being 29364 at 0.795% low and 31872 at 0.954% high). Only the first image is used; later images (retrace Height, Phase, Amplitude, Friction, Deflection) are ignored."
+missing_value_policy = "Nanoscope has no missing-value code in these files; every code is kept. Rail codes (the map minimum and maximum, e.g. -32768/+32766) are kept in retained maps and counted per sample (rail_low_count/rail_high_count); maps over 1% at either rail are dropped as saturated."
+conversion = "Parse the latin-1 header up to '\\*File list end'; take the first '\\*Ciao image list' section; assert channel Height, Bytes/pixel 2, Data length == Number of lines x Samps/line x 2 and Data offset == header length; copy those bytes unchanged. Row order is file order: Number of lines rows of Samps/line values, the first stored row being the bottom scan line (viewers such as Gwyddion flip it for display)."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw little-endian int16 AFM height raster (rows bottom-to-top, file order)"
+sample_geometry = "surface_topography_height_raster_2d"
+sample_rank = 2
+sample_axes = ["scan_line_bottom_to_top", "sample_along_line_fastest"]
+natural_record_kind = "single_afm_scan_height_image"
+sample_count = 135
+total_size_bytes = 70778880
+output_path = "samples/contact_engineering_nanoscope_afm_height_codes_i16/nanoscope_capture_height_codes_i16/"
+
+[[series]]
+id = "nanoscope_offline_planefit_height_codes_i16"
+description = "Native int16 Height-channel codes of Nanoscope-format AFM files that the authors saved after offline plane fitting (Dimension V, Quadrexed D3100, and SPMLab-written Nanoscope files), as stored in the uploaded file."
+semantic_meaning = "AFM surface height per pixel after a full offline first-order plane fit, re-quantized by the software to span the int16 range. 66 of 83 maps additionally have every row mean at zero (row_means_zero: |mean| < 1 code in more than 90% of rows), i.e. an extra offline line flatten that the 'Offline planefit' field does not record; the other 17 (publications 25, 26, 343, 344, plus 3 maps of publication 29 and 4 of publication 263) are plane-fit only. Height = code x (Z-scale soft value / 65536) x Z sensitivity (nm/V), recorded per sample but not applied. One sample is one complete scan (one file's first image)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The int16 array the instrument software wrote is copied verbatim. It is processed instrument data (offline plane fit), which is why it is a separate series from the raw captures: its codes fill most of the int16 range and the code-to-height scale differs per file."
+source_resources = ["nanoscope_afm_files", "contact_engineering_api_records"]
+source_format = "Bruker/Veeco/Digital Instruments Nanoscope v5-v7 image file (.spm, .flt.spm, .00N) with backslash text header"
+source_field = "first '\\*Ciao image list' section: '@2:Image Data: S [Height]', Bytes/pixel 2, Data offset/Data length"
+filtered_input_path = "filtered/contact_engineering_nanoscope_afm_height_codes_i16/ingest_stats.json"
+filtering = "Pinned files whose first image header shows 'Offline planefit: Full' and 'Plane fit: ... 2'. 83 pinned files on 16 surfaces (publications 25-29, 263-265, 340, 342-345, 347, 349, 408). Maps with more than 1% of codes at their own minimum or maximum are dropped and listed in ingest_stats.json (none dropped; 83 retained; the most clipped is 32499 at 0.38%/0.29% on -22331/+22330). Versions 0x05120000 x21, 0x05330001 x8, 0x07300000 x54. Only the first image is used."
+missing_value_policy = "No missing-value code; every code is kept. Rail codes are counted per sample; maps over 1% at either rail are dropped as saturated."
+conversion = "Same as the capture series: copy the first Height image's Data length bytes at Data offset unchanged, rows in file order (bottom scan line first)."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw little-endian int16 AFM height raster (rows bottom-to-top, file order)"
+sample_geometry = "surface_topography_height_raster_2d"
+sample_rank = 2
+sample_axes = ["scan_line_bottom_to_top", "sample_along_line_fastest"]
+natural_record_kind = "single_afm_scan_height_image"
+sample_count = 83
+total_size_bytes = 119406592
+output_path = "samples/contact_engineering_nanoscope_afm_height_codes_i16/nanoscope_offline_planefit_height_codes_i16/"

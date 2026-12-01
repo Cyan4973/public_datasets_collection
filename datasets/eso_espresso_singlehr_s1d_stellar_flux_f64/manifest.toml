@@ -1,0 +1,130 @@
+manifest_version = 1
+dataset_id = "eso_espresso_singlehr_s1d_stellar_flux_f64"
+name = "ESO VLT ESPRESSO singleHR (R~140,000) Phase-3 1-D Stellar Spectra: Flux-Calibrated FLUX and ERR per Spectrum (Float64)"
+description = "Native big-endian FITS float64 flux-calibrated spectral flux density (SPECTRUM.FLUX) and its 1-sigma error (SPECTRUM.ERR) of ESO VLT ESPRESSO singleHR-mode order-merged 1-D stellar spectra on the fixed 443,262-pixel 377-790 nm grid, from the first ESO Phase-3 ESPRESSO release generation (esotk/0.8.4 + espdr/2.2.1, ingested April 2021, observations 2018-10 to 2020-03). One product per distinct stellar target (79 targets, highest-SNR product of each), one sample per product and column."
+homepage = "https://archive.eso.org/scienceportal/home?data_collection=ESPRESSO"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Based on data obtained from the ESO Science Archive Facility (ESPRESSO Phase-3 science spectra, ESO programme/run IDs listed per product in products.tsv). ESO Science Archive Facility, ESPRESSO processed data, DOI https://doi.org/10.18727/archive/21. ESPRESSO instrument: Pepe F. et al. 2021, A&A 645, A96."
+notes = "ESO data access policy (https://archive.eso.org/cms/eso-data-access-policy.html), checked 2026-11-30: 'All data in the ESO archive retain ESO's copyright, and are distributed according to the terms of the Creative Commons Attribution 4.0 International license (CC BY 4.0).' Credit to ESO provenance must be acknowledged, quoting the ESO programme IDs (products.tsv column proposal_id: 39 observing runs from 24 ESO programmes), and processed data must cite the data-stream DOI: ESO Science Archive Facility, ESPRESSO processed data, DOI https://doi.org/10.18727/archive/21 (source: https://www.eso.org/sci/observing/phase3/data_streams.html). Only products whose obs_release_date is before the 2026-11-30 pin (all 2019-10 .. 2024-10) are listed, so none are proprietary. The recipe redistributes no ESO files; it fetches them from ESO."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ESO Science Archive Phase-3 products served anonymously by dataportal.eso.org; discovered through the ESO TAP ObsCore service. Astronomical measurements of stars only. PI names in the FITS headers and ObsCore metadata are never emitted."
+usage_notes = "Only the decoded FLUX and ERR table columns are emitted. Acknowledge ESO and the programme IDs when using derived material."
+
+[[origins]]
+id = "eso_tap_obscore"
+name = "ESO Science Archive TAP service (ivoa.ObsCore)"
+url = "https://archive.eso.org/tap_obs/sync"
+type = "api"
+notes = "Used by discover.sh to pin the product list (products.tsv). Metadata only."
+
+[[origins]]
+id = "eso_dataportal"
+name = "ESO Science Archive dataportal file service"
+url = "https://dataportal.eso.org/dataPortal/file/"
+type = "data_portal"
+notes = "Anonymous file access by ADP identifier with HTTP Range support (206 + Content-Range)."
+
+[[resources]]
+id = "products_tsv"
+origin = "eso_tap_obscore"
+url = "https://archive.eso.org/tap_obs/sync?REQUEST=doQuery&LANG=ADQL&FORMAT=csv (query in discover.sh)"
+type = "api_query_result"
+version = "obs_release_date < 2026-11-30T00:00:00Z, queried and header-checked 2026-11-30"
+access = "Committed in the recipe as products.tsv (79 rows: dp_id, ORIGFILE, target, programme, snr, release date, MJD, RA/Dec, PROCSOFT, pipeline id, binning, data_start, file_bytes, sha256 of the header bytes). Selection: obs_collection='ESPRESSO', dataproduct_type='spectrum', em_res_power=140000, 17,700 <= access_estsize <= 17,950 KB, dp_id < 'ADP.2021-09' (the esotk/0.8.4 generation), ORIGFILE ES_SOBF_*_HR_[12]x1_U[1-4].fits, quasar programme 1102.A-0852 and snr<=0 products excluded; 484 products clustered by sky position (30 arcsec) into 79 targets; per target the highest-snr product whose FITS header passes every layout check."
+size_bytes = 0
+sha256 = ""
+local_path = "recipe file products.tsv"
+notes = "discover.sh examined 79 headers and rejected none."
+
+[[resources]]
+id = "espresso_s1d_flux_err_spans"
+origin = "eso_dataportal"
+url = "https://dataportal.eso.org/dataPortal/file/<dp_id> (79 pinned dp_ids in products.tsv)"
+type = "file"
+version = "ESO Phase-3 ESPRESSO science spectra, PROCSOFT esotk/0.8.4, pipeline espdr/2.2.1 (ADP.2021-04-13 .. ADP.2021-04-27)"
+access = "Per product, two HTTP byte ranges: the headers [0, data_start) (must match the pinned sha256) and the contiguous FLUX+ERR span [data_start + 3,546,096, data_start + 10,638,288). Every response must be 206 with the exact Content-Range and the pinned total file size."
+size_bytes = 567609888
+sha256 = ""
+local_path = "downloads/eso_espresso_singlehr_s1d_stellar_flux_f64/products/<dp_id with ':' -> '-'>/{header.fits,flux_err.be,product.json}"
+notes = "size_bytes = 7,326,720 header bytes + 79 x 7,092,192 span bytes. The full files total 1,408,167,360 bytes; WAVE, SNR, QUAL and CONTRIB are never fetched. Header sha256 values are pinned in products.tsv; span sha256 values are recorded in product.json at download time (ESO publishes only whole-extension DATASUMs, which cannot be checked on a partial range)."
+
+[local_paths]
+downloads = "downloads/eso_espresso_singlehr_s1d_stellar_flux_f64/"
+filtered = "filtered/eso_espresso_singlehr_s1d_stellar_flux_f64/"
+index = "index/eso_espresso_singlehr_s1d_stellar_flux_f64/"
+samples = "samples/eso_espresso_singlehr_s1d_stellar_flux_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/eso_espresso_singlehr_s1d_stellar_flux_f64/samples.jsonl"
+summary = "Range-fetch the headers and the FLUX+ERR byte span of 79 pinned ESPRESSO singleHR S1D products, then byte-swap the big-endian FITS '443262D' FLUX and ERR vectors into one little-endian float64 sample per product and column."
+deterministic_notes = "products.tsv pins dp_id, ORIGFILE, data_start, file size and header sha256. The data start is located from the SPECTRUM extension END card rounded up to 2880 bytes (observed 80,640 .. 190,080), never hardcoded. Header checks (discovery, download, build and verify): INSTRUME=ESPRESSO, PRODCATG=SCIENCE.SPECTRUM, PROCSOFT=esotk/0.8.4, ESO PRO REC1 PIPE ID=espdr/2.2.1, ESO INS MODE=SINGLEHR, SPEC_RES=140000, FLUXCAL=ABSOLUTE, WAVELMIN=377.200274400483 nm, SPEC_BIN=0.000910401878263656 nm, XTENSION=BINTABLE, EXTNAME=SPECTRUM, NAXIS1=17730480, NAXIS2=1, TFIELDS=6, TTYPE1..6=WAVE/FLUX/ERR/SNR/QUAL/CONTRIB with TFORM 443262D x4 and 443262J x2, TUNIT2=TUNIT3=erg.cm**(-2).s**(-1).angstrom**(-1), no TSCAL/TZERO. Products are processed in dp_id order; verify.sh re-derives every sample with a second decoder (array byteswap vs struct), byte-compares, and checks hashes, min/max of stored values, degeneracy and manifest totals."
+
+[[series]]
+id = "espresso_s1d_flux_f64"
+description = "ESPRESSO singleHR order-merged, flux-calibrated 1-D stellar spectrum, one spectrum per sample."
+semantic_meaning = "Spectral flux density F_lambda in erg cm^-2 s^-1 A^-1 of one star, sampled at 443,262 barycentric (SPECSYS=BARYCENT) wavelengths from 3772.00274 to 7899.97910 A (header TDMIN1/TDMAX1) on a grid uniform in ln(lambda): dln(lambda) = 1.66776e-6 per pixel, about 0.5 km/s, so the step grows from 0.00629 A at 3772.00 A through 0.00910 A at about 5459 A (SPEC_BIN = 0.000910401878 nm is the step at the central pixel) to 0.01318 A at 7899.98 A; R~140,000, as resampled and order-merged by the ESPRESSO DRS (espdr/2.2.1) and packaged by esotk/0.8.4. Dense stellar absorption-line forest on the calibrated continuum, plus telluric lines. Each ADP S1D is the esotk combination of all exposures of one OB (e.g. the WASP-117 product lists 98 associated per-exposure ES_SFLA files with EXPTIME 29,400 s), so one sample is one Phase-3 science record, not a local concatenation."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "FITS binary-table column FLUX is TFORM '443262D' (big-endian IEEE-754 binary64), with full 52-bit mantissas (probe: 0% float32-exact). Values are byte-swapped to little-endian without arithmetic, so every bit pattern is preserved."
+source_resources = ["espresso_s1d_flux_err_spans"]
+source_format = "ESO Phase-3 SCIENCE.SPECTRUM FITS (IVOA Spectrum DM 2.0 single-row BINTABLE, EXTNAME SPECTRUM) from the ESO SAF ADP files"
+source_field = "SPECTRUM.FLUX (TFORM 443262D, TUNIT erg.cm**(-2).s**(-1).angstrom**(-1))"
+filtered_input_path = "filtered/eso_espresso_singlehr_s1d_stellar_flux_f64/ingest_stats.json"
+filtering = "One instrument mode (singleHR, R=140,000, 1x1 or 2x1 binning, any of UT1-UT4), one product generation (esotk/0.8.4 + espdr/2.2.1, 6-column layout), stellar targets only (quasar programme and snr<=0 products excluded), one highest-snr spectrum per target (positional clustering at 30 arcsec). The 4x2-binned products, the 18-column product variant and later esotk generations are excluded."
+missing_value_policy = "All 443,262 values are kept bit-exactly. The DRS writes exact 0.0 where no echelle order covers a grid pixel, only in a leading run at the blue end (1,617-1,746 values) and a trailing run at the red end (896-1,627 values), 0.591-0.737% per spectrum, with no interior zeros (zero_count == leading_zero_run + trailing_zero_run in every sample); these are kept as source values and counted per sample in the index (zero_count, leading_zero_run, trailing_zero_run). Negative noise values in low-signal pixels are kept; the largest negative FLUX excursions (down to about -1e-11) occur in noisy blue-end pixels next to the leading zero run. Non-finite values would be kept bit-exactly and counted (nonfinite_count); min/max are over finite values. A sample with no finite values, all finite values zero, fewer than 1,000 distinct values, or more than half non-finite is skipped and listed in ingest_stats.json; verify.sh applies the same rule independently."
+conversion = "Read the FLUX bytes (first 3,546,096 bytes of the fetched span, i.e. file offset data_start + 443,262*8), unpack as '>443262d', repack as '<443262d'. One sample per product: samples/<id>/espresso_s1d_flux_f64/<dp_id>.bin."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 vector"
+sample_geometry = "spectrum_1d_fixed_wavelength_grid"
+sample_rank = 1
+sample_axes = ["wavelength_pixel"]
+natural_record_kind = "eso_espresso_phase3_s1d_science_spectrum_flux_vector"
+sample_count = 79
+total_size_bytes = 280141584
+output_path = "samples/eso_espresso_singlehr_s1d_stellar_flux_f64/espresso_s1d_flux_f64/"
+measurement_type = "spectrum_1d"
+instrument_line = "ESO VLT ESPRESSO fibre-fed cross-dispersed echelle spectrograph, singleHR mode (R~140k), DRS/esotk merged S1D"
+archive_collection = "eso_science_archive"
+
+[[series]]
+id = "espresso_s1d_err_f64"
+description = "DRS-propagated 1-sigma error of the same ESPRESSO S1D flux spectrum, one spectrum per sample."
+semantic_meaning = "1-sigma uncertainty of F_lambda in erg cm^-2 s^-1 A^-1 on the same 443,262-pixel ln(lambda)-uniform barycentric grid as FLUX, propagated by the ESPRESSO DRS from photon, read-out and sky noise through extraction, flux calibration and order merging. Like FLUX, each sample is the ERR vector of one Phase-3 S1D science record, the esotk combination of all exposures of one OB, not a local concatenation."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "FITS binary-table column ERR is TFORM '443262D' (big-endian IEEE-754 binary64), full-mantissa doubles (probe: 0% float32-exact). Byte-swapped to little-endian without arithmetic. Kept as a separate sample, never interleaved with FLUX."
+source_resources = ["espresso_s1d_flux_err_spans"]
+source_format = "ESO Phase-3 SCIENCE.SPECTRUM FITS (IVOA Spectrum DM 2.0 single-row BINTABLE, EXTNAME SPECTRUM) from the ESO SAF ADP files"
+source_field = "SPECTRUM.ERR (TFORM 443262D, TUNIT erg.cm**(-2).s**(-1).angstrom**(-1))"
+filtered_input_path = "filtered/eso_espresso_singlehr_s1d_stellar_flux_f64/ingest_stats.json"
+filtering = "Same product set as espresso_s1d_flux_f64."
+missing_value_policy = "Same policy as espresso_s1d_flux_f64: every value kept bit-exactly (exact zeros at uncovered grid ends included and counted), degenerate samples skipped and listed; verify.sh applies the same rule independently."
+conversion = "Read the ERR bytes (second 3,546,096 bytes of the fetched span, file offset data_start + 2*443,262*8), unpack as '>443262d', repack as '<443262d'. One sample per product: samples/<id>/espresso_s1d_err_f64/<dp_id>.bin."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 vector"
+sample_geometry = "spectrum_1d_fixed_wavelength_grid"
+sample_rank = 1
+sample_axes = ["wavelength_pixel"]
+natural_record_kind = "eso_espresso_phase3_s1d_science_spectrum_error_vector"
+sample_count = 79
+total_size_bytes = 280141584
+output_path = "samples/eso_espresso_singlehr_s1d_stellar_flux_f64/espresso_s1d_err_f64/"
+measurement_type = "spectrum_1d"
+instrument_line = "ESO VLT ESPRESSO fibre-fed cross-dispersed echelle spectrograph, singleHR mode (R~140k), DRS/esotk merged S1D"
+archive_collection = "eso_science_archive"

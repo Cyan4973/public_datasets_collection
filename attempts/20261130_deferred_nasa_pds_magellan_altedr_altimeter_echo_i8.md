@@ -1,0 +1,32 @@
+# nasa_pds_magellan_altedr_altimeter_echo_i8
+
+- Date: 2026-11-30
+- Status: deferred
+- Candidate dataset: Magellan Venus RDRS Altimeter EDR (MGN-V-RDRS-2-ALT-EDR-V1.0). Raw ALTA burst-buffer echo samples (4-bit I and 4-bit Q per byte), one sample per orbit, int8 target.
+- Source: https://pds-geosciences.wustl.edu/mgn/mgn-v-rdrs-2-alt-edr-v1/ (71 volumes MG_3301..MG_3371, 4,260 orbits, MD5 lists under checksums/MG_33NN_121210.md5)
+- Why it looked promising:
+  - New quantity: raw planetary radar-altimeter receiver samples, not in the local corpus or downstream. The nearest families are nasa_pds_magellan_fmidr_sar_u8 and nasa_pds_sharad_edr_raw_echo_i8.
+  - Public NASA PDS archive, anonymous HTTPS with byte ranges.
+  - About 0.79 G values available from 68 orbits.
+- Failure class: representation / documentation (protocol rule 2 risk) plus single-value dominance.
+- What happened:
+  - The row layout was pinned empirically and self-tested on synthetic rows. Each 2484-byte row is:
+    - a 20-byte SFDU label 'NJPL1I00C11400002464'
+    - SFOC CHDO types 1/2/15/19/26 at bytes 20-160
+    - a type-10 data CHDO of 2320 bytes: a 54-byte burst header at bytes 164-218 (sync 03915ED3; byte-identical to the type-10 CHDO of the orbit's SAB.DAT row) plus a 2266-byte buffer.
+  - The buffer holds one byte per complex sample: the high and low nibbles are 4-bit sign-magnitude codes. 2266 samples at the documented 2.26 MHz is about the documented 1.0 ms burst.
+  - Fill bursts (0x55/0xAA test patterns, zero fill, partial runs) are cleanly separable.
+  - discover.sh selected 68 orbits, one per volume. MG_3347, MG_3368 and MG_3369 contain only sign-only orbits (at least 98% zero-magnitude codes). The MG_3367 candidates A4606-A4611 were rejected as fill-heavy, and A4620_01 was taken instead.
+  - The decode could not be justified from the docs:
+    - The volume documents say only 'Data quantization (I and Q): 4 bits each' and 'In the altimetry mode samples were recorded directly, without quantization'. TPS-101 is not archived, and the ARCDR SIS (arcdr.txt) says nothing on the subject.
+    - The doc-justified fallback sign*m merges +0 and -0: level 0 holds 60-84% of values per orbit, and the sign of most samples is discarded.
+    - The odd-level sign*(2m+1) (mid-rise) has no doc support. A single-Gaussian fit favours mid-rise, but a two-component mixture is nearly ambiguous. Even so, level +1 held 0.36-0.41 of values in 4 of 5 test-built orbits, above the screener's ~35% limit.
+- Evidence (scratch under /tmp/autocollect/nasa_pds_magellan_altedr_altimeter_echo_i8/):
+  - staging/nasa_pds_magellan_altedr_altimeter_echo_i8/{README.md, discover.sh, discover_log.tsv, sources.tsv, scripts/altedr.py}
+  - Test build of orbits A1243, A2241, A4216, A4620, A5186: 21.86 M values; mode shares 0.372, 0.361, 0.407, 0.389, 0.344.
+- Logs: no driver download was run. The probes were metadata-only: listings, labels, MD5 lists, 30-row range windows, and five small whole ALT.DAT files (about 13 MB total) fetched for decoder testing.
+- Decision: deferred. Neither the doc-justified decode nor the undocumented injective decode meets the representation and mode-share conditions.
+- Retry conditions:
+  - TPS-101 (SAR and Altimeter EDR/TEDR Tapes, Rev D) or the MIT Altimetry & Radiometry Software Design document becomes available and specifies the 4-bit altimeter code format and reconstruction levels, so an injective decode can be cited; or
+  - policy explicitly accepts the odd-level sign*(2m+1) decode of sign-magnitude codes, and a smallest-level share of about 0.35-0.42.
+  - discover.sh, sources.tsv and scripts/altedr.py are ready for reuse.

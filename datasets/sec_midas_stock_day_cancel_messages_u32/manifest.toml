@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "sec_midas_stock_day_cancel_messages_u32"
+name = "SEC MIDAS Per-Security-Day Exchange Order-Cancel Message Counts UInt32"
+description = "Cancels column of every SEC MIDAS 'Metrics by Individual Security' quarterly release (2012 Q1 - 2026 Q3): count of full or partial order-cancel messages per US-listed security per trading day, one uint32 sample per quarterly file in native row order."
+homepage = "https://www.sec.gov/data-research/sec-markets-data/marketstructuredata-security"
+
+[license]
+name = "US federal government work; SEC website public information"
+spdx = "LicenseRef-US-Government-Public-Information"
+url = "https://www.sec.gov/privacy"
+citation = "U.S. Securities and Exchange Commission, MIDAS Market Structure Metrics by Individual Security, https://www.sec.gov/data-research/sec-markets-data/marketstructuredata-security"
+notes = "sec.gov policy (Website Dissemination): 'Information presented on sec.gov is considered public information and may be copied or further distributed by users of the web site without the SEC's permission. Please consider appropriate citation to the SEC as the source.' download.sh re-fetches the policy page and fails if the statement disappears. Produced by SEC staff (Division of Economic and Risk Analysis / MIDAS), a US federal work."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official SEC download links from the MIDAS 'Metrics by Individual Security' page; no mirrors. Aggregated public market message counts per listed security; no personal data."
+usage_notes = "Cite the SEC as the source. Only the Cancels column is emitted."
+
+[[origins]]
+id = "sec_midas"
+name = "SEC Market Structure Data - Metrics by Individual Security"
+url = "https://www.sec.gov/data-research/sec-markets-data/marketstructuredata-security"
+type = "data_portal"
+notes = "Listing page links one zip per quarter. 2019 Q4 is hosted under /files/node/add/data_distribution/; 2012 Q1 is named individual_security_2012_q10.zip (labelled '2012 Q1' on the page; contains q1_2012_all.csv with dates 201201xx-201203xx)."
+
+[[resources]]
+id = "midas_quarterly_zips"
+origin = "sec_midas"
+url = "https://www.sec.gov/files/opa/data/market-structure/metrics-individual-security/"
+type = "archive"
+version = "59 quarterly releases 2012 Q1 - 2026 Q3, as listed 2026-12-10"
+access = "Direct public HTTPS download with a declared User-Agent. Exact per-quarter URL, Content-Length, Last-Modified and CSV member are pinned in resources.tsv (no ETags are served); SHA-256 of each zip (from the 2026-12-10 download) is pinned in resources.tsv and enforced by download.sh."
+size_bytes = 1030703522
+sha256 = ""
+local_path = "downloads/sec_midas_stock_day_cancel_messages_u32/"
+notes = "Each zip holds one qN_YYYY_all.csv plus an optional README*.txt (excluded). individual_security_2014_q2.zip wraps a stored inner zip ('Market Activity by Individual Security 2014 Q2/individual_security_2014_q2.zip') which holds q2_2014_all.csv."
+
+[[resources]]
+id = "sec_policy_page"
+origin = "sec_midas"
+url = "https://www.sec.gov/privacy"
+type = "file"
+version = "fetched at download time"
+access = "Direct public download; checked for the Website Dissemination statement."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/sec_midas_stock_day_cancel_messages_u32/meta/sec_privacy.html"
+notes = "License evidence only; not a numeric source."
+
+[local_paths]
+downloads = "downloads/sec_midas_stock_day_cancel_messages_u32/"
+filtered = "filtered/sec_midas_stock_day_cancel_messages_u32/"
+index = "index/sec_midas_stock_day_cancel_messages_u32/"
+samples = "samples/sec_midas_stock_day_cancel_messages_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/sec_midas_stock_day_cancel_messages_u32/samples.jsonl"
+summary = "Download the 59 pinned quarterly MIDAS zips, read the Cancels column (located by header name) of each quarterly CSV in native row order, and emit one little-endian uint32 sample per quarter."
+deterministic_notes = "resources.tsv pins every quarter's URL, size and CSV member; quarters must be exactly 2012Q1..2026Q3 with no duplicate (so the odd 2012_q10 file is counted once, as 2012 Q1). download.sh checks size, zip CRC, member layout, header and first Date. build.sh fails on a missing Cancels header, a field-count mismatch, a Date outside the file's quarter, a non-integral token, or a value above 2^32-1. verify.sh re-derives every sample with a second parser (whole-member decode, line split, Decimal integrality) and compares bytes, row and missing counts, index min/max/median/distinct values, sha256, manifest sample_count and total_size_bytes, and rejects constant, low-diversity or all-16-bit samples."
+
+[[series]]
+id = "sec_midas_cancels_u32"
+description = "Per-security-day count of exchange order-cancel messages (MIDAS Cancels)."
+semantic_meaning = "For one US-listed security (stock or ETF) on one trading day, the count of all full or partial order-cancel messages observed by SEC MIDAS on the exchange direct feeds (README: 'Cancels: Count of all cancel messages, either full or partial, for all exchanges'). Dimensionless message count; one value per (Date, Ticker) row."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Published as decimal integers: plain integers (e.g. '662930') in some years and integer-valued floats (e.g. '151289.0') in others; both forms are exact integers. Values are exact integers and are stored unchanged as uint32."
+source_resources = ["midas_quarterly_zips"]
+source_format = "ZIP-compressed CSV (MIDAS quarterly 'qN_YYYY_all.csv', header Date,Security,Ticker,...,Cancels,...)"
+source_field = "Cancels"
+filtered_input_path = "filtered/sec_midas_stock_day_cancel_messages_u32/ingest_stats.json"
+filtering = "All 59 quarterly files 2012 Q1 - 2026 Q3, all rows, Cancels column only. README members, the other 18 columns (ranks, volumes, Hidden, LitTrades, OddLots, ...) are not emitted."
+missing_value_policy = "A Cancels cell that is empty or NA/NaN/N/A/NULL/None (case-insensitive) is a missing observation: the row is dropped from the sample and counted per quarter in the index (missing_cancels_rows; realized: 142 empty cells, all in 2016 Q1). The exact token '-1' is an impossible negative count and is treated as an invalid-value sentinel: dropped and counted separately (invalid_sentinel_rows; realized: 2 cells, 2012 Q3 TRIO 20120906 and 2012 Q4 EAGL 20121129). A quarter with more than 1% dropped cells is fatal. No zero-fill or imputation. Any other non-integral, negative (other than exactly '-1'), malformed or >2^32-1 token is fatal. verify.sh applies the same policy and checks the counts match."
+conversion = "Python zipfile + csv: locate 'Cancels' and 'Date' by header name, check field count and that Date lies in the file's quarter, accept tokens matching ^[0-9]+(\\.0*)?$, take the integer part, pack with array('I') in explicit little-endian order. One sample per quarterly file, rows kept in native file order (date, then security/ticker); quarters are neither re-sorted nor concatenated."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 vector"
+sample_geometry = "quarterly_release_security_day_rows"
+sample_rank = 1
+sample_axes = ["security_day_row"]
+natural_record_kind = "sec_midas_quarterly_individual_security_release_file"
+sample_count = 59
+total_size_bytes = 91167520
+output_path = "samples/sec_midas_stock_day_cancel_messages_u32/sec_midas_cancels_u32/"

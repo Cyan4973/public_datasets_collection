@@ -1,0 +1,80 @@
+manifest_version = 1
+dataset_id = "ooi_ce04osps_spkir_ocr507_irradiance_counts_u32"
+name = "OOI Oregon Offshore Shallow Profiler Satlantic OCR-507 Seven-Channel Downwelling Irradiance Radiometer Raw Counts UInt32"
+description = "Native 32-bit offset-binary detector counts of the 7 spectral channels (nominally 412-683 nm) of the Satlantic OCR-507 ICSW downwelling spectral irradiance radiometer SPKIRA102 (serial 0251) on the OOI Cabled Endurance Array Oregon Offshore shallow profiler (CE04OSPS-SF01B, 200 m to ~5 m, 9 profiles per day), one channel-planar [7, N] sample per complete UTC day, for days with a daylight profile, spread across the four sunlit deployments of that unit (2015, 2017, 2019, 2025)."
+homepage = "https://rawdata.oceanobservatories.org/files/CE04OSPS/SF01B/SPKIRA102/"
+
+[license]
+name = "OOI Data Use Policy 1102-00010 v2-00 with User Terms and Conditions 1102-00020"
+spdx = "LicenseRef-OOI-Data-Use-Policy"
+url = "https://oceanobservatories.org/wp-content/uploads/2024/01/1102-00010_Data_Use_Policy_OOI.pdf"
+citation = "Ocean Observatories Initiative (OOI), funded by the U.S. National Science Foundation. Cabled Endurance Array, Oregon Offshore Shallow Profiler (CE04OSPS-SF01B) Spectral Irradiance SPKIR-A (SPKIRA102) raw data, https://rawdata.oceanobservatories.org/files/CE04OSPS/SF01B/SPKIRA102/, accessed 2026-12-10."
+notes = "Data Use Policy section 4.1: 'all OOI data will be made publicly available, free of charge ... The User is granted the right to use OOI data and web sites for any legal and non-prohibited purpose whatsoever ... -- to access, link to and use, create derivative works, publish, distribute, disseminate, transfer, or copy.' The User Terms and Conditions (1102-00020) add the NSF/OOI acknowledgement requirement. Not an SPDX license: a broad written grant plus mandatory attribution, the same terms and the same raw archive as the accepted recipes ooi_ce04osps_optaa_acs_spectral_counts_u16, ooi_ce02shbp_vel3d_adv_amplitude_correlation_u8, ooi_profiler_phsen_sami_ph_light_counts_u16 and ooi_rca_axial_botpt_nano_bottom_pressure_f64. Policy PDF sha256 52dc5db1709f3a264eec678fa8e71a107d3209b83f5ee7999ea1bf11d8b990d2 (155,027 bytes, re-fetched 2026-12-10; unchanged since 2026-10-09)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official OOI raw-data archive (Oregon State University / OOI Cabled Array), anonymous HTTPS. Oceanographic radiometer telemetry from a water-column profiler; no human subjects."
+usage_notes = "Only the 7 channel counts of accepted SATDI7 frames are emitted; port-agent headers, the frame header and serial, ASCII timer, sample delay, Vin/Va/temperature housekeeping, frame counter and checksum are not emitted."
+
+[[origins]]
+id = "ooi_rawdata"
+name = "OOI Raw Data Archive"
+url = "https://rawdata.oceanobservatories.org/files/"
+type = "data_portal"
+notes = "Apache-style directory listings of raw instrument port-agent streams, one file per UTC day per instrument port."
+
+[[resources]]
+id = "spkira102_day_files"
+origin = "ooi_rawdata"
+url = "https://rawdata.oceanobservatories.org/files/CE04OSPS/SF01B/SPKIRA102/"
+type = "file"
+version = "39 complete UTC-day port-agent files of OCR-507 serial 0251 (2015-08-05 .. 2025-12-24, one per ~10-day slot that had a sunlit candidate), listed, HEAD-pinned and range-pre-screened 2026-12-10 by discover.sh"
+access = "Direct anonymous HTTPS; exact URLs, byte sizes, ETags and Last-Modified in sources.tsv."
+size_bytes = 1019761134
+sha256 = ""
+local_path = "downloads/ooi_ce04osps_spkir_ocr507_irradiance_counts_u32/"
+notes = "OOI publishes no checksums. Each file is pinned by size and nginx ETag (hex mtime-size), checked by HEAD before fetching; download.sh applies the full day screen to each file and self-hashes accepted files (SHA-256) into download_plan.tsv, and build/verify re-check those hashes. prescreen.tsv records every candidate tried by discover.sh and its verdict."
+
+[local_paths]
+downloads = "downloads/ooi_ce04osps_spkir_ocr507_irradiance_counts_u32/"
+filtered = "filtered/ooi_ce04osps_spkir_ocr507_irradiance_counts_u32/"
+index = "index/ooi_ce04osps_spkir_ocr507_irradiance_counts_u32/"
+samples = "samples/ooi_ce04osps_spkir_ocr507_irradiance_counts_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ooi_ce04osps_spkir_ocr507_irradiance_counts_u32/samples.jsonl"
+summary = "Walk OOI port-agent frames (XOR-checksummed), keep type-1 frames of length 76/77 whose payload is a valid Satlantic SATDI7 frame of serial 0251 (header, serial, ASCII timer, zero byte-sum checksum, CRLF), and emit each day's 7 big-endian uint32 channel counts as a channel-planar [7, N] little-endian uint32 array, frames in file order."
+deterministic_notes = "Instrument identity: SPKIRA102 carried OCR-507 serials 0251 (2015-08..11, 2017-08..09, 2019-06..11, 2023-10..2024-08, 2025-08 (swapped in between 08-01 and 08-07)..12), 0267 (2016-07..2017-07, 2020-08), 0245 (2018-07..2019-06), 0293 (2021-08..2022-08) and 0292 (2022-09..2023-08, 2024-09..2025-08-01); only serial 0251 is kept (one unit, one set of dark offsets). Its 2023-10..2024-08 deployment is excluded because it never saw daylight (discover.sh header). Day selection (discover.sh, run 2026-12-10): three ~10-day slots per month (target days 5, 15, 25), complete T0000 day files tried by distance to the target, at most 6 per slot, first candidate whose remote 4 KB-window pre-screen passes (serial 0251, 490 nm >= 1.2M counts above its 10th percentile, 412-555 nm each >= 120k). Full day screen (download.sh check-file, build, verify): >= 340,000 accepted frames, first frame within 10 min after 00:00 UTC and last within 10 min before 24:00 UTC (5 s edge tolerance: port-agent day files roll on the agent clock, so a file may start with a frame stamped 0-2 s before 00:00 UTC; it is kept), rejected frames <= 0.5% of frames, re-sync skipped bytes <= 0.1% of the file, every channel >= 128 distinct values, mode share <= 5%, longest identical run <= 1,200 frames; channel 3 (490 nm) max - p10 >= 1,000,000 counts; channels 1-5 (412-555 nm) max - p10 >= 100,000. Red channels 6-7 (620/683 nm) are only required to be live: they rise 0.03-0.5M above dark at most, because red light is absorbed in the top metres. A day that downloads correctly but fails the full screen is recorded as screen-rejected in download_plan.tsv and is not emitted. Low 6 bits of every count are zero on all probed frames (the ADC word is left-justified); they are kept as delivered."
+
+[[series]]
+id = "spkir_ocr507_channel_counts_u32"
+description = "Satlantic OCR-507 ICSW raw per-channel detector counts (7 spectral channels), one channel-planar array per complete UTC day."
+semantic_meaning = "For every ~4 Hz radiometer frame over a UTC day on the CE04OSPS shallow profiler: the 32-bit offset-binary ADC counts of the 7 downwelling spectral irradiance channels (nominally 412, 443, 490, 510, 555, 620, 683 nm). Calibrated Ed = a1 * (counts - a0) * im, with a0 near 2^31 per channel and unit; the day contains dark offsets at depth and at night and exponentially attenuating daylight profiles near the surface."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "SATDI7 frame bytes P-38..P-11 are 7 big-endian unsigned 32-bit channel counts; copied unchanged apart from the byte swap to little-endian and the channel-planar arrangement. No offset subtraction, calibration or rescaling."
+source_resources = ["spkira102_day_files"]
+source_format = "OOI port-agent framed Satlantic OCR-507 ICSW SATDI7 binary frames"
+source_field = "SATDI7 frame channel counts ch1..ch7 (7 x uint32 BE, offset binary)"
+filtered_input_path = "filtered/ooi_ce04osps_spkir_ocr507_irradiance_counts_u32/ingest_stats.json"
+filtering = "All accepted SATDI7 frames of each screened day file; frames of other serials, non-data port-agent frames and frames failing any validity check are dropped whole (counted per reason in ingest_stats.json)."
+missing_value_policy = "No values are imputed or substituted. Invalid frames are skipped whole and counted; a day with too few frames, too many rejected frames, timestamps not spanning the UTC day, degenerate channels or no daylight excursion is not emitted (download screen) and fails build/verify if present."
+conversion = "Deframe port-agent frames in file order, validate each SATDI7 frame, append its 7 uint32 counts to per-channel lists, and write the 7 lists back to back (channel-major, frames in file order) as little-endian uint32; shape [7, N] with N ~344,000 frames per day."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous uint32 channel x frame count array"
+sample_geometry = "channel_by_frame_2d"
+sample_rank = 2
+sample_axes = ["channel", "frame"]
+natural_record_kind = "daily_spkir_port_agent_file"
+sample_count = 39
+total_size_bytes = 375693248
+output_path = "samples/ooi_ce04osps_spkir_ocr507_irradiance_counts_u32/spkir_ocr507_channel_counts_u32/"
+measurement_type = "multispectral_irradiance_radiometer_counts"
+instrument_line = "Satlantic (Sea-Bird) OCR-507 ICSW 7-channel downwelling irradiance radiometer (OOI SPKIR-A, SPKIRA102 serial 0251) on the OOI Cabled Array CE04OSPS shallow profiler"
+archive_collection = "ooi_rawdata"

@@ -1,0 +1,26 @@
+# Meta CacheLib Public Workload Traces, storage/202312 (Apache-2.0): Production Block-Storage (Tectonic-Style Chunk Service) Cache Trace, 5 Consecutive Days from a 3,000-Host Cluster at 1/4000 Sampling: Per-Request I/O Size in Bytes (io_size), UInt32
+
+- Candidate id: `meta_cachelib_tectonic_block_io_size_u32`
+- Width: uint32
+- Quantity: Per-request block-storage I/O size in bytes (CSV column io_size). Requests are getChunkData/putChunk operations against a production block-storage cluster. Values sit on a power-of-two / 4 KiB lattice: 8,388,608 (8 MiB chunk cap) is about 24% of requests, then 1 MiB, 2 MiB, 2,093,056 and so on, plus an arbitrary-size tail. Range is 4 KiB to 9.5 MB, so 24 bits are used.
+- Source: https://github.com/facebook/CacheLib/blob/main/website/docs/Cache_Library_User_Guides/Cachebench_FB_HW_eval.md
+- Resources: https://cachelib-workload-sharing.s3.amazonaws.com/pub/storage/202312/block_traces_1.csv, https://cachelib-workload-sharing.s3.amazonaws.com/pub/storage/202312/block_traces_2.csv, https://cachelib-workload-sharing.s3.amazonaws.com/pub/storage/202312/block_traces_3.csv, https://cachelib-workload-sharing.s3.amazonaws.com/pub/storage/202312/block_traces_4.csv, https://cachelib-workload-sharing.s3.amazonaws.com/pub/storage/202312/block_traces_5.csv, https://cachelib-workload-sharing.s3.amazonaws.com/pub/storage/202312/config_storage.json, https://cachelib-workload-sharing.s3.amazonaws.com/?list-type=2&prefix=pub/storage/
+- License: Apache-2.0 (the traces are explicitly licensed under the same license as CacheLib)
+- License evidence: https://github.com/facebook/CacheLib/blob/main/website/docs/Cache_Library_User_Guides/Cachebench_FB_HW_eval.md
+- License quote: Meta is sharing anonymized traces captured from large scale production cache services. These traces are licensed under the same license as CacheLib. ... One can freely download it from our AWS S3 bucket. (CacheLib LICENSE: Apache License Version 2.0, January 2004)
+- Natural record: One contiguous trace window of block-storage requests: suggest one trace hour (op_time is epoch seconds) within one daily file, rows in native file order. The trace has about 100 sampled requests per second, so about 360k io_size values per hour-sample.
+- Estimated samples: 25
+- Estimated primary values: 8,700,000
+- Estimated download bytes: 1,050,000,000
+- Estimated primary bytes: 35,000,000
+- Decode path: curl byte-range GETs (-r 0-209715199 into a .part file, -C - resumable) on each of the 5 daily CSVs, or several spaced windows per day. Python stdlib: skip the header row and any partial first/last line, then csv.reader. Column index 3 (io_size) -> int, assert 0 < v < 2**32, struct.pack('<I'). Split samples on the hour boundary of column 0 (op_time, epoch s; the files are sorted by time). File header: op_time,block_id,block_id_size,io_size,io_offset,user_name,user_namespace,op_name,op_count,host_name,rs_shard_id.
+- Novelty kind: new_source
+- Measurement type: block_io_request_size
+- Instrument line: Meta production block-storage cluster cache-request tracing (CacheLib cachebench block-replay traces)
+- Archive collection: cachelib-workload-sharing (AWS S3, Meta CacheLib public workload traces)
+- Novelty evidence: novelty.py --url .../pub/cdn/ --terms cachelib 'cdn trace' tectonic kvcache: no URL, recipe, registry, ledger or downstream matches. --type block_io_request_size --archive cachelib-workload-sharing: 0 same type, 0 same archive. The only block-I/O family is alibaba_ebs2020_block_io_offsets_u64 (offsets, u64, a different cloud). storage_object_access_size has only azure_functions_blob2020_blob_bytes_u32, whose arbitrary blob sizes lack this chunk lattice.
+- Homogeneity: One cluster, one 5-day capture (2023-12), one schema, one quantity (bytes per I/O request), one sampling ratio (1/4000). Reads and writes (getChunkData/putChunk variants) share the same unit and chunk lattice and are kept in native order, not split. Keep io_offset (mostly 0, auxiliary at best) and the IDs out of the primary series.
+- Risks: The CSVs are 1.55-1.71 GB each, so the recipe must use bounded byte-range prefixes or spaced windows (cutting at line boundaries) rather than whole files. The strong 8 MiB spike (about 24%) plus the lattice compresses well (xz about 5x), which is the intended structured regime, but Strict v2 could still pair it with another heavy-spike u32 size family. No checksums are published, so pin Content-Length/ETag from HEAD. Request rate per hour is only estimated from a 2 MB probe.
+- Probe evidence: Anonymous S3 ListObjectsV2 on cachelib-workload-sharing works and lists block_traces_1..5.csv (1,554,951,754 .. 1,709,693,765 bytes) plus config_storage.json (generator block-replay). A 2 MB range GET of block_traces_1.csv parsed 16,704 rows. io_size: 4,715 distinct, 92% > 65535, max 9,541,374, top values 8388608 x4005, 1048576 x1171, 2097152 x731, 2093056 x331, xz ratio 5.05. op_time is monotone epoch seconds from 1702511878 (about 100 rows/s). Docs: '5 consecutive days from a Meta's block storage cluster consisting of 3000 hosts at the sampling ratio of 1/4000'.
+
+Proposed by the autocollect scout on 2026-12-16 (transcript `.data/pipeline/logs/scout_32bit/scout.20261216_061016_696404.jsonl`).

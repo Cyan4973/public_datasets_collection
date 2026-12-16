@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "noaa_hrrr_conus_sfc_cape_grib_codes_u16"
+name = "NOAA HRRR CONUS Surface-Based CAPE Analyses, 21 UTC Summer 2024, GRIB2 Template 5.3 Codes UInt16"
+description = "Ninety-two complete NOAA High-Resolution Rapid Refresh (HRRR v4, 3 km convection-allowing model) surface-based convective available potential energy (CAPE) analysis fields on the 1799 x 1059 Lambert-conformal CONUS grid: every day from 2024-06-01 to 2024-08-31, 21 UTC cycle, forecast hour 0. Each field is range-fetched as its single GRIB2 message and decoded from complex packing with order-2 spatial differencing (data template 5.3) into the stored integer codes X (CAPE = 10 X J/kg), one field per sample."
+homepage = "https://registry.opendata.aws/noaa-hrrr-pds/"
+
+[license]
+name = "NOAA open data (NODD), public, no restrictions; attribution requested"
+spdx = "LicenseRef-NOAA-NODD-Open-Data"
+url = "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/noaa-hrrr-pds.yaml"
+citation = "NOAA / NCEP / Global Systems Laboratory, High-Resolution Rapid Refresh (HRRR) model, via the NOAA Open Data Dissemination program (s3://noaa-hrrr-bdp-pds)."
+notes = "AWS Open Data Registry entry noaa-hrrr-pds.yaml, License field (checked 2026-12-16): 'NOAA data disseminated through NODD are open to the public and can be used as desired. NOAA makes data openly available to ensure maximum use of our data, and to spur and encourage exploration and innovation throughout the industry. NOAA requests attribution for the use or dissemination of unaltered NOAA data. However, it is not permissible to state or imply endorsement by or affiliation with NOAA. If you modify NOAA data, you may not state or imply that it is original, unaltered NOAA data.' The separate University of Utah hrrrzarr bucket named in the same entry is not used."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA NODD bucket s3://noaa-hrrr-bdp-pds (us-east-1, not requester-pays), anonymous HTTPS; operational numerical weather prediction output, no personal data."
+usage_notes = "Only the CAPE:surface:anl message (one of 170, ~1 MB of a ~150 MB file) of 92 t21z wrfsfcf00 files is fetched by HTTP range request; no other fields, cycles or forecast hours."
+
+[[origins]]
+id = "noaa_hrrr_pds"
+name = "NOAA HRRR on AWS Open Data (NODD)"
+url = "https://noaa-hrrr-bdp-pds.s3.amazonaws.com/"
+type = "bucket"
+notes = "Layout hrrr.<yyyymmdd>/conus/hrrr.t<HH>z.wrfsfcf<FF>.grib2 with a wgrib2-style .idx sidecar (message number : byte offset : d=<yyyymmddHH> : variable : level : forecast :). HTTP range requests return 206."
+
+[[resources]]
+id = "hrrr_cape_sfc_messages"
+origin = "noaa_hrrr_pds"
+url = "https://noaa-hrrr-bdp-pds.s3.amazonaws.com/hrrr.<yyyymmdd>/conus/hrrr.t21z.wrfsfcf00.grib2"
+type = "file"
+version = "HRRR v4 operational, 2024-06-01 .. 2024-08-31, t21z f00; byte ranges (offset, length) of the CAPE:surface:anl message pinned per day in scripts/plan.tsv, resolved 2026-12-16 by discover.sh from the .idx files"
+access = "Anonymous HTTPS range GET (curl -r offset-(offset+length-1), --retry, stall-based abort). Each message must match its pinned length (and sha256 where pinned), start with GRIB, end with 7777, and decode with the pinned layout."
+size_bytes = 93514080
+sha256 = ""
+local_path = "downloads/noaa_hrrr_conus_sfc_cape_grib_codes_u16/grib/"
+notes = "Message 105 of 170 in every file (followed by CIN:surface:anl); lengths 758,031 .. 1,262,567 bytes (median ~1.0 MB). Per-message sha256 is pinned in scripts/plan.tsv for all 92 messages (2 from authoring probes, reproduced by the first full download; 90 from that first download on 2026-12-16). The whole-file S3 ETag does not cover byte ranges."
+
+[[resources]]
+id = "hrrr_idx_sidecars"
+origin = "noaa_hrrr_pds"
+url = "https://noaa-hrrr-bdp-pds.s3.amazonaws.com/hrrr.<yyyymmdd>/conus/hrrr.t21z.wrfsfcf00.grib2.idx"
+type = "file"
+version = "same 92 days"
+access = "Anonymous HTTPS GET; must parse, carry d=<yyyymmdd>21 on every line, contain exactly one CAPE:surface:anl line, and reproduce the pinned offset and length."
+size_bytes = 828471
+sha256 = ""
+local_path = "downloads/noaa_hrrr_conus_sfc_cape_grib_codes_u16/idx/"
+notes = "170 lines each, ~9 KB."
+
+[local_paths]
+downloads = "downloads/noaa_hrrr_conus_sfc_cape_grib_codes_u16/"
+filtered = "filtered/noaa_hrrr_conus_sfc_cape_grib_codes_u16/"
+index = "index/noaa_hrrr_conus_sfc_cape_grib_codes_u16/"
+samples = "samples/noaa_hrrr_conus_sfc_cape_grib_codes_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/noaa_hrrr_conus_sfc_cape_grib_codes_u16/samples.jsonl"
+summary = "Range-GET the 92 pinned CAPE:surface:anl GRIB2 messages, walk sections 0-8 with a pure-stdlib reader, undo template-5.3 complex packing (group references, widths and lengths, MSB-first packed values) and order-2 spatial differencing, and emit the 1,905,141 integer codes per field as little-endian uint16, one sample per field."
+deterministic_notes = "Days fixed: every day 20240601..20240831 (92), cycle 21 UTC, forecast hour 0, message CAPE:surface:anl only. Every message must have edition 2, discipline 0, centre 7, reference time <yyyymmdd>21:00:00, grid template 3.30 with 1,905,141 points, Nx 1799, Ny 1059, La1 21.138123, Lo1 237.280472, LaD/Latin1/Latin2 38.5, LoV 262.5, Dx = Dy = 3 km, scan mode 0x40, product template 4.0 parameter 7/6 (CAPE) on surface type 1 at forecast time 0, data template 5.3 with R = 0.0, E = 0, D = -1, group splitting 1, missing-value management 0, order-2 spatial differencing with 2 extra-descriptor octets, and bitmap indicator 255. The group-reference bit width nbits (10 in both probes) may vary by day without changing the code lattice; it is recorded per sample, not asserted. Any other deviation is fatal in download, build and verify; nothing is rescaled. Decoding asserts that group lengths sum to 1,905,141 and all codes are within 0..65535. verify.sh re-derives each field with an independent section walker and per-value bit reader and requires byte equality; it rejects constant fields, < 100 distinct codes, max code < 256, any single code >= 80% of a field, duplicate samples, index/manifest mismatches and any missing day."
+
+[[series]]
+id = "cape_sfc_codes_u16"
+description = "GRIB2 template-5.3 integer codes of the HRRR surface-based CAPE analysis, one complete 1799 x 1059 CONUS field per day at 21 UTC, June-August 2024."
+semantic_meaning = "Unsigned integer code X per 3 km Lambert-conformal grid point of the HRRR v4 analysis (f00) of surface-based convective available potential energy: the vertically integrated positive buoyancy of a surface parcel. Physical value = (R + X * 2^E) / 10^D = 10 X J/kg. X = 0 means no surface-based CAPE (stable surface layer, typical over cool ocean, the Pacific coast and high terrain); values reach about 500-700 (5,000-7,000 J/kg) in summer afternoons over the Plains and Gulf coast."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The codes are the exact integers NOAA stores in the disseminated GRIB2 message: data template 5.3 scales the field to integers with fixed R = 0, E = 0, D = -1 (10 J/kg lattice) and then losslessly compresses them by second-order spatial differencing and variable-width group packing. Undoing the packing and differencing recovers the integers exactly. They are not converted to J/kg or to floats and not requantized. R, E and D are asserted identical for every message, so all samples share one code lattice. uint16 is the smallest standard container for the 10-bit-range codes."
+source_resources = ["hrrr_cape_sfc_messages", "hrrr_idx_sidecars"]
+source_format = "WMO GRIB edition 2 message, data representation template 5.3 (complex packing with spatial differencing), NOAA NCEP HRRR wrfsfc file"
+source_field = "CAPE:surface:anl GRIB2 section 7 template-5.3 decoded integer X (CAPE = X*10 J/kg); discipline 0, category 7, number 6, surface type 1, HRRR CONUS grid 3.30"
+filtered_input_path = "filtered/noaa_hrrr_conus_sfc_cape_grib_codes_u16/field_stats.tsv"
+filtering = "Only the CAPE:surface:anl message of the t21z wrfsfcf00 file on each of the 92 days 2024-06-01..2024-08-31 (summer afternoon, when convective instability is widespread and zero fill stays well below 80%). No other cycles, forecast hours, seasons or fields (CIN, REFC, GUST, mixed-layer or most-unstable CAPE are excluded)."
+missing_value_policy = "The message has no bitmap (indicator 255) and missing-value management 0: every grid point carries a code, and X = 0 (zero CAPE) is a physical value, kept as stored. A missing day or an invalid or changed message is fatal; no day is substituted with another hour and nothing is imputed. All 92 days were present when pinned (2026-12-16)."
+conversion = "Walk GRIB2 sections 0-8 and assert the pinned layout; from section 7 read the sign-magnitude extra descriptors h1, h2, hmin (2 octets each), then NG group references (nbits each), group widths (+reference) and group lengths (reference + k * increment, last group = true last length), each array padded to a byte boundary; unpack each group's values MSB-first (width 0 = constant group), add hmin to entries 2.., set entries 0 and 1 to h1 and h2, and integrate X[i] = d[i] + 2 X[i-1] - X[i-2]. Write the 1,905,141 codes in GRIB scan order (scan mode 0x40: rows south to north, columns west to east, 1059 rows of 1799) as little-endian uint16, one raw file per day named <yyyymmdd>.bin."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array, row-major 1059 x 1799"
+sample_geometry = "conus_lambert_conformal_grid_2d"
+sample_rank = 2
+sample_axes = ["lambert_y_south_to_north", "lambert_x_west_to_east"]
+natural_record_kind = "grib2_message_hrrr_conus_cape_analysis_field_one_cycle"
+sample_count = 92
+total_size_bytes = 350545944
+output_path = "samples/noaa_hrrr_conus_sfc_cape_grib_codes_u16/cape_sfc_codes_u16/"

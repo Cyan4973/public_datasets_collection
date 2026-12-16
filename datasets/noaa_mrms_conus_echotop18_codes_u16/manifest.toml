@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "noaa_mrms_conus_echotop18_codes_u16"
+name = "NOAA MRMS CONUS 18 dBZ Echo-Top Height Mosaics 2024, GRIB2 Template 5.41 Codes UInt16"
+description = "Sixteen complete CONUS 0.01 deg (7000 x 3500) NOAA MRMS EchoTop_18 analysis fields from 2024 (one per selected day at the first 2-minute product at or after 21:00 UTC, spread over all seasons and over convective and quiet regimes), decoded from the PNG-packed GRIB2 message (template 5.41) to the stored 16-bit integer codes, one field per sample."
+homepage = "https://registry.opendata.aws/noaa-mrms-pds/"
+
+[license]
+name = "NOAA open data (NODD), public, no restrictions; attribution requested"
+spdx = "LicenseRef-NOAA-NODD-Open-Data"
+url = "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/noaa-mrms-pds.yaml"
+citation = "NOAA National Severe Storms Laboratory / NCEP, Multi-Radar/Multi-Sensor System (MRMS), EchoTop_18 product, via the NOAA Open Data Dissemination program (s3://noaa-mrms-pds)."
+notes = "AWS Open Data Registry entry noaa-mrms-pds.yaml, License field: 'NOAA data disseminated through NODD are open to the public and can be used as desired. ... NOAA requests attribution for the use or dissemination of unaltered NOAA data. However, it is not permissible to state or imply endorsement by or affiliation with NOAA. If you modify NOAA data, you may not state or imply that it is original, unaltered NOAA data.' The University of Oklahoma commercial licence mentioned in the same entry covers the MRMS software, not the disseminated data."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA NODD bucket s3://noaa-mrms-pds (us-east-1), anonymous HTTPS; operational weather-radar mosaic product, no personal data."
+usage_notes = "Only 16 EchoTop_18_00.50 objects (one per selected day) are fetched; no other MRMS products, levels or times."
+
+[[origins]]
+id = "noaa_mrms_pds"
+name = "NOAA MRMS on AWS Open Data (NODD)"
+url = "https://noaa-mrms-pds.s3.amazonaws.com/"
+type = "bucket"
+notes = "Public bucket listing allowed (list-type=2). Layout CONUS/EchoTop_18_00.50/<yyyymmdd>/MRMS_EchoTop_18_00.50_<yyyymmdd>-<hhmmss>.grib2.gz, one object every 2 minutes, each a gzip of one GRIB2 message."
+
+[[resources]]
+id = "echotop18_objects"
+origin = "noaa_mrms_pds"
+url = "https://noaa-mrms-pds.s3.amazonaws.com/CONUS/EchoTop_18_00.50/<yyyymmdd>/MRMS_EchoTop_18_00.50_<yyyymmdd>-<hhmmss>.grib2.gz"
+type = "file"
+version = "MRMS v12 operational, 2024; 16 objects pinned in scripts/plan.tsv (key, size, MD5 = S3 ETag), resolved 2026-12-15 by discover.sh as the first object at or after 21:00:00 UTC on each selected day"
+access = "Anonymous HTTPS GET with curl -fL -C - (resumable, stall-based abort). Each object must match its pinned size and MD5, pass gzip -t, and decode with the pinned GRIB2 layout."
+size_bytes = 15844034
+sha256 = ""
+local_path = "downloads/noaa_mrms_conus_echotop18_codes_u16/objects/"
+notes = "Objects range from 343,826 bytes (2024-02-09) to 1,828,059 bytes (2024-09-26). Per-object MD5 is pinned in scripts/plan.tsv; the per-sample SHA-256 of the decoded output is recorded in the sample index."
+
+[local_paths]
+downloads = "downloads/noaa_mrms_conus_echotop18_codes_u16/"
+filtered = "filtered/noaa_mrms_conus_echotop18_codes_u16/"
+index = "index/noaa_mrms_conus_echotop18_codes_u16/"
+samples = "samples/noaa_mrms_conus_echotop18_codes_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/noaa_mrms_conus_echotop18_codes_u16/samples.jsonl"
+summary = "Fetch 16 pinned EchoTop_18 GRIB2 objects, gunzip, walk GRIB2 sections with a pure-stdlib reader, inflate the section 7 PNG (16-bit grayscale), undo PNG scanline filters 0-4, and emit the 24,500,000 codes byte-swapped to little-endian uint16, one sample per field."
+deterministic_notes = "Days fixed in discover.sh/scripts/plan.tsv: 20240115, 20240209, 20240314, 20240427, 20240506, 20240521, 20240615, 20240708, 20240715, 20240808, 20240926, 20241009, 20241020, 20241115, 20241215, 20241228; for each, the first object with timestamp >= 21:00:00 UTC (realized 21:00:35..21:00:42). Every message must have discipline 209, edition 2, centre 161, master table 255, local table 1, grid template 3.0 with 24,500,000 points, Ni 7000, Nj 3500, 0.01 deg increments, La1 54.995, Lo1 230.005, La2 20.005001, Lo2 299.994998, scan mode 0, product template 4.0 category 3 number 44 (EchoTop_18), data template 5.41 with R = -3000.0, E = 0, D = 3, 16 bits, bitmap indicator 255, and a single PNG with IHDR 7000x3500, bit depth 16, colour type 0, no interlace; reference time must equal the key timestamp. Any deviation (e.g. an MRMS packing change) is fatal in download, build and verify, so regimes are never mixed. PNG chunk CRCs, zlib adler32 and the gzip CRC are all checked. verify.sh re-derives each sample with an independent section walker and naive per-byte PNG unfilter and requires byte equality; it rejects fields with < 200 distinct codes, < 5,000 echo points, any code in (0, 2000), an outside-coverage fraction outside [0.30, 0.40], a single code >= 80% of a field, codes > 30,000, duplicate samples, outside-coverage masks agreeing < 97% between fields, and manifest/realized mismatches."
+
+[[series]]
+id = "echotop18_codes_u16"
+description = "GRIB2 template 5.41 16-bit codes of the MRMS CONUS 18 dBZ echo-top height mosaic, one complete 7000 x 3500 field per selected 2024 day (~21:00 UTC)."
+semantic_meaning = "Unsigned integer code X per 0.01 deg grid point of the MRMS EchoTop_18 product: the height (km above mean sea level) of the highest 18 dBZ reflectivity in the WSR-88D multi-radar 3-D mosaic column. Physical value = (R + X * 2^E) / 10^D = (X - 3000) / 1000 km. Two background states: X = 0 (-3 km) marks grid points outside radar coverage (a nearly static footprint, about 33-34% of the grid: Pacific, Atlantic, Gulf of Mexico, Mexico, Canada); X = 2000 (-1 km) marks points inside coverage with no 18 dBZ echo. Echo heights are X >= 3500 (>= 0.5 km); no codes occur in (0, 2000)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The codes are the exact integers stored by NOAA in the disseminated GRIB2 message (data representation template 5.41: the field is scaled to integers with fixed R, E, D and then losslessly PNG-compressed). Decoding the PNG recovers them exactly; only the byte order changes (PNG big-endian to little-endian). Not converted to km or floats and not requantized. R, E, D are identical for every message (asserted), so all samples share one code lattice."
+source_resources = ["echotop18_objects"]
+source_format = "WMO GRIB edition 2 message, data template 5.41 (PNG), gzip-compressed object (NOAA MRMS)"
+source_field = "Section 7 data values (PNG-decoded 16-bit grayscale samples) of MRMS EchoTop_18 (discipline 209, category 3, number 44), CONUS 0.01 deg grid"
+filtered_input_path = "filtered/noaa_mrms_conus_echotop18_codes_u16/field_stats.tsv"
+filtering = "Only the EchoTop_18_00.50 product; one object per selected day (first at or after 21:00 UTC) on 16 pinned days of 2024 chosen to span winter, spring, summer and autumn, including severe-convection, tropical-cyclone and quiet regimes. No EchoTop_30/50/60 or other MRMS products; no other times."
+missing_value_policy = "The GRIB2 message has no bitmap (indicator 255); every grid point carries a code. The two background states (0 = outside radar coverage, 2000 = no echo) are preserved as stored, not dropped or remapped. A missing or invalid object, or any deviation from the pinned packing/layout, is fatal; nothing is imputed."
+conversion = "gzip-decompress; walk GRIB2 sections 0-8 and assert the pinned layout; take the section 7 PNG, verify chunk CRCs, concatenate IDAT, zlib-inflate, undo PNG filters 0-4 per scanline (bpp 2), read 7000 x 3500 big-endian uint16 in GRIB scan order (rows north to south from 54.995N, columns eastward from 129.995W), byte-swap to little-endian, write one raw file per field named <yyyymmdd-hhmmss>.bin."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array, row-major 3500 x 7000"
+sample_geometry = "conus_regular_latlon_grid_2d"
+sample_rank = 2
+sample_axes = ["latitude_north_to_south", "longitude_eastward"]
+natural_record_kind = "grib2_message_conus_echo_top_field_one_analysis_time"
+sample_count = 16
+total_size_bytes = 784000000
+output_path = "samples/noaa_mrms_conus_echotop18_codes_u16/echotop18_codes_u16/"

@@ -1,0 +1,121 @@
+manifest_version = 1
+dataset_id = "nasa_pds_messenger_mag_edr_raw_counts_i16"
+name = "MESSENGER Magnetometer (MAG) Raw EDR Full-Rate 20 sps Fluxgate Samples in Mercury Orbit, Signed Telemetry Counts (Z and X Sensor Axes), One Daily Table per Sample, Int16"
+description = "Raw 20 samples/s three-axis fluxgate magnetometer samples of NASA's MESSENGER spacecraft in Mercury orbit, as signed 16-bit telemetry counts (range 0, +-1530 nT full scale, about 0.047 nT/count), from the Level-2 EDR collection MESS-E/V/H/SW-MAG-2-EDR-RAWDATA-V1.0 at NASA PDS PPI. Up to 24 full-rate whole-day science tables (one per evenly spaced slot over the eligible Mercury-orbit days 2011-04-04 .. 2015-04-29, at least 20 required); each day's SAMPLE_Z and SAMPLE_X columns are emitted as one little-endian int16 sample per axis, every row in row order."
+homepage = "https://pds-ppi.igpp.ucla.edu/data/MESS-E_V_H_SW-MAG-2-EDR-RAWDATA-V1.0/"
+
+[license]
+name = "NASA SMD Open Scientific Data Policy"
+spdx = "LicenseRef-NASA-SMD-Open-Data"
+url = "https://science.nasa.gov/researchers/science-data/science-information-policy/"
+citation = "Anderson, B.J., Slavin, J.A., Korth, H., et al., MESSENGER MAG Raw Data (EDR), MESS-E/V/H/SW-MAG-2-EDR-RAWDATA-V1.0, NASA Planetary Data System, Planetary Plasma Interactions Node."
+notes = "NASA SMD policy: 'It is Science Mission Directorate (SMD) policy, consistent with NASA and Federal policies, that information produced from SMD-funded scientific research activities be made publicly available.' MESSENGER is a NASA Discovery mission (MAG built by NASA GSFC / JHU-APL); the EDR collection is archived by the NASA PDS PPI node (UCLA) and served anonymously over HTTPS. Neither the product labels nor AAREADME.TXT / VOLDESC.CAT state any use restriction. Same rights basis as the accepted PPI recipe nasa_pds_lro_crater_pha_events_u16."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NASA PDS PPI archive, no mirrors. Each slot's 7 candidate products are pinned in candidates.tsv with ROWS (from the PDS3 label), exact size (ROWS x 43, FIXED_LENGTH records) and the full-file MD5 from the volume CHECKSUMS.TXT; download.sh rejects any mismatch."
+usage_notes = "Spacecraft magnetic-field telemetry in Mercury orbit; no people, imagery or personal information."
+
+[[origins]]
+id = "pds_ppi_messenger_mag_edr"
+name = "NASA PDS PPI - MESSENGER MAG EDR raw data (MESS-E/V/H/SW-MAG-2-EDR-RAWDATA-V1.0)"
+url = "https://pds-ppi.igpp.ucla.edu/data/MESS-E_V_H_SW-MAG-2-EDR-RAWDATA-V1.0/"
+type = "mirrorless_archive"
+notes = "DATA/SCIENCE_DATA/<YYYY>/<DDD_DDD_MON>/MAGSCIyydddhhmm_V<n>.{TAB,LBL}; 3,143 science tables 2004-2015 (CHECKSUMS.TXT 2020-01-30). 1,235 eligible full-day (71M listing size class) single-product Mercury-orbit days from 2011-04-04 to 2015-04-29 on 2026-12-15."
+
+[[resources]]
+id = "mag_edr_daily_science_tables"
+origin = "pds_ppi_messenger_mag_edr"
+url = "https://pds-ppi.igpp.ucla.edu/data/MESS-E_V_H_SW-MAG-2-EDR-RAWDATA-V1.0/DATA/SCIENCE_DATA/"
+type = "file"
+version = "24 slots x 7 ranked candidate products listed in candidates.tsv, resolved 2026-12-15 by discover.sh from CHECKSUMS.TXT, INDEX/INDEX.TAB, month listings and labels"
+access = "Direct anonymous HTTPS download of each full table (curl -C - resume, stall-based speed limit); size, CHECKSUMS.TXT MD5 and full semantic validation (scripts/mag_tab.py) enforced."
+size_bytes = 1783201314
+sha256 = ""
+local_path = "downloads/nasa_pds_messenger_mag_edr_raw_counts_i16/tab/"
+notes = "Per-product MD5s are pinned in candidates.tsv; download.sh writes selected.tsv (kept day per slot), rejected.tsv (candidates refused by content validation, with the reason) and MD5SUMS.local."
+
+[[resources]]
+id = "mag_edr_labels_and_docs"
+origin = "pds_ppi_messenger_mag_edr"
+url = "https://pds-ppi.igpp.ucla.edu/data/MESS-E_V_H_SW-MAG-2-EDR-RAWDATA-V1.0/VOLDESC.CAT"
+type = "file"
+version = "PDS3 labels of the tried candidate tables plus AAREADME.TXT, ERRATA.TXT, VOLDESC.CAT as of 2026-12-15"
+access = "Direct anonymous HTTPS download (small text files)."
+size_bytes = 250000
+sha256 = ""
+local_path = "downloads/nasa_pds_messenger_mag_edr_raw_counts_i16/"
+notes = "Labels define the FIXED_LENGTH ASCII table (RECORD_BYTES 43, columns TIME_TAG F14.2 / ACTUAL_RANGE / SAMPLE_X / SAMPLE_Y / SAMPLE_Z at START_BYTE 1/17/20/28/36); download.sh checks ROWS and PRODUCT_ID against candidates.tsv. size_bytes is approximate."
+
+[local_paths]
+downloads = "downloads/nasa_pds_messenger_mag_edr_raw_counts_i16/"
+filtered = "filtered/nasa_pds_messenger_mag_edr_raw_counts_i16/"
+index = "index/nasa_pds_messenger_mag_edr_raw_counts_i16/"
+samples = "samples/nasa_pds_messenger_mag_edr_raw_counts_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nasa_pds_messenger_mag_edr_raw_counts_i16/samples.jsonl"
+summary = "Fetch one pinned full-rate MAG EDR daily science table per slot (first ranked candidate that passes validation), parse every 43-byte ASCII record, require range 0 and a 20 sps cadence, and emit one little-endian int16 sample per day for SAMPLE_Z and for SAMPLE_X."
+deterministic_notes = "Day selection (discover.sh + scripts/select_days.py): MAGSCI tables with the full-day '71M' listing size class, TARGET_NAME MERCURY in INDEX.TAB, start >= 2011-04-04 (primary orbital mission), one product per day, MD5 in CHECKSUMS.TXT; 24 slots evenly spaced by index over the 1,235 eligible days, each slot ranks its evenly spaced day plus the 6 following eligible days (preceding days for the last slot) whose labels have the expected layout and ROWS >= 1,725,000 (candidates.tsv). download.sh keeps per slot the first candidate whose table passes the full content validation below; refused tables are deleted and recorded with the reason in rejected.tsv (e.g. MAGSCI120880000_V1, 2012-03-28: 1,200 rows in ACTUAL_RANGE 1). Content-based day choice, never row filtering. Cadence gate (download, build and verify): TIME_TAG strictly increasing, median step 0.05 s and >= 99.5 % of steps exactly 0.05 s (no slower-rate segment mixed in; the rate is commandable). Range gate: every row ACTUAL_RANGE = 0 - a table with a single range-1 row is refused as a whole, so no row is dropped and no mixed-scale day is kept. Sample order = slot order (selected.tsv); verify.sh checks every kept day against the candidates.tsv pins and that each lower-ranked candidate of its slot is in rejected.tsv; values in row order. verify.sh decodes independently with fixed label column offsets and compares bytes exactly, plus sha256, counts, int16 range, degeneracy and manifest totals."
+
+[[series]]
+id = "sample_z_i16"
+description = "MESSENGER MAG sensor Z-axis field, raw signed telemetry counts, 20 sps, one full day per sample."
+semantic_meaning = "Fluxgate magnetometer Z-axis magnetic-field sample in signed integer counts (range 0: +-1530 nT full scale, ~0.047 nT/count, uncalibrated, sensor frame, no offset/temperature correction). Sequence covers solar wind, magnetosheath, magnetopause and the dipole-dominated inner magnetosphere over the ~8-12 h orbits; Z reaches several thousand counts near periapsis."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The telemetry DN is a 16-bit two's-complement word; the PDS label already prints DN - 65536 for DN > 32768, i.e. the native signed 16-bit value, written in ASCII. It is parsed back to int16 losslessly; no scaling or calibration."
+source_resources = ["mag_edr_daily_science_tables", "mag_edr_labels_and_docs"]
+source_format = "PDS3 FIXED_LENGTH ASCII table MAGSCIyydddhhmm_V<n>.TAB (RECORD_BYTES 43, CR LF)"
+source_field = "SAMPLE_Z (ASCII_INTEGER, START_BYTE 36, BYTES 6)"
+filtered_input_path = "filtered/nasa_pds_messenger_mag_edr_raw_counts_i16/ingest_stats.json"
+filtering = "All rows of each kept full-rate day table (selected.tsv); no row filtered. Days containing any ACTUAL_RANGE 1 row or a non-20-sps cadence are refused whole at download and replaced by the next ranked candidate of the slot."
+missing_value_policy = "The EDR has no fill value; every row is a telemetered sample. Rows with ACTUAL_RANGE != 0, samples outside int16, malformed records or non-increasing TIME_TAG are fatal (download, build and verify), so nothing is dropped or imputed. Telemetry gaps are not filled (TIME_TAG steps other than 0.05 s are logged in ingest_stats.json)."
+conversion = "Each 43-byte record is split on ',' and stripped; SAMPLE_Z is parsed with int() and appended in row order; the day's sequence is written as little-endian int16. One sample per daily table."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian int16 time series"
+sample_geometry = "regularly_sampled_time_series"
+sample_rank = 1
+sample_axes = ["time_20sps"]
+natural_record_kind = "mag_edr_daily_science_table_axis_column"
+sample_count = 24
+total_size_bytes = 82939596
+output_path = "samples/nasa_pds_messenger_mag_edr_raw_counts_i16/sample_z_i16/"
+measurement_type = "orbital_magnetometer"
+instrument_line = "MESSENGER MAG triaxial ring-core fluxgate magnetometer (GSFC/APL), raw 16-bit telemetry counts"
+archive_collection = "nasa_pds_ppi_messenger_mag"
+
+[[series]]
+id = "sample_x_i16"
+description = "MESSENGER MAG sensor X-axis field, raw signed telemetry counts, 20 sps, one full day per sample."
+semantic_meaning = "Fluxgate magnetometer X-axis magnetic-field sample in signed integer counts (range 0: +-1530 nT full scale, ~0.047 nT/count, uncalibrated, sensor frame). X is roughly perpendicular to Mercury's dipole axis and swings through both signs, unlike the dipole-dominated Z axis."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native signed 16-bit telemetry value printed in ASCII by the PDS pipeline (DN - 65536 for DN > 32768); parsed back to int16 losslessly; no scaling or calibration."
+source_resources = ["mag_edr_daily_science_tables", "mag_edr_labels_and_docs"]
+source_format = "PDS3 FIXED_LENGTH ASCII table MAGSCIyydddhhmm_V<n>.TAB (RECORD_BYTES 43, CR LF)"
+source_field = "SAMPLE_X (ASCII_INTEGER, START_BYTE 20, BYTES 6)"
+filtered_input_path = "filtered/nasa_pds_messenger_mag_edr_raw_counts_i16/ingest_stats.json"
+filtering = "All rows of each kept full-rate day table (selected.tsv); no row filtered. Days containing any ACTUAL_RANGE 1 row or a non-20-sps cadence are refused whole at download and replaced by the next ranked candidate of the slot."
+missing_value_policy = "Same as sample_z_i16: no fill value; ACTUAL_RANGE != 0, out-of-int16, malformed records or non-increasing TIME_TAG are fatal; nothing dropped or imputed; gaps not filled."
+conversion = "Each 43-byte record is split on ',' and stripped; SAMPLE_X is parsed with int() and appended in row order; the day's sequence is written as little-endian int16. One sample per daily table."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian int16 time series"
+sample_geometry = "regularly_sampled_time_series"
+sample_rank = 1
+sample_axes = ["time_20sps"]
+natural_record_kind = "mag_edr_daily_science_table_axis_column"
+sample_count = 24
+total_size_bytes = 82939596
+output_path = "samples/nasa_pds_messenger_mag_edr_raw_counts_i16/sample_x_i16/"
+measurement_type = "orbital_magnetometer"
+instrument_line = "MESSENGER MAG triaxial ring-core fluxgate magnetometer (GSFC/APL), raw 16-bit telemetry counts"
+archive_collection = "nasa_pds_ppi_messenger_mag"

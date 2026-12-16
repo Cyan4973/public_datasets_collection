@@ -1,0 +1,97 @@
+manifest_version = 1
+dataset_id = "tenx_xenium_v1_transcript_qv_f32"
+name = "10x Genomics Xenium V1 (Onboard Analysis 1.0.2) Per-Transcript Decoding Quality qv, Float32"
+description = "Native float32 Phred-scaled decoding quality value (qv, capped at 40) of every decoded transcript in a fixed leading byte-range prefix of transcripts.csv.gz, for ten public Xenium V1 runs processed with Xenium Onboard Analysis 1.0.2 (FFPE human breast and fresh-frozen mouse brain): one sample per run."
+homepage = "https://www.10xgenomics.com/datasets"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "10x Genomics public Xenium datasets (Xenium Onboard Analysis 1.0.2), https://www.10xgenomics.com/datasets; follow the 10x Genomics citation guidelines."
+notes = "Each of the five 10x Genomics dataset pages covering the ten runs states 'This dataset is licensed under the Creative Commons Attribution 4.0 International (CC BY 4.0) license.' The live pages sit behind a browser checkpoint, so the statement is verified on pinned raw Wayback snapshots (scripts/pages.tsv), which download.sh re-fetches and checks for the license sentence, the CC BY 4.0 link, the run directory, and 'Onboard Analysis 1.0.2'."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official 10x Genomics CloudFront distribution (cf.10xgenomics.com/samples/xenium/1.0.2/). Human tissue is de-identified FFPE breast cancer material published by the vendor as demonstration data; only the per-transcript qv number is emitted (no coordinates, cell ids, gene names, or transcript ids)."
+usage_notes = "Keep attribution to 10x Genomics. qv is a decoder confidence, not a gene-expression value."
+
+[[origins]]
+id = "tenx_xenium_cdn"
+name = "10x Genomics public datasets (Xenium, Onboard Analysis 1.0.2)"
+url = "https://cf.10xgenomics.com/samples/xenium/1.0.2/"
+type = "bucket"
+notes = "Per-run directories holding <run>_transcripts.csv.gz next to <run>_outs.zip; HTTP Range is honoured (206)."
+
+[[origins]]
+id = "wayback_license_pages"
+name = "Internet Archive snapshots of the 10x Genomics dataset pages"
+url = "https://web.archive.org/web/20260722203012/https://www.10xgenomics.com/datasets/ffpe-human-breast-using-the-entire-sample-area-1-standard"
+type = "website"
+notes = "Five pinned id_ snapshots (scripts/pages.tsv) carrying the CC BY 4.0 statement for every included run."
+
+[[resources]]
+id = "xenium_transcripts_prefixes"
+origin = "tenx_xenium_cdn"
+url = "https://cf.10xgenomics.com/samples/xenium/1.0.2/<run>/<run>_transcripts.csv.gz"
+type = "bounded_byte_range_selection"
+version = "Xenium Onboard Analysis 1.0.2 (objects last-modified 2023-01-22)"
+access = "Anonymous HTTPS Range GET of bytes 0-149999999 of each of the ten pinned objects (scripts/runs.tsv). download.sh first checks object total size and ETag against the pinned values, resumes partial prefixes by range, requires HTTP 206, checks exact length, gzip magic, the exact CSV header and qv tokens of the leading 8 MB, and the pinned prefix SHA-256 when present."
+size_bytes = 1500000000
+sha256 = ""
+local_path = "downloads/tenx_xenium_v1_transcript_qv_f32/prefixes/"
+notes = "Full objects are 1.38-4.08 GB each (about 24.7 GB for the ten); only a fixed 150,000,000-byte prefix per run is fetched. Per-prefix SHA-256 values are pinned in scripts/runs.tsv."
+
+[[resources]]
+id = "license_page_snapshots"
+origin = "wayback_license_pages"
+url = "http://web.archive.org/web/<timestamp>id_/https://www.10xgenomics.com/datasets/<slug>"
+type = "file"
+version = "Wayback snapshots 2026-05-21 to 2026-08-13"
+access = "Anonymous HTTP GET of the raw archived HTML."
+size_bytes = 1232493
+sha256 = ""
+local_path = "downloads/tenx_xenium_v1_transcript_qv_f32/pages/"
+notes = "Per-snapshot SHA-256 pinned in scripts/pages.tsv (mismatch is a warning; the license-content check is fatal)."
+
+[local_paths]
+downloads = "downloads/tenx_xenium_v1_transcript_qv_f32/"
+filtered = "filtered/tenx_xenium_v1_transcript_qv_f32/"
+index = "index/tenx_xenium_v1_transcript_qv_f32/"
+samples = "samples/tenx_xenium_v1_transcript_qv_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/tenx_xenium_v1_transcript_qv_f32/samples.jsonl"
+summary = "Stream-inflate each pinned 150 MB gzip prefix, drop the trailing partial line, locate the qv column by header name, validate every token, and write one little-endian float32 qv stream per run in file (transcript_id) order."
+deterministic_notes = "Pinned run list, object sizes, ETags, prefix length (150,000,000 bytes) and prefix SHA-256; zlib.decompressobj(31) streaming decode; csv.reader parsing with exact header match; every qv token must parse, be finite, lie in [0, 40], and be the shortest round-trip decimal of its binary32 value (so the stored float32 equals the value Onboard Analysis wrote); any violation is fatal. verify.sh re-derives every sample with an independent inflate/split path and checks byte equality, per-sample SHA-256, index fields, stats, fraction at 40.0 < 0.80, at least 100 distinct values, at least 1,000,000 values per run, and manifest totals."
+
+[[series]]
+id = "xenium_transcript_qv_f32"
+description = "Per-decoded-transcript Phred-scaled quality value (qv) from Xenium transcripts.csv.gz, one stream per run."
+semantic_meaning = "Xenium Onboard Analysis decoding confidence that the codeword called for an optically detected transcript is correct, on a Phred scale capped at 40.0 (Q20 is the default high-quality threshold)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Every probed qv token is the shortest round-trip decimal of a binary32 value, i.e. the CSV prints a native float32. The build enforces this property for every token, so float() then struct.pack('<f') reproduces the source binary32 exactly. Sub-cap values are not f16-representable (1 of 45,261 sub-cap values in a MultiSection_1 probe), so float32 is the honest width."
+source_resources = ["xenium_transcripts_prefixes"]
+source_format = "gzip-compressed CSV (Xenium Onboard Analysis 1.0.2 transcripts.csv.gz)"
+source_field = "qv column (located by header name)"
+filtered_input_path = "filtered/tenx_xenium_v1_transcript_qv_f32/ingest_stats.json"
+filtering = "All complete rows of the leading 150,000,000 compressed bytes are kept, including NegControlProbe, NegControlCodeword and BLANK features (they are decoded transcripts with a qv like any other). The trailing partial line of the truncated stream is discarded. No qv threshold is applied. transcript_id, cell_id, overlaps_nucleus, feature_name and x/y/z_location are not emitted."
+missing_value_policy = "Source has no missing qv. Empty, unparseable, NaN, infinite, negative, > 40, or non-shortest-binary32 tokens are fatal in build and verify. A literal '-0.0' (seen on a negative-control codeword) is a valid source value and is preserved bit-exact."
+conversion = "qv string -> float() -> struct.pack('<f'); concatenated in file order (transcript_id order, which follows the field-of-view tiling) into one raw little-endian float32 array per run."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw little-endian float32 per-transcript qv stream"
+sample_geometry = "1d_sequence"
+sample_rank = 1
+sample_axes = ["decoded_transcript"]
+natural_record_kind = "xenium_run_transcript_table_leading_prefix"
+sample_count = 10
+total_size_bytes = 184609368
+output_path = "samples/tenx_xenium_v1_transcript_qv_f32/xenium_transcript_qv_f32/"

@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "nrel_nsrdb_vietnam_2016_hourly_ghi_i16"
+name = "NREL NSRDB Vietnam 2016 hourly global horizontal irradiance per 4-km grid site (native int16 W/m2)"
+description = "Satellite-derived (NSRDB physical solar model) hourly global horizontal irradiance, one full 2016 site-year (8784 h, native int16 W/m2) per NSRDB grid site, for 4,216 sites spread over the 0.05-degree Vietnam-domain grid (7-24 N, 100-111 E), read by byte range from 238 B-tree-resolved chunks of the public vietnam_2016.h5."
+homepage = "https://nsrdb.nrel.gov/"
+
+[license]
+name = "Creative Commons Attribution 3.0 United States"
+spdx = "CC-BY-3.0-US"
+url = "https://creativecommons.org/licenses/by/3.0/us/"
+citation = "Sengupta, M., Xie, Y., Lopez, A., Habte, A., Maclaurin, G., Shelby, J. (2018). The National Solar Radiation Data Base (NSRDB). Renewable and Sustainable Energy Reviews 89, 51-60. Data: NREL NSRDB, AWS Open Data Registry bucket nrel-pds-nsrdb (vietnam/vietnam_2016.h5)."
+notes = "The AWS Open Data Registry entry for bucket nrel-pds-nsrdb (https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/nrel-pds-nsrdb.yaml) states 'License: Creative Commons Attribution 3.0 United States License'; the data were released to the public under the DOE Open Energy Data Initiative. Attribute NREL / NSRDB."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NREL NSRDB file in the public, anonymous (not requester-pays) AWS Open Data bucket nrel-pds-nsrdb; no mirrors."
+usage_notes = "Gridded satellite-derived irradiance on a geographic lattice; no personal or sensitive data."
+
+[[origins]]
+id = "nrel_pds_nsrdb"
+name = "NREL National Solar Radiation Database, AWS Open Data bucket nrel-pds-nsrdb"
+url = "https://nrel-pds-nsrdb.s3.amazonaws.com/?list-type=2&prefix=vietnam/"
+type = "bucket"
+notes = "The vietnam/ prefix holds a single object, vietnam_2016.h5 (6,428,546,554 B, last modified 2020-07-24, ETag \"77daa6ece26a5cfa7160c259ba130014-767\"). Anonymous HTTPS with Range support."
+
+[[resources]]
+id = "vietnam_2016_h5_ranges"
+origin = "nrel_pds_nsrdb"
+url = "https://nrel-pds-nsrdb.s3.amazonaws.com/vietnam/vietnam_2016.h5"
+type = "file"
+version = "S3 object last modified 2020-07-24T17:15:04Z, ETag \"77daa6ece26a5cfa7160c259ba130014-767\""
+access = "Direct public download by HTTP Range only, with If-Match pinned to the ETag; the 6.43 GB object is never fetched whole."
+size_bytes = 6428546554
+sha256 = ""
+local_path = "downloads/nrel_nsrdb_vietnam_2016_hourly_ghi_i16/ranges/"
+notes = "The range cache holds <offset>_<length>.bin files: 64 KiB metadata blocks (about 1.1 MB including all ghi B-tree nodes), /coordinates (602,888 B at 2,187,178), /time_index (219,600 B at 6,144), and 238 /ghi chunks of 1,999,872 B (475,969,536 B). The sha256 of the resolved chunk list (t0, s0, addr, size) is pinned as e77c81226aca0d696409ac63018d638539165cc7b0299d79eefc30f8c223c232. Expected total download is about 478 MB."
+
+[local_paths]
+downloads = "downloads/nrel_nsrdb_vietnam_2016_hourly_ghi_i16/"
+filtered = "filtered/nrel_nsrdb_vietnam_2016_hourly_ghi_i16/"
+index = "index/nrel_nsrdb_vietnam_2016_hourly_ghi_i16/"
+samples = "samples/nrel_nsrdb_vietnam_2016_hourly_ghi_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nrel_nsrdb_vietnam_2016_hourly_ghi_i16/samples.jsonl"
+summary = "Walk the HDF5 metadata of vietnam_2016.h5 from a sparse byte-range cache, resolve the selected /ghi chunks from the version-1 chunk B-tree, fetch them by exact range, and emit one raw little-endian int16 8784-hour GHI series per selected NSRDB site."
+deterministic_notes = "Fixed selection: site-chunk columns c = 1 + 3i (i = 0..33) of the 101 full 744-site columns, and in-chunk offsets 3, 9, ..., 741 (stride 6), so gid = 744c + 3 + 6k (4,216 sites, gids 747..75141). All 7 time chunks of each column are used, and the last one is truncated to 720 rows (8784 = 6*1344 + 720); its rows 720..1343 must be zero fill. Chunk offsets come only from B-tree leaves (714 leaves, root 3,572,655,762), never from arithmetic. download.sh self-tests the reader on synthetic HDF5 files, pins size + ETag (HEAD plus per-range If-Match), and checks the ghi header (int16 LE, [8784, 75361], chunk [1344, 744], no filters, scale_factor = 1, unit = W/m2), the time_index span 2016-01-01 00:00 .. 2016-12-31 23:00 UTC and the pinned chunk-list sha256. Samples are written in gid order. verify.sh re-walks the B-tree with an independent minimal walker, re-extracts every value with struct, and checks bytes, index, policy, local-midnight zeros, duplicates and manifest totals."
+
+[[series]]
+id = "ghi_i16"
+description = "Hourly global horizontal irradiance (W/m2) of one NSRDB 0.05-degree (about 4-5 km) grid site over 2016, from the NSRDB satellite-based physical solar model (PSM) for the Vietnam domain."
+semantic_meaning = "ghi[time, gid]: global horizontal irradiance in integer W/m2 at the hourly UTC timestamps of /time_index (2016-01-01 00:00 to 2016-12-31 23:00, 8784 values). Night hours are physical zeros (about half of the values); daytime values are cloud-modulated diurnal arcs up to about 1,050 W/m2."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Values are the stored little-endian int16 elements of the HDF5 dataset /ghi (scale_factor attribute = 1, unit = W/m2), copied unchanged; only the column (one site) is gathered across the 7 time chunks."
+source_resources = ["vietnam_2016_h5_ranges"]
+source_format = "HDF5 (superblock v0) chunked int16 dataset, chunks [1344 time, 744 sites], no filters, version-1 chunk B-tree"
+source_field = "/ghi"
+filtered_input_path = "filtered/nrel_nsrdb_vietnam_2016_hourly_ghi_i16/sites.tsv"
+filtering = "Only /ghi is emitted. The sibling variables dni, dhi, air_temperature and wind_speed are excluded. Sites: 34 evenly spaced site-chunk columns (every 3rd of the 101 full columns, about 0.33 degrees of longitude apart) times 124 sites per column (every 6th gid, 0.3 degrees of latitude apart). This gives a roughly 0.3-degree lattice over the whole 7-24 N, 100-111 E domain (land and sea). The partial 102nd column is never used. /coordinates gives latitude and longitude, which appear only in the index rows and in sites.tsv (auxiliary metadata, not a series)."
+missing_value_policy = "The ghi dataset has no fill attribute. The probed chunks contain no negative values. Exact zeros are real night or below-horizon values and are kept. A site whose series has any value below 0 or above 1500 W/m2, or is constant, is excluded entirely and listed in build_stats.json and sites.tsv. verify.sh re-applies the same rule both ways. Rows 720..1343 of the last time chunk lie beyond the dataset extent. They must be all zero (fatal otherwise) and are never emitted."
+conversion = "For each selected column c, the 7 chunks at B-tree-resolved addresses are read as little-endian int16 C-order [1344, 744]. For each in-chunk offset s, rows 0..n-1 of column s are taken (n = 1344, or 720 for the last chunk) and concatenated in time order into 8784 values. The values are written as raw little-endian int16 to samples/<id>/ghi_i16/gid_<gid>.bin (17,568 bytes)."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian int16 array"
+sample_geometry = "hourly_time_series"
+sample_rank = 1
+sample_axes = ["hour_of_2016_utc"]
+natural_record_kind = "nsrdb_grid_site_annual_hourly_ghi_series"
+sample_count = 4216
+total_size_bytes = 74066688
+output_path = "samples/nrel_nsrdb_vietnam_2016_hourly_ghi_i16/ghi_i16/"

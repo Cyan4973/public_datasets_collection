@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "mapzen_terrarium_3dep_z12_elevation_fixed_i32"
+name = "AWS Terrain Tiles Terrarium z12, Interior CONUS (USGS NED/3DEP 1/3 arc-second), Fixed-Point Elevation Int32"
+description = "324 pinned zoom-12 Mapzen/Tilezen Terrarium Web-Mercator elevation tiles over interior CONUS whose only contributing source is USGS NED/3DEP 1/3 arc-second, each decoded from 24-bit RGB-packed fixed point to one 256x256 little-endian int32 raster of elevation in 1/256 m units."
+homepage = "https://registry.opendata.aws/terrain-tiles/"
+
+[license]
+name = "Public domain (USGS 3DEP) with Mapzen terrain-tiles attribution"
+spdx = "LicenseRef-Public-Domain-USGS-3DEP-Attribution"
+url = "https://github.com/tilezen/joerd/blob/master/docs/attribution.md"
+citation = "3DEP data courtesy of the U.S. Geological Survey. Terrain tiles by Mapzen/Tilezen (AWS Open Data Registry: Terrain Tiles)."
+notes = "The AWS Open Data Registry entry (awslabs/open-data-registry datasets/terrain-tiles.yaml) names the joerd attribution document as the License. That document states: '3DEP (formerly NED) are several public domain datasets released by USGS: All 3DEP products available through The National Map are in the public domain and may be used without restriction', and asks for the credit line 'United States 3DEP (formerly NED) ... terrain data courtesy of the U.S. Geological Survey'. Every selected tile's x-amz-meta-x-imagery-sources header lists only ned13/ (NED/3DEP 1/3 arc-second) images, so no non-USGS source terms apply. There is no separate formal license file for the tile product itself; rights rest on the attribution document plus the public-domain source."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official AWS Open Data bucket elevation-tiles-prod (us-east-1), anonymous HTTPS, S3 versionId-pinned object URLs; no mirrors."
+usage_notes = "Bare-earth terrain elevation rasters; no people, identities, or personal fields."
+
+[[origins]]
+id = "aws_terrain_tiles"
+name = "AWS Open Data: Terrain Tiles (Mapzen/Tilezen joerd), bucket elevation-tiles-prod"
+url = "https://registry.opendata.aws/terrain-tiles/"
+type = "bucket"
+notes = "Format doc: https://github.com/tilezen/joerd/blob/master/docs/formats.md ; sources doc: https://github.com/tilezen/joerd/blob/master/docs/data-sources.md . Tiles are version 1.1 (built 2017Q3); Last-Modified of the selected objects is 2017-11."
+
+[[resources]]
+id = "terrarium_z12_interior_conus_tiles"
+origin = "aws_terrain_tiles"
+url = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/"
+type = "file"
+version = "324 objects pinned by S3 versionId, size and MD5 ETag (sources.tsv)"
+access = "Anonymous HTTPS GET of https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/<x>/<y>.png?versionId=<id>; one-byte range GET returns 206."
+size_bytes = 35762458
+sha256 = ""
+local_path = "downloads/mapzen_terrarium_3dep_z12_elevation_fixed_i32/tiles/"
+notes = "Per-tile x, y, size, MD5 (single-part ETag), versionId, Last-Modified and imagery-sources header are listed in sources.tsv; discover.sh documents the deterministic selection (HEAD requests only). Sizes 52,729-140,318 bytes, median 110 KB. Two tiles of the original 326-tile pin list (12/836/1672 inside Mexico, 12/916/1720 within ~10 km of the Rio Grande) were excluded at build time by discover.sh rule 5."
+
+[local_paths]
+downloads = "downloads/mapzen_terrarium_3dep_z12_elevation_fixed_i32/"
+filtered = "filtered/mapzen_terrarium_3dep_z12_elevation_fixed_i32/"
+index = "index/mapzen_terrarium_3dep_z12_elevation_fixed_i32/"
+samples = "samples/mapzen_terrarium_3dep_z12_elevation_fixed_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/mapzen_terrarium_3dep_z12_elevation_fixed_i32/samples.jsonl"
+summary = "Fetch 324 versionId-pinned Terrarium z12 PNG tiles, strictly decode each (chunk CRCs, IHDR 256x256/8-bit/RGB/non-interlaced, concatenated IDAT, exact zlib stream, unfilter types 0-4 with bpp=3), convert each pixel to code = R*65536 + G*256 + B - 8388608 (elevation in 1/256 m), and emit one 256x256 little-endian int32 raster per tile."
+deterministic_notes = "Tile selection (discover.sh): z12 lattice x = 628+16i (<=1292), y = 1400+16j (<=1752) over the CONUS bounding box; keep tiles whose x-amz-meta-x-imagery-sources header lists only ned13/ images, whose PNG is >= 50,000 bytes, and whose four lattice neighbours (+-16 tiles, about 1 degree) are all US NED land (only ned13/ or ned/ned19 sources and >= 50,000 bytes), then drop two tiles by an explicit border-proximity list (12/836/1672 lies inside Mexico because NED 1/3 arc-second cells along the Rio Grande extend across the border; 12/916/1720 is within ~10 km of the Rio Grande at Laredo). 966 grid tiles -> 422 ned13-only -> 401 >= 50 KB -> 326 interior -> 324 after border exclusion. download.sh enforces count 324, total 35,762,458 bytes, per-file size and MD5, and PNG structure. build.sh runs a synthetic all-filter PNG self-test, then decodes in sources.tsv order; any tile with values outside -100..4500 m, a single value covering > 50% of pixels, > 65 pixels at exactly 0 m, < 1000 distinct codes, or a hollow fractional byte (< 200 distinct low-byte values or > 5% of pixels with low byte 0, i.e. whole-metre data) is fatal. A frequent non-zero low byte is allowed because hydro-flattened lakes/reservoirs are single codes (up to 17.3% of a tile; bounded by the 50% mode check). verify.sh re-decodes with an independent pixel-oriented unfilter and compares bytes, re-checks index fields/min/max/sha256, rejects duplicate payloads, and requires the corpus-wide low byte to be spread (no value > 1%)."
+
+[[series]]
+id = "terrarium_elevation_i32"
+description = "Bare-earth terrain elevation per pixel of a zoom-12 Web-Mercator Terrarium tile over interior CONUS, as the Terrarium 24-bit fixed-point code."
+semantic_meaning = "Terrain elevation above the NAVD88/NED vertical datum in units of 1/256 metre (code / 256 = metres), resampled by Mapzen joerd from USGS NED/3DEP 1/3 arc-second (~10 m) data onto the z12 Web-Mercator pixel grid (~23-30 m pixels at 30-48 N)."
+role = "primary"
+representation_class = "derived_operational_numeric"
+representation_notes = "Terrarium is a published, machine-facing tile encoding consumed directly by map renderers (Tangram, Mapbox/MapLibre raster-dem 'terrarium' encoding): elevation + 32768 m split into R (256 m), G (1 m) and B (1/256 m) bytes. The emitted int32 is exactly the fixed-point integer behind that encoding minus the 32768 m offset; no rescaling, rounding, or resampling is introduced locally. The underlying raster is itself a resampled Web-Mercator product, hence derived_operational_numeric. Values occupy 3 of the 4 bytes (realized 4.67..3711.45 m -> codes 1,196..950,132; the top byte is always 0x00); int32 is the natural container for the signed 24-bit code."
+source_resources = ["terrarium_z12_interior_conus_tiles"]
+source_format = "Terrarium PNG tile (8-bit RGB, colour type 2, 256x256, non-interlaced), EPSG:3857 z12"
+source_field = "Decoded RGB pixel triplet combined as R*65536 + G*256 + B - 8388608 (Terrarium fixed-point elevation)"
+filtered_input_path = "filtered/mapzen_terrarium_3dep_z12_elevation_fixed_i32/ingest_stats.json"
+filtering = "All 65,536 pixels of each of the 324 selected tiles are kept; tile selection is by source purity (ned13-only header), PNG size, interior-neighbour rule and border-proximity exclusion as described in processing.deterministic_notes."
+missing_value_policy = "No missing values are expected because each tile is fully covered by NED 1/3 arc-second. No pixels are dropped, imputed or masked; zero fill (> 0.1% of pixels at exactly 0 m), flat fill (one value > 50%), out-of-range values, malformed PNGs, or pinned size/MD5 mismatches are fatal in both build.sh and verify.sh."
+conversion = "Validate PNG chunks/CRCs and IHDR, concatenate all IDAT chunks, zlib-inflate to exactly 256*(1+768) bytes, reverse per-row PNG filters 0-4 with bpp=3, then for each pixel compute R*65536 + G*256 + B - 8388608 and write as little-endian int32 in row-major (north-to-south rows, west-to-east columns) order; one .bin per tile named z12_x<x>_y<y>.bin."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous int32 raster"
+sample_geometry = "2d_raster"
+sample_rank = 2
+sample_shape = [256, 256]
+sample_axes = ["mercator_y", "mercator_x"]
+natural_record_kind = "terrarium_z12_xyz_tile"
+sample_count = 324
+total_size_bytes = 84934656
+output_path = "samples/mapzen_terrarium_3dep_z12_elevation_fixed_i32/terrarium_elevation_i32/"

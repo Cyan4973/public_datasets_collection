@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "noaa_ndbc_swdir_wave_direction_alpha1_u16"
+name = "NOAA NDBC Historical Spectral Wave Mean Direction (alpha1) 2022 UInt16"
+description = "Per-frequency mean wave direction (alpha1, integer degrees true) from NDBC directional wave buoys: one hourly time-by-47-band grid per station for calendar year 2022, stored as native integer degrees in little-endian uint16."
+homepage = "https://www.ndbc.noaa.gov/data/historical/swdir/"
+
+[license]
+name = "U.S. Government Public Domain"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.weather.gov/disclaimer"
+citation = "NOAA National Data Buoy Center, historical spectral wave data (swdir, alpha1), https://www.ndbc.noaa.gov/data/historical/swdir/"
+notes = "NWS disclaimer: 'The information on National Weather Service (NWS) Web pages are in the public domain, unless specifically noted otherwise, and may be used without charge for any lawful purpose so long as you do not: 1) claim it is your own ...'. Do not imply NOAA endorsement or present modified data as official."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA NDBC historical archive (post-processed, archive-bound data); no mirrors."
+usage_notes = "Public-domain ocean wave directional spectra from moored buoys; no personal data."
+
+[[origins]]
+id = "noaa_ndbc_swdir"
+name = "NOAA NDBC Historical Spectral Wave Direction (alpha1)"
+url = "https://www.ndbc.noaa.gov/data/historical/swdir/"
+type = "archive"
+notes = "Apache directory listing of gzip-compressed station-year text files <station>d<year>.txt.gz. Format described at https://www.ndbc.noaa.gov/faq/measdes.shtml."
+
+[[resources]]
+id = "ndbc_swdir_2022_all_stations"
+origin = "noaa_ndbc_swdir"
+url = "https://www.ndbc.noaa.gov/data/historical/swdir/"
+type = "archive_subset"
+version = "2022 (all 102 station files listed on 2026-12-16; server last-modified 2023-02-09)"
+access = "Direct public HTTPS download of each pinned <station>d2022.txt.gz; file names, exact byte sizes, server last-modified times and sha256 (filled from the first download on 2026-12-16) are pinned in scripts/pinned_files_2022.tsv; size or sha256 mismatches are fatal."
+size_bytes = 58502238
+sha256 = ""
+local_path = "downloads/noaa_ndbc_swdir_wave_direction_alpha1_u16/"
+notes = "102 files, every 2022 swdir file in the listing (regex [0-9a-z]{5}d2022.txt.gz). Only the alpha1 (swdir) product is used; swdir2, swr1, swr2, swden and stdmet are not downloaded."
+
+[local_paths]
+downloads = "downloads/noaa_ndbc_swdir_wave_direction_alpha1_u16/"
+filtered = "filtered/noaa_ndbc_swdir_wave_direction_alpha1_u16/"
+index = "index/noaa_ndbc_swdir_wave_direction_alpha1_u16/"
+samples = "samples/noaa_ndbc_swdir_wave_direction_alpha1_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/noaa_ndbc_swdir_wave_direction_alpha1_u16/samples.jsonl"
+summary = "Download every 2022 NDBC historical swdir station file, parse the hourly alpha1 grids in pure Python, and emit one row-major time-by-47-band uint16 sample per retained station-year."
+deterministic_notes = "Fixed product (swdir/alpha1), fixed year (2022), fixed pinned file list with exact sizes; download rejects size mismatches, gzip failures, non-NDBC headers and non-2022 first rows. Build requires the canonical 47-band header (.0200..4850 Hz), 5+47 tokens on every row, tokens N or N.0 in 0..360 or 999; files violating these, files with fewer than 1000 rows, or files with >= 50% 999 are excluded whole (reasons in ingest_stats.json). Samples are written in sorted station order; verify.sh re-derives every sample with an independent parser and checks bytes, index fields, exclusions and manifest totals."
+
+[[series]]
+id = "swdir_alpha1_deg_u16"
+description = "NDBC hourly per-frequency mean wave direction (alpha1) grids, one per station-year 2022."
+semantic_meaning = "Mean direction, in whole degrees clockwise from true north, from which wave energy in each of 47 frequency bands (0.0200-0.4850 Hz) arrives, for each hourly directional-spectrum record of one NDBC buoy over 2022. Rows are timestamps as stored, columns are the 47 native NDBC bands in ascending frequency."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "NDBC publishes alpha1 as integer degrees (most stations 0..359; 14 of the 2022 stations use the 1..360 convention with north written as 360 and no 0), kept verbatim per station, with 999 as the historical missing sentinel; the integers are stored unchanged as uint16 (9 bits needed, so uint8 cannot hold them)."
+source_resources = ["ndbc_swdir_2022_all_stations"]
+source_format = "NDBC swdir text (gzip-compressed whitespace-delimited historical spectral wave direction file)"
+source_field = "alpha1 per-band columns (47 frequency-band columns after the YY MM DD hh mm date/time columns)"
+filtered_input_path = "filtered/noaa_ndbc_swdir_wave_direction_alpha1_u16/ingest_stats.json"
+filtering = "All 102 pinned 2022 files are parsed. A file is excluded whole if its header is not the canonical 47-band layout, any row lacks exactly 5+47 tokens or is not year 2022, any token is not N/N.0 in 0..360 or 999, it has fewer than 1000 data rows (short partial year), or 999 makes up >= 50% of its values. No row-level filtering or padding inside retained files."
+missing_value_policy = "The NDBC missing sentinel 999 is preserved verbatim as the stored uint16 value 999 (rows are not dropped and nothing is imputed), so each sample is the exact stored grid. Files with >= 50% 999 are excluded. build.sh and verify.sh apply the identical policy."
+conversion = "gzip-decompress, skip '#' header lines (first one supplies the band labels), drop the 5 date/time columns, parse each alpha1 token as an integer, and write the time x 47 grid row-major as stored in little-endian uint16, one file per station-year. Index min/max are computed from the stored uint16 values."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 time-by-frequency grid"
+sample_geometry = "grid"
+sample_rank = 2
+sample_axes = ["time", "frequency_band"]
+natural_record_kind = "station_year_spectral_grid"
+sample_count = 101
+total_size_bytes = 74996678
+output_path = "samples/noaa_ndbc_swdir_wave_direction_alpha1_u16/swdir_alpha1_deg_u16/"

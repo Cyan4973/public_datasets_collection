@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "mast_hst_cos_fuv_rawtag_photon_time_f32"
+name = "HST COS FUV Raw Time-Tag Photon Event Clock TIME, Detector Segment A (float32)"
+description = "Per-photon event clock time (seconds since exposure start, on the 32 ms COS TIME-TAG tick lattice) of every event recorded by the Hubble Space Telescope Cosmic Origins Spectrograph far-ultraviolet cross-delay-line detector segment A, one sample per raw time-tag exposure in stored (time-sorted) order: 144 exposures from 144 distinct science proposals, 8 per year 2009-2026, decoded bit-exact from MAST rawtag_a FITS event lists."
+homepage = "https://archive.stsci.edu/missions-and-data/hst"
+
+[license]
+name = "Public domain / CC0 (NASA mission data hosted at MAST)"
+spdx = "CC0-1.0"
+url = "https://archive.stsci.edu/publishing/data-use"
+citation = "Based on observations made with the NASA/ESA Hubble Space Telescope, obtained from the Mikulski Archive for Space Telescopes (MAST) at the Space Telescope Science Institute, which is operated by the Association of Universities for Research in Astronomy, Inc., under NASA contract NAS 5-26555."
+notes = "The MAST Data Use Policy states: 'Most data hosted at MAST are in the public domain. Per NASA policy, they are licensed under CC0 and therefore do not have restrictions on use.' It adds that 'Following the expiration of the applicable exclusive access period, science data become available for public use without restriction.' The only collections it lists as not in the public domain are the Digitized Sky Survey and the Guide Star Catalogs (plus CC BY 4.0 community HLSPs); HST mission data are none of these. Every selected product has CAOM dataRights=PUBLIC (exclusive-access products cannot be retrieved anonymously anyway). download.sh re-fetches the policy page and fails if those sentences disappear or the restricted list starts naming HST/COS. Same rights basis as the accepted mast_fuse_fuv_ttag_raw_pha_u8 and mast_jwst_* recipes."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official MAST HST product download endpoint over anonymous HTTPS; far-ultraviolet photon events of astronomical targets."
+usage_notes = "Only the EVENTS.TIME column is emitted. FITS header text (which includes principal-investigator names in PR_INV_*) is never written to samples, index rows or sources.tsv; only proposal ID, association, observation date, exposure time, grating, central wavelength, lifetime position and astronomical target name are kept as metadata."
+
+[[origins]]
+id = "mast_hst"
+name = "MAST Hubble Space Telescope archive (CAOM API and product download endpoint)"
+url = "https://mast.stsci.edu/api/v0/invoke"
+type = "api"
+notes = "Selection via Mast.Caom.Filtered and Mast.Caom.Products (discover.py). Files via https://mast.stsci.edu/api/v0.1/Download/file?uri=mast:HST/product/<rootname>_rawtag_a.fits (redirect-free 200, Accept-Ranges: bytes). Format: COS Data Handbook, 'Raw TIME-TAG data' (rawtag): empty primary HDU, EVENTS BINTABLE (TIME 1E s, RAWX 1I, RAWY 1I, PHA 1B) and GTI BINTABLE."
+
+[[resources]]
+id = "cos_fuva_rawtag_selection"
+origin = "mast_hst"
+url = "https://mast.stsci.edu/api/v0.1/Download/file?uri=mast:HST/product/"
+type = "file"
+version = "144 rawtag_a files (MAST reprocessed copies, Last-Modified 2026-07), resolved 2026-12-15 by discover.py"
+access = "Anonymous HTTPS. download.sh fetches the exact files in sources.tsv (URL, size, NAXIS2, EVENTS data offset and first/last TIME bit patterns pinned per file), decodes each one and rejects any payload whose FITS structure, headers or TIME column fail the requirements."
+size_bytes = 661063680
+sha256 = ""
+local_path = "downloads/mast_hst_cos_fuv_rawtag_photon_time_f32/rawtag/"
+notes = "COS raw files carry no CHECKSUM/DATASUM and MAST regenerates them on reprocessing (file DATE 2026-07-17), so a SHA-256 could not be pinned without a full download; per-file pins are size, NAXIS2, EVENTS data offset, first and last TIME float32 bit patterns, ETag and Last-Modified (sources.tsv). The SHA-256 of each file is recorded in download_plan.tsv at download time and enforced by build.sh and verify.sh. size_bytes is the sum of the 144 files."
+
+[[resources]]
+id = "mast_data_use_policy"
+origin = "mast_hst"
+url = "https://archive.stsci.edu/publishing/data-use"
+type = "file"
+version = "fetched at download time"
+access = "Anonymous HTTPS; semantically checked for the public-domain/CC0 sentence, the end-of-exclusive-access sentence and the not-public-domain collections list."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/mast_hst_cos_fuv_rawtag_photon_time_f32/evidence/mast_data_use.html"
+notes = "Rights evidence only; not a sample source. Size varies with site template, so it is not pinned."
+
+[local_paths]
+downloads = "downloads/mast_hst_cos_fuv_rawtag_photon_time_f32/"
+filtered = "filtered/mast_hst_cos_fuv_rawtag_photon_time_f32/"
+index = "index/mast_hst_cos_fuv_rawtag_photon_time_f32/"
+samples = "samples/mast_hst_cos_fuv_rawtag_photon_time_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/mast_hst_cos_fuv_rawtag_photon_time_f32/samples.jsonl"
+summary = "Fetch 144 pinned COS FUV segment-A rawtag FITS files, validate the primary, EVENTS and GTI HDUs, and emit the EVENTS.TIME column (located by TTYPE, TFORM 1E) in stored order as one raw little-endian float32 sample per exposure, bit-exact."
+deterministic_notes = "discover.py queried Mast.Caom.Filtered for obs_collection=HST, instrument_name=COS/FUV, intentType=science, dataRights=PUBLIC, dataproduct_type=spectrum (15,383 association records, obs_id ending '0', from 956 proposals). Per proposal it took the longest-t_exptime association and the middle one in (t_exptime desc, obs_id) order (1,697 associations), listed their products with Mast.Caom.Products and kept RAWTAG_A products with dataRights=PUBLIC and 1,000,000-20,000,000 bytes (609 proposals, 2,657 files). Each proposal is assigned the start year of its median-size candidate; for each year 2009-2026 proposals are sorted by id and visited from 8 evenly spaced positions, taking one file per proposal (median-size candidate first, then alternately smaller/larger, at most 4 tried). Each candidate was header-probed (range GET of the first 57,600 bytes) and tail-probed (last 2,000 event rows plus GTI HDU) and had to pass: primary TELESCOP=HST, INSTRUME=COS, DETECTOR=FUV, SEGMENT=FUVA, OBSMODE=TIME-TAG, FILETYPE=SCI, FILENAME match; EVENTS BINTABLE with TIME column TFORM 1E, unit seconds, no TSCAL/TZERO, row width = sum of TFORMs = NAXIS1, EXPFLAG=NORMAL, NAXIS2 >= 100,000; a GTI BINTABLE ending exactly at the file size; probed TIME rows non-decreasing, on the 32 ms lattice and last TIME <= EXPTIME + 1 s. Two candidates were rejected (EXPFLAG='DATA BUFFER OVERFLOW') and replaced. The first draft of the end-time rule (EXPTIME + one tick, from the candidate card) rejected 14 normal 2009 exposures whose clocks run 0.15-0.23 s past EXPTIME although EXPEND-EXPSTART equals EXPTIME, so the slack was set to 1 s. Result: 144 files, 144 proposals, 8 per year, 133 target names (WD0308-565 x6, AV75 x4 are the most repeated), G130M 70 / G140L 47 / G160M 27, 107,944-2,139,323 events (median 277,234), EXPTIME 100-5,235 s, NAXIS2/(EXPTIME/0.032) = 1.1-589 events per tick. Samples are sorted by file name. build.sh enforces size, the download-time SHA-256, NAXIS2, data offset and first/last TIME pins, walks the whole HDU chain (zero padding after EVENTS) and re-checks the lattice. verify.sh re-parses with an independent card reader, decodes TIME with struct.iter_unpack over whole rows, byte-compares each sample, and checks non-decreasing order, lattice deviation <= 2 float32 ulp of round(t/0.032)*0.032, 0 <= TIME <= EXPTIME + 1 s, >= 500 distinct ticks and mode share <= 0.5 per sample, duplicate streams, one exposure per proposal, >= 15 distinct years, index typing, min/max from the stored float32, and manifest totals."
+
+[[series]]
+id = "cos_fuva_rawtag_event_time_f32"
+description = "Per-photon event clock time (s since exposure start) of every event recorded by COS FUV segment A during one raw time-tag exposure, in stored (time-sorted) order."
+semantic_meaning = "Arrival time of each detected far-ultraviolet photon event (plus detector dark counts, electronic stim pulses and wavelength-calibration lamp flash photons) on the COS FUV cross-delay-line microchannel-plate detector segment A, as the flight electronics time-tag it: a multiple of the 32 ms TIME-TAG clock tick, stored as big-endian float32 seconds since exposure start. The column never decreases and forms runs whose lengths follow the Poisson count rate (target brightness, grating throughput, lamp flashes, dark rate)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The EVENTS column TIME is a native IEEE float32 (TFORM 1E, TUNIT seconds, no scaling) written by the HST ground system from the onboard time-tag stream. Values are copied bit-exact (only byte order is swapped to little-endian); they are not recomputed as k*0.032."
+source_resources = ["cos_fuva_rawtag_selection"]
+source_format = "FITS: empty primary HDU, BINTABLE photon event list EVENTS (TIME 1E, RAWX 1I, RAWY 1I, PHA 1B), BINTABLE good-time intervals GTI"
+source_field = "EVENTS table column TIME (TTYPE1 = 'TIME', TFORM1 = '1E', TUNIT1 = 'seconds'), event clock time since exposure start"
+filtered_input_path = "filtered/mast_hst_cos_fuv_rawtag_photon_time_f32/ingest_stats.json"
+filtering = "144 science exposures, one per proposal, 8 per year 2009-2026, COS FUV segment A only (segment B, NUV MAMA rawtags, corrtag/x1d products and ACCUM-mode data excluded), EXPFLAG=NORMAL, at least 100,000 events. All events of each file are kept, including stim pulses, lamp-flash photons and dark counts, which the raw file does not flag. RAWX, RAWY, PHA and the GTI table are not emitted."
+missing_value_policy = "Every event row of every selected file is kept; nothing is masked, screened, filled or dropped. There are no NaN or sentinel times; any non-finite value, decrease, off-lattice value, time outside [0, EXPTIME + 1 s], header deviation, NAXIS2 or pin mismatch, nonzero padding, degenerate or duplicate stream fails the recipe rather than being skipped."
+conversion = "Parse the 2,880-byte FITS header blocks of the primary HDU and the EVENTS extension, locate TIME by TTYPE (byte offset from the preceding TFORMs, TFORM 1E required), take the 4 bytes of that field from each NAXIS1-byte big-endian row in stored order and reverse them to little-endian; write the NAXIS2 values as one raw float32 sample per exposure. Index min/max are the stored float32 first/last values."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous float32 per-photon event times"
+sample_geometry = "variable_length_photon_event_sequence"
+sample_rank = 1
+sample_axes = ["photon_event_stored_order"]
+natural_record_kind = "hst_cos_fuv_segment_a_raw_time_tag_exposure"
+sample_count = 144
+total_size_bytes = 290579784
+output_path = "samples/mast_hst_cos_fuv_rawtag_photon_time_f32/cos_fuva_rawtag_event_time_f32/"

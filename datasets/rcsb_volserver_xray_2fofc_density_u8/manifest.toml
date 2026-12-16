@@ -1,0 +1,134 @@
+manifest_version = 1
+dataset_id = "rcsb_volserver_xray_2fofc_density_u8"
+name = "RCSB PDB VolumeServer X-ray 2Fo-Fc and Fo-Fc Electron-Density Maps, Full-Resolution Unit Cell, 8-bit Interval-Quantized Codes"
+description = "Full unit-cell crystallographic electron-density maps (2mFo-DFc and mFo-DFc) for 120 seeded-random PDB X-ray entries at 1.5-2.5 A resolution, as served by the RCSB Mol* VolumeServer (maps.rcsb.org) at sampling rate 1: one uint8 interval-quantized code volume per entry and map."
+homepage = "https://maps.rcsb.org/"
+
+[license]
+name = "Creative Commons Zero 1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://www.rcsb.org/pages/usage-policy"
+citation = "RCSB PDB (rcsb.org); H.M. Berman et al. (2000) The Protein Data Bank, Nucleic Acids Res. 28:235-242; D. Sehnal et al. (2018) Mol*: Towards a common library and tools for web molecular graphics, MolVA, doi:10.2312/molva.20181103."
+notes = "RCSB usage policy: 'The wwPDB policy states that data files contained in the PDB archive are available under the CC0 1.0 Universal (CC0 1.0) Public Domain Dedication. All data provided by RCSB PDB programmatic APIs are available under the same license.' The RCSB web-API overview lists the VolumeServer API and links it to maps.rcsb.org. The maps are computed from wwPDB-archived structure factors/map coefficients. Only maps.rcsb.org is used; the PDBe mirror (EMBL-EBI terms) is not. download.sh re-checks both sentences and the API listing."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official RCSB PDB VolumeServer API (maps.rcsb.org, VolumeServer 0.9.8); entry list pinned from the official RCSB Search API."
+usage_notes = "Macromolecular crystallographic density maps; no personal data. Sequential polite requests (1 s pause between entries)."
+
+[[origins]]
+id = "rcsb_volserver"
+name = "RCSB PDB Mol* VolumeServer API"
+url = "https://maps.rcsb.org/"
+type = "api"
+notes = "OpenAPI spec at https://maps.rcsb.org/openapi.json reports version 0.9.8; download.sh fails on any other version."
+
+[[origins]]
+id = "rcsb_search"
+name = "RCSB PDB Search API v2"
+url = "https://search.rcsb.org/rcsbsearch/v2/query"
+type = "api"
+notes = "Used only at author time (discover.sh) to enumerate the candidate population; the resulting entry list is pinned in entries.tsv."
+
+[[resources]]
+id = "volserver_cell_responses"
+origin = "rcsb_volserver"
+url = "https://maps.rcsb.org/x-ray/{pdb_id}/cell?detail=6"
+type = "api_query_result"
+version = "VolumeServer 0.9.8 (server_version in SERVER block), BinaryCIF 0.3.0"
+access = "Anonymous HTTPS GET, one request per entry in entries.tsv, curl --compressed (brotli/gzip decoded by curl), sequential."
+size_bytes = 356000000
+sha256 = ""
+local_path = "downloads/rcsb_volserver_xray_2fofc_density_u8/cells/"
+notes = "Responses embed a per-request GUID and timestamp, so whole-response hashes are not reproducible; instead each map's decoded uint8 code payload is hashed (entries.tsv *_codes_sha256 columns once pinned; download-time ledger codes_sha256.tsv). Each response is validated against the pinned header statistics (min/max/mean/sigma exact), sample_count, axis_order, space group and sample_rate == 1. size_bytes is approximate (sum of 2 bytes per voxel plus small BinaryCIF overhead)."
+
+[[resources]]
+id = "volserver_openapi"
+origin = "rcsb_volserver"
+url = "https://maps.rcsb.org/openapi.json"
+type = "file"
+version = "0.9.8"
+access = "Anonymous HTTPS GET."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/rcsb_volserver_xray_2fofc_density_u8/volserver_openapi.json"
+notes = "Server version check only."
+
+[[resources]]
+id = "rcsb_usage_policy"
+origin = "rcsb_volserver"
+url = "https://www.rcsb.org/pages/usage-policy"
+type = "file"
+version = "fetched at download time"
+access = "Anonymous HTTPS GET."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/rcsb_volserver_xray_2fofc_density_u8/rcsb_usage_policy.html"
+notes = "License evidence; download.sh requires the CC0 and programmatic-API sentences. Companion: https://www.rcsb.org/docs/programmatic-access/web-apis-overview (VolumeServer API listed, links maps.rcsb.org)."
+
+[local_paths]
+downloads = "downloads/rcsb_volserver_xray_2fofc_density_u8/"
+filtered = "filtered/rcsb_volserver_xray_2fofc_density_u8/"
+index = "index/rcsb_volserver_xray_2fofc_density_u8/"
+samples = "samples/rcsb_volserver_xray_2fofc_density_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/rcsb_volserver_xray_2fofc_density_u8/samples.jsonl"
+summary = "Fetch the pinned full-unit-cell VolumeServer BinaryCIF response for each of 120 PDB X-ray entries, decode MessagePack/BinaryCIF in pure stdlib, and emit the stored uint8 IntervalQuantization codes of the 2Fo-Fc and Fo-Fc maps as two separate series, one volume per entry."
+deterministic_notes = "Entry list: RCSB Search API (exptl.method X-RAY DIFFRACTION, experimental_method X-ray, resolution_combined 1.5-2.5 A, has_released_experimental_data Y, initial_release_date <= 2026-11-30; population 132,677 on 2026-12-16), random.Random(20261216).sample(sorted ids, 260), then in draw order the first 120 whose VolumeServer header has a 'sampling' key, a rate-1 level with <= 3,000,000 voxels, valueType float32, channels [2Fo-Fc, Fo-Fc] and full-cell origin/dimensions (54 of the first 174 drawn exceeded the voxel cap; none lacked density). entries.tsv pins per entry the space group, cell, axis order, rate-1 sample counts and the exact header min/max/mean/sigma of both maps; download.sh rejects any response whose server version (0.9.8), sample_rate (must be 1), sample_count, axis_order, statistics, encoding chain ([IntervalQuantization numSteps=255 srcType=32, ByteArray type 4]) or, once pinned, code sha256 deviates. verify.sh re-derives every sample from the response ByteArray, checks dequantized mean/sigma against the server's float32 statistics within half a quantization step, checks exact P212121 screw symmetry under the documented layout, and checks counts/bytes."
+
+[[series]]
+id = "xray_2fofc_density_codes_u8"
+description = "2mFo-DFc crystallographic electron density over the full unit cell, as the VolumeServer's stored 8-bit interval-quantized codes."
+semantic_meaning = "Each value is the code q in 0..254 of one grid voxel of the model-phased 2mFo-DFc electron-density map on the unit-cell FFT grid; rho = min + q*(max-min)/254 with the per-map min/max recorded in the index (map units are the server's float32 density scale, mean ~0)."
+role = "primary"
+representation_class = "derived_operational_numeric"
+representation_notes = "The canonical map is float32 (header valueType float32). The uint8 codes are the VolumeServer's own distribution quantization (BinaryCIF IntervalQuantization, numSteps=255, ByteArray type 4 = uint8), i.e. exactly the bytes the RCSB server sends and Mol*/RCSB viewers consume; the recipe emits them unchanged and does not re-quantize. Per-map min/max/mean/sigma, num_steps, sample_rate, axis order and server version are recorded per sample in the index."
+source_resources = ["volserver_cell_responses"]
+source_format = "BinaryCIF 0.3.0 (MessagePack) VolumeServer 0.9.8 cell response"
+source_field = "data block 2FO-FC, category _volume_data_3d, column values (IntervalQuantization -> ByteArray uint8 payload)"
+filtered_input_path = "filtered/rcsb_volserver_xray_2fofc_density_u8/entry_metadata.jsonl"
+filtering = "All voxels of the full unit cell for each of the 120 pinned entries; entries with >3,000,000 rate-1 voxels (large cells: ribosomes, viruses, big complexes) are excluded at selection time; downsampled (sample_rate != 1) responses are rejected."
+missing_value_policy = "The server map has no missing voxels; a response with a mask, wrong value count, codes outside 0..254, or not spanning 0..254 is fatal. Entries without density would be excluded at selection (none occurred)."
+conversion = "Pure-stdlib MessagePack decode; take the msgpack bin payload under ByteArray(type=4) unchanged; write as raw uint8, one file per entry, in server order: sample_count[0] is the fastest-varying axis and sample_count[2] the slowest; sample axis k is crystal axis axis_order[k] (0=a,1=b,2=c)."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 3-D volume"
+sample_geometry = "crystallographic_unit_cell_grid"
+sample_rank = 3
+sample_axes = ["sample_axis_0_fastest", "sample_axis_1", "sample_axis_2_slowest"]
+natural_record_kind = "pdb_xray_entry_unit_cell_2fofc_map"
+sample_count = 120
+total_size_bytes = 177941144
+output_path = "samples/rcsb_volserver_xray_2fofc_density_u8/xray_2fofc_density_codes_u8/"
+
+[[series]]
+id = "xray_fofc_difference_density_codes_u8"
+description = "mFo-DFc crystallographic difference density over the full unit cell, as the VolumeServer's stored 8-bit interval-quantized codes."
+semantic_meaning = "Each value is the code q in 0..254 of one grid voxel of the mFo-DFc difference map (near-symmetric around zero, i.e. around a mid-range code); rho = min + q*(max-min)/254 with per-map min/max in the index."
+role = "primary"
+representation_class = "derived_operational_numeric"
+representation_notes = "Same server quantization as the 2Fo-Fc series (IntervalQuantization numSteps=255 over the per-map min..max of the float32 map, ByteArray uint8), emitted unchanged. Kept as a separate series because the difference map is a distinct statistical regime (symmetric residual noise with sparse peaks) from the positive-skewed 2Fo-Fc density; drop it if the breadth gate finds it redundant."
+source_resources = ["volserver_cell_responses"]
+source_format = "BinaryCIF 0.3.0 (MessagePack) VolumeServer 0.9.8 cell response"
+source_field = "data block FO-FC, category _volume_data_3d, column values (IntervalQuantization -> ByteArray uint8 payload)"
+filtered_input_path = "filtered/rcsb_volserver_xray_2fofc_density_u8/entry_metadata.jsonl"
+filtering = "Same 120 entries and voxel set as the 2Fo-Fc series."
+missing_value_policy = "Same as the 2Fo-Fc series: no missing voxels; any mask, count mismatch or out-of-interval code is fatal."
+conversion = "Same as the 2Fo-Fc series (server order, sample_count[0] fastest)."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 3-D volume"
+sample_geometry = "crystallographic_unit_cell_grid"
+sample_rank = 3
+sample_axes = ["sample_axis_0_fastest", "sample_axis_1", "sample_axis_2_slowest"]
+natural_record_kind = "pdb_xray_entry_unit_cell_fofc_difference_map"
+sample_count = 120
+total_size_bytes = 177941144
+output_path = "samples/rcsb_volserver_xray_2fofc_density_u8/xray_fofc_difference_density_codes_u8/"

@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "pride_pxd087434_timstof_ms1_tof_index_u32"
+name = "PRIDE PXD087434 timsTOF Pro MS1 Frame TOF Digitizer Indices (uint32)"
+description = "Decoded absolute time-of-flight digitizer indices of every detected ion peak in 256 MS1 trapped-ion-mobility frames (32 evenly spaced per run) from eight Bruker timsTOF Pro diaPASEF raw runs of mouse brain mitochondria (PRIDE PXD087434, CC0)."
+homepage = "https://www.ebi.ac.uk/pride/archive/projects/PXD087434"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal (Public Domain Dedication)"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "Wang F. et al., Proteomics of isolated brain mitochondria from WT and Hpdl-deficient mice at P7, PRIDE Archive PXD087434, doi:10.6019/PXD087434."
+notes = "PRIDE v3 project record states \"license\": \"Creative Commons Public Domain (CC0)\"; download.sh re-checks it on every run."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official EMBL-EBI PRIDE Archive FTP area (served over http); raw instrument output of mouse tissue samples."
+usage_notes = "Only per-peak TOF digitizer indices are emitted. Instrument metadata (operator field 'Admin', instrument serial) is not emitted."
+
+[[origins]]
+id = "pride_pxd087434"
+name = "PRIDE Archive project PXD087434"
+url = "https://www.ebi.ac.uk/pride/archive/projects/PXD087434"
+type = "data_portal"
+notes = "Project metadata via https://www.ebi.ac.uk/pride/ws/archive/v3/projects/PXD087434 ; files via http://ftp.pride.ebi.ac.uk/pride/data/archive/2026/11/PXD087434/ (HTTPS to ftp.pride.ebi.ac.uk is refused by the proxy; http with 206 ranges works)."
+
+[[resources]]
+id = "pride_project_metadata"
+origin = "pride_pxd087434"
+url = "https://www.ebi.ac.uk/pride/ws/archive/v3/projects/PXD087434"
+type = "api_query_result"
+version = "published 2026-11-17"
+access = "Anonymous JSON API; license, accession and instrument are validated."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/pride_pxd087434_timstof_ms1_tof_index_u32/project.json"
+notes = "Companion file list https://www.ebi.ac.uk/pride/ws/archive/v3/projects/PXD087434/files?pageSize=200&page=0 is saved as files.json and every pinned zip size is checked against it."
+
+[[resources]]
+id = "timstof_raw_runs"
+origin = "pride_pxd087434"
+url = "http://ftp.pride.ebi.ac.uk/pride/data/archive/2026/11/PXD087434/"
+type = "archive"
+version = "8 .d.zip runs XD01695DA_{Homo1..4,WT1..4} (acquisitions 46433-46441), uploaded 2026-11-17"
+access = "Anonymous plain-http byte ranges. For each zip the analysis.tdf and analysis.tdf_bin DEFLATE members are streamed by exact range and inflated; zips are never stored. Member offsets, sizes and CRC32 values are pinned in scripts/runs.tsv (from the zip central directories) and checked over the full inflated members."
+size_bytes = 9761403557
+sha256 = ""
+local_path = "downloads/pride_pxd087434_timstof_ms1_tof_index_u32/"
+notes = "size_bytes is the sum of the 8 zip sizes (1,099,458,615-1,287,200,615 each); PRIDE publishes no checksums, so integrity rests on pinned zip sizes and member CRC32s. Kept locally per run: analysis.tdf (~47.7 MB SQLite) plus 32 verbatim MS1 frame blobs and extract_ok.json with their SHA-256."
+
+[local_paths]
+downloads = "downloads/pride_pxd087434_timstof_ms1_tof_index_u32/"
+filtered = "filtered/pride_pxd087434_timstof_ms1_tof_index_u32/"
+index = "index/pride_pxd087434_timstof_ms1_tof_index_u32/"
+samples = "samples/pride_pxd087434_timstof_ms1_tof_index_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/pride_pxd087434_timstof_ms1_tof_index_u32/samples.jsonl"
+summary = "Stream each pinned timsTOF run, keep analysis.tdf and the compressed blobs of 32 evenly spaced MS1 frames, then decode each frame (zstd, 4-plane byte unshuffle, per-scan delta decoding) into one little-endian uint32 array of absolute TOF digitizer indices."
+deterministic_notes = "Frame selection: MS1 frames (MsMsType = 0) of a run ordered by Frames.Id, n = 752-753; pick indices floor((2k+1) n / 64), k = 0..31. GlobalMetadata pins: TimsCompressionType 2, DigitizerNumSamples 270360, InstrumentName ' timsTOF Pro', AcquisitionSoftwareVersion 2.0.18.0, MethodName fastDA_TimsControl_V2.m, m/z 300-1500. Every frame must decode to exactly Frames.NumPeaks values, all < 270360, strictly ascending within each of the 687 scans; verify.sh re-decodes with an independent single-pass decoder and byte-compares. Realized: 256 samples, 64,379,579 values, median 309,771 values per sample (upper-middle sample 310,515)."
+
+[[series]]
+id = "ms1_frame_tof_index_u32"
+description = "Absolute TOF digitizer index of each detected ion peak in one MS1 TIMS frame."
+semantic_meaning = "Time-of-flight digitizer sample index (0..270359, maps to m/z 300-1500 via the run's MzCalibration) of every centroided ion peak recorded in one ~100 ms trapped-ion-mobility MS1 ramp; values are laid out scan by scan (687 mobility scans), ascending within each scan."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The instrument stores, per scan, TOF index deltas as uint32; the absolute index is the documented running sum minus one (the same value Bruker's SDK returns as tof index). No rescaling or remapping is applied."
+source_resources = ["timstof_raw_runs"]
+source_format = "Bruker TDF (analysis.tdf_bin frame blobs, TimsCompressionType 2: zstd + 4-plane byte shuffle; analysis.tdf SQLite Frames table)"
+source_field = "per-peak TOF index of MS1 frames (MsMsType = 0)"
+filtered_input_path = "filtered/pride_pxd087434_timstof_ms1_tof_index_u32/ingest_stats.json"
+filtering = "Only MS1 frames (MsMsType 0), 32 evenly spaced per run over the full LC gradient, 8 runs. diaPASEF MS2 frames (MsMsType 9, ~15k peaks, different regime) and per-peak intensities (small counts, hollow at uint32) are excluded; scan numbers are implicit in the layout and not emitted."
+missing_value_policy = "No missing values exist in the format. Any blob whose header, zstd payload, scan counts, peak total (vs Frames.NumPeaks), TOF range (>= DigitizerNumSamples) or per-scan ordering is inconsistent fails the build; nothing is dropped or imputed."
+conversion = "blob = tdf_bin[TimsId : TimsId + u32 size]; zstd-decompress blob[8:]; un-shuffle the four byte planes into N little-endian uint32 words w; scan i < 686 holds w[i+1]/2 peaks, the last scan the remainder of (N-687)/2; tof_delta = w[687 + 2j]; tof = delta - 1 for the first peak of a scan, previous + delta otherwise; write all tof values of the frame in scan order as little-endian uint32."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "ion_mobility_frame_peak_list_in_scan_order"
+sample_rank = 1
+sample_axes = ["peak (scan-major, ascending TOF within scan)"]
+natural_record_kind = "timstof_ms1_tims_frame"
+sample_count = 256
+total_size_bytes = 257518316
+output_path = "samples/pride_pxd087434_timstof_ms1_tof_index_u32/ms1_frame_tof_index_u32/"

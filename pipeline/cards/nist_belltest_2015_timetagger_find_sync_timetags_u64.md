@@ -1,0 +1,26 @@
+# NIST Loophole-Free Bell Test (Shalm et al. 2015) Raw FPGA Time-Tagger Streams, Alice and Bob Stations: Per-Event Photon-Detection and Sync Timetags from the find_sync Runs (about 78 ps ticks), Native UInt64
+
+- Candidate id: `nist_belltest_2015_timetagger_find_sync_timetags_u64`
+- Width: uint64
+- Quantity: Absolute time-tagger timestamps (u64 ticks, about 1.4e15, so they use about 51 bits) for every event the station's custom FPGA time tagger recorded: superconducting-nanowire photon detections on channels 0/2/4 interleaved with the 100 kHz laser-sync channel 6. One time-ordered stream per run per station.
+- Source: https://www.nist.gov/pml/applied-physics-division/bell-test-research-software-and-data
+- Resources: https://nist-belltestdata.s3.amazonaws.com/?list-type=2&prefix=belldata/rawdata_from_servers/, https://nist-belltestdata.s3.amazonaws.com/belldata/rawdata_from_servers/alice/2015_09_18/00_03_find_sync.T1.dat.zip, https://nist-belltestdata.s3.amazonaws.com/belldata/rawdata_from_servers/bob/2015_09_18/00_03_find_sync.T2.dat.zip, https://s3.amazonaws.com/nist-belltestdata/belldata/code/analysis/DataProcessingDescription.pdf
+- License: US Government work by NIST (17 U.S.C. §105): not subject to copyright in the United States. Openly published by NIST.
+- License evidence: https://www.nist.gov/open/license
+- License quote: Data/works created by NIST employees that are not covered by the Standard Reference Data Act are subject to 17 U.S.C. §105 and generally are not subject to copyright protection within the United States.
+- Natural record: One find_sync time-tagger run file for one station (alice *.T1.dat or bob *.T2.dat), inside a single-member deflate zip. The sample is the full u64 timetag column of that run, about 240k-490k events.
+- Estimated samples: 80
+- Estimated primary values: 33,000,000
+- Estimated download bytes: 145,521,293
+- Estimated primary bytes: 267,000,000
+- Decode path: curl each find_sync zip (85 keys under rawdata_from_servers/{alice,bob}/2015_09_1{8,9}/, 145.5 MB total; skip the near-empty 198-byte objects). stdlib zipfile reads the single .dat member. The member is 24-byte little-endian records <QQQ> = (channel u64 in {0,2,4,6} plus rare 5/64 markers, timetag u64, flag u64 in {0,1}). Drop the final trailer record, whose second word is a YYYYMMDDhhmmss date stamp. Emit the timetag field as LE uint64. Channel and flag can go out as auxiliary series. Probe on 00_03_find_sync.T1.dat: 11,652,072 bytes = 485,503 records exactly (len % 24 == 0). Timetags rise monotonically except at the trailer.
+- Novelty kind: new_source
+- Measurement type: photon_event_times
+- Instrument line: nist_bell_test_fpga_time_tagger
+- Archive collection: nist-belltestdata.s3.amazonaws.com/belldata/rawdata_from_servers
+- Novelty evidence: novelty.py --url https://nist-belltestdata.s3.amazonaws.com/belldata/ gives no URL matches. Term matches for bell/timetag/loophole are unrelated substring hits only. The photon_event_times type holds only fermi_gbm_tte_nai_photon_arrival_times_f64 (f64 MET seconds, verdict STRONG) and mast_hst_cos_fuv_rawtag_photon_time_f32. Nothing in the corpus is a native integer TDC/time-tagger tick stream, a regime the user's priorities name explicitly. Nothing in datasets/, staging/, the registry or pipeline/candidates.tsv mentions carbontracker or belltest.
+- Homogeneity: One instrument class (identical custom FPGA time taggers at the Alice and Bob stations), one tick unit, one run type (find_sync clock-alignment runs, 2015-09-18/19). The longer pockels-cell Bell runs (0.3-2 GB zips, some multi-part .z01) are deliberately excluded to stay homogeneous and bounded. Each sample is the tagger's own single time-ordered output stream. Splitting by channel would be preparing data, not collecting it.
+- Risks: (1) A judge may treat sorted event timestamps as auxiliary, as in the IceCube MJD screen-out. Counter-argument: here the timetag is the instrument's measurement (the experiment is coincidence timing), with no other measurement column, and accepted GBM TTE is precedent. (2) The record layout is inferred from the probe (channel/timetag/flag), so the builder should confirm it against DataProcessingDescription.pdf or the bell_analysis_code reader. (3) Two non-monotone deltas per file (the trailer and possibly a marker record) must be handled. (4) find_sync runs are calibration runs; the README must say so. (5) The data comes from a NIST-led collaboration; the rights basis is NIST's 17 USC 105 statement, with no explicit CC grant.
+- Probe evidence: S3 listing of belldata/rawdata_from_servers/ gives 110 objects (30.6 GB), 85 of them find_sync zips (alice 42, bob 43, median 1.81 MB, max 2.70 MB, total 145,521,293 B). One-byte range GET on bob 01_04_find_sync.T1 returned 206. Full fetch of alice 00_03_find_sync.T1.dat.zip (2.1 MB) gave a member of 11,652,072 B = 485,503 x 24 B. Channels: 6:194,915, 2:98,650, 4:96,265, 0:95,669. Flag: 1:246,484, 0:239,019. Top timetag deltas are 49/50/62/63/64 ticks (detection/sync pairs) and 129,040-129,055 ticks (the 100 kHz sync period, about 78 ps/tick), with 25,748 distinct deltas, so the stream is strongly quasi-periodic with jitter.
+
+Proposed by the autocollect scout on 2026-12-16 (transcript `.data/pipeline/logs/scout_64bit/scout.20261216_001643_641532.jsonl`).

@@ -1,0 +1,102 @@
+manifest_version = 1
+dataset_id = "xatu_evm_structlog_program_counter_u16"
+name = "ethPandaOps Xatu Canonical Execution Transaction Structlogs: Per-Block EVM Opcode-Level Program-Counter Traces, Ethereum Mainnet (uint16)"
+description = "EVM program counter (byte offset of the executing opcode inside the running contract's bytecode) at every executed opcode step of every traced transaction of an Ethereum mainnet block, from the ethPandaOps Xatu public parquet export of table canonical_execution_transaction_structlog (CC BY 4.0). One sample per block: all structlog rows of that block in execution order (transaction_index ascending, then structlog index ascending), as little-endian uint16. 90 blocks: blocks C+50..C+52 of 30 pinned 100-block chunks evenly spread over the populated export window (blocks 22,731,350 .. 24,294,252, about 2025-06-18 .. 2026-01-22). Only the needed column chunks are fetched by footer-driven HTTP range projection. Each block is checked complete against canonical_execution_transaction (gas cross-check) and against the opcode semantics of consecutive steps."
+homepage = "https://github.com/ethpandaops/xatu-data"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://github.com/ethpandaops/xatu-data/blob/master/README.md"
+citation = "ethPandaOps, Xatu data (mainnet canonical_execution_transaction_structlog and canonical_execution_transaction), https://github.com/ethpandaops/xatu-data, CC BY 4.0."
+notes = "The xatu-data README states 'This work is licensed under CC BY 4.0' and, in its License section, '- Code: MIT (./LICENSE) - Data: CC BY (https://creativecommons.org/licenses/by/4.0/deed.en)'. The schema page schema/canonical_execution_.md documents the exact data.ethpandaops.io/xatu/NETWORK/databases/default/canonical_execution_transaction_structlog/100/CHUNK_NUMBER.parquet paths fetched here (availability 22,731,300 to 24,294,300 on mainnet). Same host, publisher and license as the accepted xatu_execution_tx_gas_used_u32, xatu_execution_block_base_fee_per_gas_wei_u64, xatu_beacon_validator_balances_gwei_u64 and xatu_mev_relay_builder_bid_value_wei_u64. CC BY 4.0 permits redistribution and derivative use with attribution."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ethPandaOps public parquet bucket (Cloudflare, anonymous, Range-capable). Only seven numeric/opcode column chunks of the structlog files (block_number, transaction_index, index, program_counter, operation, depth, transaction_gas) and six numeric column chunks of the transaction files (block_number, transaction_index, gas_used, transaction_type, n_input_zero_bytes, n_input_nonzero_bytes) are fetched; hashes, addresses, calldata, return data and values are never downloaded."
+usage_notes = "Public blockchain execution traces (bytecode offsets). No personal or sensitive content in the emitted values."
+
+[[origins]]
+id = "ethpandaops_xatu"
+name = "ethPandaOps Xatu public parquet exports"
+url = "https://github.com/ethpandaops/xatu-data/blob/master/schema/canonical_execution_.md"
+type = "bucket"
+notes = "Exports of the Xatu ClickHouse tables default.canonical_execution_transaction_structlog (100-block chunks, ClickHouse v25.6, ZSTD, 70-190 row groups of about 1M rows each, 0.5-1.7 GB per file) and default.canonical_execution_transaction (1000-block chunks, one row group). Structlog rows are ordered by block_number only: a transaction's steps are scattered over the adjacent row groups that cover its block, in ascending index order inside each row group. On 2026-12-16 the structlog exports between about 23,721,300 and 24,041,300 (and isolated chunks such as 24,000,000) are empty 620-647 byte files, and the transaction exports 23,285,000..23,295,999 are empty or partial."
+
+[[resources]]
+id = "structlog_projection"
+origin = "ethpandaops_xatu"
+url = "https://data.ethpandaops.io/xatu/mainnet/databases/default/canonical_execution_transaction_structlog/100/<CHUNK>.parquet"
+type = "other"
+version = "30 chunks pinned in chunks.tsv by content-length and multipart ETag (discover.sh, 2026-12-16)"
+access = "Public anonymous HTTPS with Range support. download.sh range-GETs the 8-byte trailer, the footer, and seven column chunks of every row group whose block_number statistics intersect blocks C+50..C+52; whole files are never fetched."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/xatu_evm_structlog_program_counter_u16/<CHUNK>/{sl_tail8,sl_footer,rg<k>.<column>}.bin"
+notes = "The 30 remote objects total about 26.8 GB; the projection is about 555 MB of column chunks plus about 9 MB of footers. size_bytes/sha256 are per object in chunks.tsv (content-length + multipart ETag). Example pins: 22731300.parquet 624,758,281 B ETag f55bfb98a907dfc39a38682104e5f12f-75; 24294200.parquet 1,142,472,068 B ETag 8cea5f40d819f8ea0ab564a725ae5b1a-137."
+
+[[resources]]
+id = "transaction_projection"
+origin = "ethpandaops_xatu"
+url = "https://data.ethpandaops.io/xatu/mainnet/databases/default/canonical_execution_transaction/1000/<TX_CHUNK>.parquet"
+type = "other"
+version = "30 objects pinned in chunks.tsv by content-length and multipart ETag; each has footer block_number statistics spanning exactly its 1000 blocks"
+access = "Public anonymous HTTPS with Range support; trailer, footer and six column chunks only (about 1.2 MB per object)."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/xatu_evm_structlog_program_counter_u16/<CHUNK>/{tx_tail8,tx_footer,tx<k>.<column>}.bin"
+notes = "Used only for the per-block completeness cross-check (see deterministic_notes). Not emitted."
+
+[[resources]]
+id = "decoder_reference"
+origin = "ethpandaops_xatu"
+url = "https://data.ethpandaops.io/xatu/mainnet/databases/default/canonical_execution_transaction_structlog/100/23500000.parquet"
+type = "other"
+version = "object pinned at 803,489,148 B, ETag 258fea8f2073fde74bc1f62ae86ef634-96; bytes 332,030,991..332,655,589 (row group 60, program_counter column chunk)"
+access = "One 624,599-byte range GET."
+size_bytes = 624599
+sha256 = "b8a61cfb4aad55957f8c83031a58348dab573c2fad0d815e6c159eabd1f32102"
+local_path = "downloads/xatu_evm_structlog_program_counter_u16/reference/rg60.program_counter.bin"
+notes = "Real-data decoder reference from the author-phase probe (block 23,500,059): must decode to 305,150 values starting 7743, 7748, 7756, 7763 (min 0, max 24,436) whose uint16 LE bytes hash to 464a50777bba11900fe356dbb85a41e37cc4e752a7989772638ee079c5bee46e. Checked by download, build and verify. Not emitted."
+
+[local_paths]
+downloads = "downloads/xatu_evm_structlog_program_counter_u16/"
+extracted = "extracted/xatu_evm_structlog_program_counter_u16/"
+filtered = "filtered/xatu_evm_structlog_program_counter_u16/"
+index = "index/xatu_evm_structlog_program_counter_u16/"
+samples = "samples/xatu_evm_structlog_program_counter_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/xatu_evm_structlog_program_counter_u16/samples.jsonl"
+summary = "Check each pinned structlog and transaction object (size + ETag), range-fetch the parquet footers and the needed column chunks, decode them with a pure-stdlib parquet reader (Thrift compact, ZSTD via compression.zstd, dictionary/PLAIN pages), gather all rows of each selected block from every row group whose block_number statistics cover it, stable-sort by (transaction_index, index), validate the block, and write program_counter as little-endian uint16, one file per block."
+deterministic_notes = "Pinned: chunks.tsv (30 structlog chunks + the 1000-block transaction object containing each). Selection rule in discover.sh: targets evenly spaced over the two populated export windows 22,731,300..23,716,300 and 24,046,300..24,294,200 laid end to end; the first chunk at or after each target whose structlog export is >= 10 MB with footer block_number statistics spanning exactly C..C+99, and whose transaction export has statistics spanning its 1000 blocks. Blocks C+50, C+51, C+52 of each chunk (90 candidate blocks). Order inside a block: ascending (transaction_index, index). Block validation (a failing block is dropped and logged in build.latest.log and ingest_stats.json, never patched): unique (transaction_index, index) keys; every transaction's index exactly 0..n-1; one transaction_gas per transaction; no empty operation; canonical cross-check (structlog transaction k is the k-th canonical transaction of type 0/1/2, its transaction_gas must equal that receipt's gas_used, and every type 0/1/2 transaction without structlog rows must have exactly the no-code gas 21000 + 10*zero_bytes + 40*nonzero_bytes, i.e. executed no opcode; fallback mappings skip only type 3, or nothing); opcode-step identity on every consecutive pair of steps of one transaction at the same depth (PUSHn -> pc+1+n, JUMP -> JUMPDEST, JUMPI -> JUMPDEST or pc+1, frame exits skipped, any other opcode -> pc+1), zero violations allowed; at least 1000 steps. Any program_counter outside 0..65535 aborts the build (no clamping). verify.sh re-derives every block by direct placement at [transaction][index] (no sort), re-implements the cross-check and the opcode-step identity, compares bytes, sha256, index fields, manifest totals and ingest stats, and rejects samples with < 100 distinct values, a single value >= 80% of all values, or below-floor output."
+
+[[series]]
+id = "program_counter_u16"
+description = "EVM program counter at every executed opcode step of every traced transaction of one Ethereum mainnet block, in execution order."
+semantic_meaning = "canonical_execution_transaction_structlog.program_counter: the byte offset, inside the bytecode of the contract executing in the current call frame, of the opcode executed at this step (the 'pc' field of the geth structLogger trace). Consecutive steps in one frame advance by the opcode width (1, or 1+n after PUSHn) except at JUMP/JUMPI targets; call frames switch to another contract's code (and back) at CALL-family opcodes and returns. Deployed code is capped at 24,576 bytes (EIP-170) and initcode at 49,152 (EIP-3860), so every value fits uint16; observed max 24,548."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Upstream column is UInt32 (parquet INT32, unsigned). Every value lies in [0, 49152] by protocol and is emitted unchanged as uint16; a value above 65535 aborts the build rather than being clipped. No delta, remap or quantization."
+source_resources = ["structlog_projection", "transaction_projection", "decoder_reference"]
+source_format = "Apache Parquet (ClickHouse v25.6, ZSTD), Xatu table default.canonical_execution_transaction_structlog"
+source_field = "program_counter"
+filtered_input_path = "filtered/xatu_evm_structlog_program_counter_u16/"
+filtering = "90 candidate blocks (C+50..C+52 of 30 pinned chunks), all 90 kept; all structlog rows of each kept block. In the first export window (blocks <= 23,716,300, 72 blocks) the upstream structlog export omits EIP-4844 blob (type 3) and EIP-7702 set-code (type 4) transactions, so those samples are the execution trace of all type 0/1/2 transactions (182 of 15,791 canonical transactions excluded, 85 of them code-executing). In the second window (blocks >= 24,046,300, 18 blocks) the re-export includes types 3/4 (identity mapping verified by the gas cross-check), so those samples cover every transaction. Mapping and excluded-transaction counts are recorded per sample in the index."
+missing_value_policy = "All seven structlog columns are REQUIRED (no nulls). A block with a duplicated or missing structlog step, a code-executing type 0/1/2 transaction absent from the structlog, a transaction_gas/gas_used mismatch, an opcode-step violation, or fewer than 1000 steps is dropped whole (logged); transactions are never partially emitted and blocks are never patched. A value outside uint16 or a malformed page is fatal."
+conversion = "Thrift compact footer and page headers decoded; ZSTD pages decompressed with Python's compression.zstd; PLAIN dictionary page plus RLE_DICTIONARY data pages. Rows of a block gathered from all covering row groups, stable-sorted by (transaction_index, index), and program_counter packed as '<H'. One file per block: samples/<id>/program_counter_u16/block_<BLOCK>.bin."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous numeric array"
+sample_geometry = "per_block_opcode_step_sequence"
+sample_rank = 1
+sample_axes = ["executed opcode step (transaction_index, structlog index order)"]
+natural_record_kind = "ethereum_block_execution_trace"
+sample_count = 90
+total_size_bytes = 165893726
+output_path = "samples/xatu_evm_structlog_program_counter_u16/program_counter_u16/"

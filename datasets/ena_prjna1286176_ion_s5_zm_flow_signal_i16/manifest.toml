@@ -1,0 +1,115 @@
+manifest_version = 1
+dataset_id = "ena_prjna1286176_ion_s5_zm_flow_signal_i16"
+name = "ENA PRJNA1286176 Ion GeneStudio S5 Plus (Ion 530) Torrent Suite Per-Flow Signals (BAM ZM:B:s) Int16"
+description = "Native int16 Ion Torrent semiconductor-sequencing per-nucleotide-flow incorporation signals (Torrent Suite BaseCaller BAM aux tag ZM:B:s, 256 x estimated homopolymer length) for every read of 10 original submitted unaligned BAMs (one barcoded sample each, two Ion 530 chips) of an olive-tree rhizosphere/endosphere 16S/ITS amplicon study (NCBI BioProject PRJNA1286176, mirrored by ENA)."
+homepage = "https://www.ebi.ac.uk/ena/browser/view/PRJNA1286176"
+
+[license]
+name = "INSDC open data policy (no use restrictions)"
+spdx = "LicenseRef-INSDC-no-restrictions"
+url = "https://www.insdc.org/policy"
+citation = "NCBI BioProject PRJNA1286176 (olive microbiome; Ion GeneStudio S5 Plus 16S/ITS amplicons), SRA runs SRR34395436-SRR34395490 as listed in sources.tsv; served by the European Nucleotide Archive."
+notes = "INSDC policy: 'INSDC Members exchange data and make exchanged data freely accessible without restrictive licensing as part of the scientific record'; 'no use restrictions or licensing requirements will be included in any sequence data records, and no restrictions or licensing fees will be placed on the redistribution or use of the database by any party.' Same basis as accepted ena_prjeb2065_454_sff_flowgrams_u16. Runs public since 2025-08-02."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Original submitter Torrent Suite BAM files served anonymously by ENA (ftp.sra.ebi.ac.uk vol1/srr). Material is environmental soil/plant (olive rhizosphere and root endosphere) bacterial 16S and fungal ITS amplicons; no human subjects."
+usage_notes = "Only the numeric ZM flow-signal arrays are emitted (plus an auxiliary per-read ZM length array). Read names, bases, qualities, other aux tags and the BAM header are parsed for validation only and are not stored."
+
+[[origins]]
+id = "ena"
+name = "European Nucleotide Archive (EMBL-EBI)"
+url = "https://www.ebi.ac.uk/ena/browser/view/PRJNA1286176"
+type = "data_portal"
+notes = "Study PRJNA1286176: 59 Ion GeneStudio S5 Plus read runs with one submitted .bam each (42 MB - 903 MB, ~27 GB total) plus one run without a submitted file."
+
+[[resources]]
+id = "ena_filereport"
+origin = "ena"
+url = "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=PRJNA1286176&result=read_run&fields=run_accession,sample_accession,library_name,instrument_model,read_count,base_count,submitted_ftp,submitted_bytes,submitted_md5&format=tsv"
+type = "api_query_result"
+version = "fetched 2026-12-16"
+access = "Public anonymous ENA Portal API."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/ena_prjna1286176_ion_s5_zm_flow_signal_i16/filereport_PRJNA1286176.tsv"
+notes = "Cross-check only: every pinned file must still be listed with the same run, submitted_bytes, submitted_md5, read_count and instrument_model 'Ion GeneStudio S5 Plus'. Not pinned by size (ENA formatting may vary)."
+
+[[resources]]
+id = "torrent_bams"
+origin = "ena"
+url = "ftp://ftp.sra.ebi.ac.uk/vol1/srr/SRR343/"
+type = "file"
+version = "ENA submitted files, public 2025-08-02"
+access = "Direct anonymous ftp:// (http:// fallback) from ftp.sra.ebi.ac.uk; resumable curl with stall limits. https:// returned proxy 503s during probing."
+size_bytes = 710447362
+sha256 = ""
+local_path = "downloads/ena_prjna1286176_ion_s5_zm_flow_signal_i16/"
+notes = "10 whole files pinned in sources.tsv with ENA submitted_md5/submitted_bytes and read_count. Selection: the 10 smallest submitted BAMs of the project (42.5-89.5 MB): 7 bacterial 16S (chip DAJB00575) and 3 fungal ITS (chip DAJB00568)."
+
+[local_paths]
+downloads = "downloads/ena_prjna1286176_ion_s5_zm_flow_signal_i16/"
+filtered = "filtered/ena_prjna1286176_ion_s5_zm_flow_signal_i16/"
+index = "index/ena_prjna1286176_ion_s5_zm_flow_signal_i16/"
+samples = "samples/ena_prjna1286176_ion_s5_zm_flow_signal_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ena_prjna1286176_ion_s5_zm_flow_signal_i16/samples.jsonl"
+summary = "Fetch 10 pinned whole Torrent Suite BAMs, strictly decode BGZF + BAM, keep only each read's ZM:B:s int16 flow-signal array, and emit one little-endian int16 sample per BAM (reads in file order, flows in flow order)."
+deterministic_notes = "Pins (sizes, ENA MD5s, read counts) live in sources.tsv. download.sh rejects files whose first BGZF block does not inflate to the BAM magic, that lack the BGZF EOF block, or whose size/MD5 differ. build.sh runs a synthetic self-test (all aux types A/c/C/s/S/i/I/f/Z/H/B, three BGZF block sizes, 12 rejection cases), then requires per file: every BGZF block CRC32/ISIZE valid and EOF terminated; n_ref = 0; every @PG BaseCaller VN 5.16-6/2ccc1088; one identical 850-flow FO string (sha256 pinned) across all read groups and files; a single KS = TCAG + IonCode barcode + GAT; a single PU s5/530/...; PL IONTORRENT; every record unaligned with exactly one ZM:B:s and a declared RG; aux fields ending exactly at the record end; read count equal to ENA read_count. verify.sh re-derives every sample with an independent gzip-module reader and requires byte equality, then checks index/manifest totals, sha256, min/max, the even int16 lattice (odd fraction <= 0.1%), negative 0-mer noise fraction 2-40%, 0/1/2-mer peak structure and nondegeneracy."
+
+[[series]]
+id = "ion_zm_flow_signal_i16"
+description = "Ion Torrent per-flow normalised incorporation signal (BAM ZM:B:s) for every read of one barcoded sample BAM."
+semantic_meaning = "Torrent Suite BaseCaller normalised, phase-corrected measured signal per nucleotide flow (pinned 850-flow order TACGTACGTCTGAGCATCGATCGATGTACAGC...), in units of 1/256 incorporated base: ~0 = no incorporation (with signed noise), ~256 = one base, ~450-512 = 2-mer, and so on. Values stored by the instrument software as signed int16 rounded to even numbers."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "ZM is stored in the BAM as a little-endian int16 typed array (B:s). Values, read order and flow order are copied untouched; nothing is rescaled. Arrays are ragged (each read covers flows up to its own last processed flow), so reads are concatenated in file order; the auxiliary ion_zm_read_flow_count_u16 series gives each read's length for exact re-splitting."
+source_resources = ["torrent_bams"]
+source_format = "Torrent Suite BaseCaller unaligned BAM (SAM spec BAM v1, BGZF)"
+source_field = "per-read aux tag ZM:B:s (measured flow signal x256, int16 array)"
+filtered_input_path = "filtered/ena_prjna1286176_ion_s5_zm_flow_signal_i16/build_stats.json"
+filtering = "All reads of each of the 10 pinned BAMs; every ZM value of every read. ZP, ZA, ZF, ZB, ZC, ZG, RG, PG tags, bases, qualities and read names are excluded."
+missing_value_policy = "No values are dropped or imputed; ZM has no missing-value sentinel. A read without exactly one ZM:B:s, any malformed BGZF block, BAM record or aux field, a header that breaks the instrument/flow-order/key/basecaller invariants, a read-count mismatch with ENA, or a size/MD5 mismatch is fatal."
+conversion = "Inflate BGZF blocks (raw deflate, CRC32/ISIZE checked), parse BAM header and records (32-byte fixed part, read name, cigar, 4-bit seq, qual), walk aux tags to ZM (type B, subtype s), and append its count x int16 little-endian bytes verbatim. One sample per BAM: concatenation over reads in file order (ragged [read, flow])."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian int16 array"
+sample_geometry = "ragged_read_by_flow_signal_matrix"
+sample_rank = 1
+sample_axes = ["read_flow"]
+natural_record_kind = "torrent_barcode_bam_file_flow_signal_matrix"
+sample_count = 10
+total_size_bytes = 750820920
+output_path = "samples/ena_prjna1286176_ion_s5_zm_flow_signal_i16/ion_zm_flow_signal_i16/"
+
+[[series]]
+id = "ion_zm_read_flow_count_u16"
+description = "Per-read ZM array length (number of flows carried by each read), in file order."
+semantic_meaning = "Bookkeeping: the count of int16 values each read contributes to the primary sample of the same BAM, so the ragged primary stream can be split back into reads."
+role = "auxiliary"
+representation_class = "native_numeric"
+representation_notes = "The BAM B-array element count of each read's ZM tag, stored as uint16 (max 850). Auxiliary only; not counted toward acceptance."
+source_resources = ["torrent_bams"]
+source_format = "Torrent Suite BaseCaller unaligned BAM (SAM spec BAM v1, BGZF)"
+source_field = "per-read aux tag ZM:B:s element count"
+filtered_input_path = "filtered/ena_prjna1286176_ion_s5_zm_flow_signal_i16/build_stats.json"
+filtering = "One value per read of each pinned BAM."
+missing_value_policy = "None; every read has a ZM array (otherwise the build fails)."
+conversion = "uint32 B-array count from the BAM, checked <= 65535, written as little-endian uint16; one sample per BAM."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array"
+sample_geometry = "per_read_count"
+sample_rank = 1
+sample_axes = ["read"]
+natural_record_kind = "torrent_barcode_bam_file_read_lengths"
+sample_count = 10
+total_size_bytes = 1535906
+output_path = "samples/ena_prjna1286176_ion_s5_zm_flow_signal_i16/ion_zm_read_flow_count_u16/"

@@ -1,0 +1,140 @@
+manifest_version = 1
+dataset_id = "hyperliquid_btc_l2book_level_size_price_u32"
+name = "Hyperliquid BTC Perpetual On-Chain Order Book (AWS Public Blockchain Data): Hourly L2 Snapshots, 20+20 Levels at ~0.55 s, Level Size in 1e-5 BTC Lots and Level Price in USD, uint32"
+description = "Resting size (exact integer number of 1e-5 BTC lots) and price (whole USD) of every level of every 20-bid + 20-ask L2 book snapshot of the Hyperliquid BTC perpetual (~6,400 snapshots per hour, median spacing ~0.55 s), from 120 hourly l2Book files spread evenly over 2025-01-01..2026-05-31 with the hour of day rotating, decoded from the LZ4-frame JSON Lines objects s3://aws-public-blockchain/v1.1/hyperliquid/mainnet/market_data/YYYYMMDD/H/l2Book/BTC.lz4. One hourly file = one sample per series; native ladder layout (per snapshot: 20 bids best->worst, then 20 asks best->worst)."
+homepage = "https://registry.opendata.aws/aws-public-blockchain/"
+
+[license]
+name = "MIT No Attribution"
+spdx = "MIT-0"
+url = "https://github.com/aws-samples/digital-assets-examples/blob/main/LICENSE"
+citation = "AWS Public Blockchain Data, Hyperliquid dataset (maintained by Hyperliquid), s3://aws-public-blockchain/v1.1/hyperliquid/ (Registry of Open Data on AWS: https://registry.opendata.aws/aws-public-blockchain/)."
+notes = "Rights basis: the Registry of Open Data on AWS entry 'AWS Public Blockchain Data' (https://github.com/awslabs/open-data-registry/blob/main/datasets/aws-public-blockchain.yaml) is 'ManagedBy: [Amazon Web Services](https://aws.amazon.com/)', sets a single dataset-level License field 'License: https://github.com/aws-samples/digital-assets-examples/blob/main/LICENSE', and lists this subfolder in its dataset table as '| Hyperliquid | Hyperliquid | `s3://aws-public-blockchain/v1.1/hyperliquid/` |' (maintained by Hyperliquid, i.e. a provider-maintained folder under the AWS-managed registry dataset). The referenced LICENSE is the MIT-0 text ('Permission is hereby granted, free of charge, to any person obtaining a copy ... to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies ...', no attribution condition). No separate Hyperliquid license or terms object exists in the bucket (ListObjectsV2 of v1.1/hyperliquid/ and v1.1/hyperliquid/mainnet/ returns only data prefixes, probed 2026-12-16). Same basis as the accepted recipe awsbc_eth_tx_eip1559_fee_bids_wei_i64 (there for the AWS-maintained Ethereum folder); here the folder is provider-maintained, which the registry's single License field still covers but which a reviewer may weigh. The emitted values are public exchange order-book facts (no accounts or addresses). download.sh re-fetches the registry yaml and LICENSE and re-checks these statements on every run."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official public S3 bucket of the Registry of Open Data on AWS (anonymous HTTPS, us-east-2, not requester-pays); objects pinned by key, size, ETag (single-part MD5) and S3 FULL_OBJECT SHA-256."
+usage_notes = "Aggregated L2 price levels only (price, total resting size, order count); no user addresses, order IDs or account information exist in these files."
+
+[[origins]]
+id = "aws_public_blockchain"
+name = "AWS Public Blockchain Data (Registry of Open Data on AWS), Hyperliquid folder"
+url = "https://registry.opendata.aws/aws-public-blockchain/"
+type = "bucket"
+notes = "s3://aws-public-blockchain, region us-east-2, browsable via https://aws-public-blockchain.s3.us-east-2.amazonaws.com/ (ListObjectsV2). Hyperliquid node market data: v1.1/hyperliquid/mainnet/market_data/YYYYMMDD/H/l2Book/<COIN>.lz4, one LZ4-frame JSON Lines object per coin per UTC hour (prefixes 20230415..20261202 as of 2026-12-16; objects re-uploaded 2026-11-03)."
+
+[[origins]]
+id = "aws_open_data_registry"
+name = "Registry of Open Data on AWS (awslabs/open-data-registry)"
+url = "https://github.com/awslabs/open-data-registry/blob/main/datasets/aws-public-blockchain.yaml"
+type = "repository"
+notes = "Dataset registry entry carrying the License field and the Hyperliquid path row."
+
+[[resources]]
+id = "registry_entry"
+origin = "aws_open_data_registry"
+url = "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/aws-public-blockchain.yaml"
+type = "file"
+version = "main (fetched 2026-12-16)"
+access = "Public anonymous; validated by content (License field, ManagedBy AWS, Hyperliquid row, bucket ARN)."
+size_bytes = 5896
+sha256 = "4a5e6f7757c1901e409eb133d98964a027a8cb592e44ce62aa9d9a547bf16bf3"
+local_path = "downloads/hyperliquid_btc_l2book_level_size_price_u32/license/aws-public-blockchain.yaml"
+notes = "License evidence; size/sha256 as fetched 2026-12-16, validated by content rather than checksum because the registry file is edited when providers are added."
+
+[[resources]]
+id = "registry_license"
+origin = "aws_open_data_registry"
+url = "https://raw.githubusercontent.com/aws-samples/digital-assets-examples/main/LICENSE"
+type = "file"
+version = "main (fetched 2026-12-16)"
+access = "Public anonymous; validated by content (MIT-0 grant text, no attribution condition)."
+size_bytes = 927
+sha256 = "ef47b4ae2a1a8d38ef87b38dc5927967e7b472ffa3f7d125e89dbc8353a1e7af"
+local_path = "downloads/hyperliquid_btc_l2book_level_size_price_u32/license/digital-assets-examples.LICENSE"
+notes = "The file the registry License field points to."
+
+[[resources]]
+id = "btc_l2book_hourly_files"
+origin = "aws_public_blockchain"
+url = "https://aws-public-blockchain.s3.us-east-2.amazonaws.com/v1.1/hyperliquid/mainnet/market_data/"
+type = "file"
+version = "120 objects pinned in resources.tsv (sample_id, date, hour, key, size, ETag, SHA-256, Last-Modified), resolved 2026-12-16 by scripts/discover.sh"
+access = "Anonymous HTTPS GET of each whole object (curl -C - resumable, stall-based abort). Each file must match its pinned size, its ETag as MD5 and its pinned S3 SHA-256, then fully decode and pass scripts/l2book.py check (coin BTC, 20+20 levels, 2,500-7,600 snapshots (feed outages at normal cadence are kept, e.g. 20251110 h07 has 14 gaps of 8-135 s and 3,981 snapshots; the median-spacing bound is the cadence-regime guard), median spacing 450-700 ms, integer prices, <= 5 size decimals) before it is kept."
+size_bytes = 138962596
+sha256 = ""
+local_path = "downloads/hyperliquid_btc_l2book_level_size_price_u32/<sample_id>.BTC.lz4"
+notes = "Per-object sizes 400,663-1,877,515 bytes (sum 138,962,596). Per-object SHA-256 values are in resources.tsv (x-amz-checksum-sha256, FULL_OBJECT)."
+
+[local_paths]
+downloads = "downloads/hyperliquid_btc_l2book_level_size_price_u32/"
+filtered = "filtered/hyperliquid_btc_l2book_level_size_price_u32/"
+index = "index/hyperliquid_btc_l2book_level_size_price_u32/"
+samples = "samples/hyperliquid_btc_l2book_level_size_price_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/hyperliquid_btc_l2book_level_size_price_u32/samples.jsonl"
+summary = "Fetch 120 pinned hourly BTC l2Book objects, decompress each LZ4 frame with a pure-stdlib decoder (scripts/lz4frame.py, byte-exact against the lz4 CLI), parse every JSON Lines snapshot, and emit per hourly file one little-endian uint32 sample of level sizes in 1e-5 BTC lots and one of level prices in USD, in native ladder order."
+deterministic_notes = "Selection (scripts/discover.sh): window 2025-01-01..2026-05-31 (516 days); sample i in 0..119 targets day start+floor(i*516/120) at hour (7*i) mod 24, falling back to the next hours / following days (<= +7) when an object is missing (whole days absent upstream 2025-10-16..22 and 2025-11-19..22) or smaller than 250,000 bytes. Excluded regimes: 2023-2024 (different cadence and file sizes) and everything from 2026-06-15 on (cadence drops in two steps: ~0.5 MB files from 2026-06-15 12h, ~0.22 MB / ~600 snapshots per hour at ~5.4 s from 2026-06-20, ~70 snapshots per hour by 2026-11). Pins: key, size, ETag (= MD5, single-part) and S3 SHA-256 per object (resources.tsv). Validation (fatal, download/build): LZ4 header/content xxHash32; every line channel l2Book, coin BTC, exactly 20 bids + 20 asks, bids strictly descending, asks strictly ascending, best bid < best ask, order count n >= 1, data.time non-decreasing except at most 20 backward steps of <= 1 s (feed-reconnect replays, e.g. -109 ms after an 18.8 s gap in 20251106 h00; file order kept) and within the file hour +-120 s, 2,500-7,600 snapshots (feed outages at normal cadence are kept, e.g. 20251110 h07 has 14 gaps of 8-135 s and 3,981 snapshots; the median-spacing bound is the cadence-regime guard), median spacing 450-700 ms, no snapshot whose 40 prices are all multiples of $10. Identical consecutive snapshots are kept (native records; counted in ingest_stats.json). Verify re-derives with decimal.Decimal and struct unpacking, cross-checks the LZ4 output against the lz4 CLI when it is installed, re-checks index fields (stored uint32 min/max, SHA-256), manifest totals, floors, >= 100 (size) / >= 40 (price) distinct values per sample and no value filling >= 80%."
+
+[[series]]
+id = "level_size_lots"
+description = "Resting size at each L2 price level of the Hyperliquid BTC perpetual book, as an exact integer count of 1e-5 BTC lots, 40 levels per ~0.55 s snapshot, one sample per hourly file."
+semantic_meaning = "sz of each aggregated L2 level: the total resting limit-order quantity at that price, in BTC, expressed in the instrument's native size unit (BTC szDecimals = 5, so 1 lot = 0.00001 BTC). Heavy-tailed: median ~56-120k lots (0.56-1.2 BTC), maxima ~2-13M lots (20-130 BTC); 42-61% of values exceed 65,535 in the probed hours, so the upper bytes of uint32 are used."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The venue stores sizes as fixed-point integers with 5 decimals (szDecimals = 5); the JSON decimal string is converted exactly (integer part * 100000 + fractional digits right-padded to 5) with no float rounding. uint32 holds up to 42,949.67295 BTC per level; any overflow is fatal."
+source_resources = ["btc_l2book_hourly_files"]
+source_format = "LZ4 frame (lz4 1.9 CLI, independent 4 MiB blocks, content checksum) containing JSON Lines, Hyperliquid node market_data l2Book channel"
+source_field = "raw.data.levels[side][level].sz (decimal string, BTC)"
+filtered_input_path = "filtered/hyperliquid_btc_l2book_level_size_price_u32/ingest_stats.json"
+filtering = "All snapshots of each pinned hourly BTC file, all 40 levels of each snapshot, in file order. No value filtering, deduplication or clipping. Other coins and other hours are not downloaded."
+missing_value_policy = "No missing values exist in the source format. A level without sz, a zero or negative size, more than 5 fractional digits, a value above uint32, a snapshot without exactly 20+20 levels, or a file outside the cadence bounds is fatal (no imputation, no skipping)."
+conversion = "LZ4 frame -> JSON Lines (pure-stdlib decoder) -> for each snapshot: bids[0..19] then asks[0..19] -> sz string '<int>.<frac>' -> int*100000 + int(frac.ljust(5,'0')) -> little-endian uint32; one .bin per hourly file."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "hourly_sequence_of_fixed_40_level_book_snapshots"
+sample_rank = 1
+sample_axes = ["snapshot_major_then_level (20 bids best->worst, 20 asks best->worst)"]
+natural_record_kind = "hyperliquid_hourly_l2book_file_btc"
+sample_count = 120
+total_size_bytes = 123273280
+output_path = "samples/hyperliquid_btc_l2book_level_size_price_u32/level_size_lots/"
+measurement_type = "order_book_quotes"
+instrument_line = "hyperliquid_l1_perp_clob_l2book_snapshots (Hyperliquid node market_data l2Book, BTC perpetual)"
+archive_collection = "aws_public_blockchain_v1_1_hyperliquid"
+
+[[series]]
+id = "level_price_usd"
+description = "Price of each L2 level of the Hyperliquid BTC perpetual book in whole USD (integer tick lattice), 40 levels per ~0.55 s snapshot, one sample per hourly file, aligned with level_size_lots."
+semantic_meaning = "px of each aggregated L2 level in USD. Every BTC px string in the window ends in '.0' (integer prices are always valid on Hyperliquid; BTC trades at $1 resolution here), so the value is the exact integer dollar price. Within a snapshot bids descend and asks ascend, mostly in $1 steps with gaps at empty prices; the ladder drifts with the market (window range roughly $60k-$126k, all above the uint16 range)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Exact integer of the decimal price string (fractional part must be exactly '.0'); no scaling. Highly redundant within and across snapshots by nature (a slowly moving integer ladder); kept as the second primary series because it is the genuine native price lattice, not a derived helper."
+source_resources = ["btc_l2book_hourly_files"]
+source_format = "LZ4 frame (lz4 1.9 CLI, independent 4 MiB blocks, content checksum) containing JSON Lines, Hyperliquid node market_data l2Book channel"
+source_field = "raw.data.levels[side][level].px (decimal string, USD)"
+filtered_input_path = "filtered/hyperliquid_btc_l2book_level_size_price_u32/ingest_stats.json"
+filtering = "Same snapshots and levels as level_size_lots, same order."
+missing_value_policy = "No missing values exist in the source format. A px not matching '<positive integer>.0', a non-monotone side, a crossed/locked book, or a snapshot whose 40 prices are all multiples of $10 (coarsened ladder) is fatal."
+conversion = "LZ4 frame -> JSON Lines -> for each snapshot: bids[0..19] then asks[0..19] -> px string '<int>.0' -> int -> little-endian uint32; one .bin per hourly file."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "hourly_sequence_of_fixed_40_level_book_snapshots"
+sample_rank = 1
+sample_axes = ["snapshot_major_then_level (20 bids best->worst, 20 asks best->worst)"]
+natural_record_kind = "hyperliquid_hourly_l2book_file_btc"
+sample_count = 120
+total_size_bytes = 123273280
+output_path = "samples/hyperliquid_btc_l2book_level_size_price_u32/level_price_usd/"
+measurement_type = "order_book_quotes"
+instrument_line = "hyperliquid_l1_perp_clob_l2book_snapshots (Hyperliquid node market_data l2Book, BTC perpetual)"
+archive_collection = "aws_public_blockchain_v1_1_hyperliquid"

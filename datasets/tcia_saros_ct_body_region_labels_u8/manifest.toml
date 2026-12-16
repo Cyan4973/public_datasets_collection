@@ -1,0 +1,101 @@
+manifest_version = 1
+dataset_id = "tcia_saros_ct_body_region_labels_u8"
+name = "SAROS Whole-Body CT Body-Region Segmentation Labels (annotated slices, uint8)"
+description = "Manually corrected per-voxel body-region class labels (0 background, 1-13 anatomical regions) on the sparsely annotated axial slices of 50 evenly spaced SAROS v2 CT cases, one uint8 slice stack per case."
+homepage = "https://www.cancerimagingarchive.net/analysis-result/saros/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Koitka, S., Baldini, G., Kroll, L., van Landeghem, N., Haubold, J., Sung Kim, M., Kleesiek, J., Nensa, F., & Hosch, R. (2023). SAROS - A large, heterogeneous, and sparsely annotated segmentation dataset on CT imaging data (SAROS) (Version 2) [Data set]. The Cancer Imaging Archive. https://doi.org/10.25737/SZ96-ZG60 ; Koitka et al. (2024) SAROS: A dataset for whole-body region and organ segmentation in CT imaging. Scientific Data 11. https://doi.org/10.1038/s41597-024-03337-6"
+notes = "The TCIA SAROS landing page data-access table lists 'SAROS Segmentations (NIfTI and ZIP)' and the 'Segmentation Information Spreadsheet' with License 'CC BY 4.0' linking creativecommons.org/licenses/by/4.0; it adds that users must abide by the TCIA Data Usage Policy. download.sh saves the page and checks the CC BY 4.0 text, the DOI and the v2 archive link. Only the segmentation labels are used; the source CT images (mixed licenses, some restricted) are never downloaded."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official TCIA analysis-result download of de-identified segmentation label volumes; no images, no DICOM headers. The Segmentation-Info CSV carries de-identified TCIA case IDs and sex, used only for index metadata (collection, region, orientation)."
+usage_notes = "Public CC BY 4.0 label maps; preserve the SAROS citation and DOI."
+
+[[origins]]
+id = "tcia_saros"
+name = "The Cancer Imaging Archive - SAROS analysis result"
+url = "https://www.cancerimagingarchive.net/analysis-result/saros/"
+type = "data_portal"
+notes = "Official TCIA analysis-result page (v2, updated 2024). The legacy wiki URL (pageId=157287899) serves v1 and is not used. TCIA wp-content upload URLs may move when the site is restructured."
+
+[[resources]]
+id = "saros_v2_nifti_zip"
+origin = "tcia_saros"
+url = "https://www.cancerimagingarchive.net/wp-content/uploads/SAROS-Collection-NIfTI-files-v2_03-70-2024.zip"
+type = "archive"
+version = "v2, Last-Modified 2024-03-07, ETag \"56f80db-613198b0c1a73\""
+access = "Direct public HTTPS download, fetched whole with curl -C - and stall limits."
+size_bytes = 91193563
+sha256 = "b509ff70fa69673b0697dac711a92b0e04476780feadf089927a7c8fcd7037e5"
+local_path = "downloads/tcia_saros_ct_body_region_labels_u8/SAROS-Collection-NIfTI-files-v2_03-70-2024.zip"
+notes = "5222 zip entries: 900 case_XXX/body-regions.nii.gz (used), 809 body-parts.nii.gz (ignored, a different quantity), directory entries, .DS_Store and __MACOSX/._* resource forks (ignored). Members use the data-descriptor flag; sizes come from the central directory (offset 90425173, 768368 bytes). Pinned: total size, SHA-256 of central directory + EOCD = 2a5af29f7a2ca8a34bb85899a109863ab2a7740e7faddd64bdc29485504ffa0a (covers every member CRC-32, checked on read). Whole-file SHA-256 pinned from the first download (2026-12-16) and enforced by download.sh."
+
+[[resources]]
+id = "saros_segmentation_info_csv"
+origin = "tcia_saros"
+url = "https://www.cancerimagingarchive.net/wp-content/uploads/Segmentation-Info_09-29-2023.csv"
+type = "file"
+version = "2023-09-29 (Last-Modified 2023-10-10)"
+access = "Direct public HTTPS download."
+size_bytes = 180787
+sha256 = "66d932459fbb9c294fcd1322ae55b7609d302909d342658de4f641acfe96a92e"
+local_path = "downloads/tcia_saros_ct_body_region_labels_u8/Segmentation-Info_09-29-2023.csv"
+notes = "900 rows: id, TCIA collection, anatomic_region (300 abdomen / 300 thorax / 300 wholebody), orientation_code (842 LPS, 58 LAI), split. Used only for index metadata."
+
+[[resources]]
+id = "saros_landing_page"
+origin = "tcia_saros"
+url = "https://www.cancerimagingarchive.net/analysis-result/saros/"
+type = "file"
+version = "fetched at download time"
+access = "Direct public HTTPS download."
+size_bytes = 345719
+sha256 = ""
+local_path = "downloads/tcia_saros_ct_body_region_labels_u8/saros_landing.html"
+notes = "License evidence; dynamic HTML, so not hash-pinned. download.sh requires the CC BY 4.0 text, the CC license link, the DOI and the v2 zip link."
+
+[local_paths]
+downloads = "downloads/tcia_saros_ct_body_region_labels_u8/"
+filtered = "filtered/tcia_saros_ct_body_region_labels_u8/"
+index = "index/tcia_saros_ct_body_region_labels_u8/"
+samples = "samples/tcia_saros_ct_body_region_labels_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/tcia_saros_ct_body_region_labels_u8/samples.jsonl"
+summary = "Read the pinned SAROS v2 zip locally, gunzip 50 evenly spaced case_XXX/body-regions.nii.gz volumes, parse the NIfTI-1 header, narrow labels losslessly to uint8, drop the axial slices that are entirely the ignore label 255, and write each case's remaining annotated slices in native order as one raw uint8 sample."
+deterministic_notes = "Case selection: sort the 900 body-regions case ids, take index floor(i*900/50) for i=0..49 (case_000, case_018, ..., case_882; 17 abdomen, 17 thorax, 16 whole-body cases from 14 TCIA collections). NIfTI checks: sizeof_hdr=348, magic n+1, dim[0]=3, datatype 2 (uint8) or 512 (uint16, all high bytes zero), matching bitpix, vox_offset read as float and integral, scl_slope 0 or 1 with scl_inter 0, exact payload length, values within {0..13,255}. Build fails if any kept slice still contains 255 or a sample is constant. verify.sh re-derives every sample from the archive with a separate header/array path and compares SHA-256, kept slice indices, shapes, label sets, floors and manifest totals."
+
+[[series]]
+id = "saros_body_region_label_u8"
+description = "Per-voxel body-region class labels on the manually annotated axial CT slices of one SAROS case."
+semantic_meaning = "Each byte is the SAROS body-region class of one CT voxel on an annotated 5 mm axial slice: 0 background/outside body, 1 subcutaneous tissue, 2 muscle, 3 abdominal cavity, 4 thoracic cavity, 5 bones, 6 parotid glands, 7 pericardium, 8 breast implant, 9 mediastinum, 10 brain, 11 spinal cord, 12 thyroid glands, 13 submandibular glands."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "SAROS label codes are emitted unchanged. v1 stored them as NIfTI uint8; v2 stores some cases as uint16 (datatype 512) with identical code values, which are narrowed losslessly back to uint8 after asserting every value is <= 255. No remapping or relabeling."
+source_resources = ["saros_v2_nifti_zip", "saros_segmentation_info_csv"]
+source_format = "gzip-compressed NIfTI-1 single-file (.nii.gz) 3D label volume inside the SAROS v2 zip"
+source_field = "body-regions.nii.gz voxel label array (dim 512 x 512 x N, x fastest)"
+filtered_input_path = "filtered/tcia_saros_ct_body_region_labels_u8/ingest_stats.json"
+filtering = "Only body-regions.nii.gz (body-parts.nii.gz is a different 6-class quantity and is excluded). 50 of 900 cases, evenly spaced over the sorted case ids. Within a case, keep the axial slices that are not entirely 255 (SAROS annotates every fifth slice, sometimes plus the last slice); the 255-filled unannotated slices (about 78-80% of each native volume) are dropped."
+missing_value_policy = "255 is the SAROS ignore label meaning 'slice not annotated'; it occurs only as whole slices and those slices are removed. The build fails if a kept slice contains any 255, so emitted samples contain only codes 0-13. All-background annotated slices (air above the head or below the feet) are real annotations and are kept. Malformed headers, unsupported datatypes, scaled labels, values outside {0..13,255}, or CRC errors are fatal."
+conversion = "zipfile read (CRC-32 checked) -> gzip.decompress -> NIfTI-1 header parse -> voxel payload at vox_offset (uint8 as is; uint16 little-endian narrowed to its low byte after asserting the high byte is zero) -> concatenate the kept z-slices in native stored order (x fastest, then y, then annotated slice) -> one raw uint8 file per case."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 label array"
+sample_geometry = "annotated_axial_slice_stack"
+sample_rank = 3
+sample_axes = ["annotated_axial_slice", "y", "x"]
+natural_record_kind = "saros_case_body_region_label_volume"
+sample_count = 50
+total_size_bytes = 284426240
+output_path = "samples/tcia_saros_ct_body_region_labels_u8/saros_body_region_label_u8/"

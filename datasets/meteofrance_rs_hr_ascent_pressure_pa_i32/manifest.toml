@@ -1,0 +1,80 @@
+manifest_version = 1
+dataset_id = "meteofrance_rs_hr_ascent_pressure_pa_i32"
+name = "Météo-France High-Resolution Radiosonde Ascent Pressure (Pa) Int32"
+description = "Per-level pressure p_niv (integer Pa, 10 Pa lattice) of complete high-resolution (~2 s) radiosonde ascents from the Météo-France upper-air network (13 Metropolitan, overseas and TAAF stations, 2022-2025 HR_complet CSV era), one ascent per sample as little-endian int32."
+homepage = "https://www.data.gouv.fr/datasets/radiosondages-1"
+
+[license]
+name = "Licence Ouverte / Open Licence version 2.0 (Etalab)"
+spdx = "etalab-2.0"  # SPDX id for Licence Ouverte 2.0 (data.gouv.fr id lov2)
+url = "https://www.etalab.gouv.fr/licence-ouverte-open-licence/"
+citation = "Météo-France, Radiosondages (open data), data.gouv.fr, https://www.data.gouv.fr/datasets/radiosondages-1"
+notes = "The data.gouv.fr API (https://www.data.gouv.fr/api/1/datasets/radiosondages-1/, checked 2026-12-16) returns license \"lov2\" for the Météo-France 'Radiosondages' dataset whose resources point at the anonymous OVH bucket meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/RS/. Licence Ouverte 2.0 permits reuse, redistribution and commercial use with attribution (source and date); it is compatible with CC BY 2.0+."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Météo-France open-data bucket linked from the data.gouv.fr dataset page; operational meteorological observations, no personal data."
+usage_notes = "Only the p_niv pressure column of the main station-level ascent block is emitted; altitude, temperature, humidity, wind, drift, partial-message blocks and wind-shear blocks are excluded."
+
+[[origins]]
+id = "meteofrance_ovh_s3"
+name = "Météo-France open-data object store (OVH S3, anonymous)"
+url = "https://meteofrance.s3.sbg.io.cloud.ovh.net/?prefix=data/OBS/RS/&delimiter=/"
+type = "bucket"
+notes = "Anonymous S3 ListObjects returns key, size and single-part MD5 ETag for every file; data.gouv.fr also exposes the same tree at https://files.data.gouv.fr/meteofrance/data/OBS/RS/."
+
+[[resources]]
+id = "rs_hr_complet_selection"
+origin = "meteofrance_ovh_s3"
+url = "https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/RS/"
+type = "file"
+version = "4,287 HR_complet CSV objects (2022-01..2025-12) pinned by key, size and MD5 ETag from ListObjects pages fetched 2026-12-16 (LastModified 2026-07)"
+access = "Direct anonymous HTTPS GET of each key listed in sources.tsv; size and MD5 validated."
+size_bytes = 1360721684
+sha256 = ""
+local_path = "downloads/meteofrance_rs_hr_ascent_pressure_pa_i32/csv/"
+notes = "Selection (discover.sh + scripts/rs_hr.py select): synoptic 00/12 UTC files of the 13 routine high-resolution stations, size >= 120,000 bytes, bucketed per (station, year, month, hour); 4 files per bucket at evenly spaced day-rank positions (all files when a bucket has <= 4). Per-file MD5s are in sources.tsv."
+
+[local_paths]
+downloads = "downloads/meteofrance_rs_hr_ascent_pressure_pa_i32/"
+filtered = "filtered/meteofrance_rs_hr_ascent_pressure_pa_i32/"
+index = "index/meteofrance_rs_hr_ascent_pressure_pa_i32/"
+samples = "samples/meteofrance_rs_hr_ascent_pressure_pa_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/meteofrance_rs_hr_ascent_pressure_pa_i32/samples.jsonl"
+summary = "Validate 4,287 pinned HR_complet CSVs, parse each file's blocks, select the main station-level ascent block, and emit its p_niv column as one little-endian int32 sample per ascent."
+deterministic_notes = "sources.tsv is sorted by station then nominal time and pins key, size and MD5. Block selection: among blocks whose ht_sta_mer is a real station height (not mq/999999) take the one with the most rows (first on ties); a file whose station-level block has nb_niv different from its row count is rejected. Kept ascents need >= 1,000 valid levels, first valid level >= 85,000 Pa, every value a multiple of 10 Pa and 0 < p <= 110,000 Pa; otherwise the file is logged to filtered/<id>/rejected_sources.jsonl with a reason. verify.sh re-derives every sample with an independent byte-level parser, re-checks MD5s, index fields, value lattice/range, >= 100 distinct values and >= 20,000 Pa span per sample, no duplicate samples, repository minimum sizes, and manifest totals."
+
+[[series]]
+id = "rs_hr_ascent_pressure_pa_i32"
+description = "Radiosonde ascent pressure profiles, one complete high-resolution ascent per sample."
+semantic_meaning = "Atmospheric pressure in pascals at each high-resolution level (~2 s sampling) of one operational radiosonde ascent, from the station surface (~98,000-102,500 Pa) to balloon burst or end of tracking (typically a few hundred to ~2,000 Pa), in source file order."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "p_niv is published as an integer number of Pa (documented as INTEGER, uom Pa in the Météo-France JSON variant); main-ascent values sit on a 10 Pa lattice. Surface values exceed 65,535, so a 32-bit signed container is the honest native width."
+source_resources = ["rs_hr_complet_selection"]
+source_format = "Météo-France radiosonde HR_complet CSV (header block + p_niv,altitude,t,td,dd,ff,dur_dep,dep_lat,dep_lon level rows + optional p_cis wind-shear block, possibly several blocks per file)"
+source_field = "p_niv column of the main station-level ascent block"
+filtered_input_path = "filtered/meteofrance_rs_hr_ascent_pressure_pa_i32/build_stats.json"
+filtering = "Keep only the main ascent block (valid ht_sta_mer, most rows); partial-message blocks (ht_sta_mer mq/999999, 1 Pa lattice) and p_cis wind-shear rows are excluded; ascents failing the level-count, surface-start, 10 Pa lattice or range checks are rejected whole and logged."
+missing_value_policy = "Rows whose p_niv is empty or 'mq' are dropped and counted per sample (index field missing_dropped); any other non-integer p_niv rejects the whole ascent. No imputation."
+conversion = "Parse p_niv as a decimal integer, keep file (ascent) order, serialize as little-endian int32; one .bin per ascent named <station>_<YYYYMMDDHH>.bin."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian int32 pressure profile"
+sample_geometry = "vertical_profile_1d"
+sample_rank = 1
+sample_axes = ["ascent_level"]
+natural_record_kind = "radiosonde_ascent_profile"
+sample_count = 4279
+total_size_bytes = 50504848
+output_path = "samples/meteofrance_rs_hr_ascent_pressure_pa_i32/rs_hr_ascent_pressure_pa_i32/"
+measurement_type = "radiosonde_sounding_profile"
+instrument_line = "meteofrance_operational_rs_hr_ascent_wmo_rstype_163_177"
+archive_collection = "meteofrance_opendata_rs"

@@ -1,0 +1,26 @@
+# OOI Cabled Array Oregon Slope Base Shallow Profiler (RS01SBPS-SF01A CTDPFA102) Sea-Bird SBE 16plus V2 Raw Hex CTD Sensor Counts: 24-bit Temperature A/D Counts, Conductivity Frequency x256 and Strain-Gauge Pressure A/D Counts at 1 Hz, UInt32
+
+- Candidate id: `ooi_rs01sbps_sf01a_ctdpf_sbe16plus_raw_counts_u32`
+- Width: uint32
+- Quantity: Native SBE 16plus V2 output-format-0 raw sensor numbers, one series each: (1) temperature thermistor A/D counts (24-bit, observed 288,901-441,323 across the thermocline); (2) conductivity cell frequency x256 (24-bit, ~1.37-1.50 M); (3) strain-gauge pressure A/D counts (24-bit, observed 538,844-709,715, ramping through ~9 ascent/descent profiles per day with flat parking segments). The 16-bit pressure-temperature and voltage words are excluded or auxiliary.
+- Source: https://rawdata.oceanobservatories.org/files/RS01SBPS/SF01A/CTDPFA102/
+- Resources: https://rawdata.oceanobservatories.org/files/RS01SBPS/SF01A/CTDPFA102/2023/09/CTDPFA102_10.33.3.195_2101_20230910T0000_UTC.dat, https://rawdata.oceanobservatories.org/files/RS01SBPS/SF01A/CTDPFA102/, https://oceanobservatories.org/wp-content/uploads/2024/01/1102-00010_Data_Use_Policy_OOI.pdf
+- License: LicenseRef-OOI-Data-Use-Policy
+- License evidence: https://oceanobservatories.org/wp-content/uploads/2024/01/1102-00010_Data_Use_Policy_OOI.pdf
+- License quote: Data Use Policy section 4.1: 'all OOI data will be made publicly available, free of charge ... The User is granted the right to use OOI data and web sites for any legal and non-prohibited purpose whatsoever ... -- to access, link to and use, create derivative works, publish, distribute, disseminate, transfer, or copy.' (Same terms as the accepted ooi_ce04osps_spkir_ocr507_irradiance_counts_u32, ooi_rca_axial_botpt_nano_bottom_pressure_f64 and ooi_ce04osps_optaa recipes.)
+- Natural record: One UTC-day port-agent log file (~3.6 MB, ~82,000 1-Hz SBE 16plus records). Per series per day: ~82,000 uint32 values.
+- Estimated samples: 450
+- Estimated primary values: 36,900,000
+- Estimated download bytes: 540,000,000
+- Estimated primary bytes: 147,600,000
+- Decode path: Pure stdlib. Split the file on the OOI port-agent sync bytes A3 9D 7A. Header: type byte (1 = instrument data), big-endian uint16 packet length (incl. 16-byte header), checksum, NTP timestamp. Payload = p[13:len-3]. Keep payloads that strip to exactly 26 ASCII hex chars: T=int(h[0:6],16), C=int(h[6:12],16), P=int(h[12:18],16), then a 4-hex pressure-temperature word and a 4-hex voltage word. Verified on a 400 KB range of 2023-09-10: 9,090 records parsed this way. Pressure counts go 709,391 (park) -> 539,208 (top) -> 709,654 (back down), and temperature counts span 288,901-441,323. Emit per-day uint32 LE series in record order.
+- Novelty kind: new_quantity
+- Measurement type: ctd_raw_sensor_counts
+- Instrument line: Sea-Bird SBE 16plus V2 SeaCAT CTD (OOI CTDPF-A) on the OOI Cabled Array Oregon Slope Base shallow profiler (RS01SBPS-SF01A)
+- Archive collection: ooi_rawdata
+- Novelty evidence: novelty.py --url .../RS01SBPS/PC01A/CTDPFA103/ --terms CTDPF/'sbe 16plus'/'ctd counts': same host only (5 OOI recipes, none from a CTD), no registry/ledger/downstream match. The corpus CTD material is argo_gdac_ctd_profiles_f32: engineering-unit floats, not raw 24-bit sensor A/D counts and frequencies. The only OOI 32-bit recipe is SPKIR, whose offset-binary radiometer counts sit near 2^31 (different magnitude regime). measurement_type ctd_raw_sensor_counts: 0 existing.
+- Homogeneity: Single instrument position (RS01SBPS-SF01A CTDPFA102 shallow-profiler CTD), single sensor model and output format (26-hex SBE 16plus V2 format-0 records). The builder must pin the 26-char layout and drop any day with other layouts (the 200 m platform CTDPFA103 emits 36-char records with extra channels and must NOT be mixed in). Keep T, C and P as three separate homogeneous series, not interleaved. Suggest ~150 days spread across 2015-2025 (e.g. every ~25th day). Serial swaps at annual turnarounds keep the same counts semantics.
+- Risks: (1) The three series may be judged statistically similar slowly-varying 24-bit counters (sibling flag). If so keep pressure counts (profile ramps, multi-regime) plus temperature counts. (2) Profiler outages: some days are all parking (flat pressure); select days with profiling or accept both regimes. (3) A partial packet at the range edge (one 25-char payload) shows the builder must validate the length and the hex charset. (4) Strict v2 versus other slowly varying counters (e.g. SPKIR u32) is untested; magnitudes differ (~2^19-2^21 vs ~2^31). (5) Download/primary ratio ~3.7:1 (port-agent framing + ASCII hex), acceptable.
+- Probe evidence: Directory listings live 2026-12-15: CTDPFA102 has years 2014-2026, and 2023/09 has daily files of 3.6 MB (e.g. ..._20230901T0000_UTC.dat 3.6M). A range GET of bytes 0-400000 of ..._20230910T0000_UTC.dat yielded 9,090 26-hex records with the decoded ranges quoted above. The fixed-depth 200 m platform CTDPFA103 was also probed (36-hex records, nearly constant pressure ~713,7xx) and is excluded.
+
+Proposed by the autocollect scout on 2026-12-15 (transcript `.data/pipeline/logs/scout_32bit/scout.20261215_231702_476232.jsonl`).

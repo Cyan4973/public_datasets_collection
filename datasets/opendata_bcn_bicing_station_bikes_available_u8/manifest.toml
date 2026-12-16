@@ -1,0 +1,103 @@
+manifest_version = 1
+dataset_id = "opendata_bcn_bicing_station_bikes_available_u8"
+name = "Open Data BCN Bicing Station Mechanical and E-Bike Availability (2024) UInt8"
+description = "Per-station, per-month timelines of available mechanical bikes and available e-bikes from every ~5-minute GBFS station_status snapshot of Barcelona's Bicing bike-share system, calendar 2024, as uint8 counts."
+homepage = "https://opendata-ajuntament.barcelona.cat/data/en/dataset/estat-estacions-bicing"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Ajuntament de Barcelona, Open Data BCN: 'Estat de les estacions del Bicing' (estat-estacions-bicing), https://opendata-ajuntament.barcelona.cat/data/en/dataset/estat-estacions-bicing"
+notes = "CKAN package_show for estat-estacions-bicing (metadata_modified 2026-12-03) declares license_id CC-BY-4.0, license_title 'Creative Commons Attribution 4.0', license_url https://creativecommons.org/licenses/by/4.0/ for the package, which contains the monthly *_BicingNou_ESTACIONS.7z resources. Attribute Ajuntament de Barcelona / Open Data BCN."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Barcelona city council open-data portal (CKAN); station-level operational counts, no trips, users or personal data."
+usage_notes = "Only the per-station mechanical and e-bike availability counts are emitted; status flags, timestamps and the redundant num_bikes_available / num_docks_available columns are not."
+
+[[origins]]
+id = "opendata_bcn"
+name = "Open Data BCN (Ajuntament de Barcelona) CKAN portal"
+url = "https://opendata-ajuntament.barcelona.cat/data/api/3/action/package_show?id=estat-estacions-bicing"
+type = "data_portal"
+notes = "The package lists 92 monthly 7z resources (2019-03..2026-11); the 12 calendar-2024 ones are pinned in sources.tsv (resolved by discover.sh)."
+
+[[resources]]
+id = "bicing_2024_monthly_station_status_7z"
+origin = "opendata_bcn"
+url = "https://opendata-ajuntament.barcelona.cat/data/dataset/6aa3416d-ce1a-494d-861b-7bd07f069600/resource/<resource_id>/download"
+type = "archive"
+version = "2024_01..2024_12 monthly *_BicingNou_ESTACIONS.7z (CKAN sizes as of 2026-12-15)"
+access = "Direct public download; each CKAN download URL 302-redirects to https://opendata-ajuntament.barcelona.cat/resources/bcn/BicingBCN/<filename>. Exact resource ids, sizes, member names, unpacked sizes and member CRC32s are listed in sources.tsv."
+size_bytes = 277285070
+sha256 = ""
+local_path = "downloads/opendata_bcn_bicing_station_bikes_available_u8/"
+notes = "12 single-member 7z archives (one LZMA2 coder, plain end header), 22.07-23.88 MB each, 3,592,845,056 bytes of CSV unpacked in total. CKAN publishes no checksum; integrity is pinned by byte size plus the 7z start/end header CRCs, member name, unpacked size and member CRC32 (checked by download.sh, by bsdtar in build.sh and by the pure-stdlib decoder in verify.sh). download.sh records SHA-256 in download_plan.tsv."
+
+[local_paths]
+downloads = "downloads/opendata_bcn_bicing_station_bikes_available_u8/"
+filtered = "filtered/opendata_bcn_bicing_station_bikes_available_u8/"
+index = "index/opendata_bcn_bicing_station_bikes_available_u8/"
+samples = "samples/opendata_bcn_bicing_station_bikes_available_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/opendata_bcn_bicing_station_bikes_available_u8/samples.jsonl"
+summary = "Stream each monthly station_status CSV out of its 7z with bsdtar -xOf (never extracted to disk), group rows by station_id in last_updated order, and emit one uint8 sample per (series, month, station) for the mechanical and the e-bike availability counts."
+deterministic_notes = "Pinned 12 archives (sources.tsv) and pinned 15-column CSV header. Rows are grouped by station_id; within a station-month, rows are stably sorted by last_updated (ties and repeated stale snapshots keep published order and are never deduplicated). Station-months with fewer than 288 kept rows (under one day of ~5-minute snapshots) or with both series constant are not emitted and are counted in filtered/<id>/ingest_stats.json. Samples are written in month then station_id order; the index records month, station_id, first/final last_updated, min, max and sha256 per sample. verify.sh re-derives every sample with an independent decoder (Python lzma raw LZMA2 + CRC32 check, hand-split rows) and compares hashes."
+
+[[series]]
+id = "mechanical_bikes_available_u8"
+description = "Available mechanical bikes at one Bicing station, one value per station_status snapshot."
+semantic_meaning = "num_bikes_available_types.mechanical: number of mechanical (non-electric) bikes docked and available for rental at one station in each published GBFS station_status snapshot (~5-minute cadence), over one calendar month."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native integer counts published by the operator; stored unchanged as uint8."
+source_resources = ["bicing_2024_monthly_station_status_7z"]
+source_format = "Bicing GBFS station_status monthly CSV (Open Data BCN, 7z/LZMA2)"
+source_field = "num_bikes_available_types.mechanical"
+filtered_input_path = "filtered/opendata_bcn_bicing_station_bikes_available_u8/ingest_stats.json"
+filtering = "All rows of all 12 months; rows grouped by station_id and stably sorted by last_updated. Station-months with < 288 kept rows or with both mechanical and e-bike counts constant are skipped (counted)."
+missing_value_policy = "Rows whose station_id, mechanical count, e-bike count or last_updated is blank or NA are dropped and counted per month (the same rows are dropped from both series). Rows with a negative mechanical or e-bike count (physically impossible operator glitches; 7,284 rows, all in the e-bike column, Jan-May 2024, values -1/-2) are likewise dropped from both series and counted. Any other non-integer value, a count above 255, a changed header or a wrong field count is fatal. No imputation; repeated stale snapshots are kept."
+conversion = "Decimal integer text -> uint8, one byte per snapshot in last_updated order; one raw file per (month, station)."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array"
+sample_geometry = "station_snapshot_timeline_1d"
+sample_rank = 1
+sample_axes = ["station_status_snapshot"]
+natural_record_kind = "bicing_station_month_snapshot_timeline"
+sample_count = 6152
+total_size_bytes = 53298064
+output_path = "samples/opendata_bcn_bicing_station_bikes_available_u8/mechanical_bikes_available_u8/"
+
+[[series]]
+id = "ebikes_available_u8"
+description = "Available e-bikes at one Bicing station, one value per station_status snapshot."
+semantic_meaning = "num_bikes_available_types.ebike: number of electric bikes docked and available for rental at one station in each published GBFS station_status snapshot (~5-minute cadence), over one calendar month."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native integer counts published by the operator; stored unchanged as uint8. A distinct regime from the mechanical count (different fleet size, rebalancing and charging dynamics)."
+source_resources = ["bicing_2024_monthly_station_status_7z"]
+source_format = "Bicing GBFS station_status monthly CSV (Open Data BCN, 7z/LZMA2)"
+source_field = "num_bikes_available_types.ebike"
+filtered_input_path = "filtered/opendata_bcn_bicing_station_bikes_available_u8/ingest_stats.json"
+filtering = "All rows of all 12 months; rows grouped by station_id and stably sorted by last_updated. Station-months with < 288 kept rows or with both mechanical and e-bike counts constant are skipped (counted)."
+missing_value_policy = "Rows whose station_id, mechanical count, e-bike count or last_updated is blank or NA are dropped and counted per month (the same rows are dropped from both series). Rows with a negative mechanical or e-bike count (physically impossible operator glitches; 7,284 rows, all in the e-bike column, Jan-May 2024, values -1/-2) are likewise dropped from both series and counted. Any other non-integer value, a count above 255, a changed header or a wrong field count is fatal. No imputation; repeated stale snapshots are kept."
+conversion = "Decimal integer text -> uint8, one byte per snapshot in last_updated order; one raw file per (month, station)."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array"
+sample_geometry = "station_snapshot_timeline_1d"
+sample_rank = 1
+sample_axes = ["station_status_snapshot"]
+natural_record_kind = "bicing_station_month_snapshot_timeline"
+sample_count = 6152
+total_size_bytes = 53298064
+output_path = "samples/opendata_bcn_bicing_station_bikes_available_u8/ebikes_available_u8/"

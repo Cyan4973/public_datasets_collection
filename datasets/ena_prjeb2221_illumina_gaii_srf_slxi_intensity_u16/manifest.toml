@@ -1,0 +1,87 @@
+manifest_version = 1
+dataset_id = "ena_prjeb2221_illumina_gaii_srf_slxi_intensity_u16"
+name = "ENA PRJEB2221 Illumina GA II SRF Raw Cluster Intensities (SLXI)"
+description = "Per-cluster, per-cycle, four-channel raw fluorescence intensities (Bustard 1.8.1 SLXI, 224 cycles x 4 channels per read) decoded from byte-range prefixes of the original submitted SRF files of Sanger run 5237 lane 2 (9 index-tag files) of ENA study PRJEB2221; one sample per whole flowcell tile, signed int16 (stored code minus per-block OFFS)."
+homepage = "https://www.ebi.ac.uk/ena/browser/view/PRJEB2221"
+
+[license]
+name = "INSDC open data policy (no use restrictions)"
+spdx = "LicenseRef-INSDC-no-restrictions"
+url = "https://www.insdc.org/policy"
+citation = "Wellcome Sanger Institute. ENA study PRJEB2221 (Illumina GA II runs, Sanger run 5237). Decoder logic ported from io_lib (Staden package, Genome Research Ltd / MRC, BSD licence)."
+notes = "INSDC Policy 2: 'Specifically, no use restrictions or licensing requirements will be included in any sequence data records, and no restrictions or licensing fees will be placed on the redistribution or use of the database by any party.' The submitted SRF files of PRJEB2221 are public since 2011-01-18."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Original submitter SRF files served anonymously by the European Nucleotide Archive (ftp.sra.ebi.ac.uk vol1/run/ERR025). Non-human (bacterial resequencing) material; only instrument intensity numbers are emitted."
+usage_notes = "Only SLXI intensities are emitted. Read names, base calls, confidence (CNF1) and the repeated run-folder TEXT chunks are parsed for validation or ignored and are not stored."
+
+[[origins]]
+id = "ena"
+name = "European Nucleotide Archive (EMBL-EBI)"
+url = "https://www.ebi.ac.uk/ena/browser/view/PRJEB2221"
+type = "data_portal"
+notes = "PRJEB2221 lists 17 Illumina Genome Analyzer II PAIRED runs with submitted SRF files (5237_2#0..8, 5237_3#0..7; 53.7 GB)."
+
+[[resources]]
+id = "ena_filereport"
+origin = "ena"
+url = "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=PRJEB2221&result=read_run&fields=run_accession,instrument_model,library_layout,submitted_format,submitted_bytes,submitted_md5,submitted_ftp&format=tsv"
+type = "api_query_result"
+version = "fetched 2026-12-16"
+access = "Public anonymous ENA Portal API."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/ena_prjeb2221_illumina_gaii_srf_slxi_intensity_u16/filereport.tsv"
+notes = "Used only to cross-check that every pinned run is still listed as 'Illumina Genome Analyzer II', PAIRED, SRF, with the same submitted file name, path, submitted_bytes and submitted_md5. Not pinned (formatting may vary)."
+
+[[resources]]
+id = "srf_prefixes"
+origin = "ena"
+url = "ftp://ftp.sra.ebi.ac.uk/vol1/run/ERR025/"
+type = "file"
+version = "ENA submitted files, public 2011-01-18"
+access = "Anonymous ftp:// byte-range requests [0, prefix_end) (https range requests returned empty replies during probing); resumable by appending the missing tail range."
+size_bytes = 441228217
+sha256 = ""
+local_path = "downloads/ena_prjeb2221_illumina_gaii_srf_slxi_intensity_u16/prefixes/"
+notes = "9 byte-range prefixes pinned in tiles.tsv (run, file, full size, ENA MD5, URL, prefix_end, tile:start:end list). Every prefix is the 27-byte SRF container header plus whole tiles, ending exactly at the next tile's first data block header, resolved from each file's SRF hash index and confirmed by DBH prefix strings. Full-file MD5 cannot cover a prefix; realized sha256 values are pinned in the recipe's prefix_sha256.tsv (from the 2026-12-16 download) and enforced by download.sh and build.sh."
+
+[local_paths]
+downloads = "downloads/ena_prjeb2221_illumina_gaii_srf_slxi_intensity_u16/"
+index = "index/ena_prjeb2221_illumina_gaii_srf_slxi_intensity_u16/"
+samples = "samples/ena_prjeb2221_illumina_gaii_srf_slxi_intensity_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ena_prjeb2221_illumina_gaii_srf_slxi_intensity_u16/samples.jsonl"
+summary = "Fetch pinned whole-tile byte-range prefixes of the 9 lane-2 SRF files of PRJEB2221, decode SRF v1.3 / ZTR 1.2 (HUFF code sets, STHUFF, TSHIFT) with a pure-stdlib port of io_lib, and emit one little-endian int16 [read, channel, cycle] array per flowcell tile."
+deterministic_notes = "Selection: lane-2 tag files 5237_2#0..8; from each, leading whole tiles with cumulative prefix end <= 60,000,000 bytes (at least one): 14 small tiles of the tag-0 file, 1-2 tiles of each tagged file, 28 tiles total. download.sh cross-checks the ENA filereport and validates every prefix (exact length, SSRF v1.3 / container Z / Bustard 1.8.1, unbroken H/R block chain ending at prefix_end, tiles equal to the pinned list, spot decode of each DBH's first read, sha256 when pinned). build.sh runs a synthetic encoder/decoder self-test, then requires per read exactly one SMP4 TYPE=SLXI chunk decoding to 4 x 224 values, a 224-base BASE chunk, ZTR 1.2, REGN forward:P;index:T;reverse:P (108,116), constant OFFS within a data block header and int16 range. verify.sh re-decodes every prefix with an independent bit-serial decoder and requires byte equality, plus sha256, min/max, shape and physical-plausibility checks."
+
+[[series]]
+id = "slxi_intensity_i16"
+description = "Raw four-channel cluster intensities for every read of one Illumina GA II flowcell tile: 224 cycles (108 forward + 8 index + 108 reverse) x 4 dye channels per read."
+semantic_meaning = "Bustard 1.8.1 background-subtracted raw cluster fluorescence intensity (camera intensity units) of each cluster in each of the A, C, G, T imaging channels at each sequencing cycle; the values of Bustard's s_<lane>_<tile>_int.txt."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "SLXI stores uint16 code = intensity + OFFS, where OFFS is an encoder-chosen offset carried in each data block header's SMP4 metadata and changes between blocks of the same tile (e.g. 778, 863, 2749). The emitted value is code - OFFS (exactly io_lib srf_dump_all -c int output and the Bustard _int.txt numbers), which keeps one continuous intensity scale per tile; realized range -2749..9668 (deep negatives are rare and equal minus a lane-level block OFFS, i.e. stored code 0). Per-block OFFS is recorded in the index."
+source_resources = ["srf_prefixes"]
+source_format = "SRF v1.3 (io_lib illumina2srf) with ZTR 1.2 read fragments"
+source_field = "per-read ZTR chunk SMP4 with metadata TYPE=SLXI (minus metadata OFFS); format chain STHUFF(77) -> TSHIFT(80) -> RAW"
+filtering = "All reads of each pinned tile in SRF order (all SRF read flags are 0); all 896 SLXI values per read. BASE is used only to undo TSHIFT; CNF1, TEXT, HUFF and REGN chunks are not emitted."
+missing_value_policy = "No values are dropped or imputed; SLXI has no missing-value sentinel. A missing or duplicate SLXI chunk, wrong value count, unknown ZTR format, varying OFFS within a block, out-of-int16 value, broken block chain or tile mismatch is fatal."
+conversion = "Walk SRF blocks; join each DBH's partial ZTR header with each read's ZTR fragment; restore HUFF code sets, decode STHUFF symbols, undo TSHIFT with the read's BASE calls to channel-major big-endian uint16 A[224],C[224],G[224],T[224]; subtract OFFS; write little-endian int16, reads concatenated in SRF order: one sample per tile, shape [read, channel=4, cycle=224]."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian int16 array"
+sample_geometry = "read_by_channel_by_cycle_array"
+sample_rank = 3
+sample_axes = ["read", "channel", "cycle"]
+natural_record_kind = "illumina_gaii_flowcell_tile_slxi_intensity_array"
+sample_count = 28
+total_size_bytes = 535037440
+output_path = "samples/ena_prjeb2221_illumina_gaii_srf_slxi_intensity_u16/slxi_intensity_i16/"

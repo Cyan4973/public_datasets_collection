@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "tuwien_pixel_gnsslogger_raw_received_sv_time_nanos_i64"
+name = "TU Wien Pixel GnssLogger Raw ReceivedSvTimeNanos Int64"
+description = "Android GnssMeasurement ReceivedSvTimeNanos (received satellite signal time of week, ns, native int64) of every TOW-resolved GPS/QZSS/BeiDou/Galileo signal in the 84 GnssLogger v3.1.1.1 session logs (42 sessions x Pixel 7 Pro / Pixel 9a) of the TU Wien 'Smartphone GNSS and Sensor Data with RTK Reference Trajectory' deposit, one sample per session log."
+homepage = "https://researchdata.tuwien.at/records/y6gxm-6mg51"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Dürnberger, J. Smartphone GNSS and Sensor Data with RTK Reference Trajectory. TU Wien Research Data, 2026. DOI 10.48436/y6gxm-6mg51."
+notes = "The InvenioRDM record API (https://researchdata.tuwien.at/api/records/y6gxm-6mg51, field metadata.rights) declares exactly one right, id cc-by-4.0, with public record and file access; download.sh re-checks this on every run. Preserve authorship, DOI and attribution."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official TU Wien research-data repository deposit by the data author. The emitted field is a per-signal satellite time observable; no positions, device identifiers or personal data are emitted."
+usage_notes = "Only ReceivedSvTimeNanos of qualifying Raw records is emitted. The logs also contain fixes, IMU and status records, which are not used."
+
+[[origins]]
+id = "tuwien_researchdata"
+name = "TU Wien Research Data record y6gxm-6mg51"
+url = "https://researchdata.tuwien.at/records/y6gxm-6mg51"
+type = "data_portal"
+version = "published 2026-04-15, revision 15, version index 1 (is_latest)"
+notes = "Record files: collected_data.zip (650,971,340 B, md5 45f3edeb907137409a3eb4847c6f01ed, 599 entries) and setup.png."
+
+[[resources]]
+id = "gnsslogger_zip_members"
+origin = "tuwien_researchdata"
+url = "https://researchdata.tuwien.at/api/records/y6gxm-6mg51/files/collected_data.zip/content"
+type = "range_extracted_zip_members"
+version = "collected_data.zip md5 45f3edeb907137409a3eb4847c6f01ed; central directory sha256 25bc974aaa1db69168c78e6d5f20321e740a7193b95219d56ded85ee1b928857"
+access = "Anonymous HTTP byte-range GETs: the last 128 KiB (EOCD + central directory), then one exact range per member from its local header offset to the next local header. Every 206 Content-Range is checked against the pinned archive size."
+size_bytes = 406684968
+sha256 = ""
+local_path = "downloads/tuwien_pixel_gnsslogger_raw_received_sv_time_nanos_i64/members/"
+notes = "84 members matching collected_data/<dd_mm_yyyy>/dataset_NN/Pixel_{7pro,9a}/gnss_log_*.txt (five carry a '(1)' suffix; their CRCs and sizes differ from their siblings, and the device header is checked). Their DEFLATE data is 406,673,109 B (1,939,392,989 B inflated). Pinned per member in members.tsv: CRC-32, compressed and uncompressed size, local header offset and byte range. The whole zip is never downloaded."
+
+[[resources]]
+id = "record_json"
+origin = "tuwien_researchdata"
+url = "https://researchdata.tuwien.at/api/records/y6gxm-6mg51"
+type = "api_query_result"
+version = "live record JSON, checked against the pinned id, rights, zip size and md5"
+access = "Direct public GET."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/tuwien_pixel_gnsslogger_raw_received_sv_time_nanos_i64/record.json"
+notes = "License and inventory evidence only; not emitted."
+
+[local_paths]
+downloads = "downloads/tuwien_pixel_gnsslogger_raw_received_sv_time_nanos_i64/"
+filtered = "filtered/tuwien_pixel_gnsslogger_raw_received_sv_time_nanos_i64/"
+index = "index/tuwien_pixel_gnsslogger_raw_received_sv_time_nanos_i64/"
+samples = "samples/tuwien_pixel_gnsslogger_raw_received_sv_time_nanos_i64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/tuwien_pixel_gnsslogger_raw_received_sv_time_nanos_i64/samples.jsonl"
+summary = "Range-extract the 84 GnssLogger text logs from collected_data.zip, check ZIP/DEFLATE/CRC-32, map the '# Raw' header columns by name, keep Raw records of GPS(1)/QZSS(4)/BeiDou(5)/Galileo(6) whose State has TOW_DECODED(8) or TOW_KNOWN(16384), and emit int(ReceivedSvTimeNanos) as little-endian int64 in file order, one sample per session log."
+deterministic_notes = "members.tsv is re-derived from the live central directory on every download and must match byte for byte (central directory SHA-256 pinned). Samples are written in sorted member-path order and named <yyyy-mm-dd>_dataset_NN_pixel_{7pro,9a}.bin by header device. Columns are looked up by name in the '# Raw' header (GnssLogger v3.1.1.1, 54 columns), never by position. Each log's '# Version:' line must identify exactly one device ('Model: Pixel 7 Pro' + 'Broadcom, BCM4776' or 'Model: Pixel 9a' + 'S.LSI'), and every session must yield one log per device. The sample is named after the header's device, not the zip directory: sessions dataset_10 (2025-12-10) and dataset_23 (2025-12-18) swap the Pixel_7pro/Pixel_9a directories in the deposit (4 mismatches, recorded in the index as device vs device_dir). Row policy (identical in build.sh and the independent verify.sh): rows with another constellation (GLONASS 3, SBAS 2, IRNSS 7) or neither TOW bit are not candidates. Candidate rows are dropped if ReceivedSvTimeNanos is empty or non-integer, outside [0, 604800e9), lacks integer TimeNanos/FullBiasNanos or numeric BiasNanos/TimeOffsetNanos, or if the implied signal travel time ((TimeNanos + TimeOffsetNanos - FullBiasNanos - BiasNanos) mod week - 14e9 for BeiDou - ReceivedSvTimeNanos) mod week is outside (0, 0.3 s). Probes on 6 logs measured 60-135 ms for every candidate and 0 drops. More than 1% dropped candidates, or fewer than 1,000 values, in any log is fatal. verify.sh re-inflates each member with its own local-header walk, re-parses with the csv module, requires byte equality with every sample, checks index fields (sizes, counts, min/max, SHA-256), no duplicate samples, >= 50% distinct values and > 1 s span per sample, the floors, and the manifest totals."
+
+[[series]]
+id = "received_sv_time_nanos_i64"
+description = "Per-signal received satellite time of week (ns) measured by the phone's GNSS chipset, one value per tracked TOW-resolved signal per measurement epoch."
+semantic_meaning = "android.location.GnssMeasurement.getReceivedSvTimeNanos(): the satellite transmit time of the received signal, in ns of the constellation's week-based system time (GPST for GPS/QZSS/Galileo-aligned TOW, BDT for BeiDou, which is 14 s behind GPST). It is the measured code-phase observable from which the pseudorange is formed (pseudorange = c x (receiver time - ReceivedSvTimeNanos)); it is not a record timestamp. Within an epoch (~1 Hz) the 20-50 signals differ by their 60-135 ms signal travel times and BeiDou rows sit 14e9 ns lower; across epochs values advance ~1e9 ns. Values are 2.2e14-4.0e14 (48-49 significant bits) with full-nanosecond resolution on both chipsets (geometric trailing-zero distribution, no low-bit quantization)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "GnssLogger writes the Java long returned by the Android API as a decimal integer; the emitted value is that integer as int64 with no scaling or offset. Pixel 7 Pro (Broadcom BCM4776) and Pixel 9a (Samsung S.LSI SPOTNAV) logs share the API, unit, scale, resolution and logger version; probes found the same trailing-zero profile on both, so both are kept in one series. Dual-frequency signals of one satellite (L1/L5, E1/E5a, B1/B2a) are separate Raw records and are kept as such."
+source_resources = ["gnsslogger_zip_members"]
+source_format = "Android GnssLogger v3.1.1.1 CSV text log (gnss_log_*.txt), DEFLATE-compressed inside a ZIP archive"
+source_field = "Raw record column ReceivedSvTimeNanos"
+filtered_input_path = "filtered/tuwien_pixel_gnsslogger_raw_received_sv_time_nanos_i64/ingest_stats.json"
+filtering = "All 84 session logs. Keep Raw records with ConstellationType in {1 GPS, 4 QZSS, 5 BeiDou, 6 Galileo} and State & (8 | 16384) != 0 (time of week decoded or known, so the value is the full, unambiguous TOW rather than a 1 ms / 20 ms / 100 ms code-phase remainder). GLONASS (time-of-day scale), SBAS and all non-Raw records (Fix, Status, IMU, Agc, ...) are excluded."
+missing_value_policy = "No sentinel is emitted. Candidate rows with an empty or non-integer ReceivedSvTimeNanos, a value outside [0, one GNSS week), a missing receiver clock field, or an implied signal travel time outside (0, 0.3 s) are dropped and counted per log; more than 1% dropped in any log, fewer than 1,000 kept values, a device header mismatch, or any ZIP/CRC error is fatal. verify.sh applies the same policy independently."
+conversion = "Range-GET local header + DEFLATE data, raw-inflate (zlib wbits=-15), check exact stream end, size and CRC-32, split lines, map the '# Raw' header by name, filter as above, int(ReceivedSvTimeNanos) -> struct '<q', concatenate in file order; one .bin per session log."
+numeric_kind = "int"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous little-endian int64"
+sample_geometry = "epoch_major_signal_measurements_in_log_order"
+sample_rank = 1
+sample_axes = ["raw_measurement_record"]
+natural_record_kind = "gnsslogger_session_log_one_phone"
+sample_count = 84
+total_size_bytes = 8412504
+output_path = "samples/tuwien_pixel_gnsslogger_raw_received_sv_time_nanos_i64/received_sv_time_nanos_i64/"

@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "xatu_mev_relay_builder_bid_value_wei_u64"
+name = "ethPandaOps Xatu MEV Relay Bid Traces: Per-Slot Builder Block-Bid Values (wei, uint64)"
+description = "Ethereum mainnet MEV-Boost block-auction bids as published by the relays' builder_blocks_received data APIs and scraped by ethPandaOps Xatu (table mev_relay_bid_trace, CC BY 4.0). One sample per beacon slot: the bid values (wei, the payment each builder offers the proposer) of every distinct relay-received bid for that slot, in relay receipt-time order, as little-endian uint64. Bids rise inside each 12 s slot as about 6 relays and dozens of builders interleave. Taken from the middle parquet row group of 52 pinned days (1st and 15th of each month, 2024-10-01 to 2026-11-15) by footer-driven HTTP range projection."
+homepage = "https://github.com/ethpandaops/xatu-data"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://github.com/ethpandaops/xatu-data/blob/master/README.md"
+citation = "ethPandaOps, Xatu data (mainnet mev_relay_bid_trace), https://github.com/ethpandaops/xatu-data, CC BY 4.0."
+notes = "The xatu-data README states 'This work is licensed under CC BY 4.0' and, in its License section, 'Code: MIT; Data: CC BY (https://creativecommons.org/licenses/by/4.0/deed.en)'. The public parquet exports at data.ethpandaops.io are the data this README documents (each schema page links the exact data.ethpandaops.io/xatu/NETWORK/databases/default/mev_relay_bid_trace/YYYY/MM/DD.parquet path). CC BY 4.0 permits redistribution and derivative use with attribution."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ethPandaOps public parquet bucket (Cloudflare, anonymous, Range-capable). Only five column chunks of one row group per day plus the parquet footer are fetched. Builder and proposer public keys are on-chain pseudonymous protocol identities; builder_pubkey and relay_name are fetched only as deduplication keys and are not emitted."
+usage_notes = "Public blockchain auction data (bid amounts in wei). No personal or sensitive content in the emitted values. The export redacts scraper IP and geo fields, which are not fetched."
+
+[[origins]]
+id = "ethpandaops_xatu"
+name = "ethPandaOps Xatu public parquet exports"
+url = "https://github.com/ethpandaops/xatu-data/blob/master/schema/mev_relay_.md"
+type = "bucket"
+notes = "Daily parquet exports of the Xatu ClickHouse table default.mev_relay_bid_trace for mainnet, starting 2024-09-13. Files are 0.95-3.25 GB each, written by parquet-cpp, ZSTD codec, about 820k rows per row group, rows sorted by slot, slot min/max statistics per row group."
+
+[[resources]]
+id = "mev_relay_bid_trace_daily_projection"
+origin = "ethpandaops_xatu"
+url = "https://data.ethpandaops.io/xatu/mainnet/databases/default/mev_relay_bid_trace/YYYY/M/D.parquet"
+type = "other"
+version = "52 days pinned in dates.tsv by content-length and ETag (2024-10-01 .. 2026-11-15, 1st and 15th of each month; Last-Modified is the day after each date, i.e. never re-exported)"
+access = "Public anonymous HTTPS with Range support. download.sh range-GETs the 8-byte trailer, the footer, and the column chunks slot, relay_name, builder_pubkey, timestamp_ms and value of row group num_row_groups // 2 for each day; full files are never fetched."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/xatu_mev_relay_builder_bid_value_wei_u64/<YYYY-MM-DD>/{tail8,footer,rg<k>.<column>}.bin"
+notes = "The 52 remote objects total 97,436,697,246 bytes; the projected download realized as 216,004,309 bytes for the 52 days (footers plus five column chunks of one row group per day). size_bytes/sha256 are per-object in dates.tsv (content-length + multipart-MD5 ETag) rather than for the projection. Example pinned objects: 2024/10/1.parquet 1,402,243,578 B ETag 34c4e5cbd76275d2482bad53e7fe7a56-168; 2025/6/1.parquet 1,867,085,572 B ETag 903d8d8630aade3401fdd65d2d4f73ad-223 (129 row groups, 105,479,404 rows); 2026/11/15.parquet 1,612,153,540 B ETag 7145c44b813c641fddf3bad5fd8a0a4d-193."
+
+[local_paths]
+downloads = "downloads/xatu_mev_relay_builder_bid_value_wei_u64/"
+extracted = "extracted/xatu_mev_relay_builder_bid_value_wei_u64/"
+filtered = "filtered/xatu_mev_relay_builder_bid_value_wei_u64/"
+index = "index/xatu_mev_relay_builder_bid_value_wei_u64/"
+samples = "samples/xatu_mev_relay_builder_bid_value_wei_u64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/xatu_mev_relay_builder_bid_value_wei_u64/samples.jsonl"
+summary = "Check each pinned day's size and ETag, range-fetch its parquet footer, choose the middle row group, range-fetch five column chunks, decode them with a pure-stdlib parquet reader (Thrift compact, ZSTD via compression.zstd, dictionary and PLAIN pages), keep the slots that lie entirely inside that row group, deduplicate the Xatu scraper-instance copies, sort each slot's bids by relay receipt time, and write the bid values as little-endian uint64, one file per slot."
+deterministic_notes = "Pinned: dates.tsv (52 days, content-length + ETag); row group = num_row_groups // 2 of each pinned footer. Interior slots: strictly between the chosen group's slot min and max and not inside any other row group's [min, max] slot statistics, so every emitted slot is complete within the file. Dedup key: (slot, relay_name, builder_pubkey, timestamp_ms, value). It removes the about 3x copies written by several Xatu relay-monitor instances (meta_client_*), and keeps the same bid received by two relays as two records. Order inside a slot: ascending (timestamp_ms, value, relay_name, builder_pubkey). Slots holding any value >= 2^64 are skipped and counted (none expected); interior slots with fewer than 100 distinct bids are treated as scraper gaps, skipped and counted. Per-day counts are in filtered/<id>/ingest_stats.json. verify.sh re-derives every sample with a different dedup path (full sort + adjacent-duplicate removal), compares bytes and index fields, checks manifest totals and skip counts, and rejects constant samples, a single value >= 80% of all values, < 1000 distinct values, or below-floor output."
+
+[[series]]
+id = "bid_value_wei_u64"
+description = "Builder block-bid values (wei) for one beacon slot, in relay receipt-time order."
+semantic_meaning = "mev_relay_bid_trace.value: the amount in wei that a block builder offers to pay the slot's proposer for including its block, as received by a MEV-Boost relay (builder_blocks_received data API). One sample is one slot's whole auction across the scraped relays (Aestus, Agnostic Gnosis, BloXroute Max Profit, BloXroute Regulated, Flashbots, Titan Relay, and others over time). Typical values are 1e15-1e17 wei (50-57 bits), with rare zero bids."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The UInt256 source value is stored as a 32-byte little-endian FIXED_LEN_BYTE_ARRAY. Every value seen so far is below 2^64, so the lower 8 bytes are emitted unchanged as uint64. Slots that contain a larger value are skipped, never truncated."
+source_resources = ["mev_relay_bid_trace_daily_projection"]
+source_format = "Apache Parquet (parquet-cpp, ZSTD), Xatu table default.mev_relay_bid_trace"
+source_field = "value"
+filtered_input_path = "filtered/xatu_mev_relay_builder_bid_value_wei_u64/"
+filtering = "Middle row group of each pinned day; interior slots only (the first and last slot of the group, and any slot covered by another row group's slot statistics, are dropped); rows deduplicated on (slot, relay_name, builder_pubkey, timestamp_ms, value); slots with < 100 distinct bids, any value >= 2^64, or any timestamp_ms outside [1.726e12, 1.83e12] ms (e.g. a timestamp_ms = 0 row) skipped and counted."
+missing_value_policy = "The columns are REQUIRED (no nulls); a null, short value or malformed page is fatal. Zero-value bids are real relay records and are kept. Slots absent from the export (missed or unscraped) produce no sample and are counted as 'absent'. Interior slots with fewer than 100 distinct bids (scraper or relay outages) are skipped and counted as 'skipped_thin'."
+conversion = "Thrift compact footer and page headers decoded; ZSTD pages decompressed with Python's compression.zstd; dictionary (PLAIN) pages plus RLE_DICTIONARY and PLAIN fallback data pages decoded. value = int.from_bytes(32 bytes, 'little'), which must be < 2^64. Distinct rows of one slot are sorted by (timestamp_ms, value, relay_name, builder_pubkey) and their values packed as '<Q'. One file per slot: samples/<id>/bid_value_wei_u64/slot_<slot>.bin."
+numeric_kind = "uint"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous numeric array"
+sample_geometry = "per_slot_bid_sequence"
+sample_rank = 1
+sample_axes = ["bid (relay receipt-time order)"]
+natural_record_kind = "beacon_slot_mev_boost_bid_auction"
+sample_count = 2669
+total_size_bytes = 99139016
+output_path = "samples/xatu_mev_relay_builder_bid_value_wei_u64/bid_value_wei_u64/"

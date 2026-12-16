@@ -1,0 +1,84 @@
+manifest_version = 1
+dataset_id = "encode_hic_intrachrom_1mb_contact_counts_u32"
+name = "ENCODE Hi-C Raw Intra-Chromosomal Contact Counts at 1 Mb (one deepest map per biosample, uint32)"
+description = "Observed (unnormalized) Hi-C read-pair contact counts of the chr1-22 and chrX intra-chromosomal 1 Mb contact matrices from the deepest released ENCODE Processing Pipeline GRCh38 in situ / intact Hi-C contact matrix (.hic v9, Juicer Tools 2.13.06) of each biosample. Only the header, master index, per-chromosome matrix metadata and 1 Mb zlib blocks are range-fetched from the public ENCODE S3 bucket. Each sample is one chromosome's nonzero counts in native block record order, stored as little-endian uint32."
+homepage = "https://www.encodeproject.org/"
+
+[license]
+name = "ENCODE Data Use Policy for External Users (no restrictions)"
+spdx = "LicenseRef-ENCODE-Data-Use-Policy"
+url = "https://www.encodeproject.org/help/citing-encode/"
+citation = "ENCODE Project Consortium. Expanded encyclopaedias of DNA elements in the human and mouse genomes. Nature 583, 699-710 (2020); Durand et al., Juicer provides a one-click system for analyzing loop-resolution Hi-C experiments, Cell Systems 3, 95-98 (2016). Cite the file accessions in sources.tsv."
+notes = "The citing-encode page states: 'External data users may freely download, analyze and publish results based on any ENCODE data without restrictions.' download.sh re-fetches the page JSON and fails if this sentence is absent. This is a policy statement, not a CC licence; the same ENCODE policy backs the accepted encode_atac_fold_change_signal_f32 and encode_methylation_pct_u8 recipes."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Processed, released, open-access ENCODE contact matrices. At 1 Mb resolution the payload is aggregate chromatin-contact frequency between megabase bins; it carries no reads, genotypes or haplotype information. Tissue donors and cell lines are identified only by ENCODE biosample terms."
+usage_notes = "Only uint32 contact counts are emitted; bin coordinates, normalization vectors, expected vectors and other resolutions are not collected."
+
+[[origins]]
+id = "encode_portal"
+name = "ENCODE Portal search API"
+url = "https://www.encodeproject.org/search/?type=File&file_format=hic&output_type=contact+matrix&lab.title=ENCODE+Processing+Pipeline&assembly=GRCh38&status=released"
+type = "api"
+notes = "Used once by discover.sh (2026-12-16) to resolve and freeze sources.tsv: 238 matching files -> 232 after explicit re-filtering (6 dilution Hi-C dropped) -> 118 biosamples (largest file_size each) -> 94 with chr1 1 Mb sumCounts >= 5e7."
+
+[[origins]]
+id = "encode_public_s3"
+name = "ENCODE public S3 bucket (AWS Open Data)"
+url = "https://encode-public.s3.amazonaws.com/"
+type = "bucket"
+notes = "Anonymous HTTPS; each file's cloud_metadata.url. Byte ranges served with HTTP 206 and Content-Range."
+
+[[resources]]
+id = "hic_1mb_intrachrom_ranges"
+origin = "encode_public_s3"
+url = "https://encode-public.s3.amazonaws.com/"
+type = "file"
+version = "94 ENCFF accessions pinned in sources.tsv (file_size, md5sum, footerPosition and chr1 1 Mb sumCounts frozen 2026-12-16)"
+access = "Per file: header (bytes 0-32767), master index (16 KiB at the pinned footerPosition), a 2 KiB prefix of each chr1-22/chrX intra-chromosomal matrix metadata record (the full record only if the 1 Mb entry lies beyond it), and every 1 Mb block of those matrices. Requests are batched per file in one curl -K invocation; each part must be HTTP 206 with Content-Range total equal to the pinned file_size."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/encode_hic_intrachrom_1mb_contact_counts_u32/"
+notes = "Whole files are 11-86 GB (4.30 TB for the 94); about 0.7-0.9 MB is fetched per file (~80 MB total). The whole-file md5sum cannot validate a partial fetch, so download.sh checks Content-Range totals, the .hic magic and version 9, the pinned footerPosition, genome hg38, the presence of the 1 Mb resolution and of every chr1-22/chrX intra-chromosomal master-index entry, that the chr1 1 Mb sumCounts equals the pin, and decodes every 1 Mb block."
+
+[local_paths]
+downloads = "downloads/encode_hic_intrachrom_1mb_contact_counts_u32/"
+filtered = "filtered/encode_hic_intrachrom_1mb_contact_counts_u32/"
+index = "index/encode_hic_intrachrom_1mb_contact_counts_u32/"
+samples = "samples/encode_hic_intrachrom_1mb_contact_counts_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/encode_hic_intrachrom_1mb_contact_counts_u32/samples.jsonl"
+summary = "Range-fetch header, master index, chr1-22/chrX matrix metadata and 1 Mb blocks of 94 pinned ENCODE .hic v9 files; zlib-decompress each 1 Mb block and emit the nonzero observed contact counts of each chromosome as uint32, one sample per file and chromosome."
+deterministic_notes = "Selection (scripts/select_files.py, frozen in sources.tsv): released GRCh38 .hic files from the ENCODE Processing Pipeline, explicitly re-filtered on file_format hic, output_type 'contact matrix', assay_term_name HiC, assay_title in {in situ Hi-C, intact Hi-C}, status released, submitted_file_name */inter_1.hic. MAPQ-variant, haplotype-specific, ChIA-PET, dilution Hi-C and mm10 outputs are excluded. One file per biosample_ontology.term_name: largest file_size (ties: lowest accession). Version must be 9. Depth filter: chr1 1 Mb sumCounts >= 5e7 (read from the chr1 matrix metadata, pinned per file). The 1 Mb resolution is located by unit BP and binSize == 1000000, not by position. Build-time file exclusions: any 1 Mb block stored with int16 counts (useFloatContact 0), or a file maximum <= 65535; the counts are logged in filtered/<id>/ingest_stats.json. Chromosomes chr1-22 and chrX only (no chrY, chrM, inter-chromosomal matrices, normalization or expected vectors). verify.sh re-derives every sample with an independent offset-based parser and compares bytes, sha256, counts, min/max and the >65535 count, rejects samples with <= 10 distinct values or one value filling >= 90%, checks the floors, and checks the manifest sample_count/total_size_bytes against the realized output."
+
+[[series]]
+id = "hic_observed_counts_1mb_u32"
+description = "Raw observed Hi-C contact counts per 1 Mb x 1 Mb intra-chromosomal bin pair (nonzero cells), one chromosome of one ENCODE map per sample."
+semantic_meaning = "Number of valid ligation read pairs (MAPQ >= 1 inter_1.hic matrix, normalization NONE) connecting genomic bin i and bin j (1,000,000 bp bins, one triangle) of one chromosome. Counts decay roughly as a power law of |i - j|: near-diagonal cells reach 1e5 - 1e6 and distant cells drop to 1 - 100."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Juicer stores each 1 Mb block value as an integral IEEE-754 float32 (useFloatContact = 1, because the counts exceed int16); every value is checked to be a finite integer in [0, 2^32) and written unchanged as uint32. Files whose counts never exceed 65535 or that have any int16 block are excluded so that the width is not a pure widening."
+source_resources = ["hic_1mb_intrachrom_ranges"]
+source_format = "Juicer .hic v9 matrix block (zlib-compressed, list-of-rows or dense representation)"
+source_field = "block contact count (normalization NONE, unit BP, binSize 1000000) of the chrN_chrN intra-chromosomal matrix"
+filtered_input_path = "filtered/encode_hic_intrachrom_1mb_contact_counts_u32/ingest_stats.json"
+filtering = "All nonzero 1 Mb cells of chr1-22 and chrX intra-chromosomal matrices of the kept files; other chromosomes, inter-chromosomal matrices, other resolutions and normalized data are not emitted."
+missing_value_policy = "Type-1 (list of rows) blocks store only nonzero cells and have no sentinel. In type-2 (dense) blocks, NaN (float) / -32768 (short) sentinel cells and zero cells are skipped, so every sample holds nonzero stored cells only. Non-integral, negative, non-finite or >= 2^32 values, record-count mismatches, trailing block bytes and wrong matrix ids are fatal. Nothing is imputed."
+conversion = "For each chromosome, read its 1 Mb block list (ascending blockNumber) from the matrix metadata, zlib-decompress each block, decode rows in stored order and records in stored order (type 1) or row-major cells (type 2), and concatenate the blocks in block-list order. Write the counts as little-endian uint32, one file per (accession, chromosome)."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "sparse_contact_matrix_cells_1d"
+sample_rank = 1
+sample_axes = ["nonzero_bin_pair_in_block_record_order"]
+natural_record_kind = "hic_intrachromosomal_1mb_contact_matrix"
+sample_count = 2162
+total_size_bytes = 85030472
+output_path = "samples/encode_hic_intrachrom_1mb_contact_counts_u32/hic_observed_counts_1mb_u32/"

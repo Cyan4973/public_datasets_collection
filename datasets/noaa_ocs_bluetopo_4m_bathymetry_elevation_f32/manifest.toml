@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "noaa_ocs_bluetopo_4m_bathymetry_elevation_f32"
+name = "NOAA OCS National Bathymetric Source BlueTopo, 4 m (BH*) compiled bathymetry tiles: Elevation band as native float32, 44 whole tiles"
+description = "Native little-endian float32 per-cell compiled seafloor (and nearshore/lake-bed) elevation in metres, band 1 'Elevation' of the NOAA Office of Coast Survey National Bathymetric Source BlueTopo GeoTIFF tiles of the 4 m BH tile class. One whole tile (1,109-2,026 x 2,095-2,134 cells, 4 m UTM grid) per sample, decoded from the Deflate-compressed pixel-interleaved 3-band float32 GeoTIFF, cropped to the true image size and emitted row-major with NaN no-data cells kept in place. 44 tiles chosen by a deterministic stride (every 100th of the 10,857 byte-sorted BH* keys) with at least 90% valid cells and all-CC0 contributors; they run west to east from SE Alaska (UTM 8N) through the Pacific Northwest, the Gulf of Mexico, the Great Lakes and the US Atlantic coast to Puerto Rico/USVI (UTM 20N)."
+homepage = "https://nauticalcharts.noaa.gov/data/bluetopo.html"
+
+[license]
+name = "Creative Commons Zero 1.0 Universal / U.S. Public Domain"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "NOAA Office of Coast Survey, National Bathymetric Source: BlueTopo, https://nauticalcharts.noaa.gov/data/bluetopo.html (accessed 2026-12-16), from the NOAA Open Data Dissemination bucket s3://noaa-ocs-nationalbathymetry-pds/BlueTopo/."
+notes = "BlueTopo FAQ (https://nauticalcharts.noaa.gov/data/bluetopo_faq.html, fetched 2026-12-16): 'Are there any costs or restrictions to using BlueTopo data? BlueTopo is free and in the U.S. public domain. There are no restrictions on the BlueTopo products though we appreciate the acknowledgement back to NOAA Coast Survey when using these products.' OCS Data Licensing (https://nauticalcharts.noaa.gov/data/data-licensing.html): 'All data acquired by Coast Survey is formally dedicated to the public domain via the Creative Commons Zero 1.0 Universal Public Domain Dedication (CC0-1.0)' and, in both contributor license texts, 'NOAA products, including those created in whole or in part with the Provider's Data, will be publicly released with no restrictions on their use.' Every tile GeoTIFF carries TIFF Copyright tag 33432 = 'https://creativecommons.org/publicdomain/zero/1.0/'. As an extra precaution the selection keeps only tiles whose Contributor raster attribute table (.tiff.aux.xml) lists license_name 'cc0-1.0' for every contributing source; 6 stride candidates with a cc-by-4.0 contributor were skipped."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official producer bucket (NOAA Office of Coast Survey, NODD program, noaa-ocs-nationalbathymetry-pds, us-east-1); anonymous public HTTPS, not requester-pays; no mirrors."
+usage_notes = "Gridded bathymetry of US coastal waters and the Great Lakes; not for navigation (producer disclaimer in TIFF tag 270). No personal data."
+
+[[origins]]
+id = "noaa_nbs_s3"
+name = "NOAA National Bathymetric Source bucket (AWS S3 noaa-ocs-nationalbathymetry-pds)"
+url = "https://noaa-ocs-nationalbathymetry-pds.s3.amazonaws.com/?list-type=2&prefix=BlueTopo/"
+type = "bucket"
+notes = "Anonymous ListObjectsV2 on 2026-12-16: 23,358 keys under BlueTopo/ (24 pages): 11,679 tile GeoTIFFs (BH4 8,093, BH2 2,192, BH5 573 = 10,858 BH 4 m tiles; BF2 519 at 8 m, BC2 282 at 16 m, BJ5 20, not used), their .tiff.aux.xml raster attribute tables, and the tile-scheme GeoPackage. One BH tile (BH4ZZ5G4) still lists a superseded older issue next to its current one; only the latest _YYYYMMDD issue per tile id is considered (10,857 keys). discover.sh reproduces the listing and selection."
+
+[[resources]]
+id = "bluetopo_bh_tiles"
+origin = "noaa_nbs_s3"
+url = "https://noaa-ocs-nationalbathymetry-pds.s3.amazonaws.com/BlueTopo/"
+type = "file"
+version = "BlueTopo tile issues as listed on 2026-12-16 (tile issue dates 2026-07..2026-12 in the _YYYYMMDD key suffix; exact keys, sizes, ETags and LastModified pinned in sources.tsv)"
+access = "Anonymous HTTPS GET of the 44 exact objects BlueTopo/<tile>/BlueTopo_<tile>_<YYYYMMDD>.tiff listed in sources.tsv (tile id, index in the sorted BH key list, key, size, S3 ETag, LastModified, width, height, GDAL band-1 valid percent/min/max, vertical CRS, contributor count, URL)."
+size_bytes = 304904153
+sha256 = ""
+local_path = "downloads/noaa_ocs_bluetopo_4m_bathymetry_elevation_f32/tiles/"
+notes = "download.sh checks HEAD size/ETag before transfer and, after transfer, exact size, S3 ETag (32 single-part plain md5; 12 multipart uploads as md5 of 8 MiB part md5s, '-N' suffix), the pinned GeoTIFF layout and a full inflate of every Deflate tile; per-file SHA-256 is recorded in download_plan.tsv and re-checked by build and verify. The .tiff.aux.xml files and 32 KB header ranges were read at authoring time only (discover.sh) and their relevant values are pinned in sources.tsv; they are not downloaded by download.sh. Tiles are re-issued under new date suffixes over time: if a pinned key disappears, re-run discover.sh."
+
+[local_paths]
+downloads = "downloads/noaa_ocs_bluetopo_4m_bathymetry_elevation_f32/"
+filtered = "filtered/noaa_ocs_bluetopo_4m_bathymetry_elevation_f32/"
+index = "index/noaa_ocs_bluetopo_4m_bathymetry_elevation_f32/"
+samples = "samples/noaa_ocs_bluetopo_4m_bathymetry_elevation_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/noaa_ocs_bluetopo_4m_bathymetry_elevation_f32/samples.jsonl"
+summary = "Download 44 pinned BlueTopo BH* GeoTIFF tiles, validate size/ETag/layout/inflate, decode IFD 0 (classic LE TIFF, 512 x 512 Deflate tiles, 3 pixel-interleaved float32 samples) with a pure-stdlib decoder, keep sample 0 (Elevation), crop edge-tile padding, and emit one raw row-major float32 raster per tile with NaN no-data in place."
+deterministic_notes = "Selection rule (scripts/bluetopo.py candidates/select, reproduced by discover.sh): from the anonymous listing keep keys BlueTopo/BH??????/BlueTopo_BH??????_YYYYMMDD.tiff (latest issue per tile id), sort bytewise (10,857 keys), take indices 0, 100, 200, ..., 10800 (109 candidates), keep candidates whose IFD 0 has the pinned layout (4.0 m ModelPixelScale, 3 x float32 SampleFormat 3, PlanarConfiguration 1, Compression 8, Predictor 1, 512 x 512 tiles, no empty tile, GDAL_NODATA nan, band-1 description 'Elevation' unit 'm'), band-1 GDAL STATISTICS_VALID_PERCENT >= 90 and only cc0-1.0 contributors: 44 tiles (59 skipped for valid < 90%, 6 for a cc-by-4.0 contributor). Samples are samples/<id>/bluetopo_4m_elevation_f32/<tile_id>.bin, index rows in sources.tsv order. The decoder self-test (synthetic GDAL-style 3-band float32 Deflate TIFFs with edge padding and an overview IFD, header-only parsing, rejection of predictor 2, LZW, planar 2, 8 m pixels, integer samples, non-NaN nodata, BigTIFF and corrupt Deflate, plus S3 multipart-ETag arithmetic) runs before every download, build and verify. Verify re-derives every raster with an independent decode path, requires byte equality, spot-checks 64 pixels per tile, and checks the decoded valid fraction (within 0.02) and float32 min/max (exact) against the producer's GDAL band statistics pinned in sources.tsv. Build and verify fail on any layout deviation, inflate error, valid fraction < 0.90, any single value filling >= 80% of a tile, fewer than 100 distinct values, range < 0.5 m, values outside -12000..500 m, duplicate rasters, or totals differing from this manifest. Floor: 44 samples, 154,073,044 values, 616,292,176 bytes; median sample about 3.4 M values."
+
+[[series]]
+id = "bluetopo_4m_elevation_f32"
+description = "Compiled best-available bathymetric elevation (metres, positive up) per 4 m grid cell for one whole BlueTopo BH tile, band 1 'Elevation'."
+semantic_meaning = "IEEE float32 elevation in metres, positive up, relative to the tile's vertical datum (NAVD88 height for the CONUS, Alaska and Great Lakes tiles, local MSL height for the one Puerto Rico/USVI tile; recorded per sample as vertical_crs), of the seafloor, lake bed or nearshore ground on a 4 m UTM (NAD83) grid. Values are the National Bathymetric Source compilation of the best available contributing surveys (NOAA hydrographic multibeam/single-beam surveys, USACE channel surveys, topobathy lidar, gridded models), resampled/upsampled to 4 m, transformed to the vertical datum by NOAA Vyperdatum and stored centimetre-rounded; coarser contributors appear as blocks of repeated values. Realized range per the pinned GDAL statistics: -1,424.69 m (continental-slope tile BH44P5CB) to +284.33 m (Great Lakes lake beds and shores in NAVD88 height, e.g. BH4Q45JG); 7 of the 44 tiles are Great Lakes tiles (Lakes Superior and Michigan, mostly positive elevations) and several coastal tiles include nearshore land from topobathy lidar. Rows run from the tile's maximum to minimum northing (top of the GeoTIFF grid first), columns from minimum to maximum easting."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "OCS stores the elevation as native float32 sample 0 of the 3-sample pixel-interleaved BlueTopo GeoTIFF. The recipe only undoes the lossless Deflate compression and 512 x 512 tiling, de-interleaves sample 0 (Elevation) from samples 1 (Uncertainty) and 2 (Contributor id), and crops the edge-tile padding; float32 bit patterns, including NaN no-data (0x7fc00000), are copied unchanged. Uncertainty is left out on purpose (a sibling band with a different, coarser value regime), and Contributor is a categorical source-id raster (a proxy, not a measured quantity), so it is not emitted."
+source_resources = ["bluetopo_bh_tiles"]
+source_format = "GeoTIFF (classic little-endian TIFF written by GDAL; IFD 0 full resolution, 3 samples per pixel float32 (BitsPerSample 32,32,32, SampleFormat 3), PlanarConfiguration 1 (pixel-interleaved), Compression 8 Deflate, Predictor 1, 512 x 512 tiles, ModelPixelScale 4.0 m, GDAL_NODATA nan; overview IFDs not used)"
+source_field = "band 1 (TIFF sample 0, GDAL description 'Elevation', unit m) of IFD 0 of BlueTopo/<tile>/BlueTopo_<tile>_<YYYYMMDD>.tiff"
+filtered_input_path = "filtered/noaa_ocs_bluetopo_4m_bathymetry_elevation_f32/ingest_stats.json"
+filtering = "Only BH tile-class (4 m) BlueTopo tiles; BC2 (16 m), BF2 (8 m) and BJ5 tiles are different resolution regimes and are excluded, and the 4.0 m pixel size is re-checked on every tile. 44 of 10,857 BH tiles by the stride rule above (valid >= 90%, all-CC0 contributors). Only IFD 0, sample 0 is decoded."
+missing_value_policy = "NaN (GDAL_NODATA 'nan'; cells with no contributing survey, typically land or uncovered water) is preserved in place with its stored bit pattern, so each sample keeps the full 2D raster in row-major order (spatial adjacency intact). Tiles are selected with >= 90% valid cells, and build/verify fail if a decoded tile has < 90% valid cells or its valid fraction differs from the producer's STATISTICS_VALID_PERCENT by more than 0.02. Index min/max are computed over non-NaN stored float32 values."
+conversion = "Parse the classic TIFF header and IFD chain with struct; check the pinned IFD 0 layout; for each 512 x 512 tile in row-major tile order, zlib-decompress the Deflate payload to exactly 512*512*3*4 bytes, view it as uint32 and take every third word starting at 0 (Elevation), crop to ImageWidth x ImageLength, and write the full raster row-major as raw little-endian float32 (bit-exact copy of the stored values)."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw float32 raster, row-major height x width (shape in samples.jsonl), NaN no-data in place"
+sample_geometry = "bluetopo_tile_raster"
+sample_rank = 2
+sample_axes = ["utm_northing_row_descending", "utm_easting_col_ascending"]
+natural_record_kind = "bluetopo_bh_4m_tile_geotiff"
+sample_count = 44
+total_size_bytes = 616292176
+output_path = "samples/noaa_ocs_bluetopo_4m_bathymetry_elevation_f32/bluetopo_4m_elevation_f32/"

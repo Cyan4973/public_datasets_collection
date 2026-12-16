@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "nrel_nsrdb_goes_v322_cloud_type_codes_i8"
+name = "NREL NSRDB GOES v3.2.2 2010 half-hourly satellite cloud-type codes per 4-km grid site (native int8)"
+description = "Native signed int8 satellite cloud-type classification codes (UW-GOES / PATMOS-x cloud-type table: -15 N/A, 0 clear .. 12 smoke) at 30-minute cadence, one full 2010 site-year (17,520 codes) per NSRDB grid site. Sites are spread over the NSRDB GOES domain (Americas, 21 S to 60 N, 152 W to 42 W) and read by byte range from 225 B-tree-resolved chunks of the public 1.6 TB nsrdb_2010.h5."
+homepage = "https://nsrdb.nrel.gov/"
+
+[license]
+name = "Creative Commons Attribution 3.0 United States"
+spdx = "CC-BY-3.0-US"
+url = "https://creativecommons.org/licenses/by/3.0/us/"
+citation = "Sengupta, M., Xie, Y., Lopez, A., Habte, A., Maclaurin, G., Shelby, J. (2018). The National Solar Radiation Data Base (NSRDB). Renewable and Sustainable Energy Reviews 89, 51-60. Data: NREL NSRDB GOES aggregated v3.2.2, AWS Open Data Registry bucket nrel-pds-nsrdb (GOES/aggregated/v3.2.2/nsrdb_2010.h5)."
+notes = "The AWS Open Data Registry entry for bucket nrel-pds-nsrdb (https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/nrel-pds-nsrdb.yaml) states 'License: Creative Commons Attribution 3.0 United States License'; the accepted recipe nrel_nsrdb_vietnam_2016_hourly_ghi_i16 relies on the same statement for the same bucket. Attribute NREL / NSRDB."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NREL NSRDB file in the public, anonymous (not requester-pays) AWS Open Data bucket nrel-pds-nsrdb; no mirrors."
+usage_notes = "Gridded satellite-derived cloud classification on a geographic lattice; no personal or sensitive data."
+
+[[origins]]
+id = "nrel_pds_nsrdb"
+name = "NREL National Solar Radiation Database, AWS Open Data bucket nrel-pds-nsrdb"
+url = "https://nrel-pds-nsrdb.s3.amazonaws.com/?list-type=2&prefix=GOES/aggregated/v3.2.2/"
+type = "bucket"
+notes = "The GOES/aggregated/v3.2.2/ prefix holds one nsrdb_<year>.h5 per year (1998 onwards), each about 1.6 TB, last modified April 2025. This recipe uses nsrdb_2010.h5 only. Anonymous HTTPS with Range support."
+
+[[resources]]
+id = "nsrdb_2010_h5_ranges"
+origin = "nrel_pds_nsrdb"
+url = "https://nrel-pds-nsrdb.s3.amazonaws.com/GOES/aggregated/v3.2.2/nsrdb_2010.h5"
+type = "file"
+version = "S3 object last modified 2025-04-12T22:45:46Z, ETag \"2cd10cd923a20d7435752093a215a1e4-5957\""
+access = "Direct public download by HTTP Range only, with If-Match pinned to the ETag; the 1.6 TB object is never fetched whole."
+size_bytes = 1599024650686
+sha256 = ""
+local_path = "downloads/nrel_nsrdb_goes_v322_cloud_type_codes_i8/ranges/"
+notes = "The range cache holds <offset>_<length>.bin files: 64 KiB metadata blocks (about 21 MB, including every node of the /cloud_type chunk B-tree), /time_index (438,000 B at 6,144), 25 /meta row blocks of 130,000 B (1000 rows of 130 B each, starting at 444,144 + 130,000*c), and 225 /cloud_type chunks of 2,000,000 B (450,000,000 B). The sha256 of the resolved chunk list (t0, s0, addr, size) is pinned as e04a8f80d9fbfaa0822fe3c4d3ec6f8c2f184edc1653689df758032b31f88d6a. Expected total download is about 477 MB."
+
+[local_paths]
+downloads = "downloads/nrel_nsrdb_goes_v322_cloud_type_codes_i8/"
+filtered = "filtered/nrel_nsrdb_goes_v322_cloud_type_codes_i8/"
+index = "index/nrel_nsrdb_goes_v322_cloud_type_codes_i8/"
+samples = "samples/nrel_nsrdb_goes_v322_cloud_type_codes_i8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nrel_nsrdb_goes_v322_cloud_type_codes_i8/samples.jsonl"
+summary = "Walk the HDF5 metadata of nsrdb_2010.h5 from a sparse byte-range cache, resolve the selected /cloud_type chunks from the version-1 chunk B-tree, fetch them by exact range, and emit one raw int8 17,520-step cloud-type series per selected, non-duplicate NSRDB site."
+deterministic_notes = "Fixed selection: site-chunk columns c = 40 + 80i (i = 0..24) of the 2018 full 1000-site columns, and in-chunk offsets 3, 9, ..., 999 (stride 6), so gid = 1000c + 3 + 6k (4,175 candidate sites, gids 40,003..1,960,999). All 9 time chunks of each column are used. The last one (origin 16000) is stored full, but only its rows 0..1519 are valid (17520 = 8*2000 + 1520); rows 1520..1999 must be zero fill and are never emitted. Chunk offsets come only from B-tree leaves (18,171 leaves, root 1,562,681,797,870), never from arithmetic. download.sh self-tests the reader on synthetic HDF5 files and pins size + ETag (HEAD plus per-range If-Match). It checks the cloud_type header (int8 signed, [17520, 2018267], chunk [2000, 1000], no filters, scale_factor = psm_scale_factor = 1, the units/psm_units code table, physical_min -15, physical_max 12, data_source UW-GOES), the /meta compound layout, the time_index span 2010-01-01 00:00 .. 2010-12-31 23:30 UTC and the pinned chunk-list sha256. It also checks that every used byte of every selected chunk is a code in {-15, 0..12}. Samples are written in gid order. verify.sh re-walks the B-tree with an independent minimal walker, re-decodes every value with struct, re-applies the site policy, and checks bytes, index, fill tail and manifest totals."
+
+[[series]]
+id = "cloud_type_i8"
+description = "Half-hourly satellite cloud-type class code of one NSRDB 0.04-degree (about 4 km) grid site over 2010, from the UW-GOES (PATMOS-x / CLAVR-x algorithm) cloud-type classification used as input to the NSRDB physical solar model, GOES aggregated v3.2.2."
+semantic_meaning = "cloud_type[time, gid]: cloud-type class at the 30-minute UTC timestamps of /time_index (2010-01-01 00:00 to 2010-12-31 23:30, 17,520 values). Codes: -15 N/A, 0 clear, 1 probably clear, 2 fog, 3 water, 4 super-cooled water, 5 mixed, 6 opaque ice, 7 cirrus, 8 overlapping, 9 overshooting, 10 unknown, 11 dust, 12 smoke. The codes are categorical but ordered by the producer roughly from clear through liquid to ice and multilayer cloud; the series are runs of persistent states with frequent switching."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Values are the stored int8 elements of the HDF5 dataset /cloud_type (scale_factor = 1), copied unchanged. The N/A code -15 is kept natively as 0xF1. Only the column (one site) is gathered across the 9 time chunks. Some values may be gap-filled or imputed by NSRDB (see the sibling cloud_fill_flag variable, which is not emitted)."
+source_resources = ["nsrdb_2010_h5_ranges"]
+source_format = "HDF5 (superblock v0) chunked int8 dataset, chunks [2000 time, 1000 sites], no filters, version-1 chunk B-tree"
+source_field = "/cloud_type"
+filtered_input_path = "filtered/nrel_nsrdb_goes_v322_cloud_type_codes_i8/sites.tsv"
+filtering = "Only /cloud_type is emitted. The sibling int8/uint8 variables (cloud_fill_flag, fill_flag, surface_albedo, alpha, ssa, asymmetry) and all other variables are excluded. Sites: 25 evenly spaced site-chunk columns (every 80th of the 2018 full columns). Gids are ordered by longitude (west to east), so the columns are about 6 degrees of longitude apart. Each column contributes 167 sites (every 6th gid). On land a column is usually two 0.04-degree longitude strips over its latitude range, so the kept sites are about 0.24 degrees of latitude apart. In sparse island or coastal areas (column 40, near 151 W) it zigzags over more strips. /meta latitude, longitude, elevation and country appear only in the index rows and in sites.tsv (auxiliary metadata, not a series)."
+missing_value_policy = "-15 (N/A) is a native code and is kept. Sites are processed in gid order. A site is excluded entirely if its N/A fraction exceeds 0.80, if its series is constant, if it is byte-identical to an earlier kept site, or if it equals an earlier kept site of the same column at >= 95 % of time steps. Such near-duplicates occur at high latitude near the GOES disk edge, where one satellite pixel covers several adjacent 4-km cells. Exclusions and reasons are listed in build_stats.json and sites.tsv, and verify.sh re-applies the rule in both directions. Any value outside {-15, 0..12} in a used row, and any nonzero value in the fill tail of the last time chunk, is fatal."
+conversion = "For each selected column c, the 9 chunks at B-tree-resolved addresses are read as int8 C-order [2000, 1000]. For each in-chunk offset s, rows 0..n-1 of column s are taken (n = 2000, or 1520 for the last chunk) and concatenated in time order into 17,520 values. The values are written as raw int8 (two's complement) to samples/<id>/cloud_type_i8/gid_<gid>.bin (17,520 int8 values)."
+numeric_kind = "int"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous int8 array"
+sample_geometry = "half_hourly_time_series"
+sample_rank = 1
+sample_axes = ["half_hour_of_2010_utc"]
+natural_record_kind = "nsrdb_grid_site_annual_half_hourly_cloud_type_series"
+sample_count = 4130
+total_size_bytes = 72357600
+output_path = "samples/nrel_nsrdb_goes_v322_cloud_type_codes_i8/cloud_type_i8/"

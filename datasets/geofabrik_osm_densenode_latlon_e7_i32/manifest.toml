@@ -1,0 +1,103 @@
+manifest_version = 1
+dataset_id = "geofabrik_osm_densenode_latlon_e7_i32"
+name = "OpenStreetMap Geofabrik 2026-01-01 Extracts: DenseNodes Latitude and Longitude in Native 1e-7-Degree Int32"
+description = "Complete per-extract OSM node latitude and longitude streams, decoded from the DenseNodes groups of 44 pinned Geofabrik 2026-01-01 regional PBF extracts, in the native OSM fixed-point unit (1e-7 degree, PBF granularity 100, offset 0) as little-endian int32, in file order (ascending node id)."
+homepage = "https://download.geofabrik.de/"
+
+[license]
+name = "Open Database License 1.0"
+spdx = "ODbL-1.0"
+url = "https://opendatacommons.org/licenses/odbl/1-0/"
+citation = "© OpenStreetMap contributors, available under the Open Database License (ODbL). Extracts prepared by Geofabrik GmbH (https://download.geofabrik.de/)."
+notes = "https://www.openstreetmap.org/copyright: 'OpenStreetMap® is open data, licensed under the Open Data Commons Open Database License (ODbL) by the OpenStreetMap Foundation (OSMF).' ODbL is share-alike for derived databases; keep the attribution '© OpenStreetMap contributors' with any redistribution. Same licence family already accepted for osm_daily_way_references_i64 and protomaps_osm_z15_building_coords_i16."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Geofabrik public extract server; dated yearly snapshot files (-260101) are retained upstream. Public Geofabrik extracts are anonymized: DenseInfo changeset and uid are zero and user_sid points at the empty string; scripts/osm_pbf_dense.py fails the build if any non-zero changeset or uid delta is found."
+usage_notes = "Only node latitude and longitude are emitted. Node ids, tags, DenseInfo (version, timestamp, changeset, uid, user), ways and relations are never written."
+
+[[origins]]
+id = "geofabrik_download"
+name = "Geofabrik OpenStreetMap Data Extracts"
+url = "https://download.geofabrik.de/"
+type = "website"
+notes = "Region paths resolved from https://download.geofabrik.de/index-v1-nogeom.json (554 regions, fetched 2026-12-16); sizes from HEAD Content-Length, checksums from the upstream <file>.md5 companions. The pinned list lives in sources.tsv."
+
+[[resources]]
+id = "geofabrik_260101_extracts"
+origin = "geofabrik_download"
+url = "https://download.geofabrik.de/"
+type = "file"
+version = "260101 (OSM replication timestamp 2026-01-01, osmium 1.14.0 writer)"
+access = "Direct anonymous HTTPS download of the 44 <region>-260101.osm.pbf files listed in sources.tsv."
+size_bytes = 479528965
+sha256 = ""
+local_path = "downloads/geofabrik_osm_densenode_latlon_e7_i32/"
+notes = "Each file is pinned by exact Content-Length and upstream MD5 (sources.tsv); SHA-256 of each accepted file is recorded in downloads/<id>/download_inventory.tsv. download.sh also checks that the OSMHeader declares DenseNodes and a replication timestamp on 2026-01-01 UTC."
+
+[local_paths]
+downloads = "downloads/geofabrik_osm_densenode_latlon_e7_i32/"
+filtered = "filtered/geofabrik_osm_densenode_latlon_e7_i32/"
+index = "index/geofabrik_osm_densenode_latlon_e7_i32/"
+samples = "samples/geofabrik_osm_densenode_latlon_e7_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/geofabrik_osm_densenode_latlon_e7_i32/samples.jsonl"
+summary = "Validate 44 pinned 2026-01-01 Geofabrik PBF extracts, walk every fileblock with a pure-stdlib protobuf reader, inflate zlib blobs, decode every PrimitiveGroup DenseNodes lat/lon (zigzag sint64, delta-accumulated per group), and write one whole-extract latitude sample and one whole-extract longitude sample as little-endian int32."
+deterministic_notes = "Extract selection: Geofabrik leaf regions (no sub-extracts) with a 260101 snapshot of 3.0-21 MB, picked to avoid sharing a land border with another selected extract, spread over Europe, Africa, Asia, Oceania and the Americas (sources.tsv). Fixed order: file order of each PBF, which osmium writes sorted by type then id (header optional feature Sort.Type_then_ID); build asserts strictly ascending node ids across all groups. Build asserts granularity == 100 and lat_offset == lon_offset == 0 in every PrimitiveBlock, only zlib_data blobs (raw/lzma/lz4/zstd fail), zero plain Node messages, |lat| <= 900000000 and |lon| <= 1800000000. verify.sh re-derives every sample with an independent reader, applying the full (offset + granularity*raw)/100 formula, and compares bytes, sha256, min/max, totals and manifest counts; it rejects constant, low-diversity or duplicated samples."
+
+[[series]]
+id = "osm_densenode_lat_e7_i32"
+description = "OSM node latitude streams, one per pinned Geofabrik extract."
+semantic_meaning = "WGS84 latitude of every node in one regional OSM extract, in units of 1e-7 degree (OSM's native fixed-point storage), in ascending node-id order. Most nodes are vertices of roads, waterways, coastlines and building outlines."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "PBF DenseNodes store lat as delta-coded zigzag sint64 in units of granularity nanodegrees; with granularity 100 and lat_offset 0 the accumulated integer is exactly OSM's int32 1e-7-degree value (the same integer the OSM API database and osmium hold). No rounding or rescaling."
+source_resources = ["geofabrik_260101_extracts"]
+source_format = "OpenStreetMap PBF (OSMData PrimitiveBlock, PrimitiveGroup.dense)"
+source_field = "DenseNodes.lat (field 8, packed delta sint64)"
+filtered_input_path = "filtered/geofabrik_osm_densenode_latlon_e7_i32/ingest_stats.json"
+filtering = "All DenseNodes of the extract are kept, in file order; ways, relations, tags and DenseInfo are skipped. Plain (non-dense) Node messages would fail the build; none exist in osmium-written extracts."
+missing_value_policy = "OSM nodes always carry coordinates; no sentinels exist. Out-of-range values, length mismatches between id/lat/lon, non-ascending ids, unexpected granularity/offset, unsupported blob compression or truncated files are fatal; nothing is dropped or imputed."
+conversion = "zlib-inflate each OSMData blob, zigzag-decode DenseNodes.lat and prefix-sum from 0 within each DenseNodes group, concatenate groups in block order, store as array('i') little-endian (byteswapped on big-endian hosts). One sample = the full latitude stream of one extract."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian int32 array"
+sample_geometry = "osm_node_attribute_1d"
+sample_rank = 1
+sample_axes = ["node_id_order"]
+natural_record_kind = "geofabrik_regional_extract_node_latitude_field"
+sample_count = 44
+total_size_bytes = 260767320
+output_path = "samples/geofabrik_osm_densenode_latlon_e7_i32/osm_densenode_lat_e7_i32/"
+
+[[series]]
+id = "osm_densenode_lon_e7_i32"
+description = "OSM node longitude streams, one per pinned Geofabrik extract."
+semantic_meaning = "WGS84 longitude of every node in one regional OSM extract, in units of 1e-7 degree (OSM's native fixed-point storage), in ascending node-id order, aligned element-by-element with the latitude sample of the same extract."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "PBF DenseNodes store lon as delta-coded zigzag sint64 in units of granularity nanodegrees; with granularity 100 and lon_offset 0 the accumulated integer is exactly OSM's int32 1e-7-degree value. No rounding or rescaling."
+source_resources = ["geofabrik_260101_extracts"]
+source_format = "OpenStreetMap PBF (OSMData PrimitiveBlock, PrimitiveGroup.dense)"
+source_field = "DenseNodes.lon (field 9, packed delta sint64)"
+filtered_input_path = "filtered/geofabrik_osm_densenode_latlon_e7_i32/ingest_stats.json"
+filtering = "All DenseNodes of the extract are kept, in file order; ways, relations, tags and DenseInfo are skipped. Plain (non-dense) Node messages would fail the build; none exist in osmium-written extracts."
+missing_value_policy = "OSM nodes always carry coordinates; no sentinels exist. Out-of-range values, length mismatches between id/lat/lon, non-ascending ids, unexpected granularity/offset, unsupported blob compression or truncated files are fatal; nothing is dropped or imputed."
+conversion = "zlib-inflate each OSMData blob, zigzag-decode DenseNodes.lon and prefix-sum from 0 within each DenseNodes group, concatenate groups in block order, store as array('i') little-endian (byteswapped on big-endian hosts). One sample = the full longitude stream of one extract."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian int32 array"
+sample_geometry = "osm_node_attribute_1d"
+sample_rank = 1
+sample_axes = ["node_id_order"]
+natural_record_kind = "geofabrik_regional_extract_node_longitude_field"
+sample_count = 44
+total_size_bytes = 260767320
+output_path = "samples/geofabrik_osm_densenode_latlon_e7_i32/osm_densenode_lon_e7_i32/"

@@ -1,0 +1,98 @@
+manifest_version = 1
+dataset_id = "aemo_nem_fpp_bess_4s_measured_mw_f32"
+name = "AEMO NEM FPP 4-Second SCADA Measured Active Power of Grid-Scale Battery Energy Storage Systems (UNIT_MW.MEASURED_MW) Float32"
+description = "4-second SCADA active-power traces (MW, signed: negative = charging) of every registered grid-scale battery (BIDIRECTIONAL + Battery Storage DUIDs) in the Australian National Electricity Market, from AEMO's Frequency Performance Payments next-day UNIT_MW reports, one sample per half-trading-day report file over 19 consecutive trading days (2026-11-14 .. 2026-12-02; 36 of 38 half-day files realized, 2026-11-25 has a source gap), each battery's 10,800-value trace contiguous in sorted-DUID order."
+homepage = "https://nemweb.com.au/Reports/ARCHIVE/FPPDAILY/"
+
+[license]
+name = "AEMO Copyright Permissions (general permission for any purpose with attribution)"
+spdx = "LicenseRef-AEMO-Copyright-Permissions"
+url = "https://www.aemo.com.au/privacy-and-legal-notices/copyright-permissions"
+citation = "Australian Energy Market Operator (AEMO), NEMweb Reports ARCHIVE/FPPDAILY, PUBLIC_NEXT_DAY_FPPMW and PUBLIC_NEXT_DAY_FPPMW_2 (table FPP.UNIT_MW); MMSDM 2026-11 registration tables DUDETAILSUMMARY, DUALLOC, GENUNITS. https://nemweb.com.au/"
+notes = "AEMO page text (same evidence as the accepted aemo_nem_dispatch_regional_rrp_f64 recipe; aemo.com.au answers 403 to scripted clients, read via Wayback snapshot 20251228101817): 'In addition to the uses permitted under copyright laws, AEMO confirms its general permission for anyone to use AEMO Material for any purpose, but only with accurate and appropriate attribution of the relevant AEMO Material and AEMO as its author. You do not need to obtain specific permission to use AEMO Material in this way.' Attribute AEMO as author of the FPP UNIT_MW data."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official AEMO public market reports on nemweb.com.au; anonymous HTTPS byte-range downloads of the published weekly archives, no mirrors."
+usage_notes = "Public per-unit SCADA output of registered market generating/storage units published by AEMO for FPP; no personal data."
+
+[[origins]]
+id = "aemo_nemweb_fppdaily_archive"
+name = "AEMO NEMweb Reports ARCHIVE/FPPDAILY"
+url = "https://nemweb.com.au/Reports/ARCHIVE/FPPDAILY/"
+type = "data_portal"
+notes = "Weekly archive zips PUBLIC_NEXT_DAY_FPPMW_<date>.zip (h1 reports) and PUBLIC_NEXT_DAY_FPPMW_2_<date>.zip (h2 reports), each holding seven deflated daily zips, each daily zip holding one ~690 MB CSV. CURRENT/FPPDAILY rolls off after ~60 days and is not used."
+
+[[origins]]
+id = "aemo_nemweb_mmsdm"
+name = "AEMO NEMweb MMSDM monthly data archive"
+url = "https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2026/MMSDM_2026_11/MMSDM_Historical_Data_SQLLoader/DATA/"
+type = "data_portal"
+notes = "Registration tables used only to pin the BESS DUID list."
+
+[[resources]]
+id = "fppmw_nested_daily_members"
+origin = "aemo_nemweb_fppdaily_archive"
+url = "https://nemweb.com.au/Reports/ARCHIVE/FPPDAILY/"
+type = "file"
+version = "38 nested daily members (file dates 2026-11-15 .. 2026-12-03, h1 + h2) out of 6 weekly archives listed on 2026-12-16: PUBLIC_NEXT_DAY_FPPMW_{20261115,20261122,20261129}.zip and PUBLIC_NEXT_DAY_FPPMW_2_{20261113,20261120,20261127}.zip"
+access = "HTTP byte-range GETs (206 required) of [offset, offset+range_len) per member, pinned in scripts/members.tsv by discover.sh from each weekly zip's central directory."
+size_bytes = 2966211722
+sha256 = ""
+local_path = "downloads/aemo_nem_fpp_bess_4s_measured_mw_f32/members/"
+notes = "nemweb publishes no checksums. Each member is pinned by weekly zip name + listed size, member name, offset, range length, CRC32 and uncompressed size of the daily zip; download.sh stream-inflates both zip layers (both CRC32s checked), validates the C/I/D structure, report name, half-day window and END OF REPORT line count, then writes SHA256SUMS."
+
+[[resources]]
+id = "mmsdm_202611_registration"
+origin = "aemo_nemweb_mmsdm"
+url = "https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/2026/MMSDM_2026_11/MMSDM_Historical_Data_SQLLoader/DATA/"
+type = "file"
+version = "MMSDM 2026-11 PUBLIC_ARCHIVE#{DUDETAILSUMMARY,DUALLOC,GENUNITS}#FILE01#202611010000.zip, published 2026-12-15"
+access = "Direct public download; URLs, sizes and sha256 in scripts/registration.tsv."
+size_bytes = 421907
+sha256 = "see scripts/registration.tsv"
+local_path = "downloads/aemo_nem_fpp_bess_4s_measured_mw_f32/registration/"
+notes = "download.sh re-derives the BESS DUID list from these tables and fails if it differs from scripts/bess_duids.txt (72 DUIDs)."
+
+[local_paths]
+downloads = "downloads/aemo_nem_fpp_bess_4s_measured_mw_f32/"
+extracted = "extracted/aemo_nem_fpp_bess_4s_measured_mw_f32/"
+filtered = "filtered/aemo_nem_fpp_bess_4s_measured_mw_f32/"
+index = "index/aemo_nem_fpp_bess_4s_measured_mw_f32/"
+samples = "samples/aemo_nem_fpp_bess_4s_measured_mw_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/aemo_nem_fpp_bess_4s_measured_mw_f32/samples.jsonl"
+summary = "Range-fetch 38 nested daily FPPMW members, stream-inflate both zip layers, keep D,FPP,UNIT_MW rows of the 72 pinned BESS DUIDs, slot them on the 4 s grid, drop incomplete/flag-bad/idle unit traces, and write one little-endian float32 sample per half-trading-day file (surviving DUID traces concatenated in sorted order)."
+deterministic_notes = "Pinned member offsets/CRCs in scripts/members.tsv; frozen BESS list in scripts/bess_duids.txt re-derived from pinned registration tables at download and build time; header-keyed columns; half-day windows h1 = (D-1) 04:00:04 .. 16:00:00 and h2 = (D-1) 16:00:04 .. D 04:00:00 NEM time for file date D; duplicate slots keep the highest VERSIONNO, equal-version conflicts drop the trace; samples ordered by trading day then half; index min/max from stored float32. verify.sh re-derives every sample through a separate decode path (zlib to temp zip, zipfile, csv.reader, array('f')) and byte-compares, checks index fields, finiteness, |MW| <= 2000, < 80 % single value per sample and per trace, >= 100 distinct values, and manifest totals."
+
+[[series]]
+id = "bess_measured_mw_f32"
+description = "4-second measured active power of each grid-scale BESS over one half trading day, traces concatenated in sorted-DUID order."
+semantic_meaning = "FPP UNIT_MW.MEASURED_MW: 'Measured MW (4 second SCADA measurement in MW)' of a registered bidirectional battery unit (signed: positive = discharging/generating, negative = charging), as curated by AEMO for Frequency Performance Payments. Each trace is 10,800 consecutive 4 s slots of one DUID."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Published as decimal text with 8 decimals (Oracle NUMBER(18,8)); the underlying SCADA values are mostly binary32 (e.g. 7.06999969 = float32(7.07)). float(text) rounded to nearest IEEE-754 binary32 is the natural width; values whose decimal text carries more than ~7 significant digits lose their last digit(s) in float32 (documented in README)."
+source_resources = ["fppmw_nested_daily_members", "mmsdm_202611_registration"]
+source_format = "AEMO MMS CSV (C/I/D rows), report NEXT_DAY_FPPMW / NEXT_DAY_FPPMW_2, inside a daily zip nested in a weekly archive zip"
+source_field = "FPP.UNIT_MW column MEASURED_MW (rows with FPP_UNITID in the pinned BESS DUID list)"
+filtered_input_path = "filtered/aemo_nem_fpp_bess_4s_measured_mw_f32/ingest_stats.json"
+filtering = "D,FPP,UNIT_MW rows whose FPP_UNITID is one of the 72 DUIDs that are DISPATCHTYPE=BIDIRECTIONAL throughout the window in DUDETAILSUMMARY and whose DUALLOC gensets are all GENUNITS.CO2E_ENERGY_SOURCE='Battery Storage'. Wind, solar, thermal, hydro, loads, hybrid solar+battery DUIDs (MVSES1) and battery components registered as GENERATOR (e.g. GSWF1B1, QPSFB1, LOYYB1, TALWB1) are excluded. A (DUID, file) trace is dropped when any of its 10,800 slots is missing, a value is blank/non-numeric/non-finite, an equal-version duplicate conflicts, any MW_QUALITY_FLAG is not 1 (good) or 2 (suspect), or one float32 value fills >= 80 % of the trace (idle or held all half-day)."
+missing_value_policy = "No sentinels and no NaN: incomplete or bad-quality (flag 0) / unused (flag -1) traces are dropped whole per (DUID, file) and listed with reasons in ingest_stats.json; suspect-quality (flag 2, typically held/stale SCADA readings) values are kept as published and counted per sample (quality_suspect_count). A file whose traces all drop produces no sample: both 2026-11-25 reports lack ~2,775 (h1) / ~2,925 (h2) of the 10,800 slots for every unit in the source, so they yield no sample (36 of 38 files realized)."
+conversion = "float(MEASURED_MW text) packed as '<f' (round-to-nearest binary32), traces ordered by MEASUREMENT_DATETIME (4 s grid) and concatenated in sorted-DUID order; one file per half trading day named <trading_day>_<h1|h2>.bin. Index min/max from the stored float32."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 array"
+sample_geometry = "concatenated_per_unit_4_second_time_series"
+sample_rank = 1
+sample_axes = ["unit_then_4s_slot"]
+natural_record_kind = "aemo_fppmw_half_trading_day_report_bess_block"
+sample_count = 36
+total_size_bytes = 82684800
+output_path = "samples/aemo_nem_fpp_bess_4s_measured_mw_f32/bess_measured_mw_f32/"

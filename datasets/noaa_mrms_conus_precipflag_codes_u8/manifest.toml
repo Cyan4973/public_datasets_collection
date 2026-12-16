@@ -1,0 +1,84 @@
+manifest_version = 1
+dataset_id = "noaa_mrms_conus_precipflag_codes_u8"
+name = "NOAA MRMS CONUS Surface Precipitation Type (PrecipFlag) Mosaics 2024, GRIB2 Template 5.41 Codes UInt8"
+description = "Forty complete CONUS 0.01 deg (7000 x 3500) NOAA MRMS PrecipFlag_00.00 (surface precipitation type) analysis fields from 2024 (40 pinned days spread across all seasons, at eight rotating synoptic hours 00-21 UTC), decoded from the PNG-packed GRIB2 message (template 5.41) to the stored 8-bit integer codes (code = flag + 3), one field per sample."
+homepage = "https://registry.opendata.aws/noaa-mrms-pds/"
+
+[license]
+name = "NOAA open data (NODD), public, no restrictions; attribution requested"
+spdx = "LicenseRef-NOAA-NODD-Open-Data"
+url = "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/noaa-mrms-pds.yaml"
+citation = "NOAA National Severe Storms Laboratory / NCEP, Multi-Radar/Multi-Sensor System (MRMS), PrecipFlag (Surface Precipitation Type) product, via the NOAA Open Data Dissemination program (s3://noaa-mrms-pds)."
+notes = "AWS Open Data Registry entry noaa-mrms-pds.yaml, License field: 'NOAA data disseminated through NODD are open to the public and can be used as desired. ... NOAA requests attribution for the use or dissemination of unaltered NOAA data. However, it is not permissible to state or imply endorsement by or affiliation with NOAA. If you modify NOAA data, you may not state or imply that it is original, unaltered NOAA data.' The University of Oklahoma commercial licence mentioned in the same entry covers the MRMS software, not the disseminated data. Same evidence as the accepted noaa_mrms_conus_echotop18_codes_u16 recipe."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA NODD bucket s3://noaa-mrms-pds (us-east-1), anonymous HTTPS; operational weather-radar mosaic product, no personal data."
+usage_notes = "Only 40 PrecipFlag_00.00 objects (one per selected day) are fetched; no other MRMS products or times."
+
+[[origins]]
+id = "noaa_mrms_pds"
+name = "NOAA MRMS on AWS Open Data (NODD)"
+url = "https://noaa-mrms-pds.s3.amazonaws.com/"
+type = "bucket"
+notes = "Public bucket listing allowed (list-type=2). Layout CONUS/PrecipFlag_00.00/<yyyymmdd>/MRMS_PrecipFlag_00.00_<yyyymmdd>-<hhmmss>.grib2.gz, one object every 2 minutes (timestamps on even minutes, :00 s), each a gzip of one GRIB2 message."
+
+[[origins]]
+id = "nssl_mrms_tables"
+name = "NSSL Operational MRMS GRIB2 Tables (flag table)"
+url = "https://www.nssl.noaa.gov/projects/mrms/operational/tables.php"
+type = "website"
+notes = "Now answers HTTP 410; content read from the Internet Archive capture https://web.archive.org/web/20231004064831/https://www.nssl.noaa.gov/projects/mrms/operational/tables.php (documentation only, nothing downloaded by the recipe). Row '209 6 0 PrecipFlag 2-min flag, missing -1, no coverage -3, Surface Precipitation Type (Convective, Stratiform, Tropical, Hail, Snow) see flag table'. Flag table: -3 no coverage, 0 no precipitation, 1 warm stratiform rain, 3 snow, 6 convection, 7 hail, 10 cool stratiform rain, 91 tropical stratiform rain, 96 tropical convective rain; 'Flag values 2, 4, 5, 8, 9 are not being used at this time.' GDAL grib2_table_4_2_local_MRMS.csv: '209,6,0,PrecipFlag,Surface Precipitation Type,flag'."
+
+[[resources]]
+id = "precipflag_objects"
+origin = "noaa_mrms_pds"
+url = "https://noaa-mrms-pds.s3.amazonaws.com/CONUS/PrecipFlag_00.00/<yyyymmdd>/MRMS_PrecipFlag_00.00_<yyyymmdd>-<hhmmss>.grib2.gz"
+type = "file"
+version = "MRMS v12 operational, 2024; 40 objects pinned in scripts/plan.tsv (key, size, MD5 = S3 ETag), resolved 2026-12-16 by discover.sh as the first object at or after the assigned target time on each selected day (all realized exactly at the target hh:00:00)"
+access = "Anonymous HTTPS GET with curl -fL -C - (resumable, stall-based abort). Each object must match its pinned size and MD5, pass gzip -t, and decode with the pinned GRIB2 layout."
+size_bytes = 8510414
+sha256 = ""
+local_path = "downloads/noaa_mrms_conus_precipflag_codes_u8/objects/"
+notes = "Objects range from 113,121 bytes (2024-10-20 18Z, quiet) to 330,931 bytes (2024-01-09 21Z). Per-object MD5 is pinned in scripts/plan.tsv; the per-sample SHA-256 of the decoded output is recorded in the sample index."
+
+[local_paths]
+downloads = "downloads/noaa_mrms_conus_precipflag_codes_u8/"
+filtered = "filtered/noaa_mrms_conus_precipflag_codes_u8/"
+index = "index/noaa_mrms_conus_precipflag_codes_u8/"
+samples = "samples/noaa_mrms_conus_precipflag_codes_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/noaa_mrms_conus_precipflag_codes_u8/samples.jsonl"
+summary = "Fetch 40 pinned PrecipFlag GRIB2 objects, gunzip, walk GRIB2 sections with a pure-stdlib reader, inflate the section 7 PNG (8-bit grayscale), undo PNG scanline filters 0-4, and emit the 24,500,000 stored codes unchanged as uint8, one sample per field."
+deterministic_notes = "Days and target times fixed in discover.sh / scripts/plan.tsv: 40 days of 2024 (20240109 ... 20241228, about every 9 days, chosen to include winter storms, spring severe outbreaks, summer convection, tropical cyclones and quiet days), target hours rotating 21,00,03,06,09,12,15,18 UTC in day order (each hour used 5 times, each spanning the year). Every message must have discipline 209, edition 2, centre 161, master table 255, local table 1, grid template 3.0 with 24,500,000 points, Ni 7000, Nj 3500, 0.01 deg increments, La1 54.995, Lo1 230.005, La2 20.005001, Lo2 299.994998, scan mode 0, product template 4.0 category 6 number 0 (PrecipFlag), data template 5.41 with R = -3.0, E = 0, D = 0, 8 bits, bitmap indicator 255, and a single PNG with IHDR 7000x3500, bit depth 8, colour type 0, no interlace; reference time must equal the key timestamp. Any deviation is fatal in download, build and verify, so packing regimes are never mixed (all 40 headers were probed identical on 2026-12-16). PNG chunk CRCs, zlib adler32 and the gzip CRC are all checked. verify.sh re-derives each sample with an independent section walker and naive per-byte PNG unfilter and requires byte equality; it rejects any code outside the documented NSSL flag table {0,2,3,4,6,9,10,13,94,99}, fields with < 4 distinct codes or < 2 precipitation classes, < 10,000 precipitation points, a no-coverage fraction outside [0.30, 0.40], a missing (code 2) fraction > 5%, a single code >= 80% of a field, duplicate samples, no-coverage masks agreeing < 97% between fields, a collection in which any of the classes 4, 6, 9, 13, 94, 99 has < 1000 points in total, and manifest/realized mismatches."
+
+[[series]]
+id = "precipflag_codes_u8"
+description = "GRIB2 template 5.41 8-bit codes of the MRMS CONUS surface precipitation type mosaic (PrecipFlag), one complete 7000 x 3500 field per selected 2024 day/hour."
+semantic_meaning = "Unsigned integer code X per 0.01 deg grid point of the MRMS PrecipFlag product, the radar-based surface precipitation type classification of the WSR-88D multi-radar mosaic. Flag = R + X = X - 3 (R = -3, E = 0, D = 0). Stored codes (flag in parentheses, NSSL flag table): 0 (-3) outside radar coverage, a nearly static footprint of about 34% of the grid (Pacific, Gulf of Mexico, Atlantic, Mexico, Canada); 2 (-1) missing; 3 (0) no precipitation; 4 (1) warm stratiform rain; 6 (3) snow; 9 (6) convection; 10 (7) hail; 13 (10) cool stratiform rain; 94 (91) tropical stratiform rain; 99 (96) tropical convective rain. NSSL states flags 2, 4, 5, 8, 9 are unused. Categorical: the code values are class labels, not magnitudes; spatial structure (coherent precipitation regions with convective cores embedded in stratiform shields) is the compressible content."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The codes are the exact integers stored by NOAA in the disseminated GRIB2 message (data representation template 5.41: the flag field is offset by R = -3 to non-negative integers and losslessly PNG-compressed at 8 bits). Decoding the PNG recovers them exactly; no byte-order change is needed for 8-bit samples. Not converted back to signed flags (the -3 offset is not subtracted) and not remapped or compacted. R, E, D are identical for every message (asserted), so all samples share one code lattice."
+source_resources = ["precipflag_objects"]
+source_format = "WMO GRIB edition 2 message, data template 5.41 (PNG), gzip-compressed object (NOAA MRMS)"
+source_field = "Section 7 data values (PNG-decoded 8-bit grayscale samples) of MRMS PrecipFlag (discipline 209, category 6, number 0), CONUS 0.01 deg grid"
+filtered_input_path = "filtered/noaa_mrms_conus_precipflag_codes_u8/field_stats.tsv"
+filtering = "Only the PrecipFlag_00.00 product; one object per selected day at its assigned synoptic hour (first object at or after hh:00:00 UTC) on 40 pinned days of 2024 spanning winter, spring, summer and autumn, including snow, severe-convection, tropical-cyclone and quiet regimes. No other MRMS products, no ALASKA/HAWAII/CARIB/GUAM domains, no other times."
+missing_value_policy = "The GRIB2 message has no bitmap (indicator 255); every grid point carries a code. The background states (0 = outside radar coverage, 2 = missing, 3 = no precipitation) are preserved as stored, not dropped or remapped. A code outside the documented flag table fails verify (it must then be documented, never remapped). A missing or invalid object, or any deviation from the pinned packing/layout, is fatal; nothing is imputed."
+conversion = "gzip-decompress; walk GRIB2 sections 0-8 and assert the pinned layout; take the section 7 PNG, verify chunk CRCs, concatenate IDAT, zlib-inflate, undo PNG filters 0-4 per scanline (bpp 1), read 7000 x 3500 uint8 in GRIB scan order (rows north to south from 54.995N, columns eastward from 129.995W), write one raw file per field named <yyyymmdd-hhmmss>.bin."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array, row-major 3500 x 7000"
+sample_geometry = "conus_regular_latlon_grid_2d"
+sample_rank = 2
+sample_axes = ["latitude_north_to_south", "longitude_eastward"]
+natural_record_kind = "grib2_message_conus_precipitation_type_field_one_analysis_time"
+sample_count = 40
+total_size_bytes = 980000000
+output_path = "samples/noaa_mrms_conus_precipflag_codes_u8/precipflag_codes_u8/"

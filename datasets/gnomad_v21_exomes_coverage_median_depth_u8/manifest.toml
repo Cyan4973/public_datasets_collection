@@ -1,0 +1,104 @@
+manifest_version = 1
+dataset_id = "gnomad_v21_exomes_coverage_median_depth_u8"
+name = "gnomAD v2.1 Exomes Per-Base Cohort Median Coverage (125,748 exomes, GRCh37), Whole Autosome Tracks chr1-chr22, UInt8"
+description = "The 'median' column of the gnomAD v2.1 exomes per-base coverage summary: for every covered GRCh37 base, the median read depth across the 125,748 gnomAD v2.1 exomes (integer, 0..100, capped at 100). One uint8 vector per autosome (chr1..chr22) in coordinate order."
+homepage = "https://gnomad.broadinstitute.org/downloads#v2-coverage"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal (public domain dedication)"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "Karczewski KJ et al. The mutational constraint spectrum quantified from variation in 141,456 humans. Nature 581, 434-443 (2020). gnomAD v2.1, Broad Institute. Requested acknowledgement: 'This includes data from the gnomAD v2.1 release.'"
+notes = "The gnomAD terms of use (source: https://raw.githubusercontent.com/broadinstitute/gnomad-browser/main/browser/about/policies/terms.md, retrieved 2026-12-16, sha256 d04bcf050eed4f4d78c571b59670d446bdae793c2d14d269dd6030ffba5e27ec; rendered at https://gnomad.broadinstitute.org/terms) state: 'The primary data from the gnomAD exomes and genomes are available free of restrictions under the Creative Commons Zero Public Domain Dedication. This means that you can use it for any purpose without legally having to give attribution.' Attribution is requested, not required. The only restricted annotations named there (SpliceAI, CC BY-NC) are not part of the coverage summary. The terms also say 'All users of gnomAD data agree to not attempt to reidentify participants'; this recipe emits only cohort-level per-base medians."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official gnomAD release object on the public, non-requester-pays AWS Open Data bucket gnomad-public-us-east-1 (anonymous HTTPS, Accept-Ranges: bytes). Coverage summary statistics aggregated over 125,748 exomes per base; no individual-level reads, genotypes, sample IDs or phenotypes are present in the source or the output."
+usage_notes = "Cohort-level per-base coverage medians. Do not attempt re-identification (gnomAD terms). Acknowledge gnomAD v2.1 where possible."
+
+[[origins]]
+id = "gnomad_public_aws"
+name = "gnomAD public release bucket (AWS Open Data, us-east-1)"
+url = "https://gnomad-public-us-east-1.s3.amazonaws.com/release/2.1/coverage/exomes/"
+type = "bucket"
+notes = "ListObjectsV2 on release/2.1/coverage/ (2026-12-16): the exomes prefix holds this TSV and a Hail table (gnomad.exomes.r2.1.coverage.ht/) with the same content; the Hail table is not used. No checksum file is published beside the TSV; the S3 ETag is a multipart ETag (101 parts), not an MD5."
+
+[[resources]]
+id = "exomes_coverage_summary"
+origin = "gnomad_public_aws"
+url = "https://gnomad-public-us-east-1.s3.amazonaws.com/release/2.1/coverage/exomes/gnomad.exomes.coverage.summary.tsv.bgz"
+type = "file"
+version = "gnomAD v2.1 exomes coverage, GRCh37; S3 ETag \"2b1e7c859a3b220de421a4b59f12e839-101\", version id BpgLJc7zbQ4jz_Oz4sC8Q..ozy6WQRzW, Last-Modified 2024-03-06T16:13:41Z (x-amz-meta-last-modified 1607036248000 = 2020-12-03)"
+access = "Direct anonymous HTTPS download of the whole object (resumable)."
+size_bytes = 1688344712
+sha256 = "8fe82dba142d11efa42c63876c0f0bf6d44c1b569f52de5135bbdb8fa50755cd"
+local_path = "downloads/gnomad_v21_exomes_coverage_median_depth_u8/gnomad.exomes.coverage.summary.tsv.bgz"
+notes = "BGZF-compressed tab-separated text. Header (probed 2026-12-16): chrom, pos, mean, median, over_1, over_5, over_10, over_15, over_20, over_25, over_30, over_50, over_100. Chromosome names are bare (1..22, X, Y, MT) and appear in that order; first row 1:12141, last rows MT:159xx. download.sh checks remote size and ETag, local size, gzip -t (CRC of every BGZF member), the BGZF EOF block and the exact header."
+
+[local_paths]
+downloads = "downloads/gnomad_v21_exomes_coverage_median_depth_u8/"
+filtered = "filtered/gnomad_v21_exomes_coverage_median_depth_u8/"
+index = "index/gnomad_v21_exomes_coverage_median_depth_u8/"
+samples = "samples/gnomad_v21_exomes_coverage_median_depth_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/gnomad_v21_exomes_coverage_median_depth_u8/samples.jsonl"
+summary = "Download the pinned gnomAD v2.1 exomes coverage summary (BGZF TSV, GRCh37), stream-decode it with the standard library, and emit the integer 'median' column of each autosome chr1..chr22 as one uint8 little-endian vector in file (coordinate) order, plus an auxiliary uint32 (start_pos, run_length) table per autosome that restores positions."
+deterministic_notes = "Single pinned object (size 1,688,344,712 B and S3 ETag checked before download; sha256 pinned after the first download). Scope: all 22 autosomes, every row, no value filtering. chrX, chrY and chrM rows are parsed and validated but not emitted: male hemizygosity roughly halves X/Y depth (probe: chrX median ~11 vs ~35-70 on autosomes), a different regime, and MT is a 16.5 kb high-copy contig. build.sh rejects: a header other than the 13 pinned columns, rows without 13 fields, a chromosome order other than 1..22,X,Y,MT (each contiguous, each present, which also proves the file was read to the end), positions that are not strictly increasing within a chromosome, non-integer or >100 medians, and non-numeric means. verify.sh re-decodes the file with an independent BGZF block walker (CRC32/ISIZE checked per block) and a regex row parser, compares every sample and run table byte for byte, and rejects tracks with <50 distinct values, one value >=50% of the track, zero fraction >=20%, order-0 entropy <4 bits, or a step fraction <5%, plus duplicate tracks and manifest/index mismatches."
+
+[[series]]
+id = "gnomad_v21_exomes_coverage_median_depth_u8"
+description = "gnomAD v2.1 exomes per-base median read depth across 125,748 exomes, one autosome per sample, in GRCh37 coordinate order."
+semantic_meaning = "For each base of GRCh37 with exome coverage reported in gnomAD v2.1, the median over the 125,748 exomes of the per-sample read depth at that base (integer reads). gnomAD capped depth at 100 for this summary, so values span 0..100 and 100 means 'median depth >= 100'. Along a chromosome the track traces the exome capture design: hill-shaped profiles over each capture target (low at the edges, plateau in the middle), mostly 0/+-1 steps between adjacent bases, and gaps between targets (bases not listed). Element i is the median at the i-th listed base; listed bases are strictly increasing positions but not every base (see the auxiliary run table)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The median column is a native integer field in the source TSV (written without a decimal point); the decimal token is stored unchanged as uint8. Values are bounded by the published 100 cap, so uint8 is the native fitting width."
+source_resources = ["exomes_coverage_summary"]
+source_format = "BGZF-compressed TSV (gnomAD coverage summary export), columns chrom, pos, mean, median, over_1, over_5, over_10, over_15, over_20, over_25, over_30, over_50, over_100"
+source_field = "median column (cohort median per-base read depth, capped at 100)"
+filtered_input_path = "filtered/gnomad_v21_exomes_coverage_median_depth_u8/ingest_stats.json"
+filtering = "All rows of chromosomes 1..22 kept in file order, no value filtering. The mean and over_N fraction columns are parsed only for validation and not emitted (different scale and type; sibling clutter). Rows of X, Y and MT are validated and counted but excluded (different ploidy/copy-number regime)."
+missing_value_policy = "The source has no missing marker for the median: 0 is a real value (median depth 0) and bases without coverage are simply not listed. Any empty, non-integer or >100 median, any malformed row, any non-increasing position and any incomplete or misordered chromosome sequence is fatal. No values are imputed or dropped."
+conversion = "Stream-decompress the BGZF file (Python gzip, multi-member), check the header, split each row on tabs, and append int(median) as one byte to the current autosome's vector; write one file per autosome (chr<N>.u8). No concatenation across chromosomes and no sharding within a chromosome."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw uint8 vector, one value per listed (covered) base"
+sample_geometry = "per_covered_base_vector_in_coordinate_order"
+sample_rank = 1
+sample_axes = ["covered_base"]
+natural_record_kind = "chromosome_median_coverage_track"
+assembly = "GRCh37"
+sample_count = 22
+total_size_bytes = 57517693
+output_path = "samples/gnomad_v21_exomes_coverage_median_depth_u8/gnomad_v21_exomes_coverage_median_depth_u8/"
+
+[[series]]
+id = "gnomad_v21_exomes_coverage_contig_runs_u32"
+description = "Per-autosome table of contiguous listed-position runs: interleaved (start_pos, run_length) uint32 pairs that map each primary element back to its GRCh37 position."
+semantic_meaning = "Run k covers positions start_pos_k .. start_pos_k + run_length_k - 1; concatenating the runs in order yields exactly the positions of the primary vector's elements. Coordinate bookkeeping only."
+role = "auxiliary"
+representation_class = "derived_operational_numeric"
+representation_notes = "Lossless run-length form of the source pos column (strictly increasing integers), stored only to preserve alignment; not a compression target and not counted toward acceptance floors."
+source_resources = ["exomes_coverage_summary"]
+source_format = "BGZF-compressed TSV (gnomAD coverage summary export)"
+source_field = "pos column, run-length encoded into (start, length) pairs"
+filtered_input_path = "filtered/gnomad_v21_exomes_coverage_median_depth_u8/ingest_stats.json"
+filtering = "Same rows as the primary series (autosomes 1..22)."
+missing_value_policy = "Same as the primary series; non-increasing positions are fatal."
+conversion = "A new run starts whenever pos != previous pos + 1; pairs written as little-endian uint32 (start_pos, run_length)."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw uint32 little-endian, interleaved (start_pos, run_length) pairs"
+sample_geometry = "interleaved_start_pos_run_length_pairs"
+sample_rank = 2
+sample_axes = ["run", "start_pos_or_length"]
+natural_record_kind = "chromosome_contiguous_run_table"
+sample_count = 22
+total_size_bytes = 1600384
+output_path = "samples/gnomad_v21_exomes_coverage_median_depth_u8/gnomad_v21_exomes_coverage_contig_runs_u32/"

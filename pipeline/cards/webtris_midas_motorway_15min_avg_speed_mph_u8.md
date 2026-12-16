@@ -1,0 +1,26 @@
+# National Highways WebTRIS (UK Open Government Licence): MIDAS Inductive-Loop Motorway Sites, 15-Minute Mean Traffic Speed ('Avg mph', integer mph), One Site-Year (Calendar 2024, 35,040 intervals) per Sample, UInt8
+
+- Candidate id: `webtris_midas_motorway_15min_avg_speed_mph_u8`
+- Width: uint8
+- Quantity: Arithmetic mean speed of all vehicles crossing a MIDAS dual-loop motorway detector site in each 15-minute interval, published by the National Highways TRIS/WebTRIS aggregation as an integer in mph (observed range 0-74). Free-flow plateau near 55-65 mph with congestion collapses, incident dips, night variability and smart-motorway variable-limit regimes.
+- Source: https://webtris.nationalhighways.co.uk/
+- Resources: https://webtris.nationalhighways.co.uk/api/v1/sites, https://webtris.nationalhighways.co.uk/api/v1/reports/Daily?sites=5688&start_date=01012024&end_date=31122024&page=1&page_size=40000, https://www.data.gov.uk/dataset/9562c512-4a0b-45ee-b6ad-afc0f99b841f/highways-england-network-journey-time-and-traffic-flow-data
+- License: UK Open Government Licence v3.0 (OGL)
+- License evidence: https://www.data.gov.uk/dataset/9562c512-4a0b-45ee-b6ad-afc0f99b841f/highways-england-network-journey-time-and-traffic-flow-data
+- License quote: Licence: UK Open Government Licence (OGL) ... 'This new service will be referred to as WebTRIS' ... 'This data replaces the data previously made available via the Hatris and Trads websites.'
+- Natural record: One MIDAS motorway site's complete calendar-year 2024 Daily-report timeline: 35,040 fifteen-minute 'Avg mph' values in time order (one API call per site-year). Blank intervals (no data) are dropped or excluded by a stated missing policy. Site-years with substantial gaps or no speed data are skipped.
+- Estimated samples: 600
+- Estimated primary values: 20,500,000
+- Estimated download bytes: 800,000,000
+- Estimated primary bytes: 20,500,000
+- Decode path: download.sh: curl --compressed (the server answers Content-Encoding: gzip, about 1.29 MB per site-year) for GET /api/v1/reports/Daily?sites=<id>&start_date=01012024&end_date=31122024&page=1&page_size=40000. Site list from /api/v1/sites, filtered to Status=Active, Description containing 'MIDAS site', Name starting with 'M'. build: stdlib json, read Rows[*]['Avg mph'] (string integer, '' = missing) and write uint8 in (Report Date, Time Interval) order. Check Header.row_count == 35040 (or 35136 in a leap-year layout) before accepting a site-year.
+- Novelty kind: new_quantity
+- Measurement type: road_traffic_mean_speed
+- Instrument line: MIDAS dual inductive-loop detector sites (National Highways Motorway Incident Detection and Automatic Signalling)
+- Archive collection: National Highways WebTRIS (TRIS) API
+- Novelty evidence: novelty.py --terms webtris / 'highways england' / 'national highways': no matches in registry, ledger, downstream or downstream_registry. --type road_traffic_mean_speed and --archive webtris_national_highways: 0 matches. No road-traffic speed family exists at any width. The related ledger rows are different quantities or sources: usdot_dcm_seattle_wsdot_loop_20s_scan_count_u16 is occupancy scan counts, digitraffic_tms_lamraw_vehicle_speed_u8 (rejected) is per-vehicle speeds, digitraffic_rata_train_gps_speed_u8 is train GPS. Strict v2 fdist pre-probe on a full real 2024 site-year (site 5688, 34,759 valid values) with the 8-bit library (523 families): nearest gc_bike_cadence_rpm_u8 0.489, aegis_obd_pid_value_u8 0.540, fbes_0p1mhz_u8 0.551. Accepted rata_train_gps_speed_u8 and fitbit_heartrate are not among the nearest. fdist >= 0.40 is in STRONG territory.
+- Homogeneity: A single regime: only MIDAS inductive-loop sites on motorways ('M' prefix, 'MIDAS site' in the description), the same TRIS 15-minute aggregation, the same unit (integer mph), and one calendar year. Excluded: TAME/TMU A-road counters (different technology, often blank speed) and non-motorway sites. One representative series; total volume and length-class counts are not bundled.
+- Risks: (1) API throughput: about 600 sequential calls of about 1.3 MB gzip each. The builder should throttle and pin the site list and year. (2) Missing intervals ('' strings) need an explicit policy (drop, recorded per sample) so verify can recheck it. Some MIDAS sites have long outages, so filter on valid fraction (e.g. >= 95%). (3) Rights evidence is the data.gov.uk catalogue entry naming WebTRIS as the replacement service under OGL. The WebTRIS site itself carries no licence text in its HTML. (4) Speed is the per-interval mean, not raw per-vehicle data. It is published as an integer, so u8 is native, with no rescaling.
+- Probe evidence: GET /api/v1/reports/Daily (site 5688, 2024-01-01..2024-12-31, page_size 40000, --compressed): HTTP 200, 1,286,861 bytes gzip transfer, Header.row_count 35040 and 35040 rows. 'Avg mph' has 281 blanks, min 0, max 74, mode 57/58 (7.2k/7.1k). /api/v1/sites: 20,076 sites (11,234 Active), of which 7,267 are active MIDAS motorway sites. A March 2024 monthly call for sites 5688 and 2 returned 2,972 rows each; site id 1 returned an empty body (inactive). fdist probe via strict_v2.extract_v2_vector and load_library(8) as listed in novelty_evidence.
+
+Proposed by the autocollect scout on 2026-12-16 (transcript `.data/pipeline/logs/scout_8bit/scout.20261216_134121_108621.jsonl`).

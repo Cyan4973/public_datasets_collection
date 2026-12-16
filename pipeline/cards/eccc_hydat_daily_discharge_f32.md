@@ -1,0 +1,26 @@
+# Water Survey of Canada National Water Data Archive HYDAT (ECCC, Open Government Licence - Canada), Hydat_sqlite3_20261019 Release: Daily Mean River Discharge (m3/s, Reported to Three Significant Figures) per Hydrometric Station, Float32
+
+- Candidate id: `eccc_hydat_daily_discharge_f32`
+- Width: float32
+- Quantity: DLY_FLOWS.FLOW1..FLOW31: published daily mean discharge in m3/s at each Water Survey of Canada station. Values are rounded to the WSC 3-significant-figure reporting precision, so the decimal lattice changes with magnitude (0.00x to 10^4 m3/s). They are stored as float32. NULL days are dropped and never filled. FLOW_SYMBOL flags (ice, estimated) are auxiliary at most.
+- Source: https://collaboration.cmc.ec.gc.ca/cmc/hydrometrics/www/
+- Resources: https://collaboration.cmc.ec.gc.ca/cmc/hydrometrics/www/Hydat_sqlite3_20261019.zip, https://collaboration.cmc.ec.gc.ca/cmc/hydrometrics/www/HYDAT_Definition_EN.pdf, https://collaboration.cmc.ec.gc.ca/cmc/hydrometrics/www/HYDAT_ReleaseNotes_20261019_EN.pdf
+- License: Open Government Licence - Canada
+- License evidence: https://open.canada.ca/data/en/dataset/9128b287-7659-49d9-8445-7d69fd5a2d77
+- License quote: open.canada.ca package 'Environment Canada Water Level Data, 1850-' (resources include the National Water Data Archive HYDAT page): license_title 'Open Government Licence - Canada'. The sibling package 'Surface Water Quantity and Sediment Transport' lists https://collaboration.cmc.ec.gc.ca/cmc/hydrometrics/www/ under the same licence. The ECCC Data Servers End-use Licence v2.1.1 also grants 'a worldwide, royalty-free, perpetual, non-exclusive licence to use the Information, including for commercial purposes'.
+- Natural record: One hydrometric station's complete daily discharge record: all DLY_FLOWS rows for one STATION_NUMBER, ordered by YEAR, MONTH and day 1..NO_DAYS, with NULL days removed. Natural length runs from a few years to more than 100 years (about 1,000 to 40,000 values). Require at least 1,000 valid days. Optionally select active and long-record stations to stay near 100-300 MB.
+- Estimated samples: 6,000
+- Estimated primary values: 70,000,000
+- Estimated download bytes: 280,000,000
+- Estimated primary bytes: 280,000,000
+- Decode path: Unzip with the stdlib zipfile module (single member Hydat.sqlite3, deflate). Open with the stdlib sqlite3 module: SELECT STATION_NUMBER, YEAR, MONTH, NO_DAYS, FLOW1..FLOW31 FROM DLY_FLOWS ORDER BY STATION_NUMBER, YEAR, MONTH. Take FLOWd for d <= NO_DAYS, skip NULL, and pack as struct '<f'. Compute index min/max from the stored f32 round-trip.
+- Novelty kind: new_source
+- Measurement type: streamflow_stage
+- Instrument line: wsc_hydrometric_stations_stage_discharge
+- Archive collection: eccc_hydat_national_water_data_archive
+- Novelty evidence: novelty.py found no URL match for collaboration.cmc.ec.gc.ca, and 'hydat' and 'water survey of canada' have no hits. 'daily discharge' only matches usgs_nwis_streamflow_daily (64-bit) and downstream usgs_streamflow_f64 (64-bit). The streamflow_stage type exists only at 64 bits (3 USGS NWIS recipes), so no 32-bit observed-discharge family exists. The only 32-bit discharge family, noaa_nwm_v3_retro_chrtout_streamflow_i32, is a simulated packed-int spatial snapshot across reaches, not an observed per-station daily time series. --archive eccc_hydat returns 0.
+- Homogeneity: One quantity (daily mean discharge, m3/s), one agency procedure (WSC stage-discharge rating, published at 3 significant figures), one archive release. Excludes DLY_LEVELS (offset-inflated datum heights) and the sediment tables. Magnitude spans orders across stations, but there is a single relative-precision reporting rule.
+- Risks: (1) Strict v2 could match this to existing rounded-decimal f32 time series (open_meteo_* hourly weather families downstream, noaa_psl_cpc precip if accepted). Recession curves, zero-flow winter runs, ice-affected plateaus and the relative 3-significant-figure lattice should differ, but this is not measured. (2) The 3-significant-figure precision comes from WSC documentation and was not verified byte-level: a 4 MB prefix inflate reached the DLY_FLOWS schema but no data pages. The builder should run a decimal census and check the f16-recoverable fraction. (3) Width honesty: about 10 bits of information per value, inside a standard f32 representation of published decimals. (4) The zip is about 280 MB, and the SQLite expands to roughly 1.3 GB during the build. (5) Pin release 20261019 by size 279,999,388 B and a checksum.
+- Probe evidence: The directory listing shows Hydat_sqlite3_20261019.zip, the HYDAT definition PDF and release notes. HEAD returned 200 with Content-Length 279,999,388 and Last-Modified 29 Oct 2026. A 4 MB range GET (honoured here) shows a ZIP local header for member 'Hydat.sqlite3' (deflate). Partial inflate gives 'SQLite format 3', page size 1024, and the schema includes CREATE TABLE 'DLY_FLOWS' ('STATION_NUMBER' TEXT, 'YEAR' INTEGER, 'MONTH' INTEGER, 'FULL_MONTH' INTEGER, 'NO_DAYS' INTEGER, 'MONTHLY_MEAN' DOUBLE, ...), plus DLY_LEVELS and the SED_* tables. The open.canada.ca CKAN API shows OGL-Canada on the HYDAT packages.
+
+Proposed by the autocollect scout on 2026-12-16 (transcript `.data/pipeline/logs/scout_32bit/scout.20261216_131422_035941.jsonl`).

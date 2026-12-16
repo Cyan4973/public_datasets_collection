@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "ncbi_sra_prjna281410_pacbio_rsii_prebaseframes_u16"
+name = "NCBI SRA PRJNA281410 PacBio RS II Per-Base Inter-Pulse Frames (bax.h5 PreBaseFrames) UInt16"
+description = "Native uint16 PacBio RS II basecaller inter-pulse durations (75 Hz camera frames before each called base, PulseData/BaseCalls/PreBaseFrames) for 12,000 productive ZMW polymerase reads: the first 1,500 qualifying ZMWs of the p0.1 bax.h5 part of each of the 8 SMRT cells of NCBI SRA experiment SRX997815 (E. coli O104:H4 C227-11, 250 bp SMRTbell library, P5-C3 chemistry)."
+homepage = "https://www.ncbi.nlm.nih.gov/bioproject/PRJNA281410"
+
+[license]
+name = "NCBI / INSDC molecular data policy (no use or redistribution restrictions)"
+spdx = "LicenseRef-NCBI-INSDC-no-restrictions"
+url = "https://www.ncbi.nlm.nih.gov/home/about/policies/"
+citation = "Fang G. lab, Icahn School of Medicine at Mount Sinai: 'Multi-strain, long-read bacterial genome sequencing' (NCBI BioProject PRJNA281410, SRA study SRP057274, experiment SRX997815, runs SRR1980027-SRR1980034, public 2015-04-18)."
+notes = "NCBI policy page: 'NCBI itself places no restrictions on the use or distribution of the data contained therein. Nor do we accept data when the submitter has requested restrictions on reuse or redistribution.' The same page cautions that submitters may in principle claim IP in some data and that NCBI cannot grant permission on their behalf; INSDC policy (https://www.insdc.org/policy) states that no use restrictions or licensing requirements are attached to sequence data records. Same rights basis as the accepted ena_prjeb2065_454_sff_flowgrams_u16 recipe."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Original submitter PacBio RS II bax.h5 files served anonymously (access_type=anonymous, free_egress=worldwide) by NCBI SRA from the sra-pub-src-1 S3 bucket, as listed per RUN element by NCBI E-utilities efetch. Bacterial isolate DNA (E. coli O104:H4 C227-11); no human material."
+usage_notes = "Only PreBaseFrames values of selected ZMWs are emitted. Base calls, quality values, WidthInFrames, other kinetics streams and ZMW tables are read for selection/validation only (ZMW tables) or not read at all."
+
+[[origins]]
+id = "ncbi_sra"
+name = "NCBI Sequence Read Archive (original-format files on AWS S3)"
+url = "https://www.ncbi.nlm.nih.gov/sra/SRX997815"
+type = "data_portal"
+notes = "BioProject PRJNA281410 also holds 20 kb libraries and Helicobacter pylori / other runs; only the 8 SMRT cells of experiment SRX997815 (250 bp library, native DNA) are used."
+
+[[resources]]
+id = "efetch_runs"
+origin = "ncbi_sra"
+url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=sra&id=SRR1980027,SRR1980028,SRR1980029,SRR1980030,SRR1980031,SRR1980032,SRR1980033,SRR1980034"
+type = "api_query_result"
+version = "fetched 2026-12-16"
+access = "Public anonymous NCBI E-utilities."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/ncbi_sra_prjna281410_pacbio_rsii_prebaseframes_u16/efetch_runs.xml"
+notes = "Used to check that every pinned run is a RUN of SRX997815 (250 bp, PacBio RS II, C227-11) listing the pinned p0.1 bax.h5 with the pinned size, SRA md5 and anonymous S3 URL. Formatting varies, so it is not hash-pinned."
+
+[[resources]]
+id = "bax_h5_p01_ranges"
+origin = "ncbi_sra"
+url = "https://sra-pub-src-1.s3.amazonaws.com/SRR1980027/m131105_010519_42177R_c100585802550000001823104304281443_s1_p0.1.bax.h5.1"
+type = "file"
+version = "S3 objects last modified 2019-06-21/22; ETags pinned in sources.tsv"
+access = "Anonymous HTTPS byte-range GETs (HTTP 206) on the public sra-pub-src-1 bucket; parallel curl via generated config files."
+size_bytes = 245000000
+sha256 = ""
+local_path = "downloads/ncbi_sra_prjna281410_pacbio_rsii_prebaseframes_u16/"
+notes = "8 p0.1 bax.h5 parts (one per SMRT cell SRR1980027..SRR1980034, 3.58-5.57 GB each, 36.4 GB in total) pinned in sources.tsv with Content-Length, S3 ETag, SRA md5, hole count, PreBaseFrames length, selected value total, chunk count/bytes and chunk-list sha256. Only byte ranges are fetched: HDF5 metadata in 64 KiB blocks (~26 MB in total), the ZMW tables, and the 14,385 PreBaseFrames deflate chunks (217,975,129 bytes) intersecting the selected ZMWs. Whole-file md5 cannot be checked on a partial fetch; integrity comes from the pins, the HDF5 structure and zlib stream checks. size_bytes is the expected cached total (approximate)."
+
+[local_paths]
+downloads = "downloads/ncbi_sra_prjna281410_pacbio_rsii_prebaseframes_u16/"
+filtered = "filtered/ncbi_sra_prjna281410_pacbio_rsii_prebaseframes_u16/"
+index = "index/ncbi_sra_prjna281410_pacbio_rsii_prebaseframes_u16/"
+samples = "samples/ncbi_sra_prjna281410_pacbio_rsii_prebaseframes_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ncbi_sra_prjna281410_pacbio_rsii_prebaseframes_u16/samples.jsonl"
+summary = "Walk the HDF5 structure of each pinned RS II p0.1 bax.h5 over S3 byte ranges, select the first 1,500 productive sequencing ZMWs with >= 1000 base calls, fetch only the PreBaseFrames deflate chunks covering them, and emit each ZMW's native uint16 PreBaseFrames slice as one little-endian sample."
+deterministic_notes = "Pinned runs, sizes, ETags and selection/chunk-list checksums live in sources.tsv. Selection per cell, in hole order: HoleStatus == 0 (SEQUENCING) and ZMWMetrics/Productivity == 1 (productive) and NumEvent >= 1000; first 1,500 such ZMWs. Per-ZMW offsets are cumulative NumEvent over all 54,494 holes (including non-sequencing ones); sum(NumEvent) must equal the PreBaseFrames length. download.sh rejects efetch drift, HEAD Content-Length/ETag drift, superblock EOF != pinned size, wrong-size ranges, chunks that do not inflate to 16384 uint16, and any pin mismatch. build.sh re-derives selection and chunk list from local bytes and compares with plan.json and pins. verify.sh uses an independent HDF5 walker and requires byte equality, value_count == NumEvent, matching sha256/min/max, >= 10 distinct values per sample, a global zero fraction in [0.05, 0.5] and manifest totals equal to realized output. Samples are written in run then hole order."
+
+[[series]]
+id = "prebaseframes_u16"
+description = "PacBio RS II per-base inter-pulse duration in camera frames for one productive ZMW polymerase read per sample."
+semantic_meaning = "For every base called in a ZMW, the number of 75 Hz camera frames between the end of the previous pulse and the start of this base's pulse (inter-pulse duration, IPD), as stored by the RS II primary analysis basecaller. Heavy-tailed polymerase-kinetics duration (median ~5-6 frames, p99 a few hundred to ~2000 frames); 0 means no whole camera frame separated this pulse from the previous one (~21-24% of values); 65535 is the uint16 saturation value for very long pauses and is kept as-is."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Source dataset PulseData/BaseCalls/PreBaseFrames is HDF5 fixed-point uint16 little-endian (deflate-compressed 16384-element chunks). Values are inflated and copied unchanged; no rescaling, companding or clipping."
+source_resources = ["bax_h5_p01_ranges"]
+source_format = "PacBio RS II bax.h5 (HDF5 superblock v0, chunked + deflate datasets)"
+source_field = "/PulseData/BaseCalls/PreBaseFrames (uint16), sliced per ZMW by /PulseData/BaseCalls/ZMW/NumEvent"
+filtered_input_path = "filtered/ncbi_sra_prjna281410_pacbio_rsii_prebaseframes_u16/build_stats.json"
+filtering = "p0.1 part of each of the 8 SRX997815 SMRT cells; ZMWs in hole order with HoleStatus == 0, Productivity == 1 and NumEvent >= 1000; the first 1,500 per cell (last selected hole numbers 2,032-2,641). All base calls of each selected ZMW (full polymerase read, not trimmed to the HQ region). WidthInFrames, Basecall, QV streams and the other ZMWs are not emitted."
+missing_value_policy = "PreBaseFrames has no missing-value sentinel; zeros and 65535 saturation are genuine stored values and are kept. ZMWs failing the selection rule are skipped, not imputed. Any structural mismatch (dtype, dims != sum NumEvent, chunk gaps, bad inflate length, pin drift) is fatal."
+conversion = "zlib-inflate each needed 16384-element chunk (located through the v1 chunk B-tree), take elements [offset, offset + NumEvent) where offset = cumulative NumEvent of all preceding holes, and write them as raw little-endian uint16 (byte-identical to the source element encoding), one file per ZMW named <run>_hole<NNNNN>.bin."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 vector"
+sample_geometry = "per_base_sequence"
+sample_rank = 1
+sample_axes = ["base_call"]
+natural_record_kind = "zmw_polymerase_read"
+sample_count = 12000
+total_size_bytes = 388587904
+output_path = "samples/ncbi_sra_prjna281410_pacbio_rsii_prebaseframes_u16/prebaseframes_u16/"

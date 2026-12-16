@@ -1,0 +1,21 @@
+# worldbank_imf_global_ship_density_ais_counts_u32
+
+- Date: 2026-12-16
+- Status: rejected
+- Candidate dataset: World Bank / IMF Global Shipping Traffic Density (data catalog 0037580, version 5). All-vessel combined "global" layer, `shipdensity_global.tif`, proposed as about 30 fixed sea-area windows of 32-bit counts.
+- Source: https://datacatalogfiles.worldbank.org/ddh-published/0037580/5/DR0045406/shipdensity_global.zip (534,907,276 bytes, etag 0x8DD577C43896BE3, last-modified 2025-02-27), CC BY 4.0.
+- Why it looked promising: It is a new modality (gridded AIS traffic density) under a clean CC BY 4.0 license. The aux.xml statistics (max 65,468,393, mean 267,984) suggested integer counts that genuinely use the upper bytes of a 32-bit value. The TIFF member can be fetched as a byte range.
+- Failure class: source data integrity. The large raster values are not the documented quantity.
+- What happened:
+  - The zip central directory gives: tif member deflated, 396,750,040 bytes compressed, 9,818,136,929 bytes uncompressed, CRC32 0x0f0acaad, local header at 138,156,495; .tfw at 534,906,607; aux.xml at offset 0.
+  - The member is a BigTIFF. Its header points to a final IFD at 9,816,338,366, and an identical-layout IFD sits at offset 16: 72006 x 33998 cells, BitsPerSample 32, SampleFormat 2 (int32), Compression 1, 128x128 tiles (149,758 tiles of 65,536 bytes, stored as a permutation of contiguous slots in 16-tile-wide blocks), GDAL_NODATA 2147483647, origin -180.015311275 / 85.002647937, 0.005-degree cells.
+  - I decoded a 25,165,825-byte compressed prefix (1.55 GB inflated) and extracted a 1200x1200 window over the northern North Sea (58.5–64.5N, 0–6E). There were no nodata cells; land and empty water are 0.
+- Evidence:
+  - **Value distribution:** small counts from 1 to about 1,000, then an almost empty gap from 2^13 to 2^15, then about 28% of cells between 2^15 and 2^26.
+  - **Families:** the large values form a few families. Within a family the value is nearly the same along a raster row and decreases steadily southward, by about 1.5k–3k per row. Examples: 32,861,409 at column 12 and 32,862,148 at column 1058 of the same row; 32,515,426 to 32,389,670 over 90 rows; 1,141,782 to 1,141,284 down a column near Bergen.
+  - **Row check:** 78% of cells above 65535 have a value within ±500 at a cell 100 or more columns (≥50 km) away in the same row. That points to a latitude-sorted record index leaking into the raster, not counts.
+  - **Physical limit:** the readme says the values are hourly AIS positions from Jan 2015 to Feb 2021. That allows at most about 53k reports per vessel per cell, yet values of 30M–56M are speckled across the open North Sea.
+  - **Histograms:** the global aux.xml histogram is flat at about 200k cells per bucket up to about 36M, then drops sharply, and its counts sum to exactly 2^31. The commercial layer's aux.xml (shipdensity_commercial_.zip, 480,353,369 bytes) has the same flat shape up to about 36M, so the artifact affects every layer.
+- Logs: probe scratch under /tmp/autocollect/worldbank_imf_global_ship_density_ais_counts_u32/ (window extract script and the nns.bin window). No staging recipe was written and no download.sh was run.
+- Decision: rejected. The genuine counts appear to stay small (mostly below 2^13, which would be a hollow 32-bit family). All of the upper-byte usage comes from index-like artifact values. A recipe would either ship mislabelled pseudo-count material or have to invent a filter that the source does not document.
+- Retry conditions: Retry only if a corrected release appears, either a new version of World Bank catalog 0037580 or an IMF/WSTMS-hosted density grid, and probing a busy-sea window shows a continuous heavy-tailed count distribution with no row-constant, latitude-monotone value families (fewer than 5% of cells above 65535 having a value within ±500 at a cell 50 km or more away in the same row).

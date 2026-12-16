@@ -1,0 +1,26 @@
+# SEC Fails-to-Deliver Data (NSCC Continuous Net Settlement, US Equities, July 2009-2026, US Federal Work): Per-Security Per-Settlement-Date Aggregate Net Balance of Shares Failed to Deliver, One Half-Month File per Sample, UInt32
+
+- Candidate id: `sec_cns_fails_to_deliver_balance_shares_u32`
+- Width: uint32
+- Quantity: QUANTITY (FAILS): the aggregate net balance of shares that failed to be delivered, as recorded in NSCC's CNS system and aggregated over all NSCC members, per security (CUSIP) per settlement date. It is an integer share count from 1 up to tens of millions (6.2e7 seen in the probe). About 7% of values exceed 65535, so the series is heavy-tailed and genuinely 32-bit.
+- Source: https://www.sec.gov/data-research/sec-markets-data/fails-deliver-data
+- Resources: https://www.sec.gov/data-research/sec-markets-data/fails-deliver-data, https://www.sec.gov/files/data/fails-deliver-data/cnsfails202501a.zip, https://www.sec.gov/files/data/fails-deliver-data/cnsfails202611b.zip, https://www.sec.gov/privacy
+- License: US federal government work (SEC), public information with free redistribution. This is the same basis as the accepted sec_midas_stock_day_cancel_messages_u32.
+- License evidence: https://www.sec.gov/privacy
+- License quote: Website Dissemination: Information presented on sec.gov is considered public information and may be copied or further distributed by users of the web site without the SEC's permission. Please consider appropriate citation to the SEC as the source.
+- Natural record: One half-month file cnsfailsYYYYMM{a,b}.zip, which holds a single pipe-delimited text member (SETTLEMENT DATE|CUSIP|SYMBOL|QUANTITY (FAILS)|DESCRIPTION|PRICE). Each sample is that file's QUANTITY column in native file order (settlement date, then CUSIP).
+- Estimated samples: 418
+- Estimated primary values: 24,000,000
+- Estimated download bytes: 430,000,000
+- Estimated primary bytes: 96,000,000
+- Decode path: Fetch each zip with curl and a declared User-Agent (the SEC requires one). Read the single member with Python zipfile (deflate) and split lines on '|'. Skip the header and the trailing non-data lines. Parse field 3 as int, assert 1 <= v < 2^32, and pack as little-endian uint32 with array('I'). The scout verified the format by inflating the first local entry of cnsfails202501a.zip from a 40 KB range GET: 1,648 rows parsed, quantity min 1, median 1,362, max 61,989,242.
+- Novelty kind: new_quantity
+- Measurement type: settlement_fails_balance
+- Instrument line: NSCC Continuous Net Settlement (CNS) system fails-to-deliver balances, aggregated over all NSCC members
+- Archive collection: sec_markets_data_fails_to_deliver
+- Novelty evidence: novelty.py --terms 'fails deliver': no match in recipes, registry, ledger or downstream. grep for 'cnsfails' / 'fails-deliver' in datasets/ and staging/ finds nothing. novelty.py --type settlement_fails_balance --archive sec_markets_data: 0 and 0. Nearest neighbour: sec_midas_stock_day_cancel_messages_u32 (accepted, OK), from a different SEC dataset. MIDAS counts exchange order-cancel messages from direct feeds, with values mostly 1e4-1e7. This candidate is a post-trade settlement-fail inventory balance with a Pareto-like mass at small share counts.
+- Homogeneity: Use only files from July 2009 onward (the twice-monthly format). Before Sept 16, 2008 the SEC only listed securities with balances of at least 10,000 shares, a truncated regime that must be excluded; the monthly/quarterly archives before July 2009 are also a different packaging. After that the unit (shares), source system (NSCC CNS) and inclusion rule (every security with a non-zero balance) stay the same. PRICE (the prior close, a different quantity) and the identifiers are dropped.
+- Risks: (1) Strict v2 versus the accepted SEC MIDAS cancel counts: both are per-security-day heavy-tailed u32 counts ordered by date then identifier. FTD is much more concentrated at small values (median about 1.4k versus about 1e5) and should differ in byte features, but this is the main rejection risk. (2) Width honesty: the median fits u16. About 7% of values, and the whole upper tail up to about 6e7, need 32 bits, so this is not hollow, but a judge may weigh it. (3) A few malformed lines (embedded pipes in DESCRIPTION, footer text) must be handled by taking field 3 from the left with an exact field-count check. (4) sec.gov blocks clients without a User-Agent and rate-limits aggressive crawls, so keep the pull to 10 requests/s or less.
+- Probe evidence: 2026-12-16. The landing page (200, 422 KB) lists 418 cnsfails*.zip links, the newest cnsfails202611b. HEAD cnsfails202501a.zip: HTTP/2 200, application/octet-stream, Content-Length 1,035,030. A 40 KB range GET and raw-deflate inflate of the first member 'cnsfails202501a' gave header 'SETTLEMENT DATE|CUSIP|SYMBOL|QUANTITY (FAILS)|DESCRIPTION|PRICE' and rows such as '20250102|D18190898|DB|11853|DEUTSCHE BANK AG ...|17.05'. Over 1,648 parsed rows: quantity min 1, median 1,362, top values 2.58e6..6.20e7, 6.7% above 65535. The page text confirms 'aggregate net balance of shares that failed to be delivered', the 10,000-share threshold before 2008-09-16, and the two-files-per-month layout from July 2009.
+
+Proposed by the autocollect scout on 2026-12-16 (transcript `.data/pipeline/logs/scout_32bit/scout.20261216_113153_382644.jsonl`).

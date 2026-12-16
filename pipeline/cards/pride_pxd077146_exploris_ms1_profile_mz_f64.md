@@ -1,0 +1,26 @@
+# PRIDE PXD077146 (CC0) Cryptococcus Wcp1 AP-MS on a Thermo Orbitrap Exploris 240: MS1 Profile-Mode m/z Sampling Grids (FTMS + p NSI Full ms 350-1800, R=60k), One Array per MS1 Spectrum, Native Float64 mzML
+
+- Candidate id: `pride_pxd077146_exploris_ms1_profile_mz_f64`
+- Width: float64
+- Quantity: m/z axis of Orbitrap MS1 profile spectra: the instrument's FT-derived mass-sampling grid. Within each peak window the points are near-equally spaced (about 1.94e-3 at m/z 346, with spacing growing smoothly with m/z), separated by multi-Da gaps between signal regions; flanking zero-intensity points are kept by msconvert. All values are genuine doubles: 0/3,540 values in the probed spectra round-trip through float32.
+- Source: https://www.ebi.ac.uk/pride/archive/projects/PXD077146
+- Resources: https://www.ebi.ac.uk/pride/ws/archive/v3/projects/PXD077146, https://www.ebi.ac.uk/pride/ws/archive/v3/projects/PXD077146/files?pageSize=200&page=0, https://ftp.pride.ebi.ac.uk/pride/data/archive/2026/05/PXD077146/CJT_FLAG_PH5_1.mzML, https://ftp.pride.ebi.ac.uk/pride/data/archive/2026/05/PXD077146/CJT_FLAG_PH7_1.mzML, https://ftp.pride.ebi.ac.uk/pride/data/archive/2026/05/PXD077146/CJT_mch_PH5_1.mzML, https://ftp.pride.ebi.ac.uk/pride/data/archive/2026/05/PXD077146/CJT_mch_PH7_1.mzML, https://ftp.pride.ebi.ac.uk/pride/data/archive/2026/05/PXD077146/CJT_FLAG_PH5_3.mzML
+- License: CC0-1.0
+- License evidence: https://www.ebi.ac.uk/pride/ws/archive/v3/projects/PXD077146
+- License quote: "license" : "Creative Commons Public Domain (CC0)" (PRIDE v3 project record for PXD077146; same license field used by the accepted pride_pxd087434_timstof_ms1_tof_index_u32 recipe)
+- Natural record: One MS1 profile spectrum (spectrum element with ms level 1, MS:1000128 profile spectrum, filter 'FTMS + p NSI Full ms [350.0000-1800.0000]'). Its m/z binaryDataArray is one sample. MS2 spectra are centroided float32-exact values and are excluded.
+- Estimated samples: 20,000
+- Estimated primary values: 66,000,000
+- Estimated download bytes: 3,150,000,000
+- Estimated primary bytes: 530,000,000
+- Decode path: curl the pinned mzML files (sizes from the PRIDE files API: e.g. CJT_FLAG_PH5_1 753,822,517 B; CJT_FLAG_PH7_1 653,129,113 B; CJT_mch_PH5_1 868,852,950 B; CJT_mch_PH7_1 877,319,592 B; no checksums published, so pin by size). Stream-parse with stdlib: read <spectrum>...</spectrum> blocks incrementally, keep blocks with ms level 1 + MS:1000128, take the binaryDataArray tagged MS:1000514 (m/z array) + MS:1000523 (64-bit float) + MS:1000574 (zlib), base64.b64decode -> zlib.decompress -> struct '<d' (already little-endian), check length == defaultArrayLength and strict monotonic increase, write as raw LE float64. Intensity arrays are float32-exact (widened), so drop them or keep only as auxiliary.
+- Novelty kind: new_quantity
+- Measurement type: mass_spectrum_profile_mz
+- Instrument line: Thermo Orbitrap Exploris 240 (FTMS profile MS1)
+- Archive collection: PRIDE Archive (ProteomeXchange)
+- Novelty evidence: novelty.py --url on the PRIDE path matches only the PXD087434 timsTOF u32 recipe (different project, instrument and quantity). Terms PXD077146/'profile spectrum'/exploris: no hits in recipes, registry, ledger or downstream. The only 64-bit MS family is metabolights_mtbls12824_maxis_centroid_mz_f64 (Bruker QTOF centroid peak lists: sparse, irregular gaps). This is Orbitrap profile data: dense near-arithmetic grid runs with smoothly varying spacing, a different statistical process (delta-of-delta near zero inside runs). The registry's retry_condition for zenodo_marine_dom_profile_mzml_f64 explicitly invites 'a different source explicitly declaring profile float64 arrays'. New measurement_type mass_spectrum_profile_mz has 0 members.
+- Homogeneity: One instrument (Orbitrap Exploris 240), one method (Full MS 350-1800, R=60,000, positive NSI), one msconvert conversion, one project. Keep only MS1 profile scans. Array lengths are about 2,970-3,640 (one early 701-point scan at gradient start), all above the 1,000-value median floor. Use whole runs; a subset of 4-6 of the 12 runs keeps primary output under 1 GB.
+- Risks: Strict v2: sorted, smooth-increasing f64 could sit near the lidar GPS-time or centroid-mz families. The in-run constant-spacing structure should move d_bf well away from them, but this is unproven until zlsim runs. PRIDE publishes no checksums for these files (pin by byte size). Per-file MS1 count is estimated (about 1/6 of 30,465 spectra), so actual primary size may differ by about 2x. Intensities are widened float32 and must not be primary. Do not mix in the MS2 centroid arrays.
+- Probe evidence: PRIDE v3 API: CC0, instrument orbitrap, 12 mzML files of 0.65-0.92 GB. Range GET (1.5 MB) of CJT_FLAG_PH5_3.mzML: indexedmzML, Orbitrap Exploris 240, spectrumList count=30465; MS1 'FTMS + p NSI Full ms [350-1800]' profile, m/z 64-bit zlib with float32-exact fraction 0.000; intensities float32-exact 1.000 with about 51% zeros; MS2 'FTMS + c' centroid (float32-exact). Decoded m/z start 346.51823256161094 with deltas 0.00193624421, 0.00193626044, ..., then a gap of 8.53. One-byte range GET with -L on CJT_mch_PH5_1.mzML returned 206.
+
+Proposed by the autocollect scout on 2026-12-16 (transcript `.data/pipeline/logs/scout_64bit/scout.20261216_081907_458114.jsonl`).

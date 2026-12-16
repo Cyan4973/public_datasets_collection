@@ -1,0 +1,26 @@
+# Wikimedia Caching Dataset 2019 (Analytics, CC0): Wikipedia Text-Cluster CDN Cache Server Per-Request Time-to-First-Byte in Exact Integer Microseconds (time_firstbyte), One 24-Hour cache-t File per Sample, UInt32
+
+- Candidate id: `wikimedia_caching2019_text_cdn_ttfb_us_u32`
+- Width: uint32
+- Quantity: Per-request time to first byte (Varnish time_firstbyte) at one Wikimedia text (HTML pageview) CDN cache server, in request-time order. The source prints seconds as Java doubles with microsecond resolution ('1.83E-4', '0.214821'). Each value is converted exactly to integer microseconds (Decimal(s)*1e6, with a check that the result is integral).
+- Source: https://analytics.wikimedia.org/published/datasets/caching/2019/
+- Resources: https://analytics.wikimedia.org/published/datasets/caching/2019/text/cache-t-00.gz, https://analytics.wikimedia.org/published/datasets/caching/2019/text/, https://analytics.wikimedia.org/published/datasets/caching/2019/README.html, https://wikitech.wikimedia.org/wiki/Data_Platform/Data_Lake/Traffic/Caching, https://dumps.wikimedia.org/legal.html
+- License: CC0-1.0 (Wikimedia Analytics datasets)
+- License evidence: https://dumps.wikimedia.org/legal.html
+- License quote: Analytics Datasets: All Analytics datasets are available under the Creative Commons Zero (CC0) public domain dedication, unless otherwise specified.
+- Natural record: One published 24-hour text-cluster request log file (cache-t-NN.gz → TSV with columns relative_unix, hashed_host_path_query, response_size, time_firstbyte), already in request-time order. 21 such day files exist, 96-146 MB gzip each, about 2.35 GB in total.
+- Estimated samples: 8
+- Estimated primary values: 75,000,000
+- Estimated download bytes: 954,000,000
+- Estimated primary bytes: 300,000,000
+- Decode path: curl the .gz day files (resumable, with stall limits) → Python gzip and line split on tabs → check the header → parse column 4 with decimal.Decimal, multiply by 10**6, assert the result is integral and 0 <= v < 2**32 → array('I') little-endian. relative_unix (non-decreasing seconds) can be kept as an auxiliary check of ordering only. A probe of 250,504 rows had zero non-integral microsecond values.
+- Novelty kind: new_source
+- Measurement type: request_latency_telemetry
+- Instrument line: wikimedia_varnish_cdn_text_cache_server_webrequest
+- Archive collection: analytics.wikimedia.org/published/datasets/caching/2019
+- Novelty evidence: novelty.py --terms analytics.wikimedia.org caching/2019 webrequest time_firstbyte returns no match in recipes, registry, ledger or downstream. The 'cache-t' term matched only the CMU PDL Twemcache key-size u8 by substring. request_latency_telemetry has a single member, huawei_cloud2025_serverless_request_latency_f64 (f64 serverless request latency, different source and width). There is no existing CDN or HTTP cache TTFB family at any width. Existing Wikimedia recipes (pageviews_daily, clickstream) come from different dump products.
+- Homogeneity: One quantity (TTFB, µs), one cache server, one cluster (text/HTML), one release (Nov 2019), consecutive 24 h files, request-time order. Use only the text cluster: the upload (image) cluster has a very different hit ratio (about 96% sub-ms against about 74% in text) and must not be mixed in. A probe of cache-t-05 gave a strongly bimodal distribution: p10=184 µs, p50=224 µs (cache hits), p80=229,456 µs, p99=898,915 µs, max 12.77 s (misses or backend fetches). 26% of values exceed 65535, so the upper bytes are used. 63.5k distinct values in 250k rows. response_size (bytes) from the same rows is genuine and could be a second primary, but it is optional and would double output size. Keep TTFB as the main series.
+- Risks: (1) analytics.wikimedia.org returned HTTP 429 (global per-domain rate limit) after a burst of probes, though range GETs succeeded again right after. download.sh needs --retry with delays and sequential fetches. (2) The day-file row count is estimated from a 3 MB prefix at about 9.4M rows/day (about 133 req/s), so the true number may be 8-12M. Choose the number of days so the primary output stays at roughly 300-400 MB. 21 days of TTFB alone would approach the 1 GB cap. (3) The license is the Wikimedia blanket statement for Analytics datasets rather than a per-dataset sentence. The dataset is hosted on analytics.wikimedia.org/published and its README states no other license. (4) Sample count is modest (8 of 21 natural day files) because each day is large.
+- Probe evidence: 2026-12-16: directory listings of /caching/2019/text/ and /upload/ returned 21+21 files. A one-byte range GET on cache-t-07.gz returned 206, and HEAD gave content-length 135,044,835 with an etag. Range-GET prefixes of cache-t-00 (200 KB) and cache-t-05 (3 MB) decompressed cleanly: header relative_unix/hashed_host_path_query/response_size/time_firstbyte. 250,504 rows parsed, 0 bad, all time_firstbyte exactly integral in µs (177,771 in E-notation, 72,732 plain decimal). The wikitech page documents the schema ('time_firstbyte double Seconds to first byte') and says each file holds 24 consecutive hours from one CDN cache server.
+
+Proposed by the autocollect scout on 2026-12-16 (transcript `.data/pipeline/logs/scout_32bit/scout.20261216_114925_854131.jsonl`).

@@ -1,0 +1,26 @@
+# HydroSHEDS v1 Continental Hydrologically Conditioned D8 Flow-Direction Rasters (DIR, 30 arc-second): Native UInt8 Power-of-Two Drainage-Azimuth Codes (1=E,2=SE,4=S,...,128=NE; 0=sink/outlet), One Sample per Core Continental Raster, Valid Land Cells Only
+
+- Candidate id: `hydrosheds_v1_flow_direction_30s_u8`
+- Width: uint8
+- Quantity: Per 30-arc-second cell (~0.9 km), the D8 steepest-descent drainage direction along the SRTM-derived, hydrologically conditioned HydroSHEDS network. It is stored as the producer's 8-bit code 2^k, where k*45 degrees clockwise from east is the flow azimuth; 0 marks sinks and coastal outlets. Nodata (255) cells are dropped in raster row-major order.
+- Source: https://www.hydrosheds.org/products/hydrosheds
+- Resources: https://data.hydrosheds.org/file/hydrosheds-v1-dir/hyd_af_dir_30s.zip, https://data.hydrosheds.org/file/hydrosheds-v1-dir/hyd_as_dir_30s.zip, https://data.hydrosheds.org/file/hydrosheds-v1-dir/hyd_au_dir_30s.zip, https://data.hydrosheds.org/file/hydrosheds-v1-dir/hyd_eu_dir_30s.zip, https://data.hydrosheds.org/file/hydrosheds-v1-dir/hyd_na_dir_30s.zip, https://data.hydrosheds.org/file/hydrosheds-v1-dir/hyd_sa_dir_30s.zip, https://data.hydrosheds.org/file/hydrosheds-v1-dir/hyd_ar_dir_30s.zip, https://data.hydrosheds.org/file/hydrosheds-v1-dir/hyd_gr_dir_30s.zip
+- License: WWF HydroSHEDS v1 License Agreement (custom; free for non-commercial and commercial use, attribution required, no stand-alone redistribution). This is the same license the accepted hydrosheds_v1_flow_accumulation_30s_u32 recipe uses.
+- License evidence: https://data.hydrosheds.org/file/technical-documentation/HydroSHEDS_TechDoc_v1_4.pdf
+- License quote: All core data of HydroSHEDS version 1 (as described in this document and defined in Appendix A) are free for non-commercial and commercial use. ... In no event shall Licensee license or distribute the Licensed Materials as a stand-alone product
+- Natural record: One complete continental 30s DIR GeoTIFF (one zip per region). It is stored unzipped in the zip next to the TechDoc PDF. Each tiff is a tiled 128x128 LZW raster with predictor 1 and 8-bit unsigned samples; for gr: 7560x3000, 1440 tiles. Keep the valid cells (codes 0..128) in row-major order.
+- Estimated samples: 6
+- Estimated primary values: 161,000,000
+- Estimated download bytes: 66,400,000
+- Estimated primary bytes: 161,000,000
+- Decode path: curl the zips (stored members) -> zipfile -> TIFF IFD parse (256/257/258=8/259=5 LZW/322-325 tiles/42113 GDAL_NODATA) -> TIFF-LZW tile decode -> crop tiles to the raster extent -> drop nodata 255 -> uint8 stream. The accepted recipe's pure-stdlib reader datasets/hydrosheds_v1_flow_accumulation_30s_u32/scripts/hydroacc.py (lzw_decode, read_layout, decode_tile) handles exactly this layout at 8 bits; I ran its lzw_decode on hyd_gr_dir_30s.tif locally.
+- Novelty kind: new_quantity
+- Measurement type: drainage_flow_direction_raster
+- Instrument line: hydrosheds_srtm_hydrography
+- Archive collection: data.hydrosheds.org/hydrosheds-v1-dir
+- Novelty evidence: novelty.py --url on hyd_af_dir_30s.zip: same host only (hydrosheds_v1_flow_accumulation_30s_u32, the ACC u32 product). DIR is a different file and quantity: categorical/angular drainage codes, not upstream counts. There is no registry or ledger entry for flow direction. --type drainage_flow_direction_raster gives 0 families; the closest local type is flow_accumulation_raster (1 family, 32-bit). No 8-bit family has a 9-symbol power-of-two alphabet.
+- Homogeneity: One producer, algorithm, resolution (30s) and code lattice for every sample. The default is the 6 SRTM-based core regions (af, as, au, eu, na, sa), matching the ACC recipe. ar and gr (above 60N) come from a different, lower-quality DEM. Add them only if the judge accepts them (8 samples); otherwise leave them out. Do not mix in the 15s or 3s DIR resolutions, because they are a different run-length regime.
+- Risks: Only 6 natural samples, as for the accepted ACC sibling; adding ar/gr gives 8. The custom WWF license forbids stand-alone redistribution, which the ACC recipe already noted and which was accepted. A judge could call the codes categorical; they are quantized flow azimuths (log2(code)*45 deg). Fill: on the Greenland probe code 64 was 34% of valid cells, under the 80% fill warning. Some 0/sink cells are expected along coasts. The 15s product exists but would be about 4x larger (about 640 MB), so it is not proposed.
+- Probe evidence: I ran a one-byte range GET with -L on all 16 af/as/au/eu/na/sa/ar/gr x 15s/30s zips: all returned 206. HEAD content-lengths for 30s: af 14.6 MB, as 12.2 MB, au 7.2 MB, eu 12.6 MB, na 10.5 MB, sa 9.3 MB, ar 6.7 MB, gr 2.0 MB. Full probe of gr 30s (2 MB): tiff 7560x3000, 8-bit, LZW, 128x128 tiles, decoded with the hydroacc lzw_decode. Value counts: 0:168k, 1:476k, 2:606k, 4:1.88M, 8:902k, 16:736k, 32:837k, 64:3.20M, 128:737k, 255(nodata):13.1M. That is 9.54M valid cells; zlib-9 ratio 10.3x, xz 11.5x. Valid-cell estimate for the core regions comes from the ACC recipe (161,137,127 valid cells on the same 30s grids).
+
+Proposed by the autocollect scout on 2026-12-16 (transcript `.data/pipeline/logs/scout_8bit/scout.20261216_004227_403516.jsonl`).

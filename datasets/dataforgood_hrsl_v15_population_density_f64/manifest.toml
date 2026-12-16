@@ -1,0 +1,109 @@
+manifest_version = 1
+dataset_id = "dataforgood_hrsl_v15_population_density_f64"
+name = "Meta/CIESIN HRSL v1.5 General Population, 1-Arcsecond Populated-Cell Estimates (Float64)"
+description = "Native float64 persons-per-cell estimates of the High Resolution Settlement Layer (HRSL) v1.5 general-population layer, from 20 pinned 10x10-degree producer COG tiles named by hrsl_general-latest.vrt, spread over Africa, the Middle East, Asia, Oceania, Scandinavia and Latin America. One sample per producer tile holds that tile's populated cells (finite and > 0) in internal-tile raster order."
+homepage = "https://registry.opendata.aws/dataforgood-fb-hrsl/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Meta and Center for International Earth Science Information Network - CIESIN - Columbia University. 2022. High Resolution Settlement Layer (HRSL). Source imagery for HRSL (c) 2016 Maxar."
+notes = "The AWS Open Data Registry entry dataforgood-fb-hrsl.yaml ('High Resolution Population Density Maps + Demographic Estimates by CIESIN and Meta') states 'License: https://creativecommons.org/licenses/by/4.0/' and lists the COG resource 'arn:aws:s3:::dataforgood-fb-data/hrsl-cogs/'. download.sh re-fetches the entry and fails if the CC BY 4.0 URL disappears. Change indicated: GeoTIFF tiles are decoded and unpopulated (NaN) and zero cells removed; kept values are bit-exact."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Meta Data for Good public S3 bucket (dataforgood-fb-data, AWS Open Data program, anonymous HTTPS). Values are census-unit population counts spread evenly over building-detected 30 m cells; no individual-level records."
+usage_notes = "Public, CC BY 4.0, gridded aggregate population estimates; keep the Meta/CIESIN citation and Maxar imagery credit."
+
+[[origins]]
+id = "dataforgood_hrsl_cogs"
+name = "Meta Data for Good HRSL cloud-optimized GeoTIFFs (AWS Open Data)"
+url = "https://dataforgood-fb-data.s3.amazonaws.com/hrsl-cogs/hrsl_general/"
+type = "bucket"
+notes = "hrsl_general-latest.vrt (110,123 bytes, ETag f03af751516f1543792607b31db60146, Last-Modified 2023-04-06) mosaics 237 tiles: 156 v1.5/* and 81 v1/* (v1.1). Only v1.5 tiles named in this VRT are candidates."
+
+[[origins]]
+id = "aws_open_data_registry"
+name = "AWS Open Data Registry entry dataforgood-fb-hrsl"
+url = "https://registry.opendata.aws/dataforgood-fb-hrsl/"
+type = "repository"
+notes = "Machine-readable entry at https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/dataforgood-fb-hrsl.yaml (license, citation, bucket ARN)."
+
+[[resources]]
+id = "hrsl_v15_general_tiles"
+origin = "dataforgood_hrsl_cogs"
+url = "https://dataforgood-fb-data.s3.amazonaws.com/hrsl-cogs/hrsl_general/v1.5/"
+type = "file"
+version = "HRSL general v1.5.x sub-versions as named by hrsl_general-latest.vrt (files last-modified 2021-07 to 2023-04)"
+access = "Whole-file anonymous HTTPS GET (curl -C - resumable) of the 20 files pinned in sources.tsv; HEAD must report the pinned Content-Length and ETag first."
+size_bytes = 827946593
+sha256 = ""
+local_path = "downloads/dataforgood_hrsl_v15_population_density_f64/tiles/"
+notes = "sources.tsv pins file name, URL, size, ETag (S3 multipart, not an MD5), Last-Modified, raster size, IFD0 tile count, non-empty tile count and bytes, geographic origin, region and the discovery-probe output estimate. SHA-256 per file is computed at download time into downloads/<id>/sha256.tsv and enforced by build.sh and verify.sh."
+
+[[resources]]
+id = "hrsl_general_latest_vrt"
+origin = "dataforgood_hrsl_cogs"
+url = "https://dataforgood-fb-data.s3.amazonaws.com/hrsl-cogs/hrsl_general/hrsl_general-latest.vrt"
+type = "file"
+version = "ETag f03af751516f1543792607b31db60146, Last-Modified 2023-04-06"
+access = "Direct public download; provenance only (pinned file names must appear in it; drift is warned, not fatal)."
+size_bytes = 110123
+sha256 = "8b14b44ae50e2fcd0ebb99782c563e221e0fcef66e1dac6fe31b13745afd076e"
+local_path = "downloads/dataforgood_hrsl_v15_population_density_f64/hrsl_general-latest.vrt"
+notes = "GDAL VRT, dataType Float64, NoDataValue nan."
+
+[[resources]]
+id = "aws_registry_yaml"
+origin = "aws_open_data_registry"
+url = "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/dataforgood-fb-hrsl.yaml"
+type = "file"
+version = "main branch"
+access = "Direct public download; must contain the CC BY 4.0 URL."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/dataforgood_hrsl_v15_population_density_f64/dataforgood-fb-hrsl.yaml"
+notes = "License evidence; not hashed because the registry file is edited upstream."
+
+[local_paths]
+downloads = "downloads/dataforgood_hrsl_v15_population_density_f64/"
+filtered = "filtered/dataforgood_hrsl_v15_population_density_f64/"
+index = "index/dataforgood_hrsl_v15_population_density_f64/"
+samples = "samples/dataforgood_hrsl_v15_population_density_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/dataforgood_hrsl_v15_population_density_f64/samples.jsonl"
+summary = "Download 20 pinned HRSL v1.5 general-population COG tiles whole, decode only IFD0 (full resolution, 256x256 Deflate float64 tiles, Predictor 1) in pure Python, drop NaN (unpopulated) and exact-0 cells, and emit one little-endian float64 stream of populated cells per producer tile, excluding tiles where one value covers >= 80% of kept cells."
+deterministic_notes = "Candidate set fixed by sources.tsv (20 tiles chosen for continental spread among the 156 v1.5 tiles of hrsl_general-latest.vrt; see README). Output order: TIFF tile-index order (row-major over the tile grid, north to south, west to east), row-major inside each tile, edge padding beyond the raster trimmed. build.sh runs a synthetic BigTIFF/classic TIFF self-test first. Kept set fixed by decoded content: a tile is excluded when its top value covers >= 80% of its kept cells, it has < 100,000 kept cells, or < 5 distinct values; build fails if fewer than 16 tiles remain or output exceeds 1 GB. verify.sh re-decodes every tile with an independently written TIFF reader/decoder, compares the full byte stream, re-checks finite > 0, min/max (from the stored float64), distinct counts, fill rule, duplicates and manifest totals. Per-tile NaN/zero counts, distinct values, top-value share and float32-exact counts are in samples.jsonl."
+
+[[series]]
+id = "hrsl_general_v15_population_f64"
+description = "HRSL v1.5 general population per 1-arcsecond cell, populated cells only, one producer tile per sample."
+semantic_meaning = "Estimated number of people (fractional persons) in each ~30 m EPSG:4326 1-arcsecond cell where Meta's Maxar-imagery building detector fired; CIESIN census-unit counts are allocated evenly to those cells, so values are piecewise constant per census unit."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The producer COG stores BitsPerSample=64, SampleFormat=3 (IEEE float64), Predictor=1; kept values are copied bit-exactly after Deflate decompression. Most values carry 6 decimals as produced; no value is altered or re-rounded locally."
+source_resources = ["hrsl_v15_general_tiles"]
+source_format = "Cloud-optimized BigTIFF (GeoTIFF), EPSG:4326 1 arcsecond, 256x256 internal tiles, Deflate (Compression=8), Predictor=1, float64, NoData=nan; IFD0 only (overview IFDs ignored)"
+source_field = "band 1 'Population Count' (hrsl_general, v1.5)"
+filtered_input_path = "filtered/dataforgood_hrsl_v15_population_density_f64/ingest_stats.json"
+filtering = "The 20 pinned tiles of sources.tsv; a tile is excluded if one value covers >= 80% of its kept cells, if it has fewer than 100,000 kept cells, or fewer than 5 distinct values. Excluded tiles are listed with their statistics in ingest_stats.json."
+missing_value_policy = "NaN cells (NoData: no building detected, ~97-99% of cells) and exact 0.0 cells (building cells allocated zero people; realized 1,575,782 = 1.4% of finite cells over 13 of 20 tiles, max 12.4% in Egypt 20_lon_30) are dropped; only finite values > 0 are kept. Negative or infinite values are fatal in build and verify. verify.sh re-checks that every stored value is finite and > 0."
+conversion = "Parse the little-endian BigTIFF IFD0, assert the layout tags, inflate each 256x256x8-byte tile, walk tiles in tile-index order and rows top to bottom inside each tile, trim columns/rows outside the raster, keep cells that are finite and > 0, and write them as little-endian float64 (8 bytes per value)."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 vector (masked raster stream)"
+sample_geometry = "masked_population_raster_tile_cells"
+sample_rank = 1
+sample_axes = ["populated_cell_in_tile_raster_order"]
+natural_record_kind = "hrsl_v15_producer_cog_tile_10x10deg"
+sample_count = 20
+total_size_bytes = 861106920
+output_path = "samples/dataforgood_hrsl_v15_population_density_f64/hrsl_general_v15_population_f64/"

@@ -44,6 +44,15 @@ you which phase you are in:
      `sample_path` (relative to `DATA_DIR`), `numeric_kind`, `bit_width`,
      `endianness`, `element_size_bytes`, `sample_size_bytes`, `value_count`
      (and `float_format` = `"ieee754"` or `"bfloat16"` for 16-bit floats)
+   - **Homogeneous single-component streams, no clone siblings**: each primary
+     series must store ONE homogeneous scalar component (de-interleave
+     `[x,y,z]`, `[re,im]`, `[I,Q]`, HWC `[R,G,B]`, or row-major table columns
+     into separate homogeneous series rather than writing interleaved tuples).
+     When a source has symmetric/identical-regime axes, phases, or channels
+     (e.g. 6 IGBT phases, `lon_beg`/`lon_end`, `detector_x`/`detector_y`),
+     emit ONE clean representative primary series per distinct physical /
+     statistical regime rather than multiple sibling clones — the driver's
+     Strict v2 gate flags intra-recipe sibling clones for repair.
    - `verify.sh` independently re-derives and checks the output (same
      missing-value policy), rejecting constant or degenerate series
    - every primary series declares `role`, `representation_class`,

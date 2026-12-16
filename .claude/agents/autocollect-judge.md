@@ -39,18 +39,35 @@ absence of red flags.
    decoded typed values only; claimed scope realized.
 5. Rights: open the license evidence yourself and confirm it covers the exact
    data objects. No credentials in any script; no personal data.
-6. Novelty and breadth: `python3 tools/autocollect/novelty.py --url <resource URLs> --terms <distinctive words>`,
+6. Novelty and breadth (Strict v2): `python3 tools/autocollect/novelty.py --url <resource URLs> --terms <distinctive words>`,
    then `novelty.py --vocabulary` and `novelty.py --type <t> --instrument <i> --archive <a>`.
    Same source file at another width, or a width-only variant, is not new.
-   Breadth is measured on the bytes by the driver (zlsim: compression
-   equivalence AND feature proximity against every existing family); the
-   measurement is in your task and only novel recipes reach you. Return the
-   three descriptive breadth keys and `breadth_verdict` (the driver replaces
-   it with the measured one). Label `novelty_kind` honestly: `new_modality`
-   only if nothing comparable exists at any width, locally or downstream;
-   "first X at N bits" is `new_content_same_modality` or width-only. If the
-   task lists fill warnings (one value dominates the samples), justify them
-   from the source or request a repair.
+   Breadth is measured on the bytes by the driver via **Strict v2**
+   (`strict_v2.py` / `zlsim.py gate`: 20-feature `NumericFeaturesV2` RMS
+   z-distance `fdist < 0.15` + depth-3 OpenZL `bruteforce_eval` `d_bf < 5%`
+   and `c_top3 < 10%` + `transformer_demo` `gap_pct` compatibility against all
+   wired TRAINING, OOD, downstream, and accepted local families). Recipes whose
+   primary series are all clones are rejected before reaching you. Review the
+   driver's Strict v2 output carefully:
+   - If `Redundant series matching existing corpus` is non-empty on a
+     multi-series recipe, request a `repair` to drop the clone series and keep
+     only the genuinely novel primary series.
+   - If `Intra-recipe sibling clones` is non-empty, request a `repair` to keep
+     only 1 representative series per sibling-clone cluster (do not accept
+     statistically redundant symmetric axes, phases, or channels).
+   - If `Advisory interleave lag warnings` is non-empty, check whether the
+     series interleaves multiple distinct components (e.g. `[x,y,z]`,
+     `[re,im]`, `[I,Q]`, HWC `[R,G,B]`, row-major table columns); if so,
+     request a `repair` to de-interleave into homogeneous single-component
+     series (false positives on periodic/grid/diffraction data are fine once
+     verified).
+   - If `Fill warnings` is non-empty (one value dominates >= 80% of samples),
+     justify it from the source or request a repair.
+   Return the three descriptive breadth keys and `breadth_verdict` (the driver
+   replaces it with the measured one). Label `novelty_kind` honestly:
+   `new_modality` only if nothing comparable exists at any width, locally or
+   downstream; "first X at N bits" is `new_content_same_modality` or
+   width-only.
 7. Homogeneity: one unit, scale, tick lattice, and generation process.
 8. Volume and shape: sized to the population rather than the floor; not a
    thin aggregate behind a huge download; reasonable diversity; a sample

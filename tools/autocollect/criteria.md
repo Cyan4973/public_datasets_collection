@@ -43,33 +43,47 @@ all of them.
 - A family the downstream corpus has but the local corpus lacks
   (`downstream_mirror_fill`) is legitimate and welcome; just label it as such.
 
-## Breadth is measured on bytes
+## Breadth is measured on bytes (Strict v2)
 
 Diversity of the collection matters more than its size, and it is judged on
-the bytes, not on names. Two families are similar when one existing family is
-both:
+the bytes, not on names. `tools/autocollect/zlsim.py gate` runs the **Strict v2**
+engine (`tools/autocollect/strict_v2.py`), mirroring the downstream quantitative
+deduplication check (`numeric_datasets/public_datasets/repro/commands/ood_redundancy_check.py`,
+`NEWPOOL_PROTOCOL.md` §9.10) against every wired Transformer TRAINING family,
+OOD family, downstream dataset family, and accepted local recipe of the same
+width.
 
-- compression-equivalent: its trained OpenZL compressor compresses the
-  candidate's held-out samples within 3% of the candidate's own compressor;
-- statistically close: percentile distance at most 0.05 over the
-  Transformer's numeric features plus order-0, order-1, delta and byte-lane
-  entropies. Two copies of the same material typically sit within that
-  distance; unrelated families almost never do.
+Two families of the same bit-width are classified as Strict v2 clones when ALL
+FOUR hold simultaneously:
 
-`tools/autocollect/zlsim.py gate` measures this after the build, against
-every baseline, downstream and accepted family of the same width. A recipe
-whose primary series are all redundant is rejected automatically. Verdicts:
-`STRONG` (nearest family at least 0.12 away, as far as unrelated material),
-`OK` (novel), `WEAK` (redundant, rejected). Only `STRONG` and `OK` count toward
-the per-width goal. History: `reports/autocollect_diversity_audit_20261006.md`
-and `reports/autocollect_similarity_calibration_20261008.md`.
+- `fdist < 0.15`: RMS z-distance across 20 scale-invariant native C
+  `NumericFeaturesV2` features (median over up to 12 evenly spaced files,
+  z-scored per bit-width across the full corpus);
+- `d_bf < 5%`: `|log(best_bf_1 / best_bf_2)| < 0.05` on the depth-3 OpenZL
+  `bruteforce_eval` oracle;
+- `c_top3 < 10%`: max `|log(ratio_1(g) / ratio_2(g))| < 0.10` across the union
+  of the top-3 depth-3 OpenZL operations of each family;
+- `gap_compat`: both families are at production parity (`gap_pct >= -2%` via
+  `transformer_demo`), OR `|gap_1 - gap_2| < 3.0` percentage points (so a
+  candidate exposing a genuine production-model failure is never dropped against
+  a parity family).
+
+A recipe whose primary series are all Strict v2 clones of existing families is
+rejected automatically (`WEAK`). On multi-series recipes, partial clones against
+the corpus (`redundant_series`) and intra-recipe sibling clones
+(`sibling_clones`) are flagged to the judge for repair, along with fill
+warnings (one value `>= 80%`) and advisory interleave lag warnings. Verdicts:
+`STRONG` (nearest family `fdist >= 0.40` or production gap `<= -10%`), `OK`
+(novel), `WEAK` (redundant, rejected). Only `STRONG` and `OK` count toward the
+per-width goal.
 
 - The breadth keys (`measurement_type`, `instrument_line`,
   `archive_collection`) and `novelty.py --vocabulary` are descriptive aids
   for scouting, not a gate. Use them to avoid proposing obvious repeats: a
   redundant recipe costs a full build before the gate rejects it.
-- A sample dominated by one value (fill or no-data) is flagged; the judge must
-  justify it or ask for a repair.
+- Keep one homogeneous scalar component per series (de-interleave multi-axis,
+  complex, RGB, or multi-column tables) and emit one representative series per
+  symmetric/statistically identical sibling group.
 
 ## Genuine numeric quantity
 

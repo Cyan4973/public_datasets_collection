@@ -581,15 +581,26 @@ def cmd_refeature(args) -> int:
 
 
 def cmd_gate(args) -> int:
-    report = gate_recipe(Path(args.recipe_dir).resolve(), args.jobs)
-    print(json.dumps(report, indent=1))
+    if getattr(args, "legacy_zli", False):
+        report = gate_recipe(Path(args.recipe_dir).resolve(), args.jobs)
+        print(json.dumps(report, indent=1))
+        if args.output:
+            Path(args.output).write_text(json.dumps(report, indent=1), encoding="utf-8")
+        return 3 if report["redundant"] else (2 if report["verdict"] == "ERROR" else 0)
+    import strict_v2
+    report = strict_v2.gate_recipe(Path(args.recipe_dir).resolve(), jobs=args.jobs)
+    text = json.dumps(report, indent=1)
+    print(text)
     if args.output:
-        Path(args.output).write_text(json.dumps(report, indent=1), encoding="utf-8")
+        Path(args.output).write_text(text, encoding="utf-8")
     return 3 if report["redundant"] else (2 if report["verdict"] == "ERROR" else 0)
 
 
 def cmd_adopt(args) -> int:
-    print(f"adopted {adopt(args.dataset_id)} series of {args.dataset_id}")
+    import strict_v2
+    n_sv2 = strict_v2.adopt(args.dataset_id)
+    n_zli = adopt(args.dataset_id)
+    print(f"adopted {n_sv2} strict_v2 series and {n_zli} legacy zli series of {args.dataset_id}")
     return 0
 
 
@@ -673,14 +684,16 @@ def main() -> int:
     gate.add_argument("recipe_dir")
     gate.add_argument("--jobs", type=int, default=16)
     gate.add_argument("--output", default="", help="also write the JSON report to this file")
+    gate.add_argument("--legacy-zli", action="store_true", help="use legacy zli Pareto gate instead of Strict v2")
     refeature = sub.add_parser("refeature")
     refeature.add_argument("--jobs", type=int, default=64)
     adopt_parser = sub.add_parser("adopt")
     adopt_parser.add_argument("dataset_id")
     args = parser.parse_args()
-    if not ZLI.exists():
-        print(f"zli not found at {ZLI}; set ZLSIM_ZLI")
-        return 1
+    if args.command not in ("gate", "adopt") or getattr(args, "legacy_zli", False):
+        if not ZLI.exists():
+            print(f"zli not found at {ZLI}; set ZLSIM_ZLI")
+            return 1
     return {"build-library": cmd_build_library, "measure": cmd_measure, "calibrate": cmd_calibrate,
             "gate": cmd_gate, "adopt": cmd_adopt, "refeature": cmd_refeature}[args.command](args)
 

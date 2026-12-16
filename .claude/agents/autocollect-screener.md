@@ -39,15 +39,21 @@ claims that matter.
    under the 1 GB primary cap with a bounded download, sized to the
    population, not a thin aggregate behind a huge download.
 8. Decodability with pure standard-library Python.
-9. Breadth: assign the three descriptive breadth keys from
-   `novelty.py --vocabulary` (reuse an existing `measurement_type` when it is
-   the same kind of measurement). Breadth itself is measured on the bytes
-   after the build (criteria.md), so a near-copy of existing material costs a
-   full build and is then rejected. Reject candidates that are merely
-   different samples, models, or products of an already well-represented
-   measurement type (`new_content_same_modality`) unless the underlying
-   physical/structural regime and expected byte statistics are clearly
-   distinct from every existing family at that width.
+9. Breadth and Strict v2 originality: assign the three descriptive breadth keys
+   from `novelty.py --vocabulary` (reuse an existing `measurement_type` when it
+   is the same kind of measurement). After the build, every recipe is gated by
+   Strict v2 (`strict_v2.py` via `zlsim.py gate`) against all 3,400+ local and
+   downstream families (`fdist < 0.15`, `d_bf < 5%`, `c_top3 < 10%`, `d_gap < 3`).
+   Reject candidates that are:
+   - merely different samples, models, or products of an already well-represented
+     measurement type (`new_content_same_modality`) without a clearly distinct
+     statistical/compression regime;
+   - generic dense smooth/noisy `f32`/`f64` arrays (expected ~1.15–1.35x ratio
+     with high-entropy mantissas) from already-saturated regimes (generic 3D
+     vectors/torques/forces, dense float weights, smooth PDE/sensor floats) that
+     will almost certainly collide under Strict v2 — favor native integer
+     (`i32`/`u32`/`i64`/`u64`), fixed-point, sparse, quantized, piecewise,
+     discrete/categorical, event/count/offset, or structurally rich regimes.
 
 Approve when acceptance looks at least about even odds. Give each approval a
 priority from 1 (best: genuinely new material, clean source) to 5, and builder

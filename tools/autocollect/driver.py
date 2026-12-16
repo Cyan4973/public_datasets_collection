@@ -817,15 +817,32 @@ def builder_prompt(cfg: Config, row: dict, state: dict, phase: str, detail: str,
 def judge_prompt(row: dict, state: dict, cfg: Config, gate_warnings: list[str]) -> str:
     cid = row["candidate_id"]
     warnings = "\n".join(f"- {warning}" for warning in gate_warnings) or "- none"
+    sim = state.get("similarity") or {}
+    sim_series = [
+        {
+            "series": s_.get("key"),
+            "best_bf": s_.get("best_bf", s_.get("own_ratio")),
+            "top_op": s_.get("top_op"),
+            "gap_pct": s_.get("gap_pct"),
+            "nearest_fdist": s_.get("nearest_fdist", s_.get("nearest_distance")),
+            "redundant": s_.get("redundant"),
+            "mode_share": s_.get("mode_share"),
+            "closest": (s_.get("neighbors") or [None])[0],
+        }
+        for s_ in sim.get("series", [])
+    ]
     return (
         f"Candidate: {cid} (target width {row['width']}-bit)\n"
         f"Recipe: staging/{cid}/\n"
         f"Card: pipeline/cards/{cid}.md\n"
         f"Repair cycles used: {state.get('repair_cycles', 0)} of {cfg.max_repair_cycles}\n\n"
         f"The driver already re-ran build.sh and verify.sh from the current scripts and gate.py passed. Gate warnings:\n{warnings}\n\n"
-        f"Measured breadth (zlsim, compression + features): verdict {(state.get('similarity') or {}).get('verdict')}; "
-        f"nearest per series: {json.dumps([{'series': s_.get('key'), 'nearest_distance': s_.get('nearest_distance'), 'mode_share': s_.get('mode_share'), 'closest': (s_.get('neighbors') or [None])[0]} for s_ in (state.get('similarity') or {}).get('series', [])])}\n"
-        f"Fill warnings (one value dominates the samples; justify or repair): {(state.get('similarity') or {}).get('fill_warnings', [])}\n"
+        f"Measured breadth ({sim.get('engine', 'zlsim')}, Strict v2 compression + NumericFeaturesV2 + Transformer gap): "
+        f"verdict {sim.get('verdict')}; per-series: {json.dumps(sim_series)}\n"
+        f"Redundant series matching existing corpus (drop via repair if non-empty): {json.dumps(sim.get('redundant_series', []))}\n"
+        f"Intra-recipe sibling clones (keep 1 representative per cluster via repair if non-empty): {json.dumps(sim.get('sibling_clones', []))}\n"
+        f"Fill warnings (one value dominates the samples; justify or repair): {sim.get('fill_warnings', [])}\n"
+        f"Advisory interleave lag warnings (verify single homogeneous component per series; de-interleave if multi-component): {json.dumps(sim.get('interleave_warnings', []))}\n"
         f"Screener breadth keys (descriptive): {json.dumps(state.get('breadth_keys', {}))}\n"
         + (f"Breadth override APPROVED by the user: {state.get('breadth_approval_note', '')}\n" if state.get("breadth_approved") else "")
         + f"\nBuilder summary:\n{state.get('builder_summary', '(none)')}\n"
@@ -1336,13 +1353,24 @@ class Driver:
         save_state(cid, state)
         verdict = similarity.get("verdict")
         if verdict == "WEAK":
-            matches = "; ".join(
-                f"{series['key'].split(':')[-1]} ~ {series['match']['key']} (distance {series['match']['distance']}, loss {series['match']['loss']:+.3f})"
-                for series in similarity.get("series", []) if series.get("match")
-            )
+            parts = []
+            for series in similarity.get("series", []):
+                m = series.get("match")
+                if not m:
+                    continue
+                sname = series["key"].split(":")[-1]
+                if "fdist" in m:
+                    parts.append(
+                        f"{sname} ~ {m['key']} (fdist {m['fdist']}, d_bf {m.get('d_bf')}, c_top3 {m.get('c_top3')}, gap {series.get('gap_pct')}% vs {m.get('gap_pct')}%)"
+                    )
+                else:
+                    parts.append(
+                        f"{sname} ~ {m['key']} (distance {m.get('distance')}, loss {m.get('loss', 0.0):+.3f})"
+                    )
+            matches = "; ".join(parts)
             self.terminal(cid, "rejected",
-                          f"byte-level breadth: every primary series is compression- and feature-equivalent to an existing family: {matches}",
-                          "Retry only with material whose bytes differ measurably (zlsim.py gate) from the existing families.", None)
+                          f"byte-level breadth (Strict v2): every primary series is feature- and compression-equivalent to an existing family: {matches}",
+                          "Retry only with material whose bytes differ measurably under Strict v2 (NumericFeaturesV2 + depth-3 OpenZL codec profile) from all existing families.", None)
         elif verdict == "ERROR":
             self.set_status(cid, PAUSED, f"similarity gate failed: {one_line(similarity.get('error', ''), 300)}")
         else:
@@ -1404,6 +1432,26 @@ class Driver:
         gate = subprocess.run([sys.executable, "tools/autocollect/gate.py", f"staging/{cid}", "--json"], cwd=REPO_ROOT, text=True, capture_output=True)
         if gate.returncode != 0:
             self.send_back(cid, f"gate failed at promotion: {one_line(gate.stdout, 1500)}")
+            return
+        # Fast (~0.2s cached) Strict v2 re-check against the latest library to prevent
+        # concurrent-wave race conditions where two similar candidates finish together.
+        recheck = subprocess.run([*ZLSIM, "gate", f"staging/{cid}", "--jobs", "8"], cwd=REPO_ROOT, text=True, capture_output=True)
+        if recheck.returncode == 3:
+            try:
+                sim_now = json.loads(recheck.stdout)
+            except json.JSONDecodeError:
+                sim_now = {}
+            parts = [
+                f"{s_['key'].split(':')[-1]} ~ {s_['match']['key']} (fdist {s_['match'].get('fdist')}, d_bf {s_['match'].get('d_bf')}, c_top3 {s_['match'].get('c_top3')})"
+                for s_ in sim_now.get("series", []) if s_.get("match")
+            ]
+            self.terminal(
+                cid,
+                "rejected",
+                f"byte-level breadth (Strict v2 re-check at promotion): now redundant against newly adopted family: {'; '.join(parts)}",
+                "Already covered by a newly accepted family.",
+                None,
+            )
             return
         shutil.move(str(source), str(target))
         verify_log = LOGS_DIR / cid / f"promotion_verify.{dt.datetime.now().strftime('%Y%m%d_%H%M%S')}.log"

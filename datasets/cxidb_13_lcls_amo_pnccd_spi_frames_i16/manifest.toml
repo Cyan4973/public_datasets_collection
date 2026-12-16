@@ -1,0 +1,93 @@
+manifest_version = 1
+dataset_id = "cxidb_13_lcls_amo_pnccd_spi_frames_i16"
+name = "CXIDB ID 13: LCLS AMO/CAMP Single-Particle X-ray Diffraction of T4 Bacteriophage (amo15010, June 2010), Back pnCCD Per-Shot Frames, Dark-Subtracted Int16 ADU"
+description = "69 single-shot X-ray free-electron-laser diffraction frames of aerosolized T4 bacteriophage, recorded on the back (small-angle, 777 mm) pnCCD of the CAMP end-station at the LCLS AMO beamline in experiment amo15010 (18-20 June 2010, 1.0 nm). The frames are the native dark-subtracted signed int16 ADU stored in the per-event CXI (HDF5) files of CXIDB entry 13. The recipe takes the first 3 shots in tar order from each of the 23 amo15010 run tars r0068-r0131, which are fetched as bounded byte-range prefixes. In every file of these runs the back pnCCD is stored as two 512x1024 halves. From the 2nd shot of r0133 on, the deposited files store 511-row halves; those runs are excluded rather than mixed. Each sample is one shot, 1024x1024 values: the top half then the bottom half of the back pnCCD."
+homepage = "https://cxidb.org/id-13.html"
+
+[license]
+name = "Creative Commons CC0 1.0 Universal Public Domain Dedication"
+spdx = "CC0-1.0"
+url = "http://creativecommons.org/about/cc0"
+citation = "Kassemeyer S. et al., 'Femtosecond free-electron laser x-ray diffraction data sets for algorithm development', Optics Express 20, 4149-4158 (2012), doi:10.1364/OE.20.004149. CXIDB entry 13, doi:10.11577/1096915 (depositor Ilme Schlichting)."
+notes = "The CXIDB ID 13 page says 'Licensed under the CC0 Public Domain Dedication Waiver. Please give proper credit via citations according to established scientific practice.' Its JSON-LD carries \"license\" : \"http://creativecommons.org/about/cc0\". download.sh and build.sh fail if either disappears or if any pinned tar is no longer linked. The citation request is scientific etiquette, not a licence condition."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official CXIDB data server (cxidb.org, behind Cloudflare), anonymous HTTPS with byte ranges; no mirrors. Non-human biological sample (virus particles)."
+usage_notes = "Samples hold only detector pixel values. CXI metadata (start time, dark-calibration note, detector z) goes into the index rows only."
+
+[[origins]]
+id = "cxidb"
+name = "Coherent X-ray Imaging Data Bank (CXIDB)"
+url = "https://cxidb.org/"
+type = "data_portal"
+notes = "Entry 13 lists 59 per-run tars of per-shot CXI files: 6 for amo10510 and 53 for amo15010. The recipe keeps the 23 non-empty amo15010 tars r0068-r0131. See README for why the rest is excluded."
+
+[[resources]]
+id = "id13_page"
+origin = "cxidb"
+url = "https://cxidb.org/id-13.html"
+type = "file"
+version = "fetched at download time"
+access = "Anonymous HTML; must contain the CC0 sentence, the JSON-LD cc0 licence, the T4/SPI description and a link to every pinned tar."
+size_bytes = 30240
+sha256 = ""
+local_path = "downloads/cxidb_13_lcls_amo_pnccd_spi_frames_i16/id-13.html"
+notes = "Licence evidence and tar list. Size is indicative, not enforced."
+
+[[resources]]
+id = "run_tar_prefixes"
+origin = "cxidb"
+url = "https://cxidb.org/data/13/cxidb-13-amo15010-r<NNNN>.tar"
+type = "other"
+version = "23 tars pinned in scripts/sources.tsv by URL, tar size, prefix length and prefix SHA-256, plus the name, header offset, size and back-pnCCD half row count of each of the 3 kept members (Last-Modified 2011-09-20)"
+access = "Range GET bytes 0..prefix_bytes-1, each chunk an exact 206 Content-Range against the pinned tar size; --max-filesize guards against Cloudflare's intermittent full-body 200."
+size_bytes = 100217349
+sha256 = ""
+local_path = "downloads/cxidb_13_lcls_amo_pnccd_spi_frames_i16/<tar>.prefix"
+notes = "The 23 tars total 5.3 GB. Each prefix ends exactly at the end of the 3rd member's data, at 4.10-4.57 MB. scripts/discover_pins.py resolved the pins on 2026-12-16 with 512-byte header range GETs, then fetched each prefix once to record its SHA-256 and member geometry. download.sh, build.sh and verify.sh enforce length and SHA-256."
+
+[local_paths]
+downloads = "downloads/cxidb_13_lcls_amo_pnccd_spi_frames_i16/"
+filtered = "filtered/cxidb_13_lcls_amo_pnccd_spi_frames_i16/"
+index = "index/cxidb_13_lcls_amo_pnccd_spi_frames_i16/"
+samples = "samples/cxidb_13_lcls_amo_pnccd_spi_frames_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/cxidb_13_lcls_amo_pnccd_spi_frames_i16/samples.jsonl"
+summary = "Range-fetch a bounded prefix (first 3 members) of each of the 23 amo15010 run tars r0068-r0131 of CXIDB ID 13. Walk the ustar headers, decode each per-shot CXI/HDF5 file with a pure-stdlib reader (v0 superblock, symbol-table groups, chunked v1 B-tree, deflate only), and emit the back pnCCD's two 512x1024 int16 halves (top then bottom) as one raw little-endian 1024x1024 sample per shot: 69 samples, 144,703,488 bytes."
+deterministic_notes = "Selection: amo15010 tars r0068-r0131 sorted by run, every non-empty one (r0070 is an empty 10,240-byte tar). r0133 onward is excluded because from its 2nd shot every deposited file stores 511-row halves (see README). From each, the first 3 regular .cxi members in tar order, with no hit/miss selection. Detector halves are chosen by their 'description' dataset, not by index: detector_3 = 'back pnCCD top half', detector_4 = 'back pnCCD bottom half'. detector_1/2 must read 'font pnCCD top half' (sic) and 'front pnCCD bottom half'. Fatal, identically in build and verify: any description mismatch; dims other than (512,1024); a datatype other than signed little-endian 16-bit; a layout that is not chunked (64,128); a filter pipeline other than exactly [deflate]; a non-zero chunk filter mask; missing or duplicate chunks; a half whose pixel sum is not congruent to the file's own data_sum modulo 2^16; a sample name without 'T4'; tar checksum, name, offset or size different from the pins; a truncated member; a duplicate frame; and the degeneracy rules (constant frame, fewer than 32 distinct values, modal fraction above 0.5, more than 64 constant rows, maximum below 50 ADU). The verifier extracts members with the stdlib tarfile module, recomputes the statistics with its own code, byte-compares every sample, and checks the index, realized pins and manifest totals. Both build and verify run the synthetic self-test first: edge-chunk crop on 130x300, 511x256 and 1x5; a 2-level out-of-order chunk B-tree; full-frame assembly; data_sum wrap; rejection of shuffle, wrong dims, wrong description, wrong data_sum and wrong sample; tar truncation."
+
+[[series]]
+id = "back_pnccd_frame_i16"
+description = "One LCLS FEL shot on aerosolized T4 bacteriophage as recorded by the back pnCCD of the CAMP end-station (amo15010): dark-subtracted signed 16-bit ADU, top half rows 0-511 then bottom half rows 512-1023."
+semantic_meaning = "Each value is the dark-subtracted (Cheetah/CASS) charge of one 75 um pnCCD pixel in ADU, for a single femtosecond 1.0 nm (about 1.2 keV) LCLS pulse. The back pnCCD sits 777 mm downstream (corner z = 0.777 m in every kept file) and records the small-angle coherent diffraction pattern: zero-centred readout noise (sigma of a few ADU, mode 0 or a small negative residual offset of -5 to -6 ADU depending on the dark-calibration run: 73, 113 or 127), sparse photon hits and speckle, and strong low-q signal near the beam stop/gap, reaching about 13,500 ADU in the probed shots. Negative values are real (noise below the dark level)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The CXI files store each half as /entry_1/instrument_1/detector_N/data, a (512,1024) signed little-endian int16 dataset chunked (64,128) with deflate. The sample is the inflated int16 raster of detector_3 followed by detector_4, unchanged: no rescale, flip, mask or offset. Stacking the two readout halves of one physical detector for one shot is a geometric concatenation inside one natural record; it does not merge different records or quantities. Index min/max come from the stored int16 values."
+source_resources = ["run_tar_prefixes"]
+source_format = "CXI 1.x (HDF5, superblock v0, symbol-table groups) per-shot file written by Cheetah/CASS, member of a GNU tar per run"
+source_field = "/entry_1/instrument_1/detector_3/data (back pnCCD top half) then /entry_1/instrument_1/detector_4/data (back pnCCD bottom half); int16 ADU"
+filtered_input_path = "filtered/cxidb_13_lcls_amo_pnccd_spi_frames_i16/ingest_stats.json"
+filtering = "amo15010 runs r0068-r0131 only: 23 non-empty tars whose kept shots all store 512x1024 halves. amo10510 (a separate beamtime, 511-row halves) and amo15010 r0133-r0188 (511-row halves after a cut-over at 2010-06-20 11:59:31) are excluded rather than mixed. First 3 members in tar order per run. Back pnCCD only: the front pnCCD (64 mm, wide angle) is almost pure readout noise (0.05-1.7% of pixels above 20 ADU) and would be a second, weaker regime. Every pixel of both back halves is kept."
+missing_value_policy = "There are no missing-value sentinels. Zeros and negative values are real dark-subtracted readings and stay in place. Bad-pixel or gap masking is not applied, and no values are dropped. Any decode, structure or degeneracy failure is fatal (see deterministic_notes); build and verify apply the same rules."
+conversion = "Take the pinned tar prefix and walk the ustar headers to the 3 pinned members. In each member: HDF5 superblock v0, root group, entry_1, instrument_1, detector_3 and detector_4 (each checked by its description), then data. Walk the v1 B-tree (type 1) chunk index, zlib-inflate each 64x128 int16 chunk, and place it by its key offsets. Check that all 8x8 chunks are present. Concatenate top and bottom rasters and write 1,048,576 int16 little-endian values (2,097,152 bytes) per shot."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian int16 detector frame"
+sample_geometry = "xfel_detector_frame_2d"
+sample_rank = 2
+sample_shape = [1024, 1024]
+sample_axes = ["detector_row (top half 0-511, bottom half 512-1023)", "detector_column"]
+natural_record_kind = "xfel_single_shot_detector_frame"
+measurement_type = "xfel_single_particle_diffraction_frame"
+instrument_line = "LCLS AMO CAMP back pnCCD (MPI-HLL, 2x 512x1024 halves), Cheetah/CASS dark-subtracted ADU"
+archive_collection = "CXIDB"
+sample_count = 69
+total_size_bytes = 144703488
+output_path = "samples/cxidb_13_lcls_amo_pnccd_spi_frames_i16/back_pnccd_frame_i16/"

@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "janelia_cellmap_fibsem_organelle_groundtruth_labels_u8"
+name = "Janelia CellMap FIB-SEM Organelle Ground-Truth Crops, 4 nm 'all' Class-Code Volumes (uint8)"
+description = "Twenty complete CellMap expert dense manual organelle annotation crops (labels/groundtruth/cropN/all, pyramid level s0, 4 nm isotropic voxels) from five Janelia FIB-SEM volumes (mouse kidney, two mouse liver zonation volumes, two cultured-cell volumes), one uint8 3D class-code volume per crop, C-order (z, y, x). Code k is the global CellMap class id k, i.e. position k of the canonical 66-name class list (1 ecs, 2 pm, 3 mito_mem, ... 35 cyto, 36 mt_in, 47 perox_mem, 48 perox_lum, ...); only atomic classes occur; 0 is unlabeled."
+homepage = "https://openorganelle.janelia.org/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Cell Organelle Segmentation in Electron Microscopy (COSEM) on AWS, https://registry.opendata.aws/janelia-cosem (Janelia Research Campus; CellMap project team). Heinrich L, Bennett D, Ackerman D, et al. Whole-cell organelle segmentation in volume electron microscopy. Nature 599, 141-146 (2021). Xu CS, Hayworth KJ, Lu Z, et al. Enhanced FIB-SEM systems for large-volume 3D imaging. eLife 2017;6:e25916."
+notes = "The AWS Open Data Registry entry for the janelia-cosem-datasets bucket (https://registry.opendata.aws/janelia-cosem/; source YAML awslabs/open-data-registry datasets/janelia-cosem.yaml) states 'License: CC-BY-4.0' for 'Raw FIB-SEM datasets and derived data' (arn:aws:s3:::janelia-cosem-datasets), managed by Janelia Research Campus. The ground-truth labels are derived data in that bucket. Keep the Janelia / CellMap attribution and cite the registry entry and papers."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Janelia public AWS Open Data bucket janelia-cosem-datasets (us-east-1), anonymous HTTPS; no mirrors. Annotations of mouse tissue and laboratory cultured-cell electron microscopy volumes (jrc_sum159-4 is the SUM159 cell line); no personal or identifying data."
+usage_notes = "Only the 'all' label arrays at s0 of the 20 pinned crops are emitted. Per-class binary/instance arrays (used only as count metadata), other pyramid levels, EM intensity data and predictions are not emitted."
+
+[[origins]]
+id = "janelia_cosem_s3"
+name = "Janelia COSEM / CellMap / OpenOrganelle AWS Open Data bucket"
+url = "https://janelia-cosem-datasets.s3.amazonaws.com/"
+type = "bucket"
+notes = "Public S3 bucket listed by ListObjectsV2 (list-type=2). Ground truth lives at <dataset>/<dataset>.zarr/recon-1/labels/groundtruth/cropN/ as zarr v2 groups (cropN/.zattrs carries cellmap.annotation.class_names; cropN/all is an OME-NGFF multiscale)."
+
+[[resources]]
+id = "groundtruth_all_s0_chunks"
+origin = "janelia_cosem_s3"
+url = "https://janelia-cosem-datasets.s3.amazonaws.com/<dataset>/<dataset>.zarr/recon-1/labels/groundtruth/<crop>/all/s0/<z>/<y>/<x>"
+type = "file"
+version = "Listing snapshot 2026-12-16; per-crop object count, byte total and SHA-256 of the sorted key/size/ETag listing pinned in scripts/crops.tsv"
+access = "Direct public HTTPS GET; download.sh re-lists every crop with ListObjectsV2 and refuses to proceed if the listing differs from the pin."
+size_bytes = 32224859
+sha256 = ""
+local_path = "downloads/janelia_cellmap_fibsem_organelle_groundtruth_labels_u8/<dataset>/<crop>/s0/<z>/<y>/<x>"
+notes = "4,689 zstd-compressed 64^3 uint8 chunk objects for the 20 pinned crops (64 to 343 per crop; every chunk of every grid is present). Each object is checked against its listed size and its S3 ETag (single-part, so ETag = MD5)."
+
+[[resources]]
+id = "groundtruth_crop_metadata"
+origin = "janelia_cosem_s3"
+url = "https://janelia-cosem-datasets.s3.amazonaws.com/<dataset>/<dataset>.zarr/recon-1/labels/groundtruth/<crop>/{.zattrs,all/.zattrs,all/s0/.zarray,<class>/s0/.zattrs}"
+type = "file"
+version = "Fetched alongside the listing; validated semantically (see download_helper.py)"
+access = "Direct public HTTPS GET."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/janelia_cellmap_fibsem_organelle_groundtruth_labels_u8/<dataset>/<crop>/{crop.zattrs,all.zattrs,s0.zarray,classes/<class>.zattrs,listing.xml}"
+notes = "Per crop: the ListObjectsV2 XML of all/s0/, the crop .zattrs (class_names), all/.zattrs (multiscales; s0 scale must be [4,4,4] nm), all/s0/.zarray (|u1, zstd, 64^3 chunks, fill 0, '/' separator, pinned shape), and the s0/.zattrs of every annotated CellMap atomic class (43 to 47 per crop), whose complement_counts voxel count (present, or voxels - absent - unknown for the instance-typed vim) must equal the voxel count of the matching code. 917 small JSON files plus 20 listings, a few MB in total."
+
+[local_paths]
+downloads = "downloads/janelia_cellmap_fibsem_organelle_groundtruth_labels_u8/"
+filtered = "filtered/janelia_cellmap_fibsem_organelle_groundtruth_labels_u8/"
+index = "index/janelia_cellmap_fibsem_organelle_groundtruth_labels_u8/"
+samples = "samples/janelia_cellmap_fibsem_organelle_groundtruth_labels_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/janelia_cellmap_fibsem_organelle_groundtruth_labels_u8/samples.jsonl"
+summary = "List and fetch the 20 pinned CellMap ground-truth crops' all/s0 zstd chunks and metadata, decode every 64^3 chunk with stdlib compression.zstd, assemble each crop C-order (z, y, x) trimmed to the declared shape, cross-check per-code counts against per-class complement_counts, and write one raw uint8 class-code volume per crop."
+deterministic_notes = "Crop selection (made at authoring time from bucket metadata only, pinned in scripts/crops.tsv): from the 355 groundtruth crop prefixes, keep the 274 with a |u1 all/s0 array; keep those whose s0 voxel size is exactly 4 nm isotropic and with at most 64 M voxels (84 crops from 5 FIB-SEM volumes); require the crop's class_names to be an ordered subsequence of the canonical 66-name list and to annotate each of the 36 core CellMap atomic classes (ribo may be missing; it is not annotated in the jrc_sum159-4 and jrc_ut21-1413-003 crops); require, from the per-class complement_counts, unlabeled (code 0) <= 5%, modal code < 80% and >= 5 distinct codes (74 eligible); then take per volume the crops with the highest zeroth-order class entropy, at most 8 from jrc_mus-kidney (8-27 M voxel crops) and at most 3 from each other volume (64 M voxel crops). This gives 20 crops. download.sh pins each crop's chunk object count, byte total and listing SHA-256, and checks each chunk's MD5 against its ETag. build.sh runs a synthetic zarr self-test (edge padding filled with garbage, absent chunk, short chunk, out-of-range code), re-validates the download, and fails if any code > 66 or any composite-class code appears, a code's class is not annotated in the crop, any code count differs from the matching atomic class's complement_counts voxel count, the unlabeled count differs from voxels minus annotated present counts, or a quality rule fails. verify.sh re-decodes every chunk independently and compares it byte for byte with the sample region, recounts codes chunk by chunk, repeats the complement_counts and quality checks, and checks sha256, index fields, duplicates and manifest totals."
+
+[[series]]
+id = "cellmap_organelle_class_4nm_u8"
+description = "CellMap expert dense manual organelle ground-truth crops ('all' arrays, s0, 4 nm isotropic), one complete 3D uint8 class-code volume per crop."
+semantic_meaning = "Per-voxel semantic class of the cellular compartment at that location in a FIB-SEM volume, from expert dense manual annotation by the Janelia CellMap team. Codes are global CellMap class ids (position in the canonical 66-name class list; only the 47 atomic classes can occur): 1 ecs, 2 pm, 3 mito_mem, 4 mito_lum, 5 mito_ribo, 6 golgi_mem, 7 golgi_lum, 8 ves_mem, 9 ves_lum, 10 endo_mem, 11 endo_lum, 12 lyso_mem, 13 lyso_lum, 14 ld_mem, 15 ld_lum, 16 er_mem, 17 er_lum, 18 eres_mem, 19 eres_lum, 20 ne_mem, 21 ne_lum, 22 np_out, 23 np_in, 24 hchrom, 25 nhchrom, 26 echrom, 27 nechrom, 28 nucpl, 29 nucleo, 30 mt_out, 31 cent, 32 cent_dapp, 33 cent_sdapp, 34 ribo, 35 cyto, 36 mt_in, 38 vim, 39 glyco, 45 rbc, 47 perox_mem, 48 perox_lum, 56 isg_mem, 57 isg_lum, 58 isg_ins, 61 actin, 62 tbar, 63 bm; 0 unlabeled. Realized codes in the 20 crops: subsets of 0-36 plus 47/48 (peroxisomes, 3 kidney and 3 liver-zon-1 crops). Thin membrane shells (*_mem) wrap lumens, so the field is a nested, piecewise-constant 3D label map with fine-scale transitions."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The values are the source uint8 label codes of the published 'all' array as stored (no remap, no narrowing). Codes are categorical class ids, not magnitudes. The per-crop class_names list only records which classes were annotated in that crop; it does not renumber codes. Probed on crop186 and checked for every emitted crop by build and verify: code 35 is always cyto, also in crops whose list omits ribo, and codes 47/48 match perox_mem/perox_lum counts."
+source_resources = ["groundtruth_all_s0_chunks", "groundtruth_crop_metadata"]
+source_format = "zarr v2 array (|u1, zstd level 3, 64^3 chunks, C order, '/' dimension separator) inside an OME-NGFF multiscale group"
+source_field = "labels/groundtruth/cropN/all/s0 uint8 CellMap atomic class-code voxels"
+filtered_input_path = "filtered/janelia_cellmap_fibsem_organelle_groundtruth_labels_u8/ingest_stats.json"
+filtering = "20 pinned crops (see processing.deterministic_notes): jrc_mus-kidney crop140, crop141, crop147, crop148, crop158, crop161, crop162, crop164; jrc_mus-liver-zon-1 crop266, crop267, crop277; jrc_mus-liver-zon-2 crop333, crop341, crop342; jrc_sum159-4 crop189, crop209, crop219; jrc_ut21-1413-003 crop195, crop197, crop214. Every voxel of each crop is kept."
+missing_value_policy = "Code 0 (unlabeled / unknown) is a source label and is preserved; it must be <= 5% of each crop (largest emitted share 2.4%, crop214). Absent chunk files would be the zarr fill_value 0 and are counted (none are absent in the pinned listings). Chunk padding beyond the declared shape is dropped. Codes > 66, composite-class codes, count mismatches against complement_counts, listing or checksum drift, short chunks, modal code >= 80%, fewer than 5 codes, constant or duplicate samples are fatal."
+conversion = "zstd-decompress each 64^3 chunk (stdlib compression.zstd) to 262,144 bytes in C order (z, y, x), place its in-bounds part into the crop volume at (64*cz, 64*cy, 64*cx), and write the whole crop as raw uint8, C order (z slowest, x fastest), to <dataset>__<crop>.u8."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 3D label volume"
+sample_geometry = "volume_3d"
+sample_rank = 3
+sample_axes = ["z", "y", "x"]
+natural_record_kind = "cellmap_groundtruth_annotation_crop_all_s0_volume"
+sample_count = 20
+total_size_bytes = 851000000
+output_path = "samples/janelia_cellmap_fibsem_organelle_groundtruth_labels_u8/cellmap_organelle_class_4nm_u8/"

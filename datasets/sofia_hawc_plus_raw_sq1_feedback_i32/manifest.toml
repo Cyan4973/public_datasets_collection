@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "sofia_hawc_plus_raw_sq1_feedback_i32"
+name = "SOFIA HAWC+ Level-0 Raw Timestreams: Band-A Total-Intensity Scan-Map SQUID SQ1 Feedback of the 5248-Channel TES Bolometer Array (Int32)"
+description = "Raw per-frame SQUID first-stage (SQ1) feedback counts of every multiplexer channel (41 rows x 128 columns = 5,248) of the HAWC+ far-infrared transition-edge-sensor bolometer camera on the SOFIA airborne observatory, decoded from the Timestream.SQ1Feedback column (5248J, big-endian int32) of 10 pinned Level-0 RAW FITS files. One instrument regime: total-intensity on-the-fly Lissajous scan maps (INSTMODE=OTFMAP, no chopping) in band A (53 micron) with the half-wave plate open, 203.25 Hz frame rate. Files span 8 observing cycles (OC5N to OC9W, 2017-2022) and 10 flights."
+homepage = "https://irsa.ipac.caltech.edu/Missions/sofia.html"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal (NASA science data from a NASA-led mission)"
+spdx = "CC0-1.0"
+url = "https://science.data.nasa.gov/about/license"
+citation = "SOFIA HAWC+ Level-0 data, NASA/IPAC Infrared Science Archive (IRSA), https://irsa.ipac.caltech.edu/Missions/sofia.html. HAWC+ instrument: Harper et al. 2018, J. Astron. Instrum. 7, 1840008."
+notes = "science.data.nasa.gov/about/license: 'Unless the data file is marked with a restrictive notice or license, data that is provided from a NASA-led mission including observations, engineering, calibration, and auxiliary data are licensed as Creative Commons Zero. There are no restrictions on the usage of these data.' SOFIA was NASA-led: an 80/20 NASA/DLR partnership in which NASA Ames Research Center managed the science and mission operations (with USRA and the German SOFIA Institute) and NASA Armstrong operated the aircraft; HAWC+ is a NASA facility instrument developed at NASA/JPL (PI institution University of Chicago). The IRSA directory pages themselves do not carry a license text. download.sh and build.sh scan every primary and extension header card of every pinned file for restrictive, proprietary, copyright, license, embargo or export-control wording and abort on any hit (none in the 10 files at probe time). All files are years past any proprietary period and are served anonymously."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official IRSA SOFIA archive, anonymous HTTPS directory tree. Astronomical detector readout only. FITS HISTORY cards name archive staff who edited headers; no header text is emitted."
+usage_notes = "Only the decoded Timestream.SQ1Feedback column is emitted. Values are raw SQUID feedback counts, not calibrated flux."
+
+[[origins]]
+id = "irsa_sofia"
+name = "NASA/IPAC Infrared Science Archive, SOFIA HAWC+ data tree"
+url = "https://irsa.ipac.caltech.edu/data/SOFIA/HAWC_PLUS/"
+type = "data_portal"
+notes = "Apache directory listings per observing cycle / flight / raw/<rN>/data/si/<date>/. scripts/discover.py documents the crawl (17 cycles, 134 flights, 20,653 RAW files) and the selection."
+
+[[resources]]
+id = "hawc_raw_fits"
+origin = "irsa_sofia"
+url = "https://irsa.ipac.caltech.edu/data/SOFIA/HAWC_PLUS/<cycle>/<date_flight>/raw/<rN>/data/si/<date>/<file> (10 URLs pinned in files.tsv)"
+type = "file"
+version = "IRSA SOFIA HAWC+ Level-0 holdings as listed 2026-12-16 (files last modified 2023)"
+access = "Direct anonymous HTTPS download of whole files; curl resumable (-C -), stall-bounded."
+size_bytes = 1331467200
+sha256 = ""
+local_path = "downloads/sofia_hawc_plus_raw_sq1_feedback_i32/files/<file_name>"
+notes = "files.tsv pins file name, cycle, flight, exact size (HTTP Content-Length), Timestream NAXIS2 and object. IRSA publishes no checksums; download.sh records sha256 of each file in downloads/.../sha256.tsv and verify.sh checks it. The sha256 of every file, recorded at the first full download (2026-12-16), is pinned in files.tsv; download.sh rejects any re-download that differs."
+
+[local_paths]
+downloads = "downloads/sofia_hawc_plus_raw_sq1_feedback_i32/"
+filtered = "filtered/sofia_hawc_plus_raw_sq1_feedback_i32/"
+index = "index/sofia_hawc_plus_raw_sq1_feedback_i32/"
+samples = "samples/sofia_hawc_plus_raw_sq1_feedback_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/sofia_hawc_plus_raw_sq1_feedback_i32/samples.jsonl"
+summary = "Download 10 pinned HAWC+ Level-0 RAW FITS files, walk their HDUs (2880-byte header blocks, ~0.86 MB Configuration header), locate Timestream.SQ1Feedback by TTYPE with its row offset computed from the TFORMs, and write it frame-major as little-endian int32, one sample per file."
+deterministic_notes = "files.tsv pins URLs, sizes and NAXIS2. download.sh rejects size mismatches, sha256 mismatches against the files.tsv pins, and any file whose primary header is not HAWC_PLUS Level_0 OTFMAP TOTAL_INTENSITY HAW_A HAW_HWP_Open CHOPPING=F SMPLFREQ 203.25 Hz, whose Timestream SQ1Feedback is not 5248J, whose HDU chain does not end exactly at EOF, or whose headers carry a restrictive notice. Samples are written in file-name order. verify.sh re-derives every sample with a second decoder (per-row struct unpack/pack), byte-compares it, checks file and sample sha256, index fields, min/max, zero fraction, a fill limit (most common value < 80% of sampled frames), frame-0 distinct values >= 1000, first != last frame, floors, the 1 GB cap and the manifest totals."
+
+[[series]]
+id = "hawc_band_a_sq1_feedback_i32"
+description = "HAWC+ raw SQ1 feedback readout, frame-major [n_frames x 5248], one Level-0 scan file per sample."
+semantic_meaning = "Digital SQUID first-stage feedback value (dimensionless DN of the multi-channel electronics flux-locked loop) for each of the 5,248 time-division-multiplexed TES bolometer channels (R0/R1/T0/T1 subarrays, row0col0 .. row40col127) of HAWC+, sampled once per 4.92 ms frame while the telescope scans a Lissajous pattern in band A (53 micron) total intensity. The value tracks detector power but is not flux: it jumps by a fixed amount at SQUID flux-quantum slips, recorded separately in the FluxJumps column (not emitted)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "FITS BINTABLE column TFORM '5248J' (big-endian two's-complement int32, no TSCAL/TZERO). Bytes are swapped to little-endian with no arithmetic. Almost all values lie within about +/-5.67e6; at most 2e-4 of the values in 4 files go beyond that, with realized extremes -16,777,216 (F776) and +16,531,456. So the upper bytes are used. Median absolute frame-to-frame change on live channels is 160-280 counts."
+source_resources = ["hawc_raw_fits"]
+source_format = "SOFIA HAWC+ Level-0 RAW FITS (primary + Configuration IMAGE + Timestream BINTABLE)"
+source_field = "Timestream.SQ1Feedback (TTYPE located by name; 5248J; every row)"
+filtered_input_path = "filtered/sofia_hawc_plus_raw_sq1_feedback_i32/ingest_stats.json"
+filtering = "One observation type (IMA), one band and HWP setting (HAWA / HAW_HWP_Open), one instrument mode (OTFMAP Lissajous scan, no chopping); CAL, POL, chop-nod (C2N) files and other bands are excluded. 10 files from 10 flights in 8 observing cycles, chosen among the shorter band-A scans (1,000-8,000 frames) so that more natural records fit under the 1 GB cap. FluxJumps and all other Timestream columns are not emitted."
+missing_value_policy = "Nothing is dropped or substituted. Every frame of every file is kept, including frames whose Flag column is non-zero (e.g. 3 = between scans). Unpopulated multiplexer slots (1,745 of 5,248 channels, about 33% of values) read 0 and are kept, and so are stuck/railed pixels (e.g. -5,641,109 and 5,672,769). Integers have no NaN. Structural problems (size, header regime, layout, notice) are fatal; constant samples are fatal in build and verify."
+conversion = "Walk the HDUs (headers read as 2880-byte blocks until END), locate the BINTABLE with EXTNAME=Timestream, compute the SQ1Feedback byte offset in a row from the TFORMs (check that the widths sum to NAXIS1), read the 20,992-byte slice of each row, byte-swap the int32 values to little-endian, and append the rows in file order. One sample per file: shape [NAXIS2, 5248], frame-major."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian int32 matrix, row-major (frame, channel)"
+sample_geometry = "readout_frame_by_detector_channel_matrix_2d"
+sample_rank = 2
+sample_axes = ["readout_frame", "detector_channel"]
+natural_record_kind = "sofia_hawc_plus_level0_scan_file_timestream_table"
+sample_count = 10
+total_size_bytes = 869068800
+output_path = "samples/sofia_hawc_plus_raw_sq1_feedback_i32/hawc_band_a_sq1_feedback_i32/"

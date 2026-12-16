@@ -1,0 +1,26 @@
+# DWD Climate Data Center Open Data (CC BY 4.0): German Station Hourly Total Cloud Cover (V_N, oktas 0-8) from Human Synoptic Observers, Full Historical Record per Station, UInt8
+
+- Candidate id: `dwd_cdc_hourly_total_cloud_cover_okta_u8`
+- Width: uint8
+- Quantity: Total cloud cover of the sky in eighths (oktas, 0 = clear to 8 = overcast) at each German DWD station's hourly observation (product N, field V_N). The primary series keeps observer-assessed records (V_N_I = 'P'). Missing values (-1/-999) are dropped and counted.
+- Source: https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/cloudiness/
+- Resources: https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/cloudiness/historical/, https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/cloudiness/historical/stundenwerte_N_00003_19500401_20110401_hist.zip, https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly/cloudiness/DESCRIPTION_obsgermany_climate_hourly_cloudiness_en.pdf
+- License: CC-BY-4.0
+- License evidence: https://opendata.dwd.de/climate_environment/CDC/Terms_of_use.txt
+- License quote: The Creative Commons BY 4.0 - Licence "CC BY 4.0" apply. For detailed information see https://www.dwd.de/copyright (Status: May 2024)
+- Natural record: One station's complete historical hourly cloud-cover record (the produkt_n_stunde_*.txt member of one stundenwerte_N_<id>_<from>_<to>_hist.zip), restricted to observer-era rows in time order.
+- Estimated samples: 590
+- Estimated primary values: 65,000,000
+- Estimated download bytes: 233,803,424
+- Estimated primary bytes: 65,000,000
+- Decode path: download.sh fetches the 594 historical station zips (234 MB total, listed from the directory index and pinned by name and size) with curl. build.sh uses zipfile to read the produkt_n_stunde_*.txt member. Each line is split on ';' into STATIONS_ID;MESS_DATUM;QN_8;V_N_I;V_N;eor. Rows with V_N_I == 'P' and 0 <= V_N <= 8 are kept, and V_N is emitted as uint8 per station. The 'I' (instrument) and -999 rows are excluded and counted, or emitted as a separate auxiliary or second series if the builder finds enough of them. Pure stdlib.
+- Novelty kind: new_quantity
+- Measurement type: total_cloud_cover_okta
+- Instrument line: dwd_synoptic_observer_cloud_cover
+- Archive collection: opendata.dwd.de/climate_environment/CDC/observations_germany/climate/hourly
+- Novelty evidence: novelty.py --url .../hourly/cloudiness/ --terms cloudiness okta 'cloud cover': no recipe, registry, ledger or downstream matches for cloudiness or oktas. landsat_scene_cloud_cover_f64 is scene metadata percent, unrelated. The only URL hit is a same-path sibling, staging:dwd_cdc_hourly_sunshine_duration_u8 (the hourly/sun product, different files and quantity). The local noaa_isd_lite holds an ISD sky-cover code only at 16-bit, with -9999 sentinels, from a different source (NOAA ISD-Lite 2021-2023). Nothing at 8-bit holds an okta lattice. --type total_cloud_cover_okta and the archive key both return 0.
+- Homogeneity: One quantity (total cloud cover), one unit and lattice (oktas 0-8), one network and observing practice (DWD synoptic observers), one product file format. Instrument-derived (ceilometer-algorithm, V_N_I = 'I') rows are a different generation process and stay out of the primary series. The station-3 probe had only 8 'I' rows out of 347k, so mixing is rare but should be enforced. Older decades may have sparser observation hours (gaps) but the same lattice.
+- Risks: (1) Same portal and hourly-product tree as the in-pipeline dwd_cdc_hourly_sunshine_duration_u8. The files, quantity and statistics are distinct (10-level U-shaped okta lattice vs 0-60 minute sunshine), but a screener may weigh the shared archive. (2) It is low-cardinality: the station-3 probe showed 10 levels with H0 2.84 bits, and a zlib ratio of 3.39x. The nearest byte-regime risks are downstream bike_weathersit (4-level hourly weather situation) or low-level code streams such as voyager PWS 4-bit codes, so Strict v2 is not certain. (3) Meteorology, not the round's energy/transport focus; it is offered because it is a clean, well-licensed new 8-bit quantity. (4) Some stations switched to instrument cloud cover after about 2000, so their observer series end early; the sample count should still be about 500+.
+- Probe evidence: The directory listing of hourly/cloudiness/historical/ shows 594 station zips totalling 233,803,424 bytes. Spans parsed from file names sum to 120.7 M station-hours, with a median of 67,200 hours per station. A one-byte range GET on stundenwerte_N_00044_19790101_20111231_hist.zip returned 206. I fetched the 1.1 MB station-3 zip (1950-2011): header 'STATIONS_ID;MESS_DATUM;QN_8;V_N_I; V_N;eor', 347,190 rows, V_N_I counts P=347,059, I=8, -999=123. Value histogram: -1:4049, 0:39126, 1:26714, 2:17040, 3:16927, 4:13537, 5:17773, 6:27192, 7:79869, 8:104963 (U-shaped). H0 2.84 bits, H(delta) 2.33, zero-delta 0.56, zlib 3.39x, lzma 3.60x. Terms_of_use.txt returned 200 with the CC BY 4.0 statement.
+
+Proposed by the autocollect scout on 2026-12-15 (transcript `.data/pipeline/logs/scout_8bit/scout.20261215_225824_267519.jsonl`).

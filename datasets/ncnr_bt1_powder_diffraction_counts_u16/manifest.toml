@@ -1,0 +1,80 @@
+manifest_version = 1
+dataset_id = "ncnr_bt1_powder_diffraction_counts_u16"
+name = "NCNR BT-1 32-detector neutron powder diffractometer raw step-scan counts (Cu311, 1994-2020 cycles), uint16"
+description = "Raw neutron counts of the 32 He-3 detectors of the NIST Center for Neutron Research BT-1 high-resolution powder diffractometer, one sample per ICP raw step-scan file (*.bt1) measured with the Cu(311) monochromator under a monitor-count preset, emitted detector-major as little-endian uint16."
+homepage = "https://www.ncnr.nist.gov/pub/ncnrdata/bt1/"
+
+[license]
+name = "NIST Center for Neutron Research data policy (unrestricted use and distribution, attribution required)"
+spdx = "LicenseRef-NIST-NCNR-Data-Policy"
+url = "https://www.nist.gov/ncnr/for-users/data-and-tools/ncnr-data-management-plan"
+citation = "NIST Center for Neutron Research data repository, https://www.ncnr.nist.gov/pub/ncnrdata/, DOI 10.18434/t4201b. Raw data from the BT-1 high-resolution neutron powder diffractometer; the cycle/user directory and file name of every sample are listed in sources.tsv and the sample index."
+notes = "NCNR Data Management Plan (re-checked 2026-12-16): 'All NCNR raw data within the scope stated above are made available to the public following an experiment unless the researcher who collected the raw data opts out' and 'Permission is granted to all for unrestricted use and distribution of all NCNR raw data and published data within the scope stated above, subject to the following conditions: Publications and presentations that use the raw data must cite or acknowledge the researchers who generated the raw data and the NCNR must be acknowledged for the use of its facilities in generating the raw data.' Same grant and server as the accepted ncnr_ng7sans_ornl_detector_counts_i16."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NCNR public raw-data web server (https://www.ncnr.nist.gov/pub/ncnrdata/bt1/); files pinned by path, size and the server-listed SHA-256 from the JSON-LD directory listings."
+usage_notes = "Only detector counts are emitted. Free-text header lines (sample descriptions) are not copied into outputs; the index carries cycle/path, URL, hashes and numeric header fields (wavelength, monitor preset, prefactor, step counts). Directory names on the server are first names or user handles of experimenters and appear only in source paths."
+
+[[origins]]
+id = "ncnr_pub_ncnrdata"
+name = "NIST Center for Neutron Research public data repository"
+url = "https://www.ncnr.nist.gov/pub/ncnrdata/"
+type = "data_portal"
+notes = "Anonymous HTTPS directory tree with JSON-LD listings (?format=jsonld) that report contentSize and sha256 per file. DOI 10.18434/t4201b."
+
+[[resources]]
+id = "bt1_icp_raw_scans"
+origin = "ncnr_pub_ncnrdata"
+url = "https://www.ncnr.nist.gov/pub/ncnrdata/bt1/<cycle>/<user>[/<subdirs>]/<name>.bt1"
+type = "file"
+version = "listings crawled 2026-12-16 (2,659 directories, 186 cycle directories 199404..202610)"
+access = "Direct public HTTPS download, one GET per file, pinned in sources.tsv."
+size_bytes = 680979074
+sha256 = ""
+local_path = "downloads/ncnr_bt1_powder_diffraction_counts_u16/raw/"
+notes = "15,218 .bt1 files from 184 cycles, per-file SHA-256 (server listing) pinned in sources.tsv. Selection (discover.sh + scripts/select_sources.py): of the 34,773 listed .bt1 files, keep numeric-cycle directories, listed size 10,000..200,000 bytes and a listed sha256 (30,436 eligible); sort by path and take every 2nd file starting at index 1, skipping repeated sha256."
+
+[local_paths]
+downloads = "downloads/ncnr_bt1_powder_diffraction_counts_u16/"
+filtered = "filtered/ncnr_bt1_powder_diffraction_counts_u16/"
+index = "index/ncnr_bt1_powder_diffraction_counts_u16/"
+samples = "samples/ncnr_bt1_powder_diffraction_counts_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ncnr_bt1_powder_diffraction_counts_u16/samples.jsonl"
+summary = "Fetch 15,218 pinned BT-1 ICP raw step-scan files, parse header and count blocks with a strict stdlib text parser, keep Cu311 monitor-preset scans, and emit each kept scan's #steps x 32 detector counts detector-major as little-endian uint16."
+deterministic_notes = "sources.tsv pins path, size and SHA-256 of every file; download.sh rejects size/hash mismatches and audits the ICP header line. Parsing (scripts/bt1_parse.py): line 1 must match the ICP pattern ('name' 'date' ... Mon Prf 'TAG' #pts 'TYPE'); #Det is token 11 of line 4; the monochromator is the last token of the 'Detector Relative Scalefactors' line; counts start after the 'Data in' line. Block layout (1996+): each '$ M4=' step line is followed by zero or one numeric auxiliary '$' line (consistent per file, not counts) and exactly #Det comma-separated counts; '$' message lines containing letters (Stat Fail notices, rocking-motor notes, final timestamp) are allowed only between steps. Stream layout (1994-96): no '$' lines, counts step-major, total a multiple of #Det. Steps may be fewer than header #pts (stopped scans) but never more. Selection rule, in order: no '$ M4=' step line but '$ T=' / '$ C=' step lines (temperature or fixed-position scans) -> exclude_not_angle_scan; any other parse error -> reject; type != RAW -> exclude; preset tag != NEUT (e.g. TIME) -> exclude; #Det != 32 -> exclude; monochromator != CU311 -> exclude; < 1000 values -> exclude; any count > 65535 -> reject (never clipped); all-zero -> exclude; fewer than 16 distinct count values (near-empty background scans) -> exclude; exact duplicate payload -> exclude. Sources processed in sources.tsv order. verify.sh re-derives every decision with an independent grammar-based decoder and byte-compares every sample."
+
+[[series]]
+id = "bt1_cu311_detector_counts_u16"
+description = "Raw per-detector neutron counts of BT-1 Cu(311) powder-diffraction step scans, one sample per scan, detector-major."
+semantic_meaning = "Neutrons counted by each of the 32 BT-1 He-3 detectors (spaced 5 deg in 2-theta) at each 2-theta step of a powder-diffraction step scan, every step counted to the same monitor preset: Poisson background plus Bragg peaks, with per-detector efficiency differences. Detector d's contiguous run is its own diffraction-pattern segment over the scanned range."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source stores decimal ASCII integer counts with no native binary width. uint16 is the honest fit: kept counts are non-negative integers that fit 0..65535 (realized per-sample maxima 20..64,964, median of maxima 1,097), and any file with a count above 65535 is rejected, never clipped. Values are emitted exactly; only the layout changes from step-major (as written) to detector-major."
+source_resources = ["bt1_icp_raw_scans"]
+source_format = "NCNR ICP raw neutron step-scan text file (*.bt1, 'NEUT' preset, 'RAW' type), BT-1 32-detector powder diffractometer"
+source_field = "per-step detector count blocks (#Det = 32 comma-separated integers after each '$ M4=' step line, or the step-major count stream of 1994-96 files)"
+filtered_input_path = "filtered/ncnr_bt1_powder_diffraction_counts_u16/decisions.jsonl"
+filtering = "Only ICP RAW scans counted to a monitor preset (tag NEUT) with 32 detectors and the Cu(311) monochromator (lambda about 1.54 A), the BT-1 setting spanning 1994-2020 (6,719 kept vs 7,696 Ge(311) excluded); Ge(311), Ge(733), Si(531) and other monochromators, TIME-preset scans, temperature/fixed-position scans without 2-theta steps ('$ T=' / '$ C=' step lines), scans with fewer than 1000 values (alignment/test), all-zero and near-empty scans (< 16 distinct values) and duplicate payloads are excluded. Realized (15,218 pinned files): 6,719 kept, 8,004 non-Cu311, 257 TIME preset, 193 non-angle scans, 1 short, 2 near-empty, 7 rejected for counts > 65535, 35 rejected parse errors (truncated 1994-96 streams, 24 early-2004 files whose header lacks the #Det token, 2 non-ICP headers, 1 step overflow, 2 bare-'$' 1996 files). Per-reason counts in filtered/.../build_summary.json."
+missing_value_policy = "No sentinels and no missing values: every step must carry exactly #Det integer counts or the whole file is rejected as a parse error. Files with any count above 65535 are rejected rather than clipped. Monitor, temperature, angle and auxiliary '$' values are not emitted."
+conversion = "Parse each step's 32 counts (decimal ASCII), transpose the steps x 32 matrix to 32 x steps (detector 1's sweep first, then detector 2, ...), and write the values as little-endian uint16; one sample file per .bt1 file. sample_shape [32, n_steps] per index row."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 detector-major count matrix (32 detectors x n_steps)"
+sample_geometry = "powder_diffraction_multidetector_step_scan_2d"
+sample_rank = 2
+sample_axes = ["detector", "step"]
+natural_record_kind = "ncnr_bt1_icp_raw_step_scan_file"
+sample_count = 6719
+total_size_bytes = 82173952
+output_path = "samples/ncnr_bt1_powder_diffraction_counts_u16/bt1_cu311_detector_counts_u16/"
+measurement_type = "neutron_powder_diffraction_counts"
+instrument_line = "NCNR BT-1 high-resolution 32-detector (He-3) neutron powder diffractometer, ICP step-scan"
+archive_collection = "ncnr.nist.gov/pub/ncnrdata/bt1"

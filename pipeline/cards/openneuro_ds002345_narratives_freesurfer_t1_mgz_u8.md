@@ -1,0 +1,26 @@
+# OpenNeuro Derivatives ds002345 (Narratives, Princeton; fMRIPrep 23.2.0 / FreeSurfer 7): Intensity-Normalized Conformed T1 Volumes (FreeSurfer mri/T1.mgz, 256^3 at 1 mm, native UCHAR, white matter normalized to 110), One Volume per Subject, UInt8
+
+- Candidate id: `openneuro_ds002345_narratives_freesurfer_t1_mgz_u8`
+- Width: uint8
+- Quantity: FreeSurfer intensity-normalized T1-weighted MR signal, an 8-bit voxel intensity in a conformed 256x256x256 1 mm grid. Bias-field corrected and normalized so white matter sits at 110. Not skull-stripped, so it keeps scalp, skull, neck and low-level background noise.
+- Source: https://openneuro-derivatives.s3.amazonaws.com/fmriprep/ds002345-fmriprep/dataset_description.json
+- Resources: https://openneuro-derivatives.s3.amazonaws.com/?list-type=2&prefix=fmriprep/ds002345-fmriprep/sourcedata/freesurfer/&delimiter=/, https://openneuro-derivatives.s3.amazonaws.com/fmriprep/ds002345-fmriprep/sourcedata/freesurfer/sub-003/mri/T1.mgz, https://openneuro-derivatives.s3.amazonaws.com/fmriprep/ds002345-fmriprep/dataset_description.json, https://s3.amazonaws.com/openneuro.org/ds002345/dataset_description.json
+- License: CC0
+- License evidence: https://openneuro-derivatives.s3.amazonaws.com/fmriprep/ds002345-fmriprep/dataset_description.json
+- License quote: "Name": "ds002345-fmriprep" ... "SourceDatasets": [{"DOI": "10.18112/openneuro.ds002345.v1.0.1"}], "License": "CC0"
+- Natural record: One subject's complete FreeSurfer mri/T1.mgz volume: 256x256x256 = 16,777,216 uint8 voxels. That is one conformed T1 per participant, sub-001..sub-200.
+- Estimated samples: 32
+- Estimated primary values: 536,870,912
+- Estimated download bytes: 165,000,000
+- Estimated primary bytes: 536,870,912
+- Decode path: curl each pinned key. Python gzip.decompress, then parse the 284-byte big-endian MGH header with struct '>6i': version 1, width/height/depth 256, nframes 1, type 0 = MRI_UCHAR (verified by range probe). The voxel block is bytes[284:284+256^3], already uint8, so no endianness issue. Ignore the optional trailing tags. Reject any file with a type other than 0 or dimensions other than 256^3. Select 32 subjects evenly spaced over sub-001..sub-200 and pin key, size and ETag.
+- Novelty kind: new_quantity
+- Measurement type: mri_volume
+- Instrument line: freesurfer7_recon_all_conformed_t1_uchar
+- Archive collection: openneuro-derivatives
+- Novelty evidence: novelty.py --url on the openneuro-derivatives fmriprep/ds002345 path: no URL matches. Term 'freesurfer' matches only openneuro_ds003097_aomic_cortical_thickness_f32, which is per-vertex surface thickness from a different dataset and bucket (s3 openneuro.org/ds003097). No ds002345/Narratives entry exists in the registry or ledger. mri_volume exists only at 16 bits (ds000030 BOLD i16) and 32 bits (ds000030 T1w f32, AOMIC DTI f32). No 8-bit MRI family exists locally or in the 265 downstream 8-bit families. The quantity also differs from raw scanner T1w: FreeSurfer's normalization pins white matter at 110, which gives a sharply peaked tissue histogram that is a stable machine-facing published derivative.
+- Homogeneity: One dataset, one pipeline version (fMRIPrep 23.2.0, bundled FreeSurfer 7.x recon-all), one file type (T1.mgz), one conformed geometry (256^3, 1 mm, UCHAR) and one normalization convention (WM=110). Narratives was acquired at Princeton on Siemens 3T scanners, and FreeSurfer conforming and normalization put all subjects on the same intensity scale. Use one series and one volume per subject, and do not mix in sibling volumes (orig/nu/norm/brain/wm), which are the same source.
+- Risks: (1) Byte-level breadth is unmeasured. Dense 8-bit images such as miniscope, OCT and NAIP have gone WEAK, but this is a 3-D volume with a large near-zero background, a WM=110 spike and smooth tissue classes, so it may land near ultrasound or microCT volumes. (2) Zero fill: the edge slices are about 94-98% zero (range-probed). The whole-volume zero fraction is estimated at roughly 55-75% from the 4.7-5.5 MB compressed size of a 16.8 MB volume. It should stay under the 80% fill warning, but that is unverified. (3) Derived product: the judge must accept T1.mgz as a published, pinned derivative. AOMIC thickness f32 and DTI f32 from OpenNeuro derivatives were accepted on the same basis. (4) aseg.mgz and aparc+aseg.mgz are int32 (type 1), so they are not candidates.
+- Probe evidence: S3 ListObjectsV2 on openneuro-derivatives shows 309 fmriprep datasets. The ds002345-fmriprep sourcedata/freesurfer listing has sub-001..sub-200. A one-byte range GET with -L on sub-003/mri/T1.mgz returned 206. T1.mgz sizes are 4,686,705 (sub-003), 5,495,244 (sub-050) and 4,799,442 (sub-150). For headers, I range-fetched the first 8-64 KB of the ds000001 sub-01 mgz files, decompressed them with zlib and unpacked struct '>6i': T1/norm/brain/nu/orig/wm/filled/ribbon are 256^3 type 0 (UCHAR), aseg and aparc+aseg are type 1 (INT), brainmask is type 4. The ds002345 sub-003 T1.mgz prefix decoded to 1.21M voxels: edge slices 6% non-zero, values 1-5 background noise. dataset_description.json: License CC0, fMRIPrep 23.2.0.
+
+Proposed by the autocollect scout on 2026-12-15 (transcript `.data/pipeline/logs/scout_8bit/scout.20261215_213531_695603.jsonl`).

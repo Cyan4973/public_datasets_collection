@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "pgc_arcticdem_v41_mosaic_dem_count_u8"
+name = "ArcticDEM v4.1 32 m mosaic per-pixel stereo-DEM observation count (native uint8 *_count.tif), 60 whole 100 km tiles"
+description = "Native uint8 per-pixel count of the SETSM stereo strip DEMs (Maxar WorldView-1/2/3, GeoEye-1) that contributed to each 32 m pixel of the Polar Geospatial Center ArcticDEM v4.1 mosaic, one whole 3131 x 3131 tile (100 km x 100 km, EPSG:3413) per sample, decoded from PGC's Cloud-Optimized GeoTIFF count layer and emitted unchanged in row-major order (0 = no contributing DEM / GDAL nodata, kept in place). 60 tiles chosen by a deterministic stride over the sorted key list of the 2,485 published 32 m tiles, skipping tiles with more than 35% zero pixels."
+homepage = "https://www.pgc.umn.edu/data/arcticdem/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Porter, C., Howat, I., Noh, M.J., Husby, E., Khuvis, S., Danish, E., Tomko, K., Gardiner, J., Negrete, A., Yadav, B., Klassen, J., Kelleher, C., Cloutier, M., Bakker, J., Enos, J., Arnold, G., Bauer, G., and Morin, P., 2023, \"ArcticDEM - Mosaics, Version 4.1\", https://doi.org/10.7910/DVN/3VDC4W, Harvard Dataverse, V1, [Date Accessed 2026-12-16]. Acknowledgement: DEMs provided by the Polar Geospatial Center under NSF-OPP awards 1043681, 1559691, 1542736, 1810976, and 2129685."
+notes = "AWS Open Data registry entry (https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/pgc-arcticdem.yaml, fetched 2026-12-16) for arn:aws:s3:::pgc-opendata-dems/arcticdem/mosaics/ (ManagedBy: Polar Geospatial Center): 'License: \"[Creative Commons Attribution 4.0 International (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/)\"' and 'Citation: \"See PGC's [acknowledgement policy](https://www.pgc.umn.edu/guides/user-services/acknowledgement-policy/)\"'. The PGC STAC collection https://pgc-opendata-dems.s3.us-west-2.amazonaws.com/arcticdem/mosaics/v4.1/32m.json also states \"license\": \"CC-BY-4.0\" (providers: maxar producer, pgc processor). The citation and NSF acknowledgement above are the ones the PGC acknowledgement policy (last updated 2026-02-17) requires for ArcticDEM mosaics; keep them with any redistribution or derived material."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official producer bucket (Polar Geospatial Center, pgc-opendata-dems, us-west-2) in the AWS Open Data / ASDI program; anonymous public HTTPS, not requester-pays; no mirrors."
+usage_notes = "Per-pixel integer counts of contributing elevation models over Arctic land and ice; no imagery, no personal data."
+
+[[origins]]
+id = "pgc_opendata_dems_s3"
+name = "PGC open data DEM bucket (AWS S3 pgc-opendata-dems, us-west-2)"
+url = "https://pgc-opendata-dems.s3.us-west-2.amazonaws.com/?list-type=2&prefix=arcticdem/mosaics/v4.1/32m/"
+type = "bucket"
+notes = "Anonymous ListObjectsV2 on 2026-12-16: 27,326 keys under arcticdem/mosaics/v4.1/32m/ (28 pages), of which 2,485 are *_32m_v4.1_count.tif (2,314,698,809 bytes, 20 KB to 3.3 MB each, LastModified 2023-07-08, single-part uploads whose ETag is the plain md5). Each tile directory also holds dem/mad/maxdate/mindate/datamask/browse COGs, a STAC item JSON, meta.txt (list of contributing strip DEMs) and density.txt (valid-pixel fraction; 2,476 tiles). discover.sh reproduces the listing and the selection."
+
+[[resources]]
+id = "arcticdem_v41_32m_count_tiles"
+origin = "pgc_opendata_dems_s3"
+url = "https://pgc-opendata-dems.s3.us-west-2.amazonaws.com/arcticdem/mosaics/v4.1/32m/"
+type = "file"
+version = "ArcticDEM mosaic v4.1 (tile creation dates July 2023; S3 objects LastModified 2023-07-08)"
+access = "Anonymous HTTPS GET of the 60 exact objects arcticdem/mosaics/v4.1/32m/<tile>/<tile>_32m_v4.1_count.tif listed in sources.tsv (tile id, index in the sorted key list, key, size, S3 ETag = md5, LastModified, PGC density, URL)."
+size_bytes = 66942976
+sha256 = ""
+local_path = "downloads/pgc_arcticdem_v41_mosaic_dem_count_u8/tiles/"
+notes = "download.sh checks HEAD size/ETag before transfer and, after transfer, exact size, md5 = ETag and the COG layout; per-file SHA-256 is recorded in download_plan.tsv and re-checked by build and verify. The per-tile density.txt values were read at authoring time only (by discover.sh) and are pinned in sources.tsv; they are not downloaded by download.sh."
+
+[local_paths]
+downloads = "downloads/pgc_arcticdem_v41_mosaic_dem_count_u8/"
+filtered = "filtered/pgc_arcticdem_v41_mosaic_dem_count_u8/"
+index = "index/pgc_arcticdem_v41_mosaic_dem_count_u8/"
+samples = "samples/pgc_arcticdem_v41_mosaic_dem_count_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/pgc_arcticdem_v41_mosaic_dem_count_u8/samples.jsonl"
+summary = "Download 60 pinned ArcticDEM v4.1 32 m *_count.tif COGs, validate size/md5/layout, decode the full-resolution IFD 0 of each (BigTIFF, 7 x 7 tiles of 512 x 512, LZW, no predictor) with a pure-Python decoder, crop edge-tile padding to 3131 x 3131, and emit one raw row-major uint8 raster per tile."
+deterministic_notes = "Selection rule (scripts/arcticdem_count.py select, reproduced by discover.sh): sort the 2,485 keys arcticdem/mosaics/v4.1/32m/*/*_32m_v4.1_count.tif by byte order, take indices 0, 32, 64, ..., 2464 (78 candidates), keep those whose PGC density.txt is >= 0.65 (at most 35% zero pixels): 60 tiles. Keys, sizes, ETags and densities are pinned in sources.tsv; no live listing at download time. Samples are samples/<id>/arcticdem_32m_dem_count_u8/<tile_id>.bin, index rows in sources.tsv order. The decoder self-test (synthetic LZW streams incl. KwKwK, clear codes and 12-bit codes, a known early-change vector, synthetic GDAL-style BigTIFF COGs with edge tiles, block leaders/trailers and an overview IFD, rejection of predictor 2, nodata 255, wrong size, corrupt leader and classic TIFF) runs before every download, build and verify. Verify re-decodes every image, requires byte equality, re-decodes 12 tiles per image (all four corners) with an independent bit-serial LZW decoder, and recounts zeros. Build and verify fail on any layout deviation, sparse tile, LZW error, block leader/trailer mismatch, zero fraction above 0.35, any single value filling 80% or more of a tile, fewer than 6 distinct values, maximum count below 4, a valid fraction more than 0.03 away from the pinned PGC density, duplicate rasters, or totals differing from this manifest. Floor: 60 samples x 9,803,161 values = 588,189,660 bytes."
+
+[[series]]
+id = "arcticdem_32m_dem_count_u8"
+description = "Per-pixel number of SETSM stereo strip DEMs contributing to the ArcticDEM v4.1 32 m mosaic, for one whole 100 km x 100 km mosaic tile."
+semantic_meaning = "uint8 integer count (unitless, number of strip DEMs) of the Maxar WorldView/GeoEye stereo-pair strip DEMs, produced by SETSM at PGC, that contributed elevations to each 32 m ArcticDEM v4.1 mosaic pixel. It is a published geophysical product layer, like the observation-count (hit) maps of WMAP or the number-of-observations layers of gridded satellite products: it records how many independent elevation observations stack up per pixel, which reflects the Maxar acquisition history (stereo collections since 2007), SETSM matching success over each surface, and strip footprints, so it forms seam-bounded plateaus of integer counts. Realized range across the selected tiles (overview probe): maxima 7 to about 100 per tile. 0 means that no DEM contributed (ocean, outside the ArcticDEM land/ice footprint, or a coverage gap); PGC also declares 0 as GDAL nodata, but it is a true count of zero and is kept in place. Rows run from the tile's maximum to minimum EPSG:3413 y (top of the GeoTIFF grid first) and columns from minimum to maximum x."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "PGC stores the count as native uint8 in band 1 of each *_count.tif COG (STAC asset 'count', roles metadata/count, nodata 0). The recipe only undoes the lossless TIFF LZW compression and the 512 x 512 tiling (cropping edge-tile padding to 3131 x 3131); values, including 0, are emitted unchanged. Why primary: the count is a distinct published layer of the mosaic product, a genuine integer measurement of observation density with magnitude meaning, not a mask, flag or helper array of another series (the DEM elevations themselves are float32 and are not part of this recipe)."
+source_resources = ["arcticdem_v41_32m_count_tiles"]
+source_format = "Cloud-Optimized GeoTIFF (little-endian BigTIFF, GDAL COG layout IFDS_BEFORE_DATA, block leader SIZE_AS_UINT4, trailer LAST_4_BYTES_REPEATED; IFD0 3131 x 3131, uint8 1 band, LZW, predictor 1, 512 x 512 tiles, GDAL_NODATA 0; 3 overview IFDs not used)"
+source_field = "band 1 of IFD 0 (full resolution) of arcticdem/mosaics/v4.1/32m/<tile>/<tile>_32m_v4.1_count.tif: number of contributing strip DEMs per 32 m pixel"
+filtered_input_path = "filtered/pgc_arcticdem_v41_mosaic_dem_count_u8/ingest_stats.json"
+filtering = "Only the 32 m v4.1 count layer of ArcticDEM (no REMA, no 2 m/10 m mosaics, no dem/mad/maxdate/mindate/datamask/browse layers). 60 of the 2,485 tiles, chosen by the stride rule above (every 32nd sorted key with PGC density >= 0.65). The 18 stride candidates with more than 35% zero pixels (mostly coastal or edge tiles) are skipped rather than padded. Only IFD 0 is decoded."
+missing_value_policy = "0 (no contributing DEM; also GDAL_NODATA) is a real count of zero and is preserved in place, so every sample keeps the full 2D raster in row-major order and spatial adjacency is intact; zeros are never dropped or remapped. A tile with more than 35% zeros, a single value filling 80% or more of the tile, fewer than 6 distinct values, a maximum below 4, or a valid fraction more than 0.03 away from PGC's density.txt fails build and verify."
+conversion = "Parse the BigTIFF header and IFD chain with struct (magic 43, 8-byte offsets, TileOffsets type 16 LONG8, TileByteCounts LONG); check the pinned IFD0 layout; for each of the 7 x 7 tiles of 512 x 512 in row-major order, check the GDAL block leader (uint32 size) and trailer, TIFF-LZW-decode the payload (MSB-first 9-12 bit codes, 256 Clear, 257 EOI, early change) to exactly 262,144 bytes, crop to 3131 x 3131, and write the full raster row-major as raw uint8 (endianness irrelevant for 1-byte values)."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw uint8 raster, row-major 3131 x 3131 (shape in samples.jsonl)"
+sample_geometry = "arcticdem_mosaic_tile_raster"
+sample_rank = 2
+sample_axes = ["epsg3413_y_row_descending", "epsg3413_x_col_ascending"]
+natural_record_kind = "arcticdem_v41_32m_mosaic_tile_count_cog"
+sample_count = 60
+total_size_bytes = 588189660
+output_path = "samples/pgc_arcticdem_v41_mosaic_dem_count_u8/arcticdem_32m_dem_count_u8/"

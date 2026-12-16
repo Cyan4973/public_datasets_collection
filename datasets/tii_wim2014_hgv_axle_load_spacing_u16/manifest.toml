@@ -1,0 +1,130 @@
+manifest_version = 1
+dataset_id = "tii_wim2014_hgv_axle_load_spacing_u16"
+name = "TII Weigh-in-Motion 2014/2015 Heavy-Vehicle Axle Loads and Axle Spacings UInt16"
+description = "Per-axle WIM-estimated axle loads (kg) and inter-axle spacings (mm) of every heavy vehicle (GVW > 3,500 kg) weighed by Transport Infrastructure Ireland national-road weigh-in-motion stations during a 2014/2015 study (the realized rows cover UTC dates 2014-01-01..2014-12-30). One sample is one station's UTC-day vehicle log, in passage order."
+homepage = "https://data.gov.ie/dataset/wim-data-2014"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Transport Infrastructure Ireland, WIM Data 2014 (data.gov.ie dataset wim-data-2014), https://data.gov.ie/dataset/wim-data-2014."
+notes = "The data.gov.ie CKAN package 'wim-data-2014' (organisation transport-infrastructure-ireland) declares license_id 'CC-BY-4.0'; download.sh re-checks this on every run. Attribute Transport Infrastructure Ireland."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official TII open-data files listed by the data.gov.ie CKAN package; no mirrors. Rows carry no plate numbers, images or other vehicle identifiers, only axle mechanics, lane, class and site."
+usage_notes = "Only axle loads and axle spacings are emitted. Timestamps, lane, class, GVW and site appear only as index metadata."
+
+[[origins]]
+id = "datagovie_wim_data_2014"
+name = "data.gov.ie: WIM Data 2014 (Transport Infrastructure Ireland)"
+url = "https://data.gov.ie/dataset/wim-data-2014"
+type = "data_portal"
+notes = "CKAN package created 2016-08-22, metadata modified 2018-03-05, frequency 'Never' (one-off study). Files are served by data.tii.ie (S3 + CloudFront)."
+
+[[resources]]
+id = "ckan_package"
+origin = "datagovie_wim_data_2014"
+url = "https://data.gov.ie/api/3/action/package_show?id=wim-data-2014"
+type = "api_query_result"
+version = "live"
+access = "Anonymous CKAN API GET."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/tii_wim2014_hgv_axle_load_spacing_u16/package_show.json"
+notes = "Validated for name, publisher, license_id CC-BY-4.0 and the archive resource URL; not hashed because CKAN metadata can be re-rendered."
+
+[[resources]]
+id = "wim_gvw_over_3500_zip"
+origin = "datagovie_wim_data_2014"
+url = "https://data.tii.ie/Datasets/WimSensors/wim-2014-gvw-over-3500.zip"
+type = "archive"
+version = "S3 last-modified 2018-06-05T03:11:31Z, x-amz-meta-cb-modifiedtime 2016-08-22"
+access = "Direct public HTTPS download (http:// redirects to https://); resumable curl."
+size_bytes = 89256952
+md5 = "b00bd6d7a19beaa6e91b964d497a1680"
+sha256 = "d4f418a4148ba4fa0a850cb22b54cd64f1da4ea6569a31cd63ba133e4de8b50c"
+local_path = "downloads/tii_wim2014_hgv_axle_load_spacing_u16/wim-2014-gvw-over-3500.zip"
+notes = "MD5 equals the single-part S3 ETag. Members: directory 'pvr-wim-2014-gvw-over-3500/' plus four deflated Redshift UNLOAD slices 000N_part_00 (compressed 22283456/22307784/22332561/22332203, uncompressed 153332743/153511464/153667398/153714348, CRC32 8bcde992/e61d0cc4/5945f08b/1ab4edf9). The sha256 was pinned from the first driver download (2026-12-16) and is checked by download.sh."
+
+[[resources]]
+id = "wim_site_list"
+origin = "datagovie_wim_data_2014"
+url = "https://data.tii.ie/Datasets/WimSensors/wim-traffic-counters.dat"
+type = "file"
+version = "S3 last-modified 2018-06-05T03:11:33Z"
+access = "Direct public HTTPS download."
+size_bytes = 1248
+md5 = "3d9dc200eb03532e5ce67efb50ac5756"
+sha256 = "92a941415d465343884881e47a42fb56f17a2220467c296e96113e0cb573fcbe"
+local_path = "downloads/tii_wim2014_hgv_axle_load_spacing_u16/wim-traffic-counters.dat"
+notes = "Six TII WIM stations (site no., road and location). Used only to validate site numbers and label per-site statistics. Rows of N07 Kilteel carry site number 20723 while this list spells it 200723 (NRA_000000200723); build and verify accept that single alias."
+
+[local_paths]
+downloads = "downloads/tii_wim2014_hgv_axle_load_spacing_u16/"
+filtered = "filtered/tii_wim2014_hgv_axle_load_spacing_u16/"
+index = "index/tii_wim2014_hgv_axle_load_spacing_u16/"
+samples = "samples/tii_wim2014_hgv_axle_load_spacing_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/tii_wim2014_hgv_axle_load_spacing_u16/samples.jsonl"
+excluded_sites = []
+summary = "Parse all four members of the pinned archive (about 4.4M vehicle rows), validate each row, collect the rows of each (site, UTC day) station-day, order them by timestamp, and write the axle loads and axle spacings of that station-day as two separate little-endian uint16 samples."
+deterministic_notes = "Row rules (identical in build and verify): exactly 50 tab fields; datenum 7xxxxx[.fff] within 2014-01-01..2015-12-31; integer fields only; 2 <= n_axles <= 20; the axle block holds 20 (load, spacing-to-next-axle) pairs, the spacing after the last axle and all unused pairs must be 0; loads and spacings nonzero and <= 65535; sum(loads) == GVW. Malformed rows are dropped and counted; the run fails if they exceed 1% of rows. A station-day is site number (field 50) plus the UTC calendar day given by the integer part of the MATLAB serial date (field 1; ordinal = datenum - 366). Rows of a station-day are sorted by (datenum, archive position) because UNLOAD slices interleave days across the four members. Station-days with fewer than 1,000 spacings (partial or outage days) are dropped. Spacing-calibration fault rule (identical in build and verify): for each (site, lane = field 5, UTC day), take field 10 (first spacing, steer to drive axle) of every valid 5-axle row; if a lane-day has at least 20 such vehicles and their median (mean of the two middle values for even counts) lies outside [3420, 4180] mm (3800 mm +/- 10%), the whole station-day (site, day) is dropped from both series and counted as spacing_calibration_fault (22 station-days on the pinned archive: site 1015 2014-07-07..07-10 and 07-12..07-25, site 1037 2014-01-02/03/06/07; 1037 2014-01-04 also flags but is already under the 1,000-spacing floor). Also dropped are station-days where one value exceeds 50% of a series or a series has fewer than 20 distinct values. Both series cover the same station-day set. Per-site distribution and lattice statistics are written to filtered/<id>/ingest_stats.json; sites listed in excluded_sites are dropped from both series."
+
+[[series]]
+id = "tii_wim_hgv_axle_load_kg_u16"
+description = "WIM-estimated axle loads of heavy vehicles weighed by one TII WIM station during one UTC day."
+semantic_meaning = "Weight carried by each axle (kg) as estimated by the in-pavement WIM sensors, for every axle of every vehicle over 3,500 kg GVW, vehicles in passage order and axles front to rear."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Source values are decimal integers in kilograms on a 10 kg grid (mostly 100 kg steps); written unchanged as uint16. Axle loads sum exactly to the published GVW for every kept vehicle."
+source_resources = ["wim_gvw_over_3500_zip"]
+source_format = "Tab-separated TII per-vehicle WIM record text (Redshift UNLOAD slices inside a ZIP archive), 50 fields per vehicle"
+source_field = "axle load fields (fields 9, 11, ..., 9+2(n-1)) of the 20 alternating axle-load / axle-spacing pairs"
+filtered_input_path = "filtered/tii_wim2014_hgv_axle_load_spacing_u16/ingest_stats.json"
+filtering = "All valid vehicle rows of the GVW > 3,500 kg product; only the first n_axles load fields of each row. The all-vehicles product is not used."
+missing_value_policy = "No sentinels in kept data: zero loads, nonzero unused fields, loads above 65535, or a load sum that differs from GVW drop the whole vehicle row (counted; fatal above 1% of rows). Short or degenerate station-days are dropped as described in processing, and so are station-days flagged by the spacing-calibration fault rule (some lane with >= 20 five-axle vehicles whose median steer-to-drive spacing lies outside 3420..4180 mm); the whole station-day leaves both series."
+conversion = "Decimal text -> integer -> little-endian uint16, no scaling. Per station-day, vehicles sorted by timestamp, then axles front to rear, concatenated into one sample."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 axle-load sequence"
+sample_geometry = "station_day_vehicle_axle_sequence"
+sample_rank = 1
+sample_axes = ["vehicle_axle_in_passage_order"]
+natural_record_kind = "wim_station_utc_day_vehicle_log"
+sample_count = 1424
+total_size_bytes = 30843984
+output_path = "samples/tii_wim2014_hgv_axle_load_spacing_u16/tii_wim_hgv_axle_load_kg_u16/"
+
+[[series]]
+id = "tii_wim_hgv_axle_spacing_mm_u16"
+description = "Inter-axle spacings of heavy vehicles weighed by one TII WIM station during one UTC day."
+semantic_meaning = "Distance (mm) from each axle to the next axle of the same vehicle as measured by the WIM sensors, n_axles - 1 values per vehicle, vehicles in passage order and axles front to rear."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Source values are decimal integers in millimetres on a 50 mm grid; written unchanged as uint16. The always-zero spacing after the last axle is not emitted. The published wheelbase equals the sum of spacings plus 1 mm in probed rows."
+source_resources = ["wim_gvw_over_3500_zip"]
+source_format = "Tab-separated TII per-vehicle WIM record text (Redshift UNLOAD slices inside a ZIP archive), 50 fields per vehicle"
+source_field = "axle spacing fields (fields 10, 12, ..., 10+2(n-2)) of the 20 alternating axle-load / axle-spacing pairs"
+filtered_input_path = "filtered/tii_wim2014_hgv_axle_load_spacing_u16/ingest_stats.json"
+filtering = "All valid vehicle rows of the GVW > 3,500 kg product; only the first n_axles - 1 spacing fields of each row."
+missing_value_policy = "Same row rules as the load series: zero spacings, a nonzero trailing spacing, nonzero unused fields or values above 65535 drop the whole vehicle row (counted; fatal above 1% of rows). Short or degenerate station-days are dropped as described in processing, and so are station-days flagged by the spacing-calibration fault rule (some lane with >= 20 five-axle vehicles whose median steer-to-drive spacing lies outside 3420..4180 mm); the whole station-day leaves both series."
+conversion = "Decimal text -> integer -> little-endian uint16, no scaling. Per station-day, vehicles sorted by timestamp, then spacings front to rear, concatenated into one sample."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 axle-spacing sequence"
+sample_geometry = "station_day_vehicle_axle_gap_sequence"
+sample_rank = 1
+sample_axes = ["vehicle_axle_gap_in_passage_order"]
+natural_record_kind = "wim_station_utc_day_vehicle_log"
+sample_count = 1424
+total_size_bytes = 22942782
+output_path = "samples/tii_wim2014_hgv_axle_load_spacing_u16/tii_wim_hgv_axle_spacing_mm_u16/"

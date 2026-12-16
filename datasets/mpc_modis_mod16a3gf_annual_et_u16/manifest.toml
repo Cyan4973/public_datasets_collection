@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "mpc_modis_mod16a3gf_annual_et_u16"
+name = "Terra MODIS MOD16A3GF v061 Gap-Filled Annual Evapotranspiration (ET_500m) UInt16 Tiles"
+description = "Complete source-native uint16 annual total evapotranspiration grids (0.1 kg/m^2/yr) from the Terra MODIS MOD16A3GF Collection 6.1 gap-filled yearly 500 m product for calendar year 2022: all 51 Terra sinusoidal tiles that pass a pre-download land-dominance filter, with the product's non-terrestrial land-cover codes 65529-65535 kept in place."
+homepage = "https://planetarycomputer.microsoft.com/dataset/modis-16A3GF-061"
+
+[license]
+name = "Creative Commons Zero 1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-guidance"
+citation = "Running, S., Mu, Q., Zhao, M., Moreno, A. (2021). MODIS/Terra Net Evapotranspiration Gap-Filled Yearly L4 Global 500m SIN Grid V061. NASA EOSDIS Land Processes Distributed Active Archive Center. https://doi.org/10.5067/MODIS/MOD16A3GF.061"
+notes = "NASA Earthdata 'Data Use Guidance': 'Unless the content is marked with a use restriction or license, data provided from a NASA-led mission are licensed as Creative Commons Zero (CC0). While there are no restrictions on the use of these data, data users are very strongly urged to cite the data used in their work products.' MOD16A3GF is a NASA Terra mission product distributed by LP DAAC; the CMR collection record (C2565791024-LPCLOUD) declares no UseConstraints. The Planetary Computer STAC collection names NASA LP DAAC as producer and licensor and its 'license' field reads 'proprietary' with no license link; the same NASA/LP DAAC evidence chain backs the accepted mpc_modis_mod13a1_ndvi_i16, mpc_modis_mod15a2h_fpar_u8 and modis_active_fire_mask_u8. The Earthdata page returns HTTP 403 to scripted clients (bot filter), not a rights change. Preserve the DOI, NASA/LP DAAC attribution, collection version, and item IDs."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Public NASA Earth-observation evapotranspiration grids produced by NTSG/MODAPS, distributed by LP DAAC and mirrored by Microsoft Planetary Computer as COGs; no personal or sensitive data."
+usage_notes = "CC0 NASA mission data suitable for model training; cite the MOD16A3GF.061 DOI."
+
+[[origins]]
+id = "planetary_computer_modis"
+name = "Microsoft Planetary Computer MODIS Collection 6.1 mirror"
+url = "https://planetarycomputer.microsoft.com/api/stac/v1/collections/modis-16A3GF-061"
+type = "api"
+notes = "STAC collection modis-16A3GF-061 (Terra MOD16A3GF and Aqua MYD16A3GF). One POST /search for datetime 2022-01-01 returned 574 items, 287 with the 'MOD16A3GF.A2022001.' (Terra) prefix; the platform property is empty, so Aqua items are excluded by ID. See scripts/probe.py and scripts/probe_candidates_2022.tsv."
+
+[[resources]]
+id = "mod16a3gf_061_et_cogs"
+origin = "planetary_computer_modis"
+url = "https://modiseuwest.blob.core.windows.net/modis-061-cogs/MOD16A3GF/"
+type = "file"
+version = "MOD16A3GF Collection 6.1 (VERSIONID 61, PGEVERSION 6.1.11); 51 exact 2022 item IDs with production timestamps pinned in sources.tsv"
+access = "Public container read with the anonymous short-lived SAS signature from https://planetarycomputer.microsoft.com/api/sas/v1/token/modiseuwest/modis-061-cogs (no account or key); download.sh fetches it."
+size_bytes = 574132228
+sha256 = ""
+local_path = "downloads/mpc_modis_mod16a3gf_annual_et_u16/rasters/"
+notes = "51 single-band ET_500m COGs, 6.75-13.5 MB each. sources.tsv pins each file's byte size and the Azure x-ms-blob-content-md5; download.sh rejects size/MD5 mismatches and validates TIFF structure plus embedded HDF-EOS/SDS metadata (SHORTNAME, VERSIONID, platform, granule ID, tile numbers, range dates, long_name, units, fill, valid range, scale). SHA-256 receipts are written at download time."
+
+[local_paths]
+downloads = "downloads/mpc_modis_mod16a3gf_annual_et_u16/"
+filtered = "filtered/mpc_modis_mod16a3gf_annual_et_u16/"
+index = "index/mpc_modis_mod16a3gf_annual_et_u16/"
+samples = "samples/mpc_modis_mod16a3gf_annual_et_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/mpc_modis_mod16a3gf_annual_et_u16/samples.jsonl"
+summary = "Download 51 pinned MOD16A3GF.061 2022 ET_500m COGs, decode each primary 2400x2400 uint16 grid (Deflate tiles, edge padding cropped), and emit it unchanged as one raw little-endian uint16 sample per tile."
+deterministic_notes = "Fixed scope: Terra only (MOD16A3GF, never MYD16A3GF), Collection 6.1, layer ET_500m only (not PET/LE/PLE/ET_QC), annual composite 2022-01-01..2022-12-31. Tile selection was made before download from overview estimates of all 287 Terra tiles (scripts/probe_candidates_2022.tsv): keep every tile with estimated ocean share ov_ocean_est = (ov_65534+ov_65535) * ov_ge30000/ov_code_share <= 0.22 and estimated total code share ov_ge30000 <= 0.50. That yields exactly 51 tiles, all kept, ordered by (h, v). Overview IFDs are ignored in the build. Index min/max/sums are computed from the stored uint16 values."
+
+[[series]]
+id = "modis_mod16a3gf_annual_et_u16"
+description = "MOD16A3GF.061 gap-filled annual total evapotranspiration grids for 2022, one complete 2400x2400 sinusoidal tile per sample."
+semantic_meaning = "Annual sum of actual evapotranspiration (canopy transpiration + wet-canopy evaporation + soil evaporation) from the Penman-Monteith-based MOD16 algorithm driven by gap-filled MODIS FPAR/LAI, albedo, land cover and daily GMAO meteorology, at 500 m (463.3 m cells) on the MODIS sinusoidal grid; stored value = ET x 10 in kg/m^2/yr (= 0.1 mm/yr). Non-vegetated pixels carry land-cover codes instead of ET."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "ET_500m is a native uint16 SDS in the source HDF4-EOS granule (scale_factor 0.1, valid_range 0..65500, _FillValue 65535, codes 65529-65534). The Planetary Computer COG carries the same uint16 plane plus HDF-EOS metadata; the recipe only removes TIFF tiling and Deflate compression."
+source_resources = ["mod16a3gf_061_et_cogs"]
+source_format = "cloud_optimized_geotiff"
+source_field = "ET_500m"
+filtered_input_path = "filtered/mpc_modis_mod16a3gf_annual_et_u16/ingest_stats.json"
+filtering = "Keep all 5,760,000 primary-resolution pixels of each of the 51 pinned complete tiles. Tiles were pre-selected as land-dominant from overview estimates; build and verify require water+fill (65534+65535) share <= 0.30, total code (65529-65535) share <= 0.60, at least 1000 distinct valid values, no duplicate grids, and (verify) no single value covering >= 80% of a sample. Realized statistics are recorded in README.md after build."
+missing_value_policy = "Codes are source-native and preserved in place (LAADS MOD16A3GF_c61 file spec): 65535 _FillValue, 65534 perennial salt or water bodies, 65533 barren or sparsely vegetated (rock, tundra, desert), 65532 perennial snow or ice, 65531 permanent wetlands/inundated marshland, 65530 urban/built-up, 65529 unclassified. Every other value must lie in the documented valid range 0..65500; values 65501..65528, cap violations, missing or truncated files, size/MD5 mismatches, unexpected TIFF structure or HDF-EOS metadata, corrupt Deflate streams, or degenerate grids are fatal."
+conversion = "Parse the classic little-endian TIFF IFD0 (2400x2400, BitsPerSample 16, SampleFormat 1, Compression 8, Predictor 1, 512x512 tiles, GDAL nodata 65535), inflate its 25 tiles with exact-length checks, crop the TIFF edge padding of the last tile row/column (2400 = 4x512 + 352), and write the uint16 grid row-major (y, x) little-endian without rescaling, resampling, remapping, or concatenation."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 annual ET grid (scale 0.1 kg/m^2/yr, codes 65529-65535 in place)"
+sample_geometry = "2400x2400_modis_sinusoidal_tile"
+sample_rank = 2
+sample_axes = ["y", "x"]
+natural_record_kind = "complete_mod16a3gf_annual_et_tile"
+sample_count = 51
+total_size_bytes = 587520000
+output_path = "samples/mpc_modis_mod16a3gf_annual_et_u16/modis_mod16a3gf_annual_et_u16/"

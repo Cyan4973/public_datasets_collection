@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "xatu_beacon_validator_balances_gwei_u64"
+name = "ethPandaOps Xatu Canonical Beacon Chain Validator State (Ethereum mainnet): Monthly Per-Epoch Validator Balance Vectors in Gwei, Ordered by Validator Index (uint64)"
+description = "Ethereum consensus-layer (beacon chain) validator account balances in gwei, as exported by ethPandaOps Xatu from finalized beacon state (table canonical_beacon_validators, column balance, ClickHouse Nullable(UInt64)). One sample per month 2021-01 .. 2026-12: the complete validator registry at the first epoch whose start falls in the first non-empty hourly export of the month (hour 00 UTC on the 1st, except 2025-03 which resolves to 2025-03-02 00 UTC because Xatu's 2025-03-01 exports are empty), restricted to validators with a non-NULL, non-zero balance, sorted by validator index, written as raw little-endian uint64 copied from the parquet INT64 values."
+homepage = "https://github.com/ethpandaops/xatu-data"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://github.com/ethpandaops/xatu-data/blob/master/README.md#license"
+citation = "ethPandaOps, Xatu data (canonical_beacon_validators, Ethereum mainnet), https://github.com/ethpandaops/xatu-data, parquet exports at https://data.ethpandaops.io/xatu/, licensed CC BY 4.0."
+notes = "The xatu-data README states 'This work is licensed under CC BY 4.0' and, in its License section, '- Code: MIT  - Data: CC BY (https://creativecommons.org/licenses/by/4.0/deed.en)'. The README is the documentation of the public parquet exports at data.ethpandaops.io (its dataset table links each table to its 'Public Parquet Files'; schema/canonical_beacon_.md documents canonical_beacon_validators with the exact data.ethpandaops.io URL pattern used here). CC BY 4.0 permits redistribution and derivative use with attribution."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ethPandaOps (Ethereum Foundation DevOps) public parquet bucket data.ethpandaops.io behind Cloudflare; anonymous HTTP range requests; no mirrors."
+usage_notes = "Validator balances are public consensus-layer chain state, identical for every beacon node. The source files also carry Xatu collector metadata (meta_client_* name/version/IP and geo/ASN columns). Those column chunks are never requested: download.sh range-GETs only the epoch, index and balance chunks."
+
+[[origins]]
+id = "ethpandaops_xatu"
+name = "ethPandaOps Xatu public parquet exports"
+url = "https://data.ethpandaops.io/xatu/mainnet/databases/default/canonical_beacon_validators/"
+type = "bucket"
+notes = "Hourly partitions YYYY/M/D/H.parquet on epoch_start_date_time; mainnet availability 2020-12-01 .. present per schema/canonical_beacon_.md. Each export is a ClickHouse parquet (parquet-cpp 1.5.1-SNAPSHOT writer, ZSTD codec, dictionary + PLAIN pages, data page v1) holding every validator row for the ~9 epochs that start in that hour, in ~1M-row row groups. Files are written about one day after the hour and stable afterwards (Last-Modified)."
+
+[[resources]]
+id = "monthly_exports"
+origin = "ethpandaops_xatu"
+url = "https://data.ethpandaops.io/xatu/mainnet/databases/default/canonical_beacon_validators/{path}.parquet"
+type = "shard"
+version = "72 hourly exports pinned in months.tsv (size, ETag, Last-Modified, footer sha256, target epoch, row groups, chunk bytes); resolved 2026-12-15 by discover.sh"
+access = "Public anonymous HTTP range requests. Only the exact footer and the epoch/index/balance column chunks of the row groups holding the target epoch are fetched (~735 MB of chunks + ~3 MB of footers for 72 files totalling ~7.6 GB)."
+size_bytes = 735303944
+sha256 = ""
+local_path = "downloads/xatu_beacon_validator_balances_gwei_u64/<YYYY-MM>/{footer.bin,rgNN_epoch.bin,rgNN_index.bin,rgNN_balance.bin}"
+notes = "size_bytes = sum of pinned chunk_bytes (732,305,278) + footer_bytes (2,998,666). Whole-file sha256 is not available without fetching whole files; integrity pins are the file size and ETag (checked on every range response) and the sha256 of the exact footer, plus semantic chunk checks against footer statistics (row count, null count, min, max)."
+
+[local_paths]
+downloads = "downloads/xatu_beacon_validator_balances_gwei_u64/"
+extracted = "extracted/xatu_beacon_validator_balances_gwei_u64/"
+filtered = "filtered/xatu_beacon_validator_balances_gwei_u64/"
+index = "index/xatu_beacon_validator_balances_gwei_u64/"
+samples = "samples/xatu_beacon_validator_balances_gwei_u64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/xatu_beacon_validator_balances_gwei_u64/samples.jsonl"
+summary = "Range-GET pinned parquet footers, select the target epoch's row groups from epoch column statistics, range-GET only the epoch/index/balance column chunks, decode them with a pure-stdlib parquet reader (ZSTD via Python 3.14 compression.zstd), filter rows to the target epoch, drop NULL/zero balances, sort by validator index, write raw <u8."
+deterministic_notes = "months.tsv pins every file (path, size, ETag, footer sha256) and the derived plan (target epoch = smallest epoch in the file, row groups whose epoch min/max contain it, chunk bytes); download.sh, build.sh and verify.sh all re-derive the plan from the local footer and require equality. Per sample the target-epoch rows must carry unique validator indices forming exactly 0..N-1 (complete registry; guards against truncated epochs and ReplacingMergeTree duplicates). NULL (exports up to 2026-06: exited/withdrawn, first seen 2023-05 after Capella full withdrawals) and 0 (exports from 2026-07: the same state) balances are dropped by one rule in every era; their counts are recorded per month in filtered/<id>/build_stats.json. A synthetic parquet self-test (ZSTD v1/v2 pages, dictionary + PLAIN fallback, RLE/bit-packed definition levels and dictionary indices) runs before download, build and verify. verify.sh re-derives every sample with a separate per-row code path and compares bytes, index rows, stats and manifest totals; it rejects samples under 1,000 values, with fewer distinct values than 5% of the count, with one value filling >= 80%, with a median outside 31-2048 ETH, or whose maximum fits in 32 bits."
+
+[[series]]
+id = "balance_gwei_u64"
+description = "Beacon-chain validator balances in gwei for one epoch, ordered by validator index."
+semantic_meaning = "Each value is one validator's consensus-layer balance (gwei, 1e-9 ETH) in the beacon state at the target epoch: deposit (32 ETH, or up to 2048 ETH for post-Pectra compounding validators) plus accrued attestation/proposal/sync rewards minus penalties and minus automatic partial withdrawals of the excess above 32 ETH (since Capella, April 2023). Order = validator index, i.e. activation/deposit order."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native ClickHouse UInt64 balance values (parquet INT64 with UINT_64 converted type), copied bit-exactly; no scaling or remapping."
+source_resources = ["monthly_exports"]
+source_format = "Apache Parquet (ClickHouse export, ZSTD) table canonical_beacon_validators"
+source_field = "balance"
+filtered_input_path = "downloads/xatu_beacon_validator_balances_gwei_u64/"
+filtering = "Rows with epoch == target epoch of the pinned monthly export (all ~67k .. ~2.4M registry entries); validators whose balance is NULL or 0 are dropped. effective_balance (1-ETH lattice), status, epoch fields, withdrawal/activation epochs and all collector metadata are not emitted or fetched."
+missing_value_policy = "NULL balance (exports up to 2026-06 represent exited/withdrawn validators as NULL; 23,991,330 NULL rows over 2023-05..2026-06) and explicit 0 balance (exports from 2026-07 represent the same state as 0; 8,992,739 zero rows over 2026-07..2026-12) are dropped identically; counts per month are recorded in build_stats.json. No month mixes NULL and 0. Duplicate or missing validator indices in the target epoch are fatal."
+conversion = "Parquet INT64 PLAIN/dictionary values -> uint64; rows sorted by validator index; written as raw little-endian uint64, one file per month named <YYYY-MM>_epoch<epoch>.bin."
+numeric_kind = "uint"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous numeric array"
+sample_geometry = "per_epoch_validator_balance_vector"
+sample_rank = 1
+sample_axes = ["validator_index_order"]
+natural_record_kind = "beacon_state_epoch_validator_balance_snapshot"
+sample_count = 72
+total_size_bytes = 406971944
+output_path = "samples/xatu_beacon_validator_balances_gwei_u64/balance_gwei_u64/"

@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "jsoc_hmi_sharp_patch_masks_u8"
+name = "SDO/HMI SHARP Active-Region Patch Masks (JSOC hmi.sharp_720s): Per-Pixel Azimuth-Disambiguation Confidence Codes, Quarterly HARP Records 2010-07..2025-10, UInt8"
+description = "Per-pixel classification masks of every SDO/HMI Space-weather HMI Active Region Patch (SHARP) present at 62 quarterly epochs (00:00:00 TAI on 1 Jan/Apr/Jul/Oct, 2010-07-01 .. 2025-10-01) in the definitive CCD-coordinate series hmi.sharp_720s: the conf_disambig segment (azimuth-disambiguation confidence 50/60/90, 0 = not disambiguated). One whole HARP cutout per record, decoded losslessly from RICE_1 tile-compressed FITS (physical = stored + BZERO -128) and emitted as uint8."
+homepage = "http://jsoc.stanford.edu/doc/data/hmi/sharp/sharp.htm"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal (JSOC CC0 notice for sdo.X, hmi.X and aia.X data series)"
+spdx = "CC0-1.0"
+url = "http://jsoc.stanford.edu/JSOC_Data_Policy.html"
+citation = "Courtesy of NASA/SDO and the HMI science team. Bobra et al. 2014, 'The Helioseismic and Magnetic Imager (HMI) Vector Magnetic Field Pipeline: SHARPs - Space-Weather HMI Active Region Patches', Solar Physics 289, 3549, DOI 10.1007/s11207-014-0529-3; Hoeksema et al. 2014, Solar Physics 289, 3483 (HMI vector pipeline)."
+notes = "JSOC_Data_Policy.html (HTTP 200, checked 2026-12-16) states: 'CC0-1.0 Creative Commons Zero v1.0 Universal. To the extent possible under law the faculty and other employees of Stanford University who are associated with the NASA sponsored Solar Dynamics Obsrevatory (SDO) Helioseismic and Magnetic Imager (HMI) and Atmospheric Imaging Assembly (AIA) Joint Science Operations Center (JSOC) Science Data Processing (SDP) data products have waived all copyright and related neighboring rights to data stored and distributed from JSOC data series names sdo.X, hmi.X, and aia.X'. hmi.sharp_720s is an hmi.X series. download.sh stores the policy page and sharp.htm under downloads/<id>/evidence/."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Stanford JSOC distribution (DRMS series hmi.sharp_720s, SUMS storage units served anonymously over HTTP by jsoc.stanford.edu / jsoc1.stanford.edu). Solar physics data; no personal content."
+usage_notes = "Public CC0 scientific data; credit NASA/SDO and the HMI science team."
+
+[[origins]]
+id = "jsoc"
+name = "Stanford Joint Science Operations Center (JSOC) for SDO HMI/AIA"
+url = "http://jsoc.stanford.edu/"
+type = "data_portal"
+notes = "DRMS metadata via the public jsoc_info CGI (op=rs_list, no export); segment files fetched directly from their SUMS directories (http://jsoc.stanford.edu/SUMxx/Dnnn/S00000/<segment>.fits, 302 to https://jsoc1.stanford.edu)."
+
+[[resources]]
+id = "sharp_record_list"
+origin = "jsoc"
+url = "http://jsoc.stanford.edu/cgi-bin/ajax/jsoc_info?ds=hmi.sharp_720s[][<62 quarterly T_RECs>]&op=rs_list&key=HARPNUM,T_REC,NPIX,QUALITY&seg=conf_disambig"
+type = "api_query_result"
+version = "resolved 2026-12-16 by discover.sh; pinned as sources.tsv (sha256 c7352a0acb11b42ff34c0f2521bca9df682672fa021f2530f10e223807eda300)"
+access = "Public anonymous CGI; one query per download run to resolve the current SUMS directory of each pinned record."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/jsoc_hmi_sharp_patch_masks_u8/jsoc_info_quarterly.json"
+notes = "Metadata only. sources.tsv pins 565 (T_REC, HARPNUM) records with nx, ny, both segment file sizes, QUALITY, NPIX and the SUMS directory seen at discovery (bitmap sizes are kept for provenance only; that segment is not fetched)."
+
+[[resources]]
+id = "sharp_segment_files"
+origin = "jsoc"
+url = "http://jsoc.stanford.edu/SUMxx/Dnnnnnnnnn/S00000/conf_disambig.fits"
+type = "file"
+version = "hmi.sharp_720s definitive SHARPs, 62 quarterly epochs 2010-07-01 .. 2025-10-01 queried, 61 with HARP records (none at 2018-07-01)"
+access = "Direct public HTTP GET (302 to jsoc1.stanford.edu); paced 0.2 s; no export requests."
+size_bytes = 20787840
+sha256 = ""
+local_path = "downloads/jsoc_hmi_sharp_patch_masks_u8/fits/"
+notes = "565 RICE_1 tile-compressed FITS files (ZBITPIX 8, BZERO -128, BLANK 0), sizes pinned per file in sources.tsv; SHA-256 receipts written to downloads/<id>/fetch_status.tsv at download time. Each file is validated by full decode (header regime, DATASUM, HDU CHECKSUM, dims, code set)."
+
+[local_paths]
+downloads = "downloads/jsoc_hmi_sharp_patch_masks_u8/"
+index = "index/jsoc_hmi_sharp_patch_masks_u8/"
+samples = "samples/jsoc_hmi_sharp_patch_masks_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/jsoc_hmi_sharp_patch_masks_u8/samples.jsonl"
+summary = "Resolve the pinned quarterly HARP records with one jsoc_info query, fetch their conf_disambig RICE_1 FITS segments, decode each whole cutout losslessly and emit the physical confidence codes (stored - 128) as one raw uint8 sample per record."
+deterministic_notes = "Fixed scope: hmi.sharp_720s only (no CEA, no NRT, no full-disk masks); T_REC exactly 00:00:00 TAI on 1 Jan/Apr/Jul/Oct from 2010-07-01 to 2025-10-01 (62 epochs); every HARPNUM present at those T_RECs whose segment paths were resolvable and answered HTTP 200 at discovery (sources.tsv, sorted by T_REC then HARPNUM). Samples are named <YYYYMMDD>_harp<NNNNN>.u8, row-major in FITS storage order (x fastest), dims in the index. Index min/max/histograms are computed from the stored uint8 values. build.sh/verify.sh share the missing-value policy (BLANK -> skip file; missing file -> skip; unexpected code -> fatal) and verify.sh additionally requires all 61 pinned epochs to be realized (the 62nd queried epoch, 2018-07-01 00:00 TAI at solar minimum, had no HARP record), the exact documented code set, at most 5% skipped files, and a non-constant series. The SHARP bitmap segment was evaluated and dropped in the build phase: 18 of its 565 files carry codes 17, 18 and/or 32 that sharp.htm does not document (it lists only 1/2/33/34), and it is spatially correlated with conf_disambig."
+
+[[series]]
+id = "conf_disambig_u8"
+description = "SHARP conf_disambig segment: per-pixel confidence level of the 180-degree azimuth disambiguation of the HMI vector field, one whole HARP cutout (CCD coordinates) per sample."
+semantic_meaning = "Ordinal confidence code of the disambiguation solution of each pixel (roughly a probability, per sharp.htm): 50 = weak-field method applied (random/radial/potential), 60 = smoothing applied (weak field, minimum-energy solution smoothed), 90 = annealed minimum-energy solution (strong field, above the noise mask), 0 = not disambiguated (off-disk / near-limb pixels)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native signed-byte FITS image (BITPIX 8 with BZERO -128) written by the HMI vector pipeline; the recipe applies the header BZERO exactly (physical = stored - 128, all codes 0..90) and stores the physical codes as uint8. No remapping, resampling, cropping or concatenation."
+source_resources = ["sharp_record_list", "sharp_segment_files"]
+source_format = "fits_tile_compressed_rice_1_image"
+source_field = "hmi.sharp_720s segment conf_disambig"
+filtering = "All pixels of every pinned record's conf_disambig cutout."
+missing_value_policy = "FITS BLANK (stored 0 = physical -128) marks missing pixels: any BLANK pixel causes the whole segment file to be skipped and logged by build.sh and verify.sh (none seen in probes). Code 0 (not disambiguated) is a documented native code and is kept verbatim. Files unavailable at download time (offline SUMS units, non-200, wrong size, invalid FITS) are skipped and logged; more than 5% skipped files is fatal. Any code outside {0,50,60,90} is fatal."
+conversion = "Parse the empty primary HDU and the compressed-image BINTABLE, check DATASUM and the HDU CHECKSUM, Rice-decode each row tile (RICE_1, BLOCKSIZE 32, BYTEPIX 1: 1-byte seed, 3-bit fs codes, fs=-1 constant blocks, fs=6 verbatim 8-bit zigzag differences, mod-256 accumulation, short final block per row), apply BZERO -128 and write the ZNAXIS1 x ZNAXIS2 codes as uint8, axis 1 fastest, first FITS row first."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 per-pixel disambiguation-confidence code grid"
+sample_geometry = "harp_cutout_ccd_coordinates"
+sample_rank = 2
+sample_axes = ["fits_row", "fits_col"]
+natural_record_kind = "sharp_harp_record_segment_file"
+sample_count = 565
+total_size_bytes = 94770505
+output_path = "samples/jsoc_hmi_sharp_patch_masks_u8/conf_disambig_u8/"
+measurement_type = "solar_magnetogram_disambiguation_confidence"
+instrument_line = "SDO/HMI vector magnetograph, SHARP pipeline (hmi.sharp_720s)"
+archive_collection = "jsoc.stanford.edu/hmi.sharp_720s"

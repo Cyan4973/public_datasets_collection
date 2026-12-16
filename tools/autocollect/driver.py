@@ -1072,6 +1072,8 @@ class Driver:
 
         if self.winding_down():
             return
+        if not self.disk_ok(0)[0]:
+            return
         proposed = by_status("proposed")
         if proposed and not self.inflight("screen") and self.agent_slots_free() > 0:
             batch = proposed[: self.cfg.screen_batch]
@@ -1092,7 +1094,7 @@ class Driver:
             running = sum(1 for meta in self.inflight("scout") if meta.get("width") == width)
             if deficits[width] <= 0 or running >= self.cfg.scouts_per_width:
                 continue
-            waiting = sum(1 for row in self.ledger if row["width"] == str(width) and row["status"] in {"proposed", "queued"})
+            waiting = sum(1 for row in self.ledger if row["width"] == str(width) and row["status"] in {"proposed", "queued", "ready_for_download"})
             if waiting < self.cfg.queue_low_water and (running == 0 or self.agent_slots_free() > len(self.cfg.widths)):
                 self.launch_scout(width)
 

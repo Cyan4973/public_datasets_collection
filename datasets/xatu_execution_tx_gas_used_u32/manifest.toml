@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "xatu_execution_tx_gas_used_u32"
+name = "ethPandaOps Xatu Canonical Execution Transactions: Per-Transaction Receipt Gas Used, Post-Merge Ethereum Mainnet (uint32)"
+description = "Gas charged by the receipt of every Ethereum mainnet transaction (gas units; exactly 21000 for a plain ETH transfer, tens of thousands to tens of millions for contract calls and deployments), from the ethPandaOps Xatu public parquet export of table canonical_execution_transaction (CC BY 4.0). One sample per upstream 1000-block partition file: the gas_used of all transactions of those 1000 consecutive blocks in block and transaction_index (execution) order, as little-endian uint32. 130 partitions evenly spaced over the proof-of-stake era, blocks 15,538,000 (2022-09-15, just after the Merge) to 26,400,999 (2026-11-12), fetched by footer-driven HTTP range projection of only the block_number, transaction_index and gas_used column chunks."
+homepage = "https://github.com/ethpandaops/xatu-data"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://github.com/ethpandaops/xatu-data/blob/master/README.md"
+citation = "ethPandaOps, Xatu data (mainnet canonical_execution_transaction and canonical_execution_block), https://github.com/ethpandaops/xatu-data, CC BY 4.0."
+notes = "The xatu-data README states 'This work is licensed under CC BY 4.0' and, in its License section, 'Code: MIT; Data: CC BY (https://creativecommons.org/licenses/by/4.0/deed.en)'. The schema page schema/canonical_execution_.md documents the exact data.ethpandaops.io/xatu/NETWORK/databases/default/canonical_execution_transaction/1000/CHUNK_NUMBER.parquet paths fetched here. Same host, publisher and license as the accepted xatu_beacon_validator_balances_gwei_u64 and xatu_mev_relay_builder_bid_value_wei_u64. CC BY 4.0 permits redistribution and derivative use with attribution."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ethPandaOps public parquet bucket (Cloudflare, anonymous, Range-capable). Only the block_number, transaction_index and gas_used column chunks of each transaction file are fetched; from/to addresses, hashes, calldata and values are never downloaded. The small per-chunk block files (block number, timestamp, gas used, block hash, author address, extra data) are fetched whole for the completeness check; only block_number, block_date_time and gas_used are decoded."
+usage_notes = "Public blockchain protocol accounting (gas units). No personal or sensitive content in the emitted values."
+
+[[origins]]
+id = "ethpandaops_xatu"
+name = "ethPandaOps Xatu public parquet exports"
+url = "https://github.com/ethpandaops/xatu-data/blob/master/schema/canonical_execution_.md"
+type = "bucket"
+notes = "Exports of the Xatu ClickHouse tables default.canonical_execution_transaction and default.canonical_execution_block for mainnet, partitioned in chunks of 1000 blocks (availability listed as 0 to 26,631,000 on 2026-12-16). Transaction files are 23-77 MB, one row group, written by ClickHouse v24.2 with ZSTD, rows ordered by block_number but NOT by transaction_index inside a block."
+
+[[resources]]
+id = "canonical_execution_transaction_projection"
+origin = "ethpandaops_xatu"
+url = "https://data.ethpandaops.io/xatu/mainnet/databases/default/canonical_execution_transaction/1000/<CHUNK>.parquet"
+type = "other"
+version = "130 partitions pinned in partitions.tsv by content-length and ETag (2026-12-16)"
+access = "Public anonymous HTTPS with Range support. download.sh range-GETs the 8-byte trailer, the footer, and the block_number, transaction_index and gas_used column chunks of every row group; whole files are never fetched."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/xatu_execution_tx_gas_used_u32/<CHUNK>/{tx_tail8,tx_footer,rg<k>.<column>}.bin"
+notes = "The 130 remote transaction objects total about 6.7 GB; the projection is about 82.6 MB (footers plus three column chunks per partition). size_bytes/sha256 are per-object in partitions.tsv (content-length + multipart ETag) rather than for the projection. Example pins: 15538000.parquet 31,935,254 B ETag 46c10047dc77fd98cea1d3bed95cd10c-4; 26400000.parquet 60,184,565 B ETag c619f47dff62c4fbed2442424ab52ed4-8."
+
+[[resources]]
+id = "canonical_execution_block_chunks"
+origin = "ethpandaops_xatu"
+url = "https://data.ethpandaops.io/xatu/mainnet/databases/default/canonical_execution_block/1000/<CHUNK>.parquet"
+type = "file"
+version = "130 files pinned in partitions.tsv by content-length and ETag (single-part, ETag = MD5)"
+access = "Public anonymous HTTPS, fetched whole (58-136 KB each, about 7.9 MB in total); md5(body) must equal the pinned ETag."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/xatu_execution_tx_gas_used_u32/<CHUNK>/block.parquet"
+notes = "Used only to check completeness: for each of the 1000 blocks, the header gas_used must equal the sum of its transactions' receipt gas_used (blocks absent from the transaction file must have gas_used 0). Not emitted."
+
+[local_paths]
+downloads = "downloads/xatu_execution_tx_gas_used_u32/"
+extracted = "extracted/xatu_execution_tx_gas_used_u32/"
+filtered = "filtered/xatu_execution_tx_gas_used_u32/"
+index = "index/xatu_execution_tx_gas_used_u32/"
+samples = "samples/xatu_execution_tx_gas_used_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/xatu_execution_tx_gas_used_u32/samples.jsonl"
+summary = "Check each pinned partition's transaction object (size + ETag), range-fetch its parquet footer and the block_number, transaction_index and gas_used column chunks, fetch the matching block file (size + MD5 pin), decode both with a pure-stdlib parquet reader (Thrift compact, ZSTD via compression.zstd, dictionary/PLAIN pages, definition levels), check per-block completeness against the block header gas_used, sort rows by (block_number, transaction_index), and write gas_used as little-endian uint32, one file per partition."
+deterministic_notes = "Pinned: partitions.tsv (130 chunks; selection rule in discover.sh: target_k = 15,538,000 + round(k * (26,400,000 - 15,538,000) / 129 / 1000) * 1000, first chunk at or after the target whose export is >= 1 MB and whose footer block_number statistics span exactly C..C+999; target 23,285,000 moved to 23,296,000 past an upstream gap of empty/partial exports). Order: ascending (block_number, transaction_index); within each block transaction_index must be exactly 0..n-1. Completeness: block header gas_used == sum of receipt gas_used for every block (fails on a missing transaction and on post-EIP-8037 accounting, where the identity no longer holds). Every value must satisfy 21000 <= gas_used < 2^32, else the build fails (no clipping, no skipping). verify.sh re-derives every sample by direct placement at [block][transaction_index] (no sort), re-checks the block identity, compares bytes, sha256 and index fields, manifest totals and ingest stats, and rejects samples with < 1000 distinct values, a single value >= 80% of all values, or below-floor output."
+
+[[series]]
+id = "tx_gas_used_u32"
+description = "Receipt gas_used of every transaction in one 1000-block partition, in block and execution (transaction_index) order."
+semantic_meaning = "canonical_execution_transaction.gas_used: the gas the transaction's receipt charges (intrinsic 21000 plus calldata, execution, storage and access costs minus refunds, floored by EIP-7623 after Pectra). Exactly 21000 for plain ETH transfers (about 26-40% of rows); ERC-20 transfers cluster near 35k-65k; swaps, mints and contract deployments span 100k to tens of millions. Maximum seen in probes 37,899,412 (before Fusaka's EIP-7825 per-transaction cap of 2^24 = 16,777,216 gas)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Upstream column is UInt64 (parquet INT64, unsigned). Every value lies in [21000, 2^32) and is emitted unchanged as uint32; a value outside that range aborts the build rather than being clipped. About 32% of values exceed 2^16, and a few hundred per run exceed 2^24."
+source_resources = ["canonical_execution_transaction_projection", "canonical_execution_block_chunks"]
+source_format = "Apache Parquet (ClickHouse v24.2, ZSTD), Xatu table default.canonical_execution_transaction"
+source_field = "gas_used"
+filtered_input_path = "filtered/xatu_execution_tx_gas_used_u32/"
+filtering = "130 pinned post-Merge 1000-block partitions (blocks 15,538,000..26,400,999); all transactions of each partition kept; nothing filtered by value. Empty blocks (no transactions, header gas_used 0) contribute no values and are counted per partition."
+missing_value_policy = "The three transaction columns are REQUIRED (no nulls); the block gas_used column is Nullable and any null is fatal. A missing or duplicated transaction_index, a block whose header gas_used differs from the sum of its receipts, a value outside [21000, 2^32), or a malformed page is fatal; partitions are never partially emitted."
+conversion = "Thrift compact footer and page headers decoded; ZSTD pages decompressed with Python's compression.zstd; PLAIN dictionary page plus RLE_DICTIONARY data pages (PLAIN fallback and v2 pages also supported). Rows sorted by (block_number, transaction_index) and gas_used packed as '<I'. One file per partition: samples/<id>/tx_gas_used_u32/blocks_<CHUNK>.bin."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous numeric array"
+sample_geometry = "per_partition_transaction_sequence"
+sample_rank = 1
+sample_axes = ["transaction (block, transaction_index order)"]
+natural_record_kind = "xatu_1000_block_partition_file"
+sample_count = 130
+total_size_bytes = 102049744
+output_path = "samples/xatu_execution_tx_gas_used_u32/tx_gas_used_u32/"

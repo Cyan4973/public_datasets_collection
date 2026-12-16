@@ -1,0 +1,26 @@
+# gnomAD v4.1 Exomes (730,947 Exomes, GRCh38): Per-Base Allele Number (AN, Number of Called Alleles) at All Callable Sites, Complete Chromosomes, UInt32
+
+- Candidate id: `gnomad_v41_exomes_allele_number_all_sites_u32`
+- Width: uint32
+- Quantity: Allele number AN, the count of called alleles at each genomic position across the 730,947-exome gnomAD v4.1 callset. It is the denominator of allele frequency and is driven by per-site capture and calling coverage. AN is 0 outside the callable or capture region and 2 at sparse edge sites. On-target plateaus run up to about 1.46M with base-to-base fluctuation (e.g. 743428, 737744, 746748, ...). In mid-file windows 30-55% of values exceed 65535.
+- Source: https://gnomad.broadinstitute.org/downloads
+- Resources: https://gnomad-public-us-east-1.s3.amazonaws.com/release/4.1/tsv/exomes/gnomad.exomes.v4.1.allele_number_all_sites.tsv.bgz
+- License: CC0 1.0 (gnomAD primary data)
+- License evidence: https://raw.githubusercontent.com/broadinstitute/gnomad-browser/main/browser/about/policies/terms.md
+- License quote: The primary data from the gnomAD exomes and genomes are available free of restrictions under the Creative Commons Zero Public Domain Dedication. This means that you can use it for any purpose without legally having to give attribution.
+- Natural record: One chromosome per sample: the AN column for all listed sites of that chromosome, in coordinate order. Rows are 'chrN:pos<TAB>AN<TAB>four boolean region flags'. Only AN is emitted.
+- Estimated samples: 10
+- Estimated primary values: 75,000,000
+- Estimated download bytes: 400,000,000
+- Estimated primary bytes: 300,000,000
+- Decode path: Download with curl byte ranges from the public S3 object (1,149,738,480 B; Range verified). The file is BGZF: concatenated gzip members starting with 1f 8b 08 04. Decode each member with zlib.decompressobj(31) and use unused_data to advance (verified on 300-400 KB windows at offsets 0, 300M, 800M and 1.1G). Parse lines as locus<TAB>AN<TAB>..., then struct.pack('<I', AN). The header line is 'locus AN outside_broad_capture_region outside_ukb_capture_region outside_broad_calling_region outside_ukb_calling_region'. To get complete chromosomes without downloading the whole file, binary-search chromosome boundaries with small range GETs: resync on the BGZF magic and read the first locus. Observed anchors: offset 300M = chr4:141.7M, 800M = chr15:20.6M, 1.1G = chr22:44.8M. Then fetch whole chromosomes, e.g. chr13 through chr22 (about 0.37 GB compressed, about 5 bytes per row). The whole file is about 230M rows (about 920 MB u32, near the cap), so taking all of it is not recommended.
+- Novelty kind: new_quantity
+- Measurement type: population_allele_number
+- Instrument line: gnomAD v4.1 exomes joint callset (730,947 exomes; Broad + UK Biobank capture), allele_number_all_sites TSV
+- Archive collection: gnomad_public_aws
+- Novelty evidence: novelty.py --url https://gnomad-public-us-east-1.s3.amazonaws.com/release/4.1/ --terms gnomad allele_number coverage: no URL matches. The term matches are only unrelated 'coverage' words in other recipes, with no gnomAD recipe, registry, ledger or downstream entry. --type population_allele_number and --archive gnomad_public_aws: 0 and 0. Existing genomics families at 32 bits are genomic positions (gdc_ssm_position_u32, kegg) and Hi-C contact counts (pipeline). None is a per-base, coverage-driven population call-count signal. No gnomAD id in datasets/, staging/, attempts/dataset_status.tsv or pipeline/candidates.tsv.
+- Homogeneity: A single quantity (AN) from a single callset (gnomAD v4.1 exomes, one joint-calling run), one series per chromosome. Use autosomes only (or treat chrX/chrY separately) because hemizygous ploidy changes the AN scale on the sex chromosomes. Do not mix with the 12 GB genomes AN file (max about 152k, a different scale and regime).
+- Risks: (1) The judge may weigh AN as a 'count' proxy. It is the measured number of called alleles at each site (population-scale callable coverage), with magnitude meaning, and values genuinely use the upper bytes (up to 1.46M, 30-55% above 65535). (2) There are long zero runs outside capture (about 2-58% zeros by window) plus long near-plateau stretches. This compresses strongly and could read as 'dense near-duplicate' if the judge is strict. (3) The AWS registry lists the license as 'MIT; terms of use'. The explicit CC0 statement for the primary data is in the gnomAD terms page source (quoted). The live gnomad.broadinstitute.org/terms page is JS-rendered. (4) Locating chromosome boundaries needs a handful of small range-GET probes.
+- Probe evidence: 2026-12-16: an S3 ListObjectsV2 on release/4.1/tsv/exomes/ showed gnomad.exomes.v4.1.allele_number_all_sites.tsv.bgz at 1,149,738,480 B. Range GETs of 300-400 KB at offsets 0, 300,000,000, 800,000,000 and 1,100,000,000 decoded cleanly as BGZF. Offset 0: chr1:11719 onward, 79,140 rows, 46,275 zeros, max 1,448,354. Offset 300M: chr4, 78,833 rows, max 1,461,894, 42,022 above 65535. Offset 800M: chr15, 86,860 rows, 24,765 above 65535. Offset 1.1G: chr22, 77,249 rows, 40,036 above 65535. About 4.5-5.2 compressed bytes per row.
+
+Proposed by the autocollect scout on 2026-12-16 (transcript `.data/pipeline/logs/scout_32bit/scout.20261216_023001_806287.jsonl`).

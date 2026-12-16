@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "janelia_hemibrain_v12_connectome_segmentation_1um_u64"
+name = "Janelia FlyEM Hemibrain v1.2 Proofread Body-ID Segmentation, 1024 nm Level (uint64)"
+description = "Complete z-sections of the Janelia FlyEM hemibrain v1.2 proofread neuron body-ID segmentation volume (Drosophila central brain, FIB-SEM connectome) at the published 1024 nm pyramid level (269 x 309 x 324 voxels), one native uint64 label plane per sample."
+homepage = "https://www.janelia.org/project-team/flyem/hemibrain"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Scheffer LK, Xu CS, Januszewski M, et al. A connectome and analysis of the adult Drosophila central brain. eLife 2020;9:e57443. Janelia FlyEM hemibrain v1.2 (released 2020-12-23)."
+notes = "The Janelia FlyEM hemibrain project page states 'Hemibrain is licensed under CC-BY' and links to creativecommons.org/licenses/by/4.0/. The bucket README (gs://neuroglancer-janelia-flyem-hemibrain/README.md) names this bucket as the distribution of 'The hemibrain EM data and proofread reconstruction' and links back to that page. Preserve Janelia FlyEM / Google Connectomics attribution and cite the eLife paper."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Janelia FlyEM public Google Cloud Storage bucket used by Neuroglancer; anonymous HTTPS; no mirrors. Fruit-fly brain tissue, no human data."
+usage_notes = "Only the v1.2 body segmentation at the 1024 nm scale is used. The v1.0 segmentation, other scales, supervoxels, ROI, mitochondria, tissue-mask layers, meshes and synapses are excluded."
+
+[[origins]]
+id = "flyem_hemibrain_gcs"
+name = "Janelia FlyEM hemibrain Neuroglancer bucket"
+url = "https://storage.googleapis.com/neuroglancer-janelia-flyem-hemibrain/README.md"
+type = "bucket"
+notes = "Public bucket gs://neuroglancer-janelia-flyem-hemibrain. Its README still lists v1.0 paths; this recipe pins the v1.2/segmentation layer explicitly (Janelia hemibrain v1.2 released 2020-12-23; objects last modified 2020-12-12)."
+
+[[resources]]
+id = "v12_segmentation_info"
+origin = "flyem_hemibrain_gcs"
+url = "https://storage.googleapis.com/neuroglancer-janelia-flyem-hemibrain/v1.2/segmentation/info"
+type = "file"
+version = "v1.2; GCS etag e37f656ecca8276fdd56788ad4fc2880; last-modified 2020-12-12T22:31:27Z"
+access = "Direct public HTTPS download."
+size_bytes = 3472
+sha256 = "b6e501ad014dd387034175e70d97870cccd590e1f71c8ea1b5a129325df865a5"
+local_path = "downloads/janelia_hemibrain_v12_connectome_segmentation_1um_u64/info"
+notes = "Neuroglancer precomputed multiscale metadata: uint64 segmentation, compressed_segmentation 8^3 blocks, 64^3 chunks; the 1024 nm scale has size [269,309,324] and sharding shard_bits=0, minishard_bits=0, preshift_bits=9, identity hash, gzip data and minishard index. MD5 e37f656ecca8276fdd56788ad4fc2880 (x-goog-hash md5=439lbsyoJ2/dVniK1PwogA==)."
+
+[[resources]]
+id = "v12_segmentation_1024nm_shard"
+origin = "flyem_hemibrain_gcs"
+url = "https://storage.googleapis.com/neuroglancer-janelia-flyem-hemibrain/v1.2/segmentation/1024.0x1024.0x1024.0/0.shard"
+type = "shard"
+version = "v1.2; GCS generation 1607767542453671; last-modified 2020-12-12T10:05:42Z"
+access = "Direct public HTTPS download (NEARLINE storage class, anonymous read)."
+size_bytes = 21758008
+sha256 = ""
+local_path = "downloads/janelia_hemibrain_v12_connectome_segmentation_1um_u64/0.shard"
+notes = "The single shard of the 1024 nm level. MD5 f48497b172c7bef9eca54a85ec46d414 (x-goog-hash md5=9ISXsXLHvvnspUqF7EbUFA==); download.sh checks size and MD5. Its minishard index lists 140 of the 150 grid chunks; the 10 absent chunks (grid x=4, y=0..4, z=4..5) are background 0."
+
+[local_paths]
+downloads = "downloads/janelia_hemibrain_v12_connectome_segmentation_1um_u64/"
+filtered = "filtered/janelia_hemibrain_v12_connectome_segmentation_1um_u64/"
+index = "index/janelia_hemibrain_v12_connectome_segmentation_1um_u64/"
+samples = "samples/janelia_hemibrain_v12_connectome_segmentation_1um_u64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/janelia_hemibrain_v12_connectome_segmentation_1um_u64/samples.jsonl"
+summary = "Validate the pinned info and 1024 nm shard, decode the neuroglancer uint64 sharded container and gzip'd compressed_segmentation chunks with a pure-stdlib decoder, assemble the full 269 x 309 x 324 body-ID volume, and write every z-section with at least 20% labelled voxels as one raw little-endian uint64 plane (x fastest, then y)."
+deterministic_notes = "Pinned URLs, sizes and MD5s. Chunk ids are neuroglancer compressed Morton codes over the (5,5,6) chunk grid; edge chunks are truncated to the 269/309/324 bounds; chunks absent from the minishard index are background 0 and counted in ingest_stats.json. Tissue-extent rule: a z-section is kept iff its nonzero (labelled) voxel fraction is >= 0.20; the same rule is re-applied in verify.sh. build.sh first runs a synthetic self-test of both decoders (all encoded_bits widths 0/1/2/4/8/16/32, two-word LUT entries above 2^32, truncated edge chunks, compressed Morton codes over equal and unequal grids, a synthetic shard with absent chunks). verify.sh re-decodes the shard with an independent per-voxel reference decoder and compares every sample byte for byte, re-checks index min/max (computed on the stored uint64 values), zero fractions, hashes, duplicate and constant samples, and manifest totals."
+
+[[series]]
+id = "hemibrain_v12_body_id_1024nm_u64"
+description = "Hemibrain v1.2 proofread neuron body-ID label planes at 1024 nm isotropic voxels."
+semantic_meaning = "Per-voxel proofread agglomerated body (neuron / neurite fragment) identifier of the FlyEM hemibrain v1.2 reconstruction, as published in the FlyEM-downsampled 1024 nm pyramid level; 0 is background/unlabelled. A spatially coherent, piecewise-constant label field whose uint64 IDs routinely exceed 2^32 (max about 7.1e9)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Values are the source uint64 body IDs, unchanged. IDs are categorical labels (not magnitudes); the material is a volumetric segmentation label map, the same class as the accepted u8/u32 segmentation-label families, but at native 64-bit width."
+source_resources = ["v12_segmentation_info", "v12_segmentation_1024nm_shard"]
+source_format = "neuroglancer precomputed uint64 sharded (neuroglancer_uint64_sharded_v1) volume with gzip'd compressed_segmentation chunks"
+source_field = "v1.2/segmentation uint64 body-ID label voxels, scale 1024.0x1024.0x1024.0"
+filtered_input_path = "filtered/janelia_hemibrain_v12_connectome_segmentation_1um_u64/ingest_stats.json"
+filtering = "All 324 z-sections are decoded; a z-section is emitted iff at least 20% of its 83,121 voxels are nonzero (tissue-extent rule, applied identically in verify.sh). This keeps the contiguous run z=40..280 (241 sections, mean zero fraction 0.518) and drops 83 boundary sections (z=0..39, 281..323; z=0..10 entirely empty). Per-slice zero fractions and kept flags are listed in ingest_stats.json."
+missing_value_policy = "0 is the source background label and is preserved. Chunks absent from the shard's minishard index are background 0 (Neuroglancer semantics) and counted. Malformed shard/minishard index, invalid encoded_bits, out-of-range LUT or value offsets, size/MD5 mismatch, constant or duplicate planes are fatal."
+conversion = "gzip-decompress each chunk, decode compressed_segmentation (per 8^3 block: 24-bit LUT offset, 8-bit encoded_bits, value offset; LSB-first bit-packed indices in little-endian uint32 words; LUT entries are uint64 as two little-endian uint32 words), place into the global x-fastest volume, then write each kept z-plane (309 rows x 269 columns, x fastest) as raw little-endian uint64."
+numeric_kind = "uint"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint64 2D label plane"
+sample_geometry = "volume_z_section_2d"
+sample_rank = 2
+sample_axes = ["y", "x"]
+natural_record_kind = "hemibrain_v12_segmentation_1024nm_complete_z_section"
+sample_count = 241
+total_size_bytes = 160257288
+output_path = "samples/janelia_hemibrain_v12_connectome_segmentation_1um_u64/hemibrain_v12_body_id_1024nm_u64/"

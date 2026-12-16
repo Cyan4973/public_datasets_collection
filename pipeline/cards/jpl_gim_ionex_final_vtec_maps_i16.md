@@ -1,0 +1,26 @@
+# JPL Global Ionosphere Maps (IGS IAAC, IONEX_final JPLG): Daily Global Vertical Total Electron Content Maps (13 two-hourly 71x73 maps, 2.5 x 5 deg, 450 km shell), Native IONEX Integers in 0.1 TECU as Int16, Solar-Cycle Years 2014/2019/2024
+
+- Candidate id: `jpl_gim_ionex_final_vtec_maps_i16`
+- Width: int16
+- Quantity: Vertical ionospheric total electron content (VTEC) on a global 2.5 deg lat x 5 deg lon grid, in 0.1 TECU (IONEX EXPONENT -1). Only TEC MAP blocks are taken; RMS maps and DCB aux data are excluded.
+- Source: https://sideshow.jpl.nasa.gov/pub/iono_daily/IONEX_final/
+- Resources: https://sideshow.jpl.nasa.gov/pub/iono_daily/README.txt, https://sideshow.jpl.nasa.gov/pub/iono_daily/IONEX_final/y2014/, https://sideshow.jpl.nasa.gov/pub/iono_daily/IONEX_final/y2019/, https://sideshow.jpl.nasa.gov/pub/iono_daily/IONEX_final/y2024/, https://sideshow.jpl.nasa.gov/pub/iono_daily/IONEX_final/y2015/JPLG0010.15I.gz
+- License: IGS Data and Product Terms of Use (open use without restriction, attribution requested); NASA/JPL-produced IGS ionosphere product (also archived at NASA CDDIS as jplg*)
+- License evidence: https://igs.org/wp-content/uploads/2020/09/IGS-Data-and-Product-Disclaimer-and-Terms-of-Use-200805.pdf
+- License quote: IGS ... provide freely and openly available ... derived operational data products, including ... worldwide ionosphere maps ... The IGS products and station data are provided openly for the benefit of all scientific, educational, and commercial users. For 25 years, IGS data and products have been made openly available for use without restriction, and continue to be offered free of cost or obligation. ... users agree to appropriately cite and attribute these resources.
+- Natural record: One daily IONEX file (JPLGddd0.yyI.gz): the 13 TEC maps (00:00..24:00 every 2 h) of 71 latitude rows x 73 longitudes = 67,379 values in file order (map, lat row north->south, lon west->east).
+- Estimated samples: 1,096
+- Estimated primary values: 73,847,384
+- Estimated download bytes: 130,000,000
+- Estimated primary bytes: 147,694,768
+- Decode path: curl the gz, then stdlib gzip and text parsing: read header (check 'IONEX VERSION / TYPE', EXPONENT -1, LAT1/LAT2/DLAT 87.5 -87.5 -2.5, LON1/LON2/DLON -180 180 5, '# OF MAPS IN FILE' 13). Between 'START OF TEC MAP' and 'END OF TEC MAP', skip the 'EPOCH OF CURRENT MAP' and 'LAT/LON1/LON2/DLON/H' records and parse the I5 integers (16 per line, 73 per lat row). Reject files containing 9999 (no-value) or with a count other than 13x71x73. Pack as '<h'. Probed: 2015-001 has 13 maps, n=67379, min 27, max 1070, zlib 1.78; 2019-180 has min 5, max 312, zlib 2.54; 2024-001 has min 7, max 1118, zlib 1.70. Header 'GIM V3.0 JPL - GNISD' in all three.
+- Novelty kind: new_modality
+- Measurement type: ionospheric_tec_map
+- Instrument line: JPL Global Ionospheric Maps (GIM V3.0) from ~100-170 IGS GNSS dual-frequency receivers, Kalman-filtered bicubic-spline VTEC
+- Archive collection: JPL sideshow iono_daily IONEX_final (IGS Ionosphere Associate Analysis Center)
+- Novelty evidence: novelty.py --url sideshow.../IONEX_final/ --terms ionex ionosphere 'total electron': no recipe, registry, ledger or downstream match for IONEX/TEC maps. The only same-host item is staging:jpl_gps_time_series_f64 (GNSS station positions, a different product). Ionosphere entries in the corpus are the ionosonde families ncei_idd_ionosonde_hourly_critical_frequency_u8, ncei_digisonde_au930 u8 and spdf_isis2_topside_ionogram u8, all 8-bit and different quantities. novelty.py --type ionospheric_tec_map --archive 'JPL sideshow iono_daily': 0 and 0.
+- Homogeneity: One product (JPL final GIM, same software line 'GIM V3.0' in 2015, 2019 and 2024 headers), one unit and lattice (0.1 TECU integers), fixed grid and 13 maps/day. Use only the JPLGddd0.yyI.gz names: 2024 also has JPL0OPSFIN long-name duplicates and JPLH rapid files, which must be excluded. Solar-max (2014, 2024) and solar-min (2019) years differ in amplitude only, on the same lattice. RMS maps are a different quantity and are left out, not even as a sibling series.
+- Risks: Smooth 2D geophysical integer field, so Strict v2 could pair it with smooth gridded i16 families (noaa_cdr_oisst_v21_sst_i16, snodas_swe_mm_i16, soilgrids). Arguments against a clone: maps are tiny (71x73), spline-smooth with no fill or land mask, low dynamic range (5..~1100), with a 73-value row period and 13-map daily periodicity. Unverified by zlsim. The license is an IGS terms-of-use statement (open, no restriction, attribution), not an SPDX license. JPL's own page carries only the NASA/Caltech footer. Daily records are 67k values (above the 1,000-value median floor). Consecutive days are correlated but not duplicated.
+- Probe evidence: Directory listings for y2008..y2026 are live (365/366 JPLG files per year, ~107-138 KB each). One-byte range GETs with -L returned 206 for y2014/JPLG0010.14I.gz, y2019/JPLG3650.19I.gz and y2024 long-name files. Three whole files (~120 KB each, metadata-scale) were fetched and decoded with the stdlib parser above. README.txt documents JPLG = 2 h resolution, 2.5x5 deg, 450 km shell, 'Same as jplg* files at CDDIS archive'. IGS terms PDF fetched and text-extracted.
+
+Proposed by the autocollect scout on 2026-12-15 (transcript `.data/pipeline/logs/scout_16bit/scout.20261215_220348_644933.jsonl`).

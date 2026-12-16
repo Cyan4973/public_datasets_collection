@@ -1,0 +1,129 @@
+manifest_version = 1
+dataset_id = "ooi_rs01sbps_sf01a_ctdpf_sbe16plus_raw_counts_u32"
+name = "OOI Oregon Slope Base Shallow Profiler Sea-Bird SBE 16plus V2 CTD Raw Sensor Counts (Temperature A/D, Conductivity Frequency x256, Pressure A/D) UInt32"
+description = "Native SBE 16plus V2 output-format-0 raw sensor numbers of the CTDPFA102 CTD on the OOI Cabled Array Oregon Slope Base shallow profiler (RS01SBPS-SF01A, ~200 m to ~5 m, about 9 profiles per day), 1 Hz: 24-bit temperature thermistor A/D counts, 24-bit conductivity cell frequency x 256 and 24-bit strain-gauge pressure A/D counts, each emitted as its own per-UTC-day uint32 series in record order, for 134 profiling days spread over 2015-08 .. 2026-08."
+homepage = "https://rawdata.oceanobservatories.org/files/RS01SBPS/SF01A/CTDPFA102/"
+
+[license]
+name = "OOI Data Use Policy 1102-00010 v2-00 with User Terms and Conditions 1102-00020"
+spdx = "LicenseRef-OOI-Data-Use-Policy"
+url = "https://oceanobservatories.org/wp-content/uploads/2024/01/1102-00010_Data_Use_Policy_OOI.pdf"
+citation = "Ocean Observatories Initiative (OOI), funded by the U.S. National Science Foundation. Cabled Array, Oregon Slope Base Shallow Profiler (RS01SBPS-SF01A) CTD CTDPF-A (CTDPFA102) raw data, https://rawdata.oceanobservatories.org/files/RS01SBPS/SF01A/CTDPFA102/, accessed 2026-12-15."
+notes = "Data Use Policy section 4.1: 'all OOI data will be made publicly available, free of charge ... The User is granted the right to use OOI data and web sites for any legal and non-prohibited purpose whatsoever ... -- to access, link to and use, create derivative works, publish, distribute, disseminate, transfer, or copy.' The User Terms and Conditions (1102-00020) add the NSF/OOI acknowledgement requirement. Not an SPDX license: a broad written grant plus mandatory attribution, the same terms and the same raw archive as the accepted recipes ooi_ce04osps_spkir_ocr507_irradiance_counts_u32, ooi_ce04osps_optaa_acs_spectral_counts_u16, ooi_ce02shbp_vel3d_adv_amplitude_correlation_u8, ooi_profiler_phsen_sami_ph_light_counts_u16 and ooi_rca_axial_botpt_nano_bottom_pressure_f64. Policy PDF sha256 52dc5db1709f3a264eec678fa8e71a107d3209b83f5ee7999ea1bf11d8b990d2 (155,027 bytes, re-fetched 2026-12-15; unchanged since 2026-10-09)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official OOI raw-data archive (Oregon State University / OOI Cabled Array), anonymous HTTPS. Oceanographic CTD telemetry from a water-column profiler; no human subjects."
+usage_notes = "Only the three 24-bit sensor fields of conforming 26-hex records are emitted; port-agent headers and NTP timestamps, the 16-bit pressure-temperature compensation word and the 16-bit external voltage word are not emitted."
+
+[[origins]]
+id = "ooi_rawdata"
+name = "OOI Raw Data Archive"
+url = "https://rawdata.oceanobservatories.org/files/"
+type = "data_portal"
+notes = "Apache-style directory listings of raw instrument port-agent streams, one file per UTC day per instrument port."
+
+[[resources]]
+id = "ctdpfa102_day_files"
+origin = "ooi_rawdata"
+url = "https://rawdata.oceanobservatories.org/files/RS01SBPS/SF01A/CTDPFA102/"
+type = "file"
+version = "134 complete UTC-day port-agent files (2015-08-06 .. 2026-08-15, one per 24-day slot with a profiling candidate), listed, size/ETag-pinned and range-pre-screened 2026-12-15 by discover.sh"
+access = "Direct anonymous HTTPS; exact URLs, byte sizes, ETags and Last-Modified in sources.tsv."
+size_bytes = 509225613
+sha256 = ""
+local_path = "downloads/ooi_rs01sbps_sf01a_ctdpf_sbe16plus_raw_counts_u32/"
+notes = "OOI publishes no checksums. Each file is pinned by size and nginx ETag (hex mtime-size), checked by HEAD before fetching; download.sh applies the full day screen to each file and self-hashes accepted files (SHA-256) into download_plan.tsv, and build/verify re-check those hashes. prescreen.tsv records every candidate tried by discover.sh and its verdict."
+
+[local_paths]
+downloads = "downloads/ooi_rs01sbps_sf01a_ctdpf_sbe16plus_raw_counts_u32/"
+filtered = "filtered/ooi_rs01sbps_sf01a_ctdpf_sbe16plus_raw_counts_u32/"
+index = "index/ooi_rs01sbps_sf01a_ctdpf_sbe16plus_raw_counts_u32/"
+samples = "samples/ooi_rs01sbps_sf01a_ctdpf_sbe16plus_raw_counts_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ooi_rs01sbps_sf01a_ctdpf_sbe16plus_raw_counts_u32/samples.jsonl"
+summary = "Walk OOI port-agent frames (XOR-checksummed), keep type-1 frames whose payload stripped of CR/LF is exactly 26 upper-case hex characters (SBE 16plus V2 output format 0: tttttt cccccc pppppp vvvv wwww), reject any day containing another hex layout, and write the 24-bit T, C and P fields of each day as three separate little-endian uint32 series in record order."
+deterministic_notes = "Era: from 2015-07 on the port agent writes binary frames (sync a3 9d 7a, type, BE uint16 length incl. the 16-byte header, BE uint16 XOR checksum, 8-byte NTP time); files of 2014-10 .. 2015-07 wrap the same records in ASCII <OOI-TS> text and are out of scope (one such candidate, 20150709, was rejected by the pre-screen). Day selection (discover.sh, run 2026-12-15): complete T0000 day files (listing time on their own date >= 23:30) grouped into 24-day slots from 2015-07-01, tried by distance to the slot middle, at most 6 per slot; the first candidate whose 12 x 4,400-byte multipart range windows (01:00 .. 23:00 UTC every 2 h) hold >= 900 conforming records, no other hex layout, <= 2 non-conforming frames, plausible ranges and a pressure span >= 60,000 counts fills the slot. 143 slots, 134 filled, 207 candidates tried (72 parked, 1 ASCII-framed). Full day screen (download.sh check-file, build, verify): no type-1 frame carrying another hex layout (pure hex longer than 26 chars, e.g. the 36-char CTDPFA103 records); >= 82,000 records; non-conforming type-1 frames (fragments, prompts, lower case) <= 0.2% of records; bytes skipped while re-synchronising <= 0.1% of the file; first record within 600 s after 00:00 UTC and last within 600 s before 24:00 UTC (5 s edge tolerance); every value < 2^24 and inside T 150,000..700,000, C 1,100,000..1,800,000, P 450,000..850,000; per series >= 1,000 distinct values, mode share <= 5%, longest identical run <= 1,800 records; pressure span (max - min) >= 60,000 counts. A day that downloads correctly but fails the screen is recorded as screen-rejected in download_plan.tsv and not emitted."
+
+[[series]]
+id = "ctdpf_temperature_adc_counts_u32"
+description = "SBE 16plus V2 temperature thermistor A/D counts (24-bit), one series per complete UTC day at 1 Hz."
+semantic_meaning = "Raw 24-bit A/D output of the SBE 16plus V2 thermistor bridge on the RS01SBPS shallow-profiler CTD. Counts fall as the water warms (about 289,000 in warm surface water to about 459,000 at the 200 m park depth on probed days); calibrated temperature follows the SBE 16plus V2 polynomial in log(counts-derived resistance)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native 24-bit instrument integer (6 hex characters) stored unchanged in a 32-bit word: the top byte is always 0x00. No calibration, offset or rescaling."
+source_resources = ["ctdpfa102_day_files"]
+source_format = "OOI port-agent framed Sea-Bird SBE 16plus V2 output format 0 (raw hex) CTD records"
+source_field = "SBE 16plus V2 output format 0 hex field tttttt (temperature A/D counts, characters 1-6)"
+filtered_input_path = "filtered/ooi_rs01sbps_sf01a_ctdpf_sbe16plus_raw_counts_u32/ingest_stats.json"
+filtering = "All conforming 26-hex records of each screened day file, in file order; non-conforming frames are dropped whole (counted in ingest_stats.json)."
+missing_value_policy = "No values are imputed or substituted; gaps in the 1 Hz record stay gaps. A day failing the day screen is not emitted (download screen) and fails build/verify if present."
+conversion = "int(payload[0:6], 16) per record, appended in record order and written as little-endian uint32; one file per UTC day."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous uint32 array"
+natural_record_kind = "daily_ctdpf_port_agent_file"
+sample_count = 134
+total_size_bytes = 46293236
+output_path = "samples/ooi_rs01sbps_sf01a_ctdpf_sbe16plus_raw_counts_u32/ctdpf_temperature_adc_counts_u32/"
+measurement_type = "ctd_raw_sensor_counts"
+instrument_line = "Sea-Bird SBE 16plus V2 SeaCAT CTD (OOI CTDPF-A, CTDPFA102) on the OOI Cabled Array RS01SBPS-SF01A shallow profiler"
+archive_collection = "ooi_rawdata"
+
+[[series]]
+id = "ctdpf_conductivity_freq_x256_u32"
+description = "SBE 16plus V2 conductivity cell frequency x 256 (24-bit), one series per complete UTC day at 1 Hz."
+semantic_meaning = "Raw conductivity cell oscillator frequency multiplied by 256 (frequency = value / 256 Hz, about 5.2-6.0 kHz) of the RS01SBPS shallow-profiler CTD. It rises with conductivity (warmer, saltier water); calibrated conductivity follows the SBE polynomial in frequency, corrected for pressure and temperature."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native 24-bit instrument integer (6 hex characters) stored unchanged in a 32-bit word: the top byte is always 0x00. No division by 256, calibration or rescaling."
+source_resources = ["ctdpfa102_day_files"]
+source_format = "OOI port-agent framed Sea-Bird SBE 16plus V2 output format 0 (raw hex) CTD records"
+source_field = "SBE 16plus V2 output format 0 hex field cccccc (conductivity frequency x 256, characters 7-12)"
+filtered_input_path = "filtered/ooi_rs01sbps_sf01a_ctdpf_sbe16plus_raw_counts_u32/ingest_stats.json"
+filtering = "All conforming 26-hex records of each screened day file, in file order; non-conforming frames are dropped whole (counted in ingest_stats.json)."
+missing_value_policy = "No values are imputed or substituted; gaps in the 1 Hz record stay gaps. A day failing the day screen is not emitted (download screen) and fails build/verify if present."
+conversion = "int(payload[6:12], 16) per record, appended in record order and written as little-endian uint32; one file per UTC day."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous uint32 array"
+natural_record_kind = "daily_ctdpf_port_agent_file"
+sample_count = 134
+total_size_bytes = 46293236
+output_path = "samples/ooi_rs01sbps_sf01a_ctdpf_sbe16plus_raw_counts_u32/ctdpf_conductivity_freq_x256_u32/"
+measurement_type = "ctd_raw_sensor_counts"
+instrument_line = "Sea-Bird SBE 16plus V2 SeaCAT CTD (OOI CTDPF-A, CTDPFA102) on the OOI Cabled Array RS01SBPS-SF01A shallow profiler"
+archive_collection = "ooi_rawdata"
+
+[[series]]
+id = "ctdpf_pressure_adc_counts_u32"
+description = "SBE 16plus V2 strain-gauge pressure A/D counts (24-bit), one series per complete UTC day at 1 Hz."
+semantic_meaning = "Raw 24-bit A/D output of the SBE 16plus V2 strain-gauge pressure bridge on the RS01SBPS shallow-profiler CTD: about 709,000-723,000 counts at the ~200 m park depth and about 538,000-546,000 near the surface (~880 counts per metre), ramping through about 9 ascent/descent profiles per day with flat parking segments between them."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native 24-bit instrument integer (6 hex characters) stored unchanged in a 32-bit word: the top byte is always 0x00. No pressure-temperature compensation, calibration or rescaling."
+source_resources = ["ctdpfa102_day_files"]
+source_format = "OOI port-agent framed Sea-Bird SBE 16plus V2 output format 0 (raw hex) CTD records"
+source_field = "SBE 16plus V2 output format 0 hex field pppppp (strain-gauge pressure A/D counts, characters 13-18)"
+filtered_input_path = "filtered/ooi_rs01sbps_sf01a_ctdpf_sbe16plus_raw_counts_u32/ingest_stats.json"
+filtering = "All conforming 26-hex records of each screened day file, in file order; non-conforming frames are dropped whole (counted in ingest_stats.json)."
+missing_value_policy = "No values are imputed or substituted; gaps in the 1 Hz record stay gaps. A day failing the day screen is not emitted (download screen) and fails build/verify if present."
+conversion = "int(payload[12:18], 16) per record, appended in record order and written as little-endian uint32; one file per UTC day."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous uint32 array"
+natural_record_kind = "daily_ctdpf_port_agent_file"
+sample_count = 134
+total_size_bytes = 46293236
+output_path = "samples/ooi_rs01sbps_sf01a_ctdpf_sbe16plus_raw_counts_u32/ctdpf_pressure_adc_counts_u32/"
+measurement_type = "ctd_raw_sensor_counts"
+instrument_line = "Sea-Bird SBE 16plus V2 SeaCAT CTD (OOI CTDPF-A, CTDPFA102) on the OOI Cabled Array RS01SBPS-SF01A shallow profiler"
+archive_collection = "ooi_rawdata"

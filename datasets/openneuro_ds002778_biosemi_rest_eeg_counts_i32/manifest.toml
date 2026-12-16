@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "openneuro_ds002778_biosemi_rest_eeg_counts_i32"
+name = "OpenNeuro ds002778 BioSemi ActiveTwo Raw 24-bit Resting-State Scalp EEG Counts (Int32)"
+description = "44 native BioSemi ActiveTwo resting-state recordings (32 scalp electrodes, 512 Hz, DC-coupled, unreferenced CMS/DRL, 31.25 nV/LSB) from the CC0 UC San Diego Parkinson's disease / control EEG dataset (OpenNeuro ds002778 v1.0.4). Each recording becomes one sample: its 32 scalp channels' raw 24-bit BDF ADC counts, sign-extended to little-endian int32 and stored channel-major."
+homepage = "https://openneuro.org/datasets/ds002778/versions/1.0.4"
+
+[license]
+name = "Creative Commons CC0 1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "Rockhill AP, Jackson N, George J, Aron A, Swann NC. UC San Diego Resting State EEG Data from Patients with Parkinson's Disease. OpenNeuro ds002778 v1.0.4, doi:10.18112/openneuro.ds002778.v1.0.4. Related: Jackson et al. 2019 eNeuro 6(3) ENEURO.0151-19.2019; Swann et al. 2015 Ann Neurol 78(5):742-50; George et al. 2013 Neuroimage Clin 3:261-70."
+notes = "dataset_description.json (pinned S3 object version Wup0bJJGT29TKG.1BaQLCO_ACweq47lB, MD5 9c11d5aebc29faeedab9240a43e66ccc) declares \"License\": \"CC0\" and DatasetDOI 10.18112/openneuro.ds002778.v1.0.4; download.sh and build.sh re-check License, Name and DOI. The dataset README asks users to email the curator before publishing clinical analyses and to cite the listed papers; this is a courtesy request, not a license condition (the README itself states the data are freely available and that publication cannot be stopped)."
+
+[safety]
+contains_sensitive_data = true
+contains_personal_data = false
+provenance_notes = "Public de-identified human scalp EEG released by the study authors (UC San Diego; curated by A. Rockhill, University of Oregon) through OpenNeuro's official anonymous S3 bucket, fetched at pinned object versions. No mirrors."
+usage_notes = "The cohort is 15 Parkinson's disease patients (on and off dopaminergic medication) and 16 healthy controls. Samples hold only raw scalp-electrode ADC counts. The index carries the pseudonymous BIDS subject/session labels that are already part of the public object keys (sub-hcN/ses-hc, sub-pdN/ses-on|off), but no participants.tsv, demographics, UPDRS scores, behavioural files, events, recording dates or BDF header text are downloaded or emitted. The BDF headers, which carry the 2011 acquisition date/time, stay in the local download cache only. Do not attempt re-identification or clinical inference from this material."
+
+[[origins]]
+id = "openneuro_ds002778"
+name = "OpenNeuro ds002778 (UC San Diego Resting State EEG, Parkinson's Disease)"
+url = "https://openneuro.org/datasets/ds002778/versions/1.0.4"
+type = "bucket"
+version = "1.0.4"
+notes = "Anonymous public S3 bucket s3://openneuro.org (https://s3.amazonaws.com/openneuro.org/ds002778/), versioned; every object is requested with ?versionId=. CHANGES lists 1.0.0 (2020-05-05) to 1.0.4 (2021-01-17, README update only). The 46 .bdf objects date from 2020-05-06 and have a single version each."
+
+[[resources]]
+id = "dataset_description"
+origin = "openneuro_ds002778"
+url = "https://s3.amazonaws.com/openneuro.org/ds002778/dataset_description.json?versionId=Wup0bJJGT29TKG.1BaQLCO_ACweq47lB"
+type = "file"
+version = "1.0.4"
+access = "Direct public anonymous GET of a pinned object version."
+size_bytes = 350
+md5 = "9c11d5aebc29faeedab9240a43e66ccc"
+local_path = "downloads/openneuro_ds002778_biosemi_rest_eeg_counts_i32/dataset_description.json"
+notes = "License evidence; License=CC0, Name and DatasetDOI are required to match."
+
+[[resources]]
+id = "native_bdf_recordings"
+origin = "openneuro_ds002778"
+url = "https://s3.amazonaws.com/openneuro.org/ds002778/"
+type = "file"
+version = "1.0.4"
+access = "44 public objects sub-*/ses-*/eeg/sub-*_ses-*_task-rest_eeg.bdf, each pinned in selection.tsv by key, S3 versionId, byte size, MD5 (single-part ETag) and n_records; resumable curl transfers."
+size_bytes = 541310976
+local_path = "downloads/openneuro_ds002778_biosemi_rest_eeg_counts_i32/bdf/"
+notes = "The bucket holds 46 .bdf recordings (571,309,056 bytes). 44 are native BioSemi ActiveTwo files (version field '24BIT', digital range -8388608..8388607, physical -262144..262143 uV, 'HP: DC; LP: 104 Hz'). Two (sub-pd6/ses-on, 289 s, and sub-pd16/ses-on, 187 s; both from a 50 Hz-mains site with a 'Startdate 22-Apr-2020' header) were re-exported by another writer with an empty version field, digital range -32768..32767 and per-channel physical scaling, i.e. rescaled 16-bit values in a 24-bit container. They are a different representation, so selection.tsv marks them exclude_16bit_reexport and they are never fetched. discover.sh reproduces this classification from header range GETs only."
+
+[local_paths]
+downloads = "downloads/openneuro_ds002778_biosemi_rest_eeg_counts_i32/"
+filtered = "filtered/openneuro_ds002778_biosemi_rest_eeg_counts_i32/"
+index = "index/openneuro_ds002778_biosemi_rest_eeg_counts_i32/"
+samples = "samples/openneuro_ds002778_biosemi_rest_eeg_counts_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/openneuro_ds002778_biosemi_rest_eeg_counts_i32/samples.jsonl"
+summary = "Validate the CC0 dataset description, fetch the 44 pinned native BioSemi 24-bit BDF recordings, require an identical strict header layout in each, de-multiplex the 32 scalp channels from the 1-s data records, sign-extend each 3-byte count to int32 and write one channel-major little-endian int32 sample per recording."
+deterministic_notes = "Layout required in every kept file (any deviation is fatal, nothing is re-mapped): magic 0xFF+'BIOSEMI', version '24BIT', header 10,752 bytes, ns=41 with labels Fp1..Cz (slots 1-32), EXG1..EXG8, Status; 512 samples per record for every signal; record duration 1 s; for the 32 scalp channels transducer 'Active Electrode', unit uV, physical -262144..262143, digital -8388608..8388607, prefilter 'HP: DC; LP: 104 Hz'; n_records > 0 (n_records=-1 is an error) and equal to the pinned value; file size = 256*(41+1) + n_records*41*512*3. Samples are written in selection.tsv order. Degeneracy: a recording fails if all 32 channels are constant, if fewer than 16 channels span >=200 counts, or if its payload duplicates another; individual railed (value at -8388608 or 8388607) or flat channels are kept and flagged in the index (railed_channels, flat_channels, channel_railed_count, channel_longest_flat_run). Floor: 44 samples, median about 3.1M values, far above the 10,000-value / 1,000-value-median floor."
+
+[[series]]
+id = "biosemi_scalp_eeg_counts_i32"
+description = "Raw BioSemi ActiveTwo 24-bit ADC counts of the 32 scalp EEG electrodes, one whole eyes-open resting-state recording per sample, channel-major."
+semantic_meaning = "Signed BioSemi ActiveTwo ADC counts of 32 active scalp electrodes (10-20 positions Fp1, AF3, F7, F3, FC1, FC5, T7, C3, CP1, CP5, P7, P3, Pz, PO3, O1, Oz, O2, PO4, P4, P8, CP6, CP2, C4, T8, FC6, FC2, F4, F8, AF4, Fp2, Fz, Cz), sampled at 512 Hz for one resting-state session of about 3 minutes. Recordings are unreferenced (each electrode against the CMS/DRL common-mode loop), DC-coupled with a 104 Hz hardware low-pass; 1 count = 524287/16777215 uV (about 31.25 nV). Each channel carries a large electrode-specific DC offset (measured whole-recording channel means -849,513 to +865,730 counts, median -50,590; 89.46% of values lie outside int16; no railed or flat channel in the 44 recordings) with EEG modulation of a few hundred to a few thousand counts on top."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "BDF stores each sample natively as a 24-bit little-endian two's-complement integer. The only transformation is lossless sign extension of every 3-byte value to a 4-byte int32 (byte 3 = 0x00 or 0xFF copied from the sign bit) and de-multiplexing from record-major to channel-major order. No scaling, re-referencing, offset removal, filtering or resampling. int32 is the smallest standard width holding 24-bit counts; the DC offsets put most values far outside the int16 range (89.46% of values, as reported by build/verify). Per-channel DC offsets (whole-recording means, in counts) are recorded per sample in the index as channel_dc_offset_counts and summarised in filtered/.../ingest_stats.json."
+source_resources = ["native_bdf_recordings"]
+source_format = "BioSemi BDF (24-bit EDF variant): 10,752-byte ASCII header followed by 1-s data records, each holding 41 signals x 512 samples of 3-byte little-endian two's-complement integers, signal-major within the record"
+source_field = "BDF data-record samples of signal slots 1-32 (labels Fp1..Cz, transducer 'Active Electrode')"
+filtered_input_path = "filtered/openneuro_ds002778_biosemi_rest_eeg_counts_i32/ingest_stats.json"
+filtering = "Keep the 44 native 24-bit recordings (16 healthy-control sessions, 13 PD ses-on and 15 PD ses-off; the 2 16-bit re-exports are excluded, see resources). Keep signal slots 1-32 (scalp electrodes) and every sample of every data record. Exclude EXG1..EXG8 (external electrodes at different placements, labelled BIP) and the Status trigger/status word (TRI) entirely; they are not emitted in any series."
+missing_value_policy = "BDF has no missing-value sentinel and no data record is dropped. Every sample is kept in source order; nothing is clipped, imputed or removed. Values at the digital extremes (railed electrodes) and constant channels are kept and flagged in the index. Size/MD5/versionId changes, any header deviation, n_records <= 0, size not matching n_records, all-constant recordings, fewer than 16 channels spanning >=200 counts and duplicate payloads are fatal in build and verify alike."
+conversion = "For each recording with n_records R, gather for every scalp channel c in 0..31 the 1,536-byte block at offset 10752 + r*62976 + c*1536 for r = 0..R-1, sign-extend each 3-byte LE value to LE int32 (sign byte built with a 256-entry translate table, no per-sample Python arithmetic), and write the 32 channel streams one after another. Element c*(512*R) + t of the output is channel c (Fp1..Cz order) at time sample t, i.e. a C-order [32, 512*R] int32 matrix."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian signed-int32 BioSemi EEG ADC counts, channel-major [32, samples]"
+sample_geometry = "channel_major_multichannel_eeg_matrix_2d"
+sample_rank = 2
+sample_axes = ["channel", "time_sample"]
+sample_rate_hz = 512.0
+natural_record_kind = "one_subject_session_resting_state_biosemi_eeg_recording"
+sample_count = 44
+total_size_bytes = 562823168
+output_path = "samples/openneuro_ds002778_biosemi_rest_eeg_counts_i32/biosemi_scalp_eeg_counts_i32/"

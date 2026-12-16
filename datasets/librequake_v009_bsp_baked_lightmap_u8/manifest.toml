@@ -1,0 +1,80 @@
+manifest_version = 1
+dataset_id = "librequake_v009_bsp_baked_lightmap_u8"
+name = "LibreQuake v0.09-beta Compiled-Map Baked Lightmaps (BSP LIGHTING lump) UInt8"
+description = "Compiler-baked monochrome light levels (one uint8 per 16-texel luxel, per-face blocks) from every distinct lit compiled map of the BSD-3 LibreQuake v0.09-beta full release, one sample per map."
+homepage = "https://github.com/lavenderdotpet/LibreQuake"
+
+[license]
+name = "BSD 3-Clause License (LibreQuake project assets)"
+spdx = "BSD-3-Clause"
+url = "https://github.com/lavenderdotpet/LibreQuake/blob/v0.09-beta/docs/COPYING"
+citation = "LibreQuake v0.09-beta, Contributors to the LibreQuake project, https://github.com/lavenderdotpet/LibreQuake/releases/tag/v0.09-beta"
+notes = "docs/COPYING (shipped as full/id1/docs/COPYING in the archive) is the BSD 3-Clause text, 'Copyright (c) 2019-2023 Contributors to the LibreQuake project'. docs/README-IMPORTANT-LICENCE-INFO scopes the two licenses: 'bsd3 is permissive and is what all the models textures and sounds are under' and 'gpl2 is more restrictive and just applies to the quakec, progs.dat and pop.lmp'. Compiled maps are not QuakeC, progs.dat, or pop.lmp, so they fall under the project-wide BSD-3 license; the note does not name maps explicitly, which is stated here rather than hidden. The archive also ships docs/freedoom-docs/ (Freedoom's own BSD-3 COPYING.adoc, CREDITS, README); LibreQuake reuses documentation from Freedoom, and no Freedoom map data is involved. download.sh fails if either license text changes. BSD-3 attribution: retain the copyright notice and CREDITS reference when redistributing."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official GitHub release asset of the LibreQuake project (tag v0.09-beta, published 2025-11-05), pinned by byte size and the GitHub-published SHA-256 digest."
+usage_notes = "Synthetic game-level illumination produced by a light compiler; no personal data."
+
+[[origins]]
+id = "librequake_github"
+name = "LibreQuake GitHub releases"
+url = "https://github.com/lavenderdotpet/LibreQuake/releases/tag/v0.09-beta"
+type = "repository"
+notes = "Release v0.09-beta. Map build flags are in lq1/maps/compile_maps.py and lq1/maps/src/-buildconfigs-/ at the tag (ericw-tools qbsp -bspx / vis / light, typically -extra4 -bounce -dirt; no -lmscale)."
+
+[[resources]]
+id = "full_zip"
+origin = "librequake_github"
+url = "https://github.com/lavenderdotpet/LibreQuake/releases/download/v0.09-beta/full.zip"
+type = "archive"
+version = "v0.09-beta"
+access = "Direct public download (GitHub release asset, redirected to objects.githubusercontent.com); resumable with curl -C -."
+size_bytes = 115678161
+sha256 = "623e463b35811216244f9ba15e0c45abc1765288650b5e3d36a899b35e4bcf3d"
+local_path = "downloads/librequake_v009_bsp_baked_lightmap_u8/full.zip"
+notes = "Contains full/id1/pak0.pak (94,730,968 B), full/id1/pak1.pak (100,635,264 B) and 13 loose full/id1/maps/lqdm*.bsp deathmatch maps. Per build_components.json at the tag: pak0 holds dev, start, lq_e0m1-8, lq_e1m1-8 and 12 b_* brush models; pak1 holds lq_e2m1-7, lq_e3m1-7, lq_e4m1-8, lq_end and b_exbox2."
+
+[local_paths]
+downloads = "downloads/librequake_v009_bsp_baked_lightmap_u8/"
+filtered = "filtered/librequake_v009_bsp_baked_lightmap_u8/"
+index = "index/librequake_v009_bsp_baked_lightmap_u8/"
+samples = "samples/librequake_v009_bsp_baked_lightmap_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/librequake_v009_bsp_baked_lightmap_u8/samples.jsonl"
+summary = "Read the pinned full.zip with Python zipfile, parse the two Quake PACK archives and the loose maps directory, parse each maps/*.bsp header, and write each retained map's LIGHTING lump (lump 8) unchanged as one raw uint8 sample."
+deterministic_notes = "full.zip pinned by size and SHA-256; PACK and BSP directory ranges validated against the buffer size; candidates processed in (map name, container) order; exclusions: b_* brush models, LIGHTING lumps under 1,000 bytes, maps carrying BSPX LMSHIFT (non-4), DECOUPLED_LM, LMOFFSET, LMSTYLE or LMSTYLE16, maps with any face lightofs outside the lump, maps whose computed face blocks (QuakeSpasm CalcSurfaceExtents: double math stored as float32) plus 4-byte alignment gaps do not tile the lump exactly, exact LIGHTING duplicates, and maps whose geometry lumps (planes, vertexes, edges, surfedges) are identical to an already kept map. Per-map inventory with reasons, BSPX lump names and face-block statistics is written to filtered/<id>/ingest_stats.json. verify.sh re-reads the archive, re-derives every lump byte-for-byte, re-checks lightofs bounds, exact face-block tiling and padding accounting, rejects duplicates and degenerate maps, and checks floors and manifest totals."
+
+[[series]]
+id = "bsp_lighting_luxels_u8"
+description = "Baked static light level per lightmap luxel for one compiled LibreQuake map."
+semantic_meaning = "Each byte is the light level (0 dark .. 255 brightest; the engine treats 128 as nominal full-bright and above as overbright) that the ericw-tools light compiler computed for one luxel, i.e. one sample on the 16x16-texel lightmap grid of a world or brush-entity face, including direct lights, bounce and dirt (ambient-occlusion) terms. Luxels are grouped into per-face rectangular blocks of w x h bytes, row-major, at the face's lightofs; faces with several lightstyles store one block per style consecutively. ericw-tools 4-byte aligns each face's block run, so 0-3 zero bytes follow each run (about 3% of the lump; counted per map in the index as alignment_padding_bytes)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native uint8 values exactly as stored in the BSP file and read by the engine; no scaling, reordering or remapping. The coloured .lit sidecars and any BSPX RGBLIGHTING lumps (interleaved RGB triplets) are not used."
+source_resources = ["full_zip"]
+source_format = "Quake BSP (version 29 / BSP2) compiled map inside a Quake PACK archive or loose in full/id1/maps/, inside the release ZIP"
+source_field = "BSP LIGHTING lump (per-face luxel light levels)"
+filtered_input_path = "filtered/librequake_v009_bsp_baked_lightmap_u8/ingest_stats.json"
+filtering = "All maps/*.bsp in pak0.pak and pak1.pak plus loose full/id1/maps/*.bsp. Excluded (and listed with reason in ingest_stats.json): b_* brush-model item boxes; LIGHTING lumps under 1,000 bytes; maps with layout-changing BSPX lumps (LMSHIFT other than 4, DECOUPLED_LM, LMOFFSET, LMSTYLE, LMSTYLE16); maps with a face lightofs outside the lump; maps whose face blocks do not tile the lump exactly (none occurred); exact LIGHTING duplicates; and same-geometry relit copies (placeholder transition rooms)."
+missing_value_policy = "No missing values exist in a LIGHTING lump: unlit faces (sky, water, specials) have lightofs = -1 and contribute no bytes. Alignment zeros are kept as stored. A malformed PACK or BSP directory (range outside the buffer) is fatal."
+conversion = "Slice bytes [ofs, ofs+len) of BSP lump 8 and write them unchanged as <map_name>.u8; uint8, so byte order is irrelevant (declared little)."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw uint8 BSP LIGHTING lump"
+sample_geometry = "per_face_luxel_blocks_in_lightofs_order"
+sample_rank = 1
+sample_axes = ["luxel_in_lightofs_order"]
+natural_record_kind = "compiled_quake_map_bsp_lighting_lump"
+sample_count = 48
+total_size_bytes = 21128816
+output_path = "samples/librequake_v009_bsp_baked_lightmap_u8/bsp_lighting_luxels_u8/"
+measurement_type = "baked_lightmap"
+instrument_line = "quake_bsp29_light_compiler"
+archive_collection = "librequake_github_releases"

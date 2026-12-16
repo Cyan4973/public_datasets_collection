@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "gnomad_v41_exomes_allele_number_all_sites_u32"
+name = "gnomAD v4.1 Exomes Per-Site Allele Number (AN) at All Callable Sites, Whole Autosomes chr8-chr22, UInt32"
+description = "Allele number (AN, the number of called alleles) at every listed site of the gnomAD v4.1 exomes allele_number_all_sites table (730,947 exomes, GRCh38), for the 15 complete autosomes chr8..chr22; one uint32 vector per chromosome in coordinate order."
+homepage = "https://gnomad.broadinstitute.org/downloads"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal (public domain dedication)"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "gnomAD v4.1 (Genome Aggregation Database), Broad Institute; release announcement https://gnomad.broadinstitute.org/news/2024-04-gnomad-v4-1/. Requested acknowledgement: 'This includes data from the gnomAD v4.1 release.'"
+notes = "The gnomAD terms of use (source: https://raw.githubusercontent.com/broadinstitute/gnomad-browser/main/browser/about/policies/terms.md, retrieved 2026-12-16, sha256 d04bcf050eed4f4d78c571b59670d446bdae793c2d14d269dd6030ffba5e27ec; rendered at https://gnomad.broadinstitute.org/terms) state: 'The primary data from the gnomAD exomes and genomes are available free of restrictions under the Creative Commons Zero Public Domain Dedication. This means that you can use it for any purpose without legally having to give attribution.' Attribution is requested, not required. The only restricted annotations named there (SpliceAI, CC BY-NC) are not part of this table. The terms also say 'All users of gnomAD data agree to not attempt to reidentify participants'; this recipe emits only cohort-level counts."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official gnomAD release object on the public, non-requester-pays AWS Open Data bucket gnomad-public-us-east-1 (anonymous HTTPS, Accept-Ranges: bytes). AN is an aggregate over 730,947 exomes per genomic position; no individual-level genotypes, sample IDs or phenotypes are present in the source table or the output."
+usage_notes = "Cohort-level per-site called-allele counts. Do not attempt re-identification (gnomAD terms). Acknowledge gnomAD v4.1 where possible."
+
+[[origins]]
+id = "gnomad_public_aws"
+name = "gnomAD public release bucket (AWS Open Data, us-east-1)"
+url = "https://gnomad-public-us-east-1.s3.amazonaws.com/release/4.1/tsv/exomes/"
+type = "bucket"
+notes = "ListObjectsV2 on release/4.1/tsv/ (2026-12-16) shows the exomes AN table (1,149,738,480 B, 2024-04-17) and the separate genomes AN table (12,012,641,029 B), which this recipe does not use. No tabix index is published for the TSV."
+
+[[resources]]
+id = "an_header_block"
+origin = "gnomad_public_aws"
+url = "https://gnomad-public-us-east-1.s3.amazonaws.com/release/4.1/tsv/exomes/gnomad.exomes.v4.1.allele_number_all_sites.tsv.bgz"
+type = "other"
+version = "gnomAD v4.1 exomes; S3 ETag \"cec6eec6e09f9497d8c33ba8b2280a07-69\", version id mIi5dQdYRdF5kaBdZJ8b_NoaEOc37qaI, Last-Modified 2024-04-17T18:22:32Z"
+access = "HTTP Range bytes=0-83 (the first BGZF block)."
+size_bytes = 84
+sha256 = "7374049a532716f9b3e183af6c12a54d2aa4c37d2328394e25081cfa50a9e9a8"
+local_path = "downloads/gnomad_v41_exomes_allele_number_all_sites_u32/header_block_0_83.bgzf"
+notes = "Decodes to exactly the header line 'locus AN outside_broad_capture_region outside_ukb_capture_region outside_broad_calling_region outside_ukb_calling_region' (tab-separated)."
+
+[[resources]]
+id = "an_chromosome_ranges"
+origin = "gnomad_public_aws"
+url = "https://gnomad-public-us-east-1.s3.amazonaws.com/release/4.1/tsv/exomes/gnomad.exomes.v4.1.allele_number_all_sites.tsv.bgz"
+type = "other"
+version = "gnomAD v4.1 exomes; object size 1,149,738,480 B and ETag checked by download.sh before any range request"
+access = "15 HTTP Range requests, one per chromosome chr8..chr22, with the byte bounds pinned in chromosomes.tsv. Each range starts one BGZF block before the block holding the chromosome's first row and ends one block after the block holding the next chromosome's first row; adjacent ranges overlap by 2-3 blocks."
+size_bytes = 626676407
+sha256 = "see chromosomes.tsv (per-range sha256 and row count, pinned from the first driver download 2026-12-16)"
+local_path = "downloads/gnomad_v41_exomes_allele_number_all_sites_u32/ranges/"
+notes = "Bounds were found by discover.py: a 25 MB-step scan of the first row after resyncing on the BGZF magic, then bisection with ~140 KB range probes, then a block walk around each transition. The file order is chr1..chr22, chrX (chrX starts at byte 1,103,642,560). download.sh validates that each range tiles exactly into CRC-valid BGZF blocks and that the pinned prev_last_locus -> first_locus and last_locus -> next_first_locus transitions appear in its edge blocks."
+
+[local_paths]
+downloads = "downloads/gnomad_v41_exomes_allele_number_all_sites_u32/"
+filtered = "filtered/gnomad_v41_exomes_allele_number_all_sites_u32/"
+index = "index/gnomad_v41_exomes_allele_number_all_sites_u32/"
+samples = "samples/gnomad_v41_exomes_allele_number_all_sites_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/gnomad_v41_exomes_allele_number_all_sites_u32/samples.jsonl"
+summary = "Fetch 15 whole-chromosome byte ranges of the BGZF-compressed gnomAD v4.1 exomes allele_number_all_sites TSV, decode the BGZF blocks with pure-stdlib zlib, and emit the AN column of each autosome chr8..chr22 as one uint32 little-endian vector in file (coordinate) order."
+deterministic_notes = "Scope is fixed to the contiguous autosomes chr8..chr22 (chr1-chr7 omitted only to keep primary output near 0.5 GB; chrX/chrY excluded because hemizygous ploidy changes the AN scale). Object size, ETag, header-block sha256, range bounds, boundary loci, per-range sha256s and per-chromosome row counts are pinned. build.sh rejects: rows outside the prev/target/next chromosome sequence, a missing preceding or following chromosome (incomplete range), loci that are not strictly increasing, non-integer or negative AN, odd AN, AN above 2 x 730,947 = 1,461,894, boolean flags other than true/false, and first/last loci that differ from the pins. verify.sh re-decodes each range with Python's gzip multi-member reader and an independent regex row parser, compares bytes, and rejects degenerate samples (fewer than 1,000 distinct values, zero fraction >= 0.95, max <= 65535) and an aggregate share of values above 65535 below 10%."
+
+[[series]]
+id = "gnomad_v41_exomes_allele_number_all_sites_u32"
+description = "gnomAD v4.1 exomes allele number (AN) at each listed site of one autosome, in coordinate order."
+semantic_meaning = "AN is the number of called alleles at a genomic position across the 730,947 gnomAD v4.1 exomes (2 per diploid sample with a genotype call at that position), i.e. the per-site denominator of allele frequency. gnomAD v4.1 computed it 'across all callable sites', including loci without observed variation. It is driven by capture design and coverage: 0 outside the callable region of both capture kits, low values at target edges, and plateaus up to 1,461,894 (= 2 x 730,947) with base-to-base fluctuation on target. One sample = one whole autosome; element i is the AN of the i-th listed site (listed sites are strictly increasing GRCh38 positions, not every base)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "AN is a native non-negative integer column in the source TSV; the decimal token is stored unchanged as uint32. Values routinely exceed 65535, so uint32 is the native fitting width."
+source_resources = ["an_chromosome_ranges", "an_header_block"]
+source_format = "BGZF-compressed TSV (Hail export), columns locus, AN, outside_broad_capture_region, outside_ukb_capture_region, outside_broad_calling_region, outside_ukb_calling_region"
+source_field = "AN column (allele number at the site)"
+filtered_input_path = "filtered/gnomad_v41_exomes_allele_number_all_sites_u32/ingest_stats.json"
+filtering = "All rows of chr8..chr22, every listed site kept, no value filtering. The locus column and the four boolean region flags are validated but not emitted. Rows of the neighbouring chromosomes that the block-aligned ranges include are used only as completeness evidence and are discarded."
+missing_value_policy = "The source has no missing marker for AN: 0 is a real value (no called alleles). Any empty, non-integer, negative, odd or above-1,461,894 AN token, any malformed row, and any incomplete chromosome is fatal. No values are imputed or dropped."
+conversion = "Decompress the BGZF blocks of each range (CRC32/ISIZE checked), skip the partial first line and the preceding chromosome's rows, parse each <chrom> row 'chrN:pos<TAB>AN<TAB>4 flags', and write int(AN) as '<I'. Stop at the first row of the next chromosome. One file per chromosome; no concatenation across chromosomes."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw uint32 little-endian vector, one value per listed site"
+sample_geometry = "per_site_vector_in_coordinate_order"
+sample_rank = 1
+sample_axes = ["listed_site"]
+natural_record_kind = "chromosome_allele_number_track"
+sample_count = 15
+total_size_bytes = 484597708
+output_path = "samples/gnomad_v41_exomes_allele_number_all_sites_u32/gnomad_v41_exomes_allele_number_all_sites_u32/"

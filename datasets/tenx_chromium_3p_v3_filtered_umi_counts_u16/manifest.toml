@@ -1,0 +1,96 @@
+manifest_version = 1
+dataset_id = "tenx_chromium_3p_v3_filtered_umi_counts_u16"
+name = "10x Genomics Chromium Single Cell 3' v3/v3.1 Filtered Gene-Barcode Matrices: Nonzero Gene-Expression UMI Counts, UInt16"
+description = "Native integer unique-molecular-identifier (UMI) counts of every nonzero Gene Expression entry of Cell Ranger's filtered_feature_bc_matrix for 22 public CC BY 4.0 10x Genomics Chromium Single Cell 3' v3/v3.1 (standard-throughput, whole-cell, cellranger count) libraries, processed with Cell Ranger 3.0.0, 3.0.2, 4.0.0 or 6.0.0: one sample per library, values in stored Matrix Market order."
+homepage = "https://www.10xgenomics.com/datasets"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "10x Genomics public Chromium Single Cell 3' datasets, https://www.10xgenomics.com/datasets; follow the 10x Genomics citation guidelines (https://www.10xgenomics.com/support/software/cell-ranger/latest/miscellaneous/cr-citations)."
+notes = "Each of the 22 10x Genomics dataset pages states 'This dataset is licensed under the Creative Commons Attribution 4.0 International (CC BY 4.0) license.' The live pages sit behind a browser checkpoint, so the statement is verified on pinned raw Wayback (id_) snapshots (scripts/pages.tsv). download.sh re-fetches them and fails unless each page carries the license sentence, the CC BY 4.0 link, the exact tarball URL of its library, and 'Cell Ranger <version>'."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official 10x Genomics CloudFront distribution (cf.10xgenomics.com/samples/cell-exp/). Human samples are de-identified vendor demonstration material (commercial PBMC donors, dissociated tumour cells from tissue vendors). Only per-(gene, cell) UMI count values are emitted: no barcodes, gene names or reads."
+usage_notes = "Keep attribution to 10x Genomics."
+
+[[origins]]
+id = "tenx_cell_exp_cdn"
+name = "10x Genomics public datasets (Chromium single-cell gene expression)"
+url = "https://cf.10xgenomics.com/samples/cell-exp/"
+type = "bucket"
+notes = "Per-library directories <cellranger_version>/<library>/ holding <library>_filtered_feature_bc_matrix.tar.gz; HTTP Range honoured (206)."
+
+[[origins]]
+id = "wayback_license_pages"
+name = "Internet Archive snapshots of the 10x Genomics dataset pages"
+url = "https://web.archive.org/web/20260728153544/https://www.10xgenomics.com/datasets/10-k-pbm-cs-from-a-healthy-donor-v-3-chemistry-3-standard-3-0-0"
+type = "website"
+notes = "22 pinned id_ snapshots (scripts/pages.tsv, 2026-04-19 to 2026-08-15), one per library page."
+
+[[resources]]
+id = "filtered_matrix_tarballs"
+origin = "tenx_cell_exp_cdn"
+url = "https://cf.10xgenomics.com/samples/cell-exp/<version>/<library>/<library>_filtered_feature_bc_matrix.tar.gz"
+type = "archive"
+version = "Cell Ranger 3.0.0 (9 libraries, objects 2018-11/12), 3.0.2 (6, 2019-05), 4.0.0 (4, 2020-07/10), 6.0.0 (3, 2021-03)"
+access = "Anonymous HTTPS GET, resumable (curl -C -). download.sh first checks object size and ETag against scripts/libraries.tsv, then validates full gzip integrity, the three members (matrix.mtx.gz, features.tsv.gz, barcodes.tsv.gz), the Matrix Market coordinate-integer header, dims against features/barcodes, at least 20,000 Gene Expression features, and the pinned SHA-256."
+size_bytes = 1059761107
+sha256 = ""
+local_path = "downloads/tenx_chromium_3p_v3_filtered_umi_counts_u16/matrices/"
+notes = "22 tarballs, 5.5 MB to 137.7 MB each. Per-object size, ETag and SHA-256 pinned in scripts/libraries.tsv for all 22 objects (SHA-256 taken from the 2026-12-16 download's check-tar log) and enforced by download.sh, build and verify; also recorded in the sample index (source_sha256)."
+
+[[resources]]
+id = "license_page_snapshots"
+origin = "wayback_license_pages"
+url = "http://web.archive.org/web/<timestamp>id_/https://www.10xgenomics.com/datasets/<slug>"
+type = "file"
+version = "Wayback snapshots 2026-04-19 to 2026-08-15"
+access = "Anonymous HTTP GET of the raw archived HTML."
+size_bytes = 6100000
+sha256 = ""
+local_path = "downloads/tenx_chromium_3p_v3_filtered_umi_counts_u16/pages/"
+notes = "Per-snapshot SHA-256 pinned in scripts/pages.tsv (mismatch is a warning; the license-content check is fatal). About 265-290 KB each."
+
+[local_paths]
+downloads = "downloads/tenx_chromium_3p_v3_filtered_umi_counts_u16/"
+filtered = "filtered/tenx_chromium_3p_v3_filtered_umi_counts_u16/"
+index = "index/tenx_chromium_3p_v3_filtered_umi_counts_u16/"
+samples = "samples/tenx_chromium_3p_v3_filtered_umi_counts_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/tenx_chromium_3p_v3_filtered_umi_counts_u16/samples.jsonl"
+summary = "Open each pinned filtered_feature_bc_matrix tarball with tarfile, build a Gene Expression row mask from features.tsv.gz column 3, stream matrix.mtx.gz, keep the value of every entry whose row is a Gene Expression feature, and write one little-endian uint16 stream per library in stored order."
+deterministic_notes = "Pinned library list, object sizes, ETags and SHA-256 (scripts/libraries.tsv); stored Matrix Market order kept without re-sorting: column-major by cell barcode; within each cell, the 10 Gene-Expression-only Cell Ranger 3.0.0/3.0.2 libraries list gene rows in descending order and the 12 others in ascending order; build and verify assert strictly monotonic rows in one direction per library and record it as within_cell_row_order in the index; columns must be non-decreasing. Every value must satisfy 1 <= v <= 65535 (fatal otherwise, never clipped); entry count must equal header nnz; dims must equal feature and barcode counts. verify.sh re-derives each sample through an independent path (streaming tar, zlib inflate, text features parse, set-based row filter, int.to_bytes packing) and checks byte equality, per-sample SHA-256, source SHA-256, kept + dropped = nnz, index stats from the stored uint16 values, fraction of ones < 0.80, >= 100 distinct values, >= 100,000 values per library, no duplicate leading content across libraries, and manifest totals."
+
+[[series]]
+id = "chromium_3p_gex_umi_count_u16"
+description = "Nonzero per-(gene, cell) UMI counts of one Chromium Single Cell 3' v3/v3.1 library's Cell Ranger filtered gene-barcode matrix, Gene Expression features only."
+semantic_meaning = "Number of distinct UMI-tagged cDNA molecules Cell Ranger assigned to a gene in a cell barcode called as a cell (deduplicated molecule count, unitless integer >= 1). Zero entries are implicit in the sparse matrix and are not emitted."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Cell Ranger stores counts as integers (Matrix Market 'coordinate integer'); every Gene Expression value is checked to lie in [1, 65535], so uint16 is lossless. Realized per-library maxima are 1,415 to 26,207 (pbmc_10k_protein_v3 highest) with 50-69% ones; all 22 libraries lie within [1, 65535]."
+source_resources = ["filtered_matrix_tarballs"]
+source_format = "Cell Ranger filtered_feature_bc_matrix (Matrix Market coordinate integer matrix.mtx.gz + features.tsv.gz + barcodes.tsv.gz in a tar.gz)"
+source_field = "matrix.mtx.gz entry value (UMI count) for rows whose features.tsv.gz feature_type is 'Gene Expression'"
+filtered_input_path = "filtered/tenx_chromium_3p_v3_filtered_umi_counts_u16/ingest_stats.json"
+filtering = "All entries of the filtered (cell-called) matrix whose feature row is 'Gene Expression' are kept. Antibody Capture rows (TotalSeq-B feature barcoding in the *_protein_v3, *_CSP_1K and TotalSeq_B libraries) are dropped. Raw (unfiltered) matrices, 5', multiome, v2 chemistry, LT/HT, nuclei, multiplexed (CellPlex/multi), barnyard and CRISPR-screen libraries are out of scope."
+missing_value_policy = "The source has no missing values; absent entries mean zero and are not emitted. Values outside [1, 65535], malformed lines, out-of-range or decreasing column indices, row indices outside the feature list, and entry-count/nnz mismatches are fatal in build and verify."
+conversion = "Entry 'row col value' -> keep value if row is a Gene Expression feature -> uint16 little-endian; concatenated into one raw array per library in the stored Matrix Market order kept without re-sorting: column-major by cell barcode; within each cell, the 10 Gene-Expression-only Cell Ranger 3.0.0/3.0.2 libraries list gene rows in descending order and the 12 others in ascending order; build and verify assert strictly monotonic rows in one direction per library and record it as within_cell_row_order in the index. Cell boundaries and gene indices are not emitted."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw little-endian uint16 nonzero UMI-count stream"
+sample_geometry = "1d_sequence"
+sample_rank = 1
+sample_axes = ["nonzero_matrix_entry"]
+natural_record_kind = "cellranger_library_filtered_feature_bc_matrix"
+sample_count = 22
+total_size_bytes = 562019718
+output_path = "samples/tenx_chromium_3p_v3_filtered_umi_counts_u16/chromium_3p_gex_umi_count_u16/"

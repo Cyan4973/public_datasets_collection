@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "xatu_execution_block_base_fee_per_gas_wei_u64"
+name = "ethPandaOps Xatu Canonical Execution Blocks: Ethereum Mainnet EIP-1559 Base Fee per Gas (wei, uint64), One UTC Month per Sample, 2021-08 to 2023-12"
+description = "The protocol base fee per gas (wei) of every canonical Ethereum mainnet block from the London fork (block 12,965,000, 2021-08-05) to the last block of 2023 (block 18,908,894), as exported by ethPandaOps Xatu (table canonical_execution_block, CC BY 4.0). One sample per UTC calendar month of block time (29 samples, 171k-223k blocks each), values in block order as little-endian uint64. The base fee is set deterministically by EIP-1559 from the parent block's gas usage (each step changes it by at most 1/8), giving an integer multiplicative random walk from 1e9 wei (the London initial value) up to the order of 1e12 wei during congestion spikes."
+homepage = "https://github.com/ethpandaops/xatu-data"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://github.com/ethpandaops/xatu-data/blob/master/README.md"
+citation = "ethPandaOps, Xatu data (mainnet canonical_execution_block), https://github.com/ethpandaops/xatu-data, CC BY 4.0."
+notes = "The xatu-data README states 'This work is licensed under CC BY 4.0' and, in its License section, 'Code: MIT; Data: CC BY (https://creativecommons.org/licenses/by/4.0/deed.en)'. The schema page schema/canonical_execution_.md documents the exact data.ethpandaops.io/xatu/NETWORK/databases/default/canonical_execution_block/1000/CHUNK_NUMBER.parquet objects fetched here. CC BY 4.0 permits redistribution and derivative use with attribution. Same source host and license as the accepted xatu_beacon_validator_balances_gwei_u64 and xatu_mev_relay_builder_bid_value_wei_u64 recipes (different tables and quantities)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ethPandaOps public parquet bucket (Cloudflare, anonymous). Whole 1000-block chunk files are fetched; only block_number, block_date_time and base_fee_per_gas are decoded. The author (fee recipient address) and extra_data columns are present in the downloaded files but never decoded or emitted."
+usage_notes = "Public blockchain protocol data (a per-block price set by consensus rules). No personal or sensitive content in the emitted values."
+
+[[origins]]
+id = "ethpandaops_xatu"
+name = "ethPandaOps Xatu public parquet exports"
+url = "https://github.com/ethpandaops/xatu-data/blob/master/schema/canonical_execution_.md"
+type = "bucket"
+notes = "Parquet exports of the Xatu ClickHouse table default.canonical_execution_block, partitioned in chunks of 1000 on block_number (mainnet 0 .. 26,631,000 at probe time). Files are written by ClickHouse v24.2 with ZSTD, one row group of 1000 rows, 11 columns; base_fee_per_gas is a Nullable (OPTIONAL) INT64 column, null only before London."
+
+[[resources]]
+id = "canonical_execution_block_chunks"
+origin = "ethpandaops_xatu"
+url = "https://data.ethpandaops.io/xatu/mainnet/databases/default/canonical_execution_block/1000/<C>.parquet"
+type = "shard"
+version = "C = 12965000, 12966000, ..., 18908000 (5,944 chunks covering the months pinned in months.tsv); objects last modified 2024-10-21 (probed 2026-12-16)"
+access = "Public anonymous HTTPS GET of whole chunk files (55-70 KB each), batched in one sequential curl process."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/xatu_execution_block_base_fee_per_gas_wei_u64/chunks/<C>.parquet"
+notes = "Per-chunk integrity: each object's ETag is its single-part MD5 and must equal md5(body); the realized size, MD5 and Last-Modified of every chunk are written to downloads/<id>/chunks.tsv. Spot pins recorded in the author phase (size, MD5): 12965000.parquet 64,470 B 132bce6197365f1268b7c1e95ac91d44; 15000000.parquet 68,243 B a5580b09036451d19e52958ff3d30725; 18908000.parquet 59,301 B ff4967c3982296f5417e483500e75eff. Expected total about 370 MB (sum of sizes reported after download). size_bytes/sha256 are per chunk, not for the set."
+
+[local_paths]
+downloads = "downloads/xatu_execution_block_base_fee_per_gas_wei_u64/"
+extracted = "extracted/xatu_execution_block_base_fee_per_gas_wei_u64/"
+filtered = "filtered/xatu_execution_block_base_fee_per_gas_wei_u64/"
+index = "index/xatu_execution_block_base_fee_per_gas_wei_u64/"
+samples = "samples/xatu_execution_block_base_fee_per_gas_wei_u64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/xatu_execution_block_base_fee_per_gas_wei_u64/samples.jsonl"
+summary = "Fetch the 5,944 whole 1000-block parquet chunks covering London .. end of 2023 (ETag = MD5 checked, full semantic decode per chunk), decode block_number, block_date_time and base_fee_per_gas with a pure-stdlib parquet reader (Thrift compact, ZSTD via compression.zstd, dictionary pages, OPTIONAL definition levels with nulls fatal), split the contiguous block stream at the pinned UTC month boundaries, and write each month's base fees as little-endian uint64 in block order."
+deterministic_notes = "Pinned window: months.tsv lists the first and last block of each UTC calendar month of block_date_time, 2021-08 (from the London fork block 12,965,000, 2021-08-05 12:33:42 UTC) to 2023-12 (last block 18,908,894; block 18,908,895 is the first of 2024). Monthly boundary blocks were found in the author phase from chunk footers plus one full boundary chunk per month. build.sh requires every month to realize exactly its pinned block range with block_number strictly +1 (no gaps, no duplicates), every timestamp inside the month, the previous block's timestamp before the month start, and the EIP-1559 bound 8*|b[n]-b[n-1]| <= b[n-1] between all consecutive blocks; the 2024 blocks at the end of chunk 18908000 are discarded and counted. verify.sh re-derives the months independently by grouping on each block's own timestamp, checks per-chunk decoded base-fee min/max against the parquet footer statistics, requires the derived month ranges to equal months.tsv, compares bytes (sha256) and index fields, checks manifest totals and ingest stats, the step bound across the whole window (including chunk and month boundaries), base fee > 7 wei, and rejects constant samples or samples with < 1000 distinct values. The share of values below 2^32 is reported in ingest_stats.json and the verify summary."
+
+[[series]]
+id = "base_fee_per_gas_wei_u64"
+description = "EIP-1559 base fee per gas (wei) of every canonical Ethereum mainnet block in one UTC calendar month, in block order."
+semantic_meaning = "canonical_execution_block.base_fee_per_gas: the protocol base fee per unit of gas of each block header, burned for every unit of gas used. Computed by consensus rules from the parent block: b[n+1] = b[n] + b[n]*(gas_used[n] - target[n]) / target[n] / 8 in integer arithmetic (target = gas_limit / 2), so it is a multiplicative integer walk with steps of at most 12.5%. 2021-2023 values span roughly 1e9 (London initial value 1 gwei) to a few 1e12 wei, mostly 33-38 bits."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The header field is a 256-bit integer in the protocol; Xatu stores it as Nullable(UInt64) (parquet INT64, unsigned 64-bit logical type). All values in the window are non-null and far below 2^63, so they are written unchanged as uint64."
+source_resources = ["canonical_execution_block_chunks"]
+source_format = "Apache Parquet (ClickHouse v24.2, ZSTD), Xatu table default.canonical_execution_block"
+source_field = "base_fee_per_gas"
+filtered_input_path = "filtered/xatu_execution_block_base_fee_per_gas_wei_u64/"
+filtering = "Blocks 12,965,000 .. 18,908,894 (London fork through the last block of 2023, UTC), all of them: no sub-sampling. Pre-London blocks (null base fee) and 2024+ blocks (a lower-fee regime frequently below 2^32 wei) are outside the window."
+missing_value_policy = "base_fee_per_gas is OPTIONAL in the schema; definition levels are decoded and any null, any footer null_count > 0, a missing block, a duplicate block, a non-increasing timestamp, a base fee <= 7 wei or a step outside the EIP-1559 1/8 bound (plus the protocol's odd-gas-limit integer slack of prev/10M) is fatal (download rejects the chunk; build and verify abort). No values are imputed or dropped inside the window."
+conversion = "Thrift compact footer and page headers decoded; ZSTD pages decompressed with Python's compression.zstd; PLAIN dictionary page plus RLE_DICTIONARY data pages (and PLAIN fallback) decoded; definition levels (RLE/bit-packed hybrid, bit width 1) checked all-defined. Signed INT64 page values are all positive and are packed with array('Q') little-endian in block_number order. One file per UTC month of block_date_time: samples/<id>/base_fee_per_gas_wei_u64/month_<YYYY-MM>.bin."
+numeric_kind = "uint"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous numeric array"
+sample_geometry = "monthly_block_time_series"
+sample_rank = 1
+sample_axes = ["block (block_number order)"]
+natural_record_kind = "utc_calendar_month_of_canonical_blocks"
+sample_count = 29
+total_size_bytes = 47551160
+output_path = "samples/xatu_execution_block_base_fee_per_gas_wei_u64/base_fee_per_gas_wei_u64/"

@@ -1,0 +1,91 @@
+manifest_version = 1
+dataset_id = "usgs_bbs_fifty_stop_bird_counts_u8"
+name = "USGS North American Breeding Bird Survey 50-Stop Counts (2026 Release), UInt8 per Route"
+description = "Per-stop bird counts (Stop1..Stop50 of the 3-minute roadside point counts) from every standard (RPID 101) BBS run 1966-2025, one uint8 sample per BBS route holding all of that route's species-run records in source order."
+homepage = "https://www.sciencebase.gov/catalog/item/6a0b0b0ab66b0188da36aedd"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "Ziolkowski Jr., D.J., Lutmerding, M., Skalos, S.M., English, W.B., and Hudson, M-A.R., 2026, North American Breeding Bird Survey Dataset 1966 - 2025: U.S. Geological Survey data release, https://doi.org/10.5066/P144YU3S."
+notes = "ScienceBase item `rights` field: 'This work is marked with the Creative Commons Zero v1.0 Universal (CC0-1.0) public domain dedication; https://creativecommons.org/publicdomain/zero/1.0/.' download.sh re-checks this field on every run. Citation is requested, not required."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official USGS ScienceBase data release (Eastern Ecological Science Center, BBS program). Observer identities are not in the 50-stop tables and are not emitted."
+usage_notes = "Only integer bird counts are emitted. Route locations are public BBS route identifiers, not personal data. Sensitive-species location concerns do not apply at this aggregation (counts are already public in the release)."
+
+[[origins]]
+id = "usgs_sciencebase_bbs_2026"
+name = "USGS ScienceBase: 2026 Release - North American Breeding Bird Survey Dataset (1966 - 2025)"
+url = "https://doi.org/10.5066/P144YU3S"
+type = "data_portal"
+version = "2026 release, published 2026-05-28"
+notes = "ScienceBase item 6a0b0b0ab66b0188da36aedd. Annual release; earlier and later releases are separate items."
+
+[[resources]]
+id = "item_metadata"
+origin = "usgs_sciencebase_bbs_2026"
+url = "https://www.sciencebase.gov/catalog/item/6a0b0b0ab66b0188da36aedd?format=json"
+type = "api_query_result"
+version = "live"
+access = "Anonymous HTTPS GET."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/usgs_bbs_fifty_stop_bird_counts_u8/item.json"
+notes = "Used only to validate item identity, title, CC0 rights text, and the 50-StopData.zip size and provider MD5. Not pinned by hash because ScienceBase JSON carries volatile fields."
+
+[[resources]]
+id = "fifty_stop_zip"
+origin = "usgs_sciencebase_bbs_2026"
+url = "https://www.sciencebase.gov/catalog/file/get/6a0b0b0ab66b0188da36aedd?f=__disk__5b%2F8f%2F57%2F5b8f5740e0f92c49ed2679cef4605399c7ca0b87"
+type = "archive"
+version = "50-StopData.zip, 2026 release"
+access = "Anonymous HTTPS GET; the server ignores Range, so each attempt is a full single GET."
+size_bytes = 68998320
+md5 = "af3a5533a78a386760540f70d80cb240"
+sha256 = "eed5fc264a1af6074783685de96b433b1d5ce4a1f8e09528449dbd4f9ba03204"
+local_path = "downloads/usgs_bbs_fifty_stop_bird_counts_u8/50-StopData.zip"
+notes = "Contains 50-StopData/Fifty1.csv..Fifty10.csv (state groups), header RouteDataID,CountryNum,StateNum,Route,RPID,Year,AOU,Stop1..Stop50. Size and MD5 are taken from the ScienceBase file record; SHA-256 pinned from the first driver download (2026-12-16) and enforced by download.sh."
+
+[local_paths]
+downloads = "downloads/usgs_bbs_fifty_stop_bird_counts_u8/"
+filtered = "filtered/usgs_bbs_fifty_stop_bird_counts_u8/"
+index = "index/usgs_bbs_fifty_stop_bird_counts_u8/"
+samples = "samples/usgs_bbs_fifty_stop_bird_counts_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/usgs_bbs_fifty_stop_bird_counts_u8/samples.jsonl"
+summary = "Validate the pinned 50-StopData.zip, stream Fifty1..Fifty10.csv from the ZIP, keep RPID 101 standard runs, drop whole records containing a count >255, and emit one uint8 sample per BBS route (CountryNum, StateNum, Route) with its species-run records in file order, 50 stop counts per record."
+deterministic_notes = "Pinned ScienceBase item, file URL, size, provider MD5 and SHA-256. Headers must equal the expected 57-column list; (RouteDataID, AOU) must be unique, RouteDataID metadata consistent, each route contained in one CSV member; verify re-parses with an independent code path, rejects duplicated CSV rows, re-derives every sample's SHA-256, re-applies the >255 drop policy and compares drop counts, and rejects constant samples or degenerate value distributions. Samples are written in sorted route order; record order inside a sample is source file order."
+
+[[series]]
+id = "bbs_stop_count_u8"
+description = "Number of individuals of one bird species counted at each of the 50 stops of one standard BBS run, all runs and species of one route."
+semantic_meaning = "Integer count of individuals of one species (AOU code) detected by a trained observer within 0.25 mi during a 3-minute point count at each of 50 stops spaced 0.5 mi along a ~24.5 mi roadside BBS route, during one standard (RPID 101) run in the breeding season of one year. Heavily zero-inflated, overdispersed, with observer round-number heaping (10, 20, 50, ...) and occasional flock spikes."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Counts are native non-negative integers in the source CSV; they are written unchanged as uint8. Records with any stop count above 255 are dropped whole (never clipped) and logged."
+source_resources = ["fifty_stop_zip"]
+source_format = "CSV (ASCII, comma-separated) inside ZIP: 50-StopData/Fifty1.csv..Fifty10.csv"
+source_field = "Stop1..Stop50 stop-count columns of each species-run record"
+filtered_input_path = "filtered/usgs_bbs_fifty_stop_bird_counts_u8/ingest_stats.json"
+filtering = "Keep rows with RPID == 101 (standard BBS protocol runs); RPID 102/103/104/203/501/502 (replicate, non-standard, secondary-observer or other run types) are excluded so one generation process remains. RouteDataID, CountryNum, StateNum, Route, Year, AOU are used only for grouping and are recorded in the index, not emitted as samples."
+missing_value_policy = "The source has no blanks or sentinels in Stop columns; any non-integer, negative, or wrong-width row is fatal. Species absent from a run simply have no row (no all-zero rows are fabricated). A record (one species x one run) with any stop count > 255 is dropped whole and counted in ingest_stats.json (2026 release: 1,090 of 4,526,954 standard records, 1,334 values); verify.sh re-derives and checks the same drop count."
+conversion = "int(StopN) for N = 1..50 written as one byte each. Per route, records are concatenated row-major in source file order (record-major, stop-minor), so a sample is a [records x 50] matrix. File name route_c<CountryNum>_s<StateNum>_r<Route>.bin."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 matrix, row-major [records, 50 stops]"
+sample_geometry = "species_run_by_stop_count_matrix_2d"
+sample_rank = 2
+sample_axes = ["species_run_record", "stop"]
+natural_record_kind = "bbs_survey_route_all_standard_runs_species_by_stop_counts"
+sample_count = 5108
+total_size_bytes = 226293200
+output_path = "samples/usgs_bbs_fifty_stop_bird_counts_u8/bbs_stop_count_u8/"

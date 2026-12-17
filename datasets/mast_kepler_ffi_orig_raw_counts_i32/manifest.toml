@@ -1,0 +1,101 @@
+manifest_version = 1
+dataset_id = "mast_kepler_ffi_orig_raw_counts_i32"
+name = "Kepler Prime-Mission Uncalibrated Full-Frame Images (ffi-orig): Per-Channel Raw Co-Added CCD Counts, Int32"
+description = "Raw onboard co-added (270 x 6.02 s) CCD counts from 8 monthly Kepler prime-mission full-frame images (quarters 2-15, 2009-2012), 10-11 channels per image chosen so that each of the 84 sky groups appears exactly once (no re-exposure of the same sky), each channel image emitted whole (1070 x 1132 including collateral black, masked-smear and virtual-smear regions) as native int32."
+homepage = "https://archive.stsci.edu/missions-and-data/kepler"
+
+[license]
+name = "Creative Commons Zero (NASA science data license)"
+spdx = "CC0-1.0"
+url = "https://science.data.nasa.gov/about/license"
+citation = "NASA Kepler mission; Kepler full-frame images (ffi-orig), Mikulski Archive for Space Telescopes (MAST), STScI."
+notes = "The NASA science data license page states: 'Unless the data file is marked with a restrictive notice or license, data that is provided from a NASA-led mission including observations, engineering, calibration, and auxiliary data are licensed as Creative Commons Zero. There are no restrictions on the usage of these data.' Kepler is a NASA Discovery mission; the FFI headers (TELESCOP='Kepler', ORIGIN='STScI') carry no restrictive notice. download.sh refetches the page and requires both quoted phrases. Preserve Kepler/MAST attribution."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official MAST Kepler FFI directory (archive.stsci.edu/missions/kepler/ffi/); exact files, HDU byte ranges and sizes pinned in selection.tsv; every fetched piece is header-validated and its SHA-256 recorded."
+usage_notes = "Stellar-field CCD counts only; no human subjects or personal identifiers."
+
+[[origins]]
+id = "mast_kepler_ffi"
+name = "MAST Kepler full-frame image archive"
+url = "https://archive.stsci.edu/missions/kepler/ffi/"
+type = "data_portal"
+notes = "Apache directory listing with 155 *_ffi-orig.fits, 53 *_ffi-cal.fits and 53 *_ffi-uncert.fits (probed 2026-12-16). Only ffi-orig files that have an ffi-cal counterpart (the 53 science FFIs, quarters 0-16) are candidates; ffi-orig files without a cal pair are early commissioning or post-prime engineering frames and are excluded."
+
+[[resources]]
+id = "ffi_orig_channel_hdus"
+origin = "mast_kepler_ffi"
+url = "https://archive.stsci.edu/missions/kepler/ffi/<stem>_ffi-orig.fits"
+type = "file"
+version = "One channel per sky group, 84 in all (selection.tsv, 2026-12-16 repair 2); 8 prime-mission monthly FFIs: kplr2009231194831 (Q2), kplr2010049182302 (Q4), kplr2010140101631 (Q5), kplr2010326181728 (Q7), kplr2011240181752 (Q10), kplr2012060123308 (Q12), kplr2012151105138 (Q13), kplr2012341215621 (Q15); files last modified 2018 (MAST reprocessing), each 408,136,320 bytes"
+access = "Anonymous HTTPS with HTTP byte-range requests (Accept-Ranges: bytes)."
+size_bytes = 407944320
+sha256 = ""
+local_path = "downloads/mast_kepler_ffi_orig_raw_counts_i32/hdu/"
+notes = "84 pieces (one per sky group; 10-11 per file across 8 files) as listed in selection.tsv (channel + SKYGROUP per row; chosen by kffi.py select_channels from the SKYGROUP keyword of all 84 channel headers of each file). Each piece is bytes [17280 + (ch-1)*4858560, +4856480) of the file: the 4-block channel IMAGE header plus the 4,844,960 data bytes (FITS padding not fetched). Offsets follow from the fixed layout (6-block primary header, 4-block channel headers, 1683-block data) and are re-validated by parsing every fetched header (EXTNAME, CHANNEL, MODULE, OUTPUT, SKYGROUP, BITPIX, NAXISn, NUM_FRM). Per-piece SHA-256 recorded in downloads/<id>/download_inventory.tsv at download time."
+
+[[resources]]
+id = "ffi_orig_primary_headers"
+origin = "mast_kepler_ffi"
+url = "https://archive.stsci.edu/missions/kepler/ffi/<stem>_ffi-orig.fits"
+type = "file"
+version = "bytes 0-17279 of each of the 8 selected files"
+access = "Anonymous HTTPS byte-range request; Content-Range total must equal 408,136,320."
+size_bytes = 138240
+sha256 = ""
+local_path = "downloads/mast_kepler_ffi_orig_raw_counts_i32/hdu/<stem>.primary"
+notes = "Validated: SIMPLE, NAXIS=0, NEXTEND=84, TELESCOP='Kepler', DATATYPE='ffi', NUM_FFI=270, OBSMODE='full frame image', QUARTER as pinned."
+
+[[resources]]
+id = "nasa_science_data_license"
+origin = "mast_kepler_ffi"
+url = "https://science.data.nasa.gov/about/license"
+type = "file"
+version = "refetched on every download run"
+access = "Anonymous HTTPS page; validated by required CC0 phrases rather than by hash because the HTML is dynamic."
+size_bytes = 72414
+sha256 = ""
+local_path = "downloads/mast_kepler_ffi_orig_raw_counts_i32/nasa_science_data_license.html"
+notes = "License evidence (size approximate)."
+
+[local_paths]
+downloads = "downloads/mast_kepler_ffi_orig_raw_counts_i32/"
+filtered = "filtered/mast_kepler_ffi_orig_raw_counts_i32/"
+index = "index/mast_kepler_ffi_orig_raw_counts_i32/"
+samples = "samples/mast_kepler_ffi_orig_raw_counts_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/mast_kepler_ffi_orig_raw_counts_i32/samples.jsonl"
+summary = "Byte-range fetch 84 channel HDUs (one per Kepler sky group, 10-11 per file) from 8 pinned prime-mission ffi-orig FFIs, validate FITS headers, convert each 1070x1132 big-endian int32 channel image to little-endian unchanged, one sample per channel HDU."
+deterministic_notes = "selection.tsv is produced by discover.sh: the official listing's 53 ffi-orig files with an ffi-cal counterpart are header-probed (17,280-byte range GET each); for quarters 2,4,5,7,10,12,13,15 (two per spacecraft season) the middle FFI of that quarter in timestamp order is taken (index len//2). discover.sh then reads SKYGROUP from all 84 channel headers of those 8 files (11,520-byte range GETs) and kffi.py select_channels places each sky group 1..84 exactly once: g goes to FFI (g-1) mod 8 (FFIs in quarter order), or to the next FFI cyclically when g sits on module 3 (channels 5-8, failed January 2010) in that FFI's season or the FFI already holds 11 channels. One view per sky group because Kepler's 4-fold focal-plane symmetry lands a sky group on the same pixel orientation in every season (identical CD-matrix signs, CRVAL within ~4-7 px), so a second view would be a near pixel-aligned re-exposure (an earlier 96-sample selection with 12 repeated sky groups had one such pair at science-region r = 0.68). Realized: 84 samples, 84 distinct sky groups, 84 distinct (season, channel) pairs, 10-11 per FFI, module 3 never used, minimum pairwise WCS reference-point separation 1.23 degrees. Build parses the headers again, byte-swaps with array.byteswap, and fails on negative counts, >1% zeros, <1000 distinct values or max < 2^17. verify.sh re-derives every sample with a separate card reader and per-row struct decode, compares bytes, index fields, statistics, inventory SHA-256 and manifest totals, re-reads SKYGROUP from every header, fails on any module-3 channel, any repeated sky group or fewer than 84 sky groups, any pair of samples whose header WCS reference points (CRVAL1/2) are < 0.5 degree apart, or a download inventory that does not list exactly the selected pieces, and reports per-sample max and the fraction of values >= 2^24."
+
+[[series]]
+id = "kepler_ffi_orig_raw_counts_i32"
+description = "One whole raw channel image per (FFI, CCD channel): 1070 rows x 1132 columns of onboard co-added counts, including collateral regions."
+semantic_meaning = "Raw Kepler photometer CCD ADC counts summed onboard over NUM_FRM = 270 frames of 6.02 s exposure (about 29.4 min), before any black-level, smear, gain, linearity or flat-field calibration and without requantization or Huffman compression (COMPTABL = -1). Each image holds the 1100 x 1024 science pixels of one CCD output plus leading/trailing black columns, masked-smear rows and virtual-smear rows. Values include the co-added black pedestal (~1.6e5-2.0e5), sky, stars up to the co-added saturation level, bright virtual-smear rows 1059-1062 (~1.5e6-1.8e6 in every image), and unremoved cosmic rays."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "FITS BITPIX=32 image words copied unchanged (no BZERO/BSCALE/BLANK present); only FITS big-endian is converted to little-endian. The header BUNIT reads 'electrons/s' (a known Kepler FFI header template artefact); the ffi-orig values are raw DN sums, not calibrated rates. No pedestal removal or rescaling."
+source_resources = ["ffi_orig_channel_hdus", "ffi_orig_primary_headers", "nasa_science_data_license"]
+source_format = "Kepler ffi-orig multi-extension FITS, IMAGE extension EXTNAME='CHANNEL'"
+source_field = "CHANNEL image array (BITPIX 32, NAXIS1 1132, NAXIS2 1070, raw co-added counts)"
+filtered_input_path = "filtered/mast_kepler_ffi_orig_raw_counts_i32/ingest_stats.json"
+filtering = "Only prime-mission science FFIs (ffi-orig with ffi-cal counterpart) from quarters 2,4,5,7,10,12,13,15, one channel per Kepler sky group (all 84 covered exactly once, 10-11 per FFI, never module 3), as pinned in selection.tsv. Every pixel of each selected channel image is kept, collateral included."
+missing_value_policy = "FFI channel images have no BLANK keyword and no fill value; every word is a real co-added reading and is kept as stored. A negative value, more than 1% zero values, fewer than 1000 distinct values or a maximum below 2^17 in any image is treated as fatal corruption (none expected). Module 3 channels (dead after Q4) are excluded by construction. verify.sh applies the same rules independently."
+conversion = "Parse the 4-block channel header, read 1070 x 1132 big-endian int32 words, write them little-endian in stored FITS order (row-major, column index fastest). One sample file per channel HDU: samples/<id>/kepler_ffi_orig_raw_counts_i32/<stem>_q<QQ>_ch<CC>.bin."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian int32 image"
+sample_geometry = "kepler_ccd_channel_full_readout_image"
+sample_rank = 2
+sample_axes = ["ccd_row", "ccd_column"]
+natural_record_kind = "kepler_ffi_ccd_channel_image_hdu"
+sample_count = 84
+total_size_bytes = 406976640
+output_path = "samples/mast_kepler_ffi_orig_raw_counts_i32/kepler_ffi_orig_raw_counts_i32/"

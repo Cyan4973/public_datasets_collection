@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "pangaea_simba_ice_mass_balance_thermistor_temp_i16"
+name = "PANGAEA SIMBA-Type Sea-Ice Mass-Balance Buoy Thermistor-Chain Temperature Profiles (85 Arctic/Antarctic buoy deployments 2012-2022), Native 1/16 degC Codes as Int16"
+description = "In-situ temperature profiles through air, snow, sea ice and the upper ocean measured by the digital thermistor chains (Maxim DS28EA00-type sensors, 0.0625 degC resolution, 2 cm spacing, 120-260 sensors) of autonomous SAMS SIMBA-type ice mass-balance buoys. 85 of the 96 PANGAEA datasets titled 'Temperature measurements from SIMBA-type sea ice mass balance buoy <name>' / 'Temperature measurements from the sea ice mass balance SIMBA <name>' (AWI meereisportal, MOSAiC, PRIC/Taiyuan Chinese Antarctic landfast-ice and NPI buoys); 11 datasets whose cells are not on the native 1/16 degC lattice (processed 1/32-1/128 values) are excluded (excluded.tsv). One sample per buoy deployment: the full profile-by-thermistor table, row-major, as little-endian int16 codes round(T*16); stale repeated profiles (a frozen chain retransmitting its last profile while GPS updates) are dropped."
+homepage = "https://doi.pangaea.de/10.1594/PANGAEA.968184"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Cite each dataset by its PANGAEA DOI (10.1594/PANGAEA.<pangaea_id>, listed in datasets.tsv and per sample in samples.jsonl), e.g. Nicolaus, M; Graupner, S (2026): Temperature measurements from SIMBA-type sea ice mass balance buoy 2022T94 [dataset]. PANGAEA, https://doi.org/10.1594/PANGAEA.968184"
+notes = "Every PANGAEA textfile header carries 'License: Creative Commons Attribution 4.0 International (CC-BY-4.0) (URI: https://creativecommons.org/licenses/by/4.0/)'; download.sh (scripts/simba_check.py) asserts this line in each of the 96 files and rejects the file otherwise. Anonymous access, no login."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official PANGAEA (AWI/MARUM) data publications by the buoy PIs, fetched from doi.pangaea.de '?format=textfile'. Geophysical temperatures only; PI names/ORCIDs appear only in the metadata header, which is not emitted."
+usage_notes = "Only the thermistor temperature cells are emitted. Time stamps, positions and the position quality flag are not emitted as series; per-sample provenance (DOI, buoy, rows, chain length, time span, missing counts) is in samples.jsonl."
+
+[[origins]]
+id = "pangaea"
+name = "PANGAEA Data Publisher for Earth & Environmental Science"
+url = "https://www.pangaea.de/"
+type = "data_portal"
+notes = "Datasets resolved from the PANGAEA search JSON for '\"Temperature measurements from\" SIMBA' on 2026-12-16 (104 hits, 96 kept by exact title pattern; see discover.sh)."
+
+[[resources]]
+id = "simba_temperature_textfiles"
+origin = "pangaea"
+url = "https://doi.pangaea.de/10.1594/PANGAEA.<pangaea_id>?format=textfile"
+type = "table_export"
+version = "96 PANGAEA datasets pinned by DOI in datasets.tsv (with PANGAEA 'data points' count and probe-time Content-Length), probed 2026-12-16"
+access = "Anonymous HTTPS GET, whole file (PANGAEA ignores Range on these rendered textfiles), ~1.5 s between requests, retries on 429/503."
+size_bytes = 141537560
+sha256 = ""
+local_path = "downloads/pangaea_simba_ice_mass_balance_thermistor_temp_i16/tab/"
+notes = "size_bytes is the sum of the probe-time Content-Lengths (116,177 - 4,241,019 bytes per file). PANGAEA publishes no checksums; download.sh records each accepted file's size and SHA-256 in downloads/<id>/sha256.tsv and build/verify check it. Semantic pin: the non-empty non-geocode cell count of every file must equal the PANGAEA 'data points' count in datasets.tsv."
+
+[local_paths]
+downloads = "downloads/pangaea_simba_ice_mass_balance_thermistor_temp_i16/"
+filtered = "filtered/pangaea_simba_ice_mass_balance_thermistor_temp_i16/"
+index = "index/pangaea_simba_ice_mass_balance_thermistor_temp_i16/"
+samples = "samples/pangaea_simba_ice_mass_balance_thermistor_temp_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/pangaea_simba_ice_mass_balance_thermistor_temp_i16/samples.jsonl"
+summary = "Download the 96 pinned PANGAEA SIMBA temperature textfiles, parse the 'T tech [°C] (Thermistor k)' columns, convert each cell to its native DS28EA00 1/16 degC code, and write one row-major little-endian int16 sample per buoy dataset for the 85 datasets that are on the native lattice (the 11 listed in excluded.tsv are skipped after their exclusion criterion is re-checked)."
+deterministic_notes = "Datasets in datasets.tsv order (ascending PANGAEA id); samples named <buoy>_PANGAEA.<id>.bin. Rows in source (chronological) order; thermistor columns in header order. Thermistor columns empty in every row and rows with every thermistor cell empty are dropped and recorded. A row whose emitted int16 code vector is identical to the immediately preceding kept row of the same dataset is dropped as stale frozen-chain telemetry (rows_dropped_stale_repeat; 3,443 rows in total) and time_first/time_last are the first/last kept rows. code = round(16*v); a cell is on the 0.0625 degC lattice when |16*v - code| <= 0.085 (covers values PANGAEA prints rounded half-even to 2 or 3 decimals, e.g. -1.812 = -1.8125, 1679.38 = 1679.375). Empty and off-lattice cells become -32768, which is also the native code of the sensor's 0x8000 'no valid reading' word (-2048.0 degC, 8 cells in 5 datasets), written as-is; the three cases are counted separately per sample. A dataset with more than 0.1% off-lattice cells, counted over all non-empty rows before the stale-repeat drop, must be listed in excluded.tsv (and every listed dataset must exceed 0.1%, re-checked by build and verify); a code outside int16 is fatal. verify.sh re-derives every sample with exact rational arithmetic (including the stale-repeat drop), requires byte equality, asserts that no sample has two consecutive byte-identical profile rows, rechecks index fields and manifest totals, and rejects constant, near-constant (< 20 distinct codes), majority-missing, duplicated samples or a value filling >= 80% of the series."
+
+[[series]]
+id = "simba_thermistor_temp_code_i16"
+description = "SIMBA-type ice mass-balance buoy thermistor-chain temperature profiles: one sample per buoy deployment, profiles x thermistors row-major, int16 1/16 degC codes."
+semantic_meaning = "In-situ temperature at each digital thermistor of a vertical chain hanging from the buoy through air, snow, sea ice and the upper ocean, in units of 1/16 degC (code = T[degC] * 16, the DS28EA00's 12-bit two's-complement output word). Values cluster at the ocean freezing point (about -29 to -31 codes = -1.8 to -1.9 degC) below the ice, follow the conductive gradient through the ice, and follow air temperature above (down to about -45 degC = -720). Native sensor fault/error words are kept as-is: 85.0 degC (1360, DS28EA00 power-on reset value) blocks, -272.x/-112.x/-128.x degC fault values, and +-2047.x degC error words (codes near +-32760)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "PANGAEA publishes the temperatures as decimal degC strings that are exact multiples of 0.0625 (4 decimals) or such multiples rounded to 3 (or, for some large error words, 2) decimals. Multiplying by 16 recovers the sensor's integer code exactly; no information is lost or invented, the int16 code is the instrument's native word."
+source_resources = ["simba_temperature_textfiles"]
+source_format = "PANGAEA tab-delimited textfile (/* ... */ metadata header, one header row, one row per profile)"
+source_field = "T tech [°C] (Thermistor k) columns, k = 1..N (technical temperature of thermistor k of the chain)"
+filtered_input_path = "filtered/pangaea_simba_ice_mass_balance_thermistor_temp_i16/build_stats.json"
+filtering = "85 of the 96 pinned datasets: the 11 listed in excluded.tsv (2019T47/56/63/64/65/68/70/72, 2020T75/79 from the 2019-2020 PANGAEA.9403xx-9407xx series and ZS2013b) are skipped because 0.15-4.0% of their cells are exact multiples of 1/32 (some 1/64-1/128) degC, i.e. processed/averaged values rather than native 1/16 degC sensor words (rescaling them to 1/32 or finer would mix scales and overflow int16 on the +-2047 degC error words). All thermistor columns. Dropped only: thermistor columns empty in every row of a dataset, rows with every thermistor cell empty, and stale repeated profiles, i.e. rows whose emitted int16 code vector is identical to the immediately preceding kept row (3,443 rows, 827,235 values; all recorded per sample in samples.jsonl). Justification: after a chain fails or freezes, the buoy keeps retransmitting its last thermistor profile while the GPS position keeps updating, so these rows are telemetry artefacts, not new measurements (e.g. 2019T59 repeats one profile 1,200 times after a reset at row 39; 2016T37 drops 308 rows, 2015T23 289, 2014T8 218, 2019T57 196). The off-lattice exclusion criterion is evaluated before this drop. Date/Time, Latitude, Longitude and QF pos columns are not emitted."
+missing_value_policy = "Empty cells inside a kept row/column (7,666 cells, 0.053% of emitted values) and off-lattice cells (|16*v - round(16*v)| > 0.085; 25 cells, all in 2020T74) are written as the sentinel -32768 (INT16_MIN). The same code is the sensor's native 0x8000 'no valid reading' word (-2048.0 degC; 8 cells), which is written unchanged, so -32768 uniformly means 'no valid reading'; per-sample counts of the three cases are in samples.jsonl (missing_cells, off_lattice_cells_masked, native_minus2048_cells). Off-lattice cells above 0.1% of an included dataset are fatal. Sensor fault and error words are kept as their native codes, never clamped. verify.sh applies the same policy with independent exact-rational code."
+conversion = "Parse each cell as a decimal number v, code = round(16*v), pack row-major (profile by profile, thermistor 1..N within each profile) as little-endian int16. Consecutive rows with identical code vectors are collapsed to the first one. Per sample the chain length N, row count, stale rows dropped, thermistor numbering, time span, missing and off-lattice counts are recorded in samples.jsonl."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian int16 1/16 degC codes"
+sample_geometry = "profile_by_thermistor_row_major"
+sample_rank = 2
+sample_axes = ["profile (time, typically 6-hourly)", "thermistor (chain position, top to bottom, N = 120-260)"]
+natural_record_kind = "ice_mass_balance_buoy_deployment_temperature_table"
+sample_count = 85
+total_size_bytes = 28937264
+output_path = "samples/pangaea_simba_ice_mass_balance_thermistor_temp_i16/simba_thermistor_temp_code_i16/"

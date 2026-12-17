@@ -1,0 +1,99 @@
+manifest_version = 1
+dataset_id = "umich_nclt_hokuyo_utm30lx_range_scans_u16"
+name = "UMich NCLT Hokuyo UTM-30LX Planar Laser Range Scans, Native Scaled UInt16 Range Codes (27 Sessions, Mid-Session 16,000-Scan Windows)"
+description = "Per-beam planar laser range codes of the Segway-mounted Hokuyo UTM-30LX of the University of Michigan North Campus Long-Term (NCLT) dataset, kept in the publisher's native uint16 encoding (range_m = code*0.005 - 100; 1,081 beams per scan over 270 degrees, 40 Hz). One sample per session for all 27 sessions (2012-01-08 to 2013-04-05): the 16,000 consecutive complete scans (about 400 s) centred on the middle scan of that session's hokuyo_30m.bin log, stored scan-major as a 16,000 x 1,081 uint16 array."
+homepage = "http://robots.engin.umich.edu/nclt/"
+
+[license]
+name = "Open Database License 1.0 (database) + Database Contents License 1.0 (contents)"
+spdx = "ODbL-1.0"
+url = "https://opendatacommons.org/licenses/odbl/1-0/"
+citation = "Nicholas Carlevaris-Bianco, Arash K. Ushani, and Ryan M. Eustice. University of Michigan North Campus Long-Term Vision and Lidar Dataset. International Journal of Robotics Research, 35(9):1023-1035, 2016. http://robots.engin.umich.edu/nclt/"
+notes = "The NCLT page (http://robots.engin.umich.edu/nclt/index.html#license, re-read 2026-12-16) states: 'The NCLT Dataset is made available under the Open Database License (available here). Any rights in individual contents of the database are licensed under the Database Contents License (available here). In short, this means that you are free to use this dataset, share, create derivative works, or adapt it, as long as you credit our work, offer any publically used adapted version of this dataset under the same license, and keep any redistribution of this dataset open.' The links point to http://opendatacommons.org/licenses/odbl/1.0/ and http://opendatacommons.org/licenses/dbcl/1.0/. Same grant as the accepted umich_nclt_velodyne_hdl32e_xyz_u16 recipe. ODbL is share-alike: the derived sample files are an adapted database that must be credited to the NCLT authors and, if publicly used or redistributed, offered under ODbL 1.0 and kept open."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NCLT S3 bucket nclt.perl.engin.umich.edu (us-east-2), objects hokuyo_data/<date>_hokuyo.tar.gz linked from the NCLT download table; size, S3 ETag and Last-Modified of all 27 objects pinned in sessions.tsv (probed 2026-12-16; Last-Modified 2022-09-27). No mirrors."
+usage_notes = "Planar range profiles of campus surroundings (walls, trees, parked cars, passers-by) as anonymous distances only; no imagery, GPS position or identifiers are emitted."
+
+[[origins]]
+id = "nclt"
+name = "University of Michigan North Campus Long-Term Vision and LIDAR Dataset (NCLT)"
+url = "http://robots.engin.umich.edu/nclt/"
+type = "website"
+notes = "27 Segway sessions (Jan 2012 to Apr 2013). Format reference: nclt.pdf and the publisher script https://s3.us-east-2.amazonaws.com/nclt.perl.engin.umich.edu/python/read_hokuyo_30m.py (record = '<Q' utime + 1,081 '<H' codes; convert(x) = x*0.005 - 100; angles -135 deg + i*0.25 deg)."
+
+[[resources]]
+id = "nclt_hokuyo_session_tarball_prefixes"
+origin = "nclt"
+url = "https://s3.us-east-2.amazonaws.com/nclt.perl.engin.umich.edu/hokuyo_data/<session>_hokuyo.tar.gz"
+type = "archive"
+version = "27 session objects listed in sessions.tsv (session, tar_bytes, S3 ETag, Last-Modified, hokuyo_30m.bin member size), all Last-Modified 2022-09-27; total object size 3,342,371,145 bytes."
+access = "Anonymous HTTPS range GETs of a gzip prefix of each object (bytes 0..N-1). The first tar member is <session>/hokuyo_30m.bin (verified for all 27 sessions on 2026-12-16 from 1 MiB prefixes), so the window is reachable without the later hokuyo_4m.bin member or the rest of the log."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/umich_nclt_hokuyo_utm30lx_range_scans_u16/<session>_hokuyo.prefix.tar.gz"
+notes = "size_bytes/sha256 are per-session and recorded in <session>_hokuyo.receipt.json: N is the smallest multiple of 4,096 bytes whose decompression reaches 512 + (start_scan + 16,000) x 2,170 bytes of the tar stream, so the prefix is deterministic for a given object. Expected total about 1.4-1.8 GB (probe: 2013-01-10 needs 15,446,016 of 27,174,654 bytes). Every range response must be HTTP 206 at the expected offset with the pinned ETag."
+
+[local_paths]
+downloads = "downloads/umich_nclt_hokuyo_utm30lx_range_scans_u16/"
+filtered = "filtered/umich_nclt_hokuyo_utm30lx_range_scans_u16/"
+index = "index/umich_nclt_hokuyo_utm30lx_range_scans_u16/"
+samples = "samples/umich_nclt_hokuyo_utm30lx_range_scans_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/umich_nclt_hokuyo_utm30lx_range_scans_u16/samples.jsonl"
+summary = "Range-GET a gzip prefix of each of the 27 pinned NCLT Hokuyo session tarballs, stream-decompress it, check that the first tar member is <session>/hokuyo_30m.bin, take the 16,000 complete scans centred on the middle scan of the log and write their 1,081 uint16 range codes per scan, unchanged, as one 16,000 x 1,081 little-endian uint16 sample per session (utime as an auxiliary uint64 series)."
+deterministic_notes = "Window rule: total_scans = member_bytes // 2,170 (a trailing partial record, e.g. 600 bytes in 2013-04-05, is ignored); start_scan = total_scans // 2 - 8,000; scans [start_scan, start_scan + 16,000). Windows are defined by record index, not time; dropped scans (utime steps of about 50 or 75 ms instead of 25,025 us) are kept as logged and counted in gap_count. Why mid-session: 1 MiB probes of all 27 session starts showed 49-84% no-return codes over the first one to two minutes (median about 80%, mostly the robot standing still at the start), while the full 2013-01-10 log probed at 7-73% per twentieth (about 50% overall; its mid window 50.7%). Validation: object size + ETag on every range response; tar header name/size/checksum; utime strictly increasing; codes within 20000..40000 (fatal otherwise); build and verify fail when a window is >= 95% no-return, constant, or has > 1,600 byte-identical consecutive scans, or when the median per-session no-return fraction is >= 0.80. Index rows carry session, start_scan, total_scans, utime_first/last, gap_count, min/max step, min/max code, no_return_count/fraction, identical_consecutive_scans, zero_beam_diff_fraction, sample and prefix SHA-256. verify.sh re-decodes each window with independent code (gzip module + tarfile.TarInfo.frombuf + array) and compares bytes, index fields, receipts and manifest totals. Realized values (build 2026-12-16): 27/27 sessions, primary 933,984,000 bytes; per-session no-return fraction 0.266..0.624 (median 0.507); codes 20000..32000 in every window; 0 byte-identical consecutive scans in any window; dropped-scan gaps 46..102 per window (1,886 total, max step 75,075 us); per-beam unchanged-from-previous-scan fraction 0.535..0.766 (median about 0.69, dominated by persistent no-return beams)."
+
+[[series]]
+id = "hokuyo_utm30lx_range_code_u16"
+description = "Per-beam range codes of 16,000 consecutive Hokuyo UTM-30LX scans (1,081 beams each) from the middle of one NCLT session, native 5 mm offset-binary uint16."
+semantic_meaning = "Distance from the UTM-30LX planar scanner on the NCLT Segway to the first return along each of 1,081 beams spanning -135 to +135 degrees in 0.25 degree steps, 40 Hz, University of Michigan North Campus, 2012-2013. Metres = code x 0.005 - 100, so code 20000 is 0 m (no return or out-of-range reading) and real returns lie above it (observed up to 32000 = 60 m, the sensor's maximum reading)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The publisher stores each range as a little-endian uint16 code on a 5 mm lattice offset by 100 m (read_hokuyo_30m.py: x*0.005 - 100). The sample keeps the codes bit-exactly in source order (scan-major, beam-minor); nothing is rescaled, rounded, or reordered. The per-scan utime is split off into the auxiliary series so the primary stream is homogeneous range codes only."
+source_resources = ["nclt_hokuyo_session_tarball_prefixes"]
+source_format = "NCLT hokuyo_30m.bin binary log (first member of <session>_hokuyo.tar.gz): 2,170-byte records of uint64 utime + 1,081 uint16 range codes, little-endian"
+source_field = "per-beam uint16 range code r[0..1080] of each scan record"
+filtered_input_path = "filtered/umich_nclt_hokuyo_utm30lx_range_scans_u16/build_stats.json"
+filtering = "All 27 NCLT sessions, one window each: the 16,000 complete scans centred on the middle scan of hokuyo_30m.bin. Every beam of every scan in the window is kept. hokuyo_4m.bin (URG-04LX, a different sensor with a different format) is never read; Velodyne, camera and other sensor data are not used."
+missing_value_policy = "No-return / zero-range beams are published as code 20000 (0 m) and kept unchanged as an in-band sentinel; they are counted per sample (no_return_count). Beams permanently occluded by the robot body read short real ranges and are kept. Fatal in download, build and verify: any code below 20000 or above 40000, non-increasing utime, a wrong first tar member, or a prefix that does not cover the window. Degeneracy policy (build and verify): a window with >= 95% code 20000, a constant window, more than 1,600 byte-identical consecutive scans, or a median per-session no-return fraction >= 0.80 fails the recipe. Dropped scans are not imputed."
+conversion = "Stream-decompress the gzip prefix, skip the 512-byte tar header and start_scan x 2,170 bytes, then for each of the 16,000 records copy bytes 8..2,169 (1,081 uint16 LE codes) into the sample and bytes 0..7 (uint64 LE utime) into the auxiliary sample. One sample per session, named <session>.bin, shape [16000, 1081]."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw little-endian uint16 array, 16,000 scans x 1,081 beams, scan-major"
+sample_geometry = "planar_lidar_scans_by_beam"
+sample_rank = 2
+sample_axes = ["scan", "beam"]
+natural_record_kind = "nclt_session_hokuyo_30m_log_mid_window"
+sample_count = 27
+total_size_bytes = 933984000
+output_path = "samples/umich_nclt_hokuyo_utm30lx_range_scans_u16/hokuyo_utm30lx_range_code_u16/"
+
+[[series]]
+id = "hokuyo_scan_utime_u64"
+description = "Per-scan UNIX timestamp (microseconds) of each scan in the primary window."
+semantic_meaning = "utime field of each hokuyo_30m.bin record, aligned row-for-row with the primary sample; kept only for alignment and gap analysis."
+role = "auxiliary"
+representation_class = "native_numeric"
+source_resources = ["nclt_hokuyo_session_tarball_prefixes"]
+source_format = "NCLT hokuyo_30m.bin binary log record header"
+source_field = "uint64 utime of each scan record"
+missing_value_policy = "None missing; strictly increasing (fatal otherwise). Steps above 37,538 us (dropped scans) are counted, not filled."
+conversion = "Bytes 0..7 of each of the 16,000 window records, copied unchanged."
+numeric_kind = "uint"
+bit_width = 64
+endianness = "little"
+sample_format = "raw little-endian uint64 array, one per scan"
+sample_rank = 1
+sample_axes = ["scan"]
+natural_record_kind = "nclt_session_hokuyo_30m_log_mid_window"
+sample_count = 27
+total_size_bytes = 3456000
+output_path = "samples/umich_nclt_hokuyo_utm30lx_range_scans_u16/hokuyo_scan_utime_u64/"

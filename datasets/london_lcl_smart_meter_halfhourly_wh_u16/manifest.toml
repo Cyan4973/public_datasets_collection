@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "london_lcl_smart_meter_halfhourly_wh_u16"
+name = "Low Carbon London Smart-Meter Trial: Half-Hourly Household Electricity Consumption (Std tariff), UInt16 Wh"
+description = "Half-hourly whole-house electricity consumption of every standard-tariff household of the UK Power Networks Low Carbon London smart-meter trial (London, Nov 2011 - Feb 2014), as integer watt-hours on the meters' native 0.001 kWh lattice: one uint16 sample per household, readings in DateTime order."
+homepage = "https://data.london.gov.uk/dataset/smartmeter-energy-use-data-in-london-households"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "UK Power Networks, 'SmartMeter Energy Consumption Data in London Households' (Low Carbon London project), London Datastore, https://data.london.gov.uk/dataset/smartmeter-energy-use-data-in-london-households, licensed CC BY 4.0."
+notes = "The dataset page's schema.org JSON-LD declares \"license\":\"https://creativecommons.org/licenses/by/4.0/\" with creator UK Power Networks, and the page's Licence panel reads 'Creative Commons Attribution'. download.sh re-checks the JSON-LD on every run and stores the page under downloads/<id>/dataset_page.html."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official UK Power Networks release on the Greater London Authority's London Datastore. Households are pseudonymised as opaque 'MAC' + 6-digit ids; no names, addresses, postcodes or demographics are present in the partitioned CSVs. The trial recruited households with consent."
+usage_notes = "Only the half-hourly kWh readings are emitted (as Wh); the pseudonymous LCLid is kept only as the sample file name and index field. Do not attempt to re-identify households."
+
+[[origins]]
+id = "london_datastore"
+name = "London Datastore (Greater London Authority), dataset published by UK Power Networks"
+url = "https://data.london.gov.uk/dataset/smartmeter-energy-use-data-in-london-households"
+type = "data_portal"
+notes = "Dataset dateCreated 2015-06-03, dateModified 2022-04-07. Files are served through Cloudflare from an S3-style origin (multipart ETag); byte ranges are supported."
+
+[[resources]]
+id = "partitioned_lcl_zip"
+origin = "london_datastore"
+url = "https://data.london.gov.uk/download/vqm0d/04feba67-f1a3-4563-98d0-f3071e3d56d1/Partitioned%20LCL%20Data.zip"
+type = "archive"
+version = "LCL-June2015v2; 795,722,689 B, ETag \"f3e020799f8feae94a2d9036dfae3331-152\", Last-Modified 2025-10-21T18:46:36.000Z"
+access = "Anonymous HTTPS GET, resumable (curl -C -)."
+size_bytes = 795722689
+sha256 = "149a6a9c43c622fd0a14b7d11be055665317d3018d9fb7e1043bd51420bfaea5"
+local_path = "downloads/london_lcl_smart_meter_halfhourly_wh_u16/Partitioned_LCL_Data.zip"
+notes = "168 DEFLATE members 'Small LCL Data/LCL-June2015v2_<0..167>.csv' (8,542,826,421 CSV bytes, about 1M rows each). No upstream checksum is published, so identity is pinned by size plus the full central directory (name, CRC32, compressed/uncompressed size, local-header offset of all 168 members) in members.tsv, produced by discover.sh from a 64 KiB tail range. download.sh inflates every member and checks CRC32/size/header, and records and enforces the pinned archive SHA-256 (observed on the 2026-12-16 download). The single-CSV LCL-FullData.zip and Tariffs.xlsx are deliberately not fetched."
+
+[[resources]]
+id = "dataset_page"
+origin = "london_datastore"
+url = "https://data.london.gov.uk/dataset/smartmeter-energy-use-data-in-london-households"
+type = "file"
+version = "live"
+access = "Anonymous HTTPS GET."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/london_lcl_smart_meter_halfhourly_wh_u16/dataset_page.html"
+notes = "Licence evidence (about 86 KB); not used by build.sh."
+
+[local_paths]
+downloads = "downloads/london_lcl_smart_meter_halfhourly_wh_u16/"
+filtered = "filtered/london_lcl_smart_meter_halfhourly_wh_u16/"
+index = "index/london_lcl_smart_meter_halfhourly_wh_u16/"
+samples = "samples/london_lcl_smart_meter_halfhourly_wh_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/london_lcl_smart_meter_halfhourly_wh_u16/samples.jsonl"
+summary = "Download the pinned partitioned LCL ZIP, stream its 168 CSV members in numeric order, parse 'KWH/hh (per half hour)' as text to exact integer Wh, regroup the contiguous per-household (LCLid) runs that cross member boundaries, keep only all-'Std' households, sort by DateTime, drop duplicate timestamps (first in source order wins), and emit one uint16 little-endian sample per household."
+deterministic_notes = "Members are processed in numeric suffix order and rows in file order; an LCLid reappearing after its run ended is fatal. 'Null' values are skipped and counted; well-formed off-grid DateTimes (not :00/:30, one per household) must carry 'Null' and are skipped and counted; values that are not digits[.1-7 digits] or neither exact multiples of 0.001 kWh nor the exact '%.7f' float32 rendering of one are skipped and counted as rejected (realized 0) (fatal above 0.1 % of rows); a value above 65535 Wh or a malformed DateTime/LCLid/row is fatal. Duplicate DateTimes within a household keep the first row in source order. Households are excluded (and counted) when not all-Std, constant, or when one value fills >= 80 % of readings. Samples are named <LCLid>.bin and indexed in LCLid order; filtered/<id>/ingest_stats.json records all row and household tallies. verify.sh does not import build code: it inflates members by pinned offsets with raw zlib, parses with the csv module, checks values with decimal.Decimal, regroups/dedups/filters independently, byte-compares every sample, and checks index fields, ingest tallies, manifest counts/sizes and floors."
+
+[[series]]
+id = "lcl_std_household_halfhourly_wh_u16"
+description = "Electricity consumed by one London household in each half-hour interval, integer Wh, in DateTime order."
+semantic_meaning = "Half-hourly active energy consumption (kWh per half hour, 0.001 kWh register resolution) of one standard-flat-rate-tariff household in the Low Carbon London smart-meter trial, stored as integer watt-hours. One value per non-null half-hourly reading; readings follow the source DateTime order with gaps left as-is."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The meter value is published as decimal kWh with 0.001 kWh resolution, printed with 0-3 decimals; 1,015,466 rows (0.6 %, all >= 1 kWh) are instead printed as the 7-decimal rendering of float32(k/1000), e.g. '1.0089999' = float32(1.009). Exact string arithmetic (or, for the float32 renderings, exact recovery of k, unique because float32 spacing < 4e-6 << 0.001) gives the native integer Wh count with no rounding; uint16 holds the full observed range (max 10,761 Wh per half hour)."
+source_resources = ["partitioned_lcl_zip"]
+source_format = "CSV members 'Small LCL Data/LCL-June2015v2_N.csv' (CRLF, header 'LCLid,stdorToU,DateTime,KWH/hh (per half hour) ') inside the DEFLATE ZIP 'Partitioned LCL Data.zip'"
+source_field = "KWH/hh (per half hour) column, rows of one stdorToU = Std household (one LCLid) in DateTime order"
+filtered_input_path = "filtered/london_lcl_smart_meter_halfhourly_wh_u16/ingest_stats.json"
+filtering = "Keeps every household whose rows are all stdorToU = 'Std' (4,443 of 5,566; 4,431 emitted after excluding 5 empty, 1 constant and 6 >= 80 % fill households). Excludes the ToU group (households moved to a dynamic time-of-use tariff during 2013, a different behavioural regime), any mixed-label household, constant households, and households where one value fills >= 80 % of readings (vacant homes or stuck meters). Exclusion counts are in ingest_stats.json and the README."
+missing_value_policy = "'Null' readings are skipped and counted (not imputed); in this release the only Nulls are one off-grid-timestamp marker row per household (5,560 rows), and an off-grid timestamp with a non-Null value would be fatal. Values that are not plain decimals on the 0.001 kWh lattice nor the exact '%.7f' rendering of float32(k/1000) are skipped and counted as rejected; more than 0.1 % rejected rows is fatal. Duplicate DateTimes within a household keep the first row in source order; the others are dropped and counted. Gaps in the half-hourly grid are not filled. A value above 65535 Wh or any structurally malformed row is fatal. verify.sh applies the same policy independently."
+conversion = "CSV text -> strip blanks -> digits[.fraction] -> Wh = integer part * 1000 + first three fraction digits when the remaining fraction digits are zero; otherwise (7 decimals) Wh = k = round(value * 1000) provided text == '%.7f' % float32(k/1000) -> collect the contiguous rows of one LCLid (its run may cross a member boundary) -> stable sort by DateTime -> drop duplicate DateTimes -> uint16 little-endian, one sample file per household."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 watt-hour readings"
+sample_geometry = "half_hourly_household_energy_time_series"
+sample_rank = 1
+sample_axes = ["half_hour_reading"]
+natural_record_kind = "lcl_household_smart_meter_series"
+sample_count = 4431
+total_size_bytes = 267659296
+output_path = "samples/london_lcl_smart_meter_halfhourly_wh_u16/lcl_std_household_halfhourly_wh_u16/"

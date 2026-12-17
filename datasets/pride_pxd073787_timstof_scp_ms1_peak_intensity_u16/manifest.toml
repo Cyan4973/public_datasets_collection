@@ -1,0 +1,92 @@
+manifest_version = 1
+dataset_id = "pride_pxd073787_timstof_scp_ms1_peak_intensity_u16"
+name = "PRIDE PXD073787 timsTOF SCP MS1 Frame Peak Intensities (uint16)"
+description = "Raw detector intensity of every ion peak in 4,096 MS1 trapped-ion-mobility frames (256 per run, evenly spaced in retention time) from all sixteen Bruker timsTOF SCP DDA-PASEF raw runs of Nigerian Bitis arietans and Naja nigricollis venom digests (PRIDE PXD073787, CC0), kept in native scan order as little-endian uint16."
+homepage = "https://www.ebi.ac.uk/pride/archive/projects/PXD073787"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal (Public Domain Dedication)"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "Adeyi AO et al., Preliminary Insights into Geographic Variation in Venom Profiles and Functional Activities of Nigerian Snakes, Bitis arietans and Naja nigricollis. Toxins (Basel) 2026 18(5):221, doi:10.3390/toxins18050221; data: PRIDE Archive PXD073787."
+notes = "PRIDE v3 project record states \"license\": \"Creative Commons Public Domain (CC0)\"; download.sh re-checks it, the accession and the instrument (timsTOF SCP) on every run."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official EMBL-EBI PRIDE Archive FTP area (served over plain http); raw instrument output of snake-venom protein digests."
+usage_notes = "Only per-peak intensities are emitted. Instrument metadata (operator field 'Admin', instrument serial) stays in the local analysis.tdf and is not emitted."
+
+[[origins]]
+id = "pride_pxd073787"
+name = "PRIDE Archive project PXD073787"
+url = "https://www.ebi.ac.uk/pride/archive/projects/PXD073787"
+type = "data_portal"
+notes = "Project metadata via https://www.ebi.ac.uk/pride/ws/archive/v3/projects/PXD073787 ; files via http://ftp.pride.ebi.ac.uk/pride/data/archive/2026/06/PXD073787/ (HTTPS to ftp.pride.ebi.ac.uk is refused by the proxy; http with 206 ranges works)."
+
+[[resources]]
+id = "pride_project_metadata"
+origin = "pride_pxd073787"
+url = "https://www.ebi.ac.uk/pride/ws/archive/v3/projects/PXD073787"
+type = "api_query_result"
+version = "submitted 2026-01-29, published 2026-05-31"
+access = "Anonymous JSON API; license, accession and instrument are validated."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/pride_pxd073787_timstof_scp_ms1_peak_intensity_u16/project.json"
+notes = "Companion file list https://www.ebi.ac.uk/pride/ws/archive/v3/projects/PXD073787/files?pageSize=100&page=0 is saved as files.json; its RAW .d.zip set must equal scripts/runs.tsv and every pinned zip size is checked against it."
+
+[[resources]]
+id = "timstof_scp_raw_runs"
+origin = "pride_pxd073787"
+url = "http://ftp.pride.ebi.ac.uk/pride/data/archive/2026/06/PXD073787/"
+type = "archive"
+version = "16 .d.zip runs 250630_MClassChip_Nigeria_{A1,A2,B1,B2}-{1..4}_20ng_01_1_1_{7571..7586} (acquired 2025-06-30/07-01, timsTOF SCP serial 1893773.00064)"
+access = "Anonymous plain-http byte ranges. For each zip the <run>.d/analysis.tdf and <run>.d/analysis.tdf_bin DEFLATE members are streamed by exact range and inflated; zips are never stored. Member names, offsets, sizes and CRC32 values are pinned in scripts/runs.tsv (from the zip central directories, see scripts/discover_runs.py) and checked over the full inflated members."
+size_bytes = 4476854895
+sha256 = ""
+local_path = "downloads/pride_pxd073787_timstof_scp_ms1_peak_intensity_u16/"
+notes = "size_bytes is the sum of the 16 zip sizes (237,308,774-342,410,250 each); 4,330,440,208 bytes (the two members) are actually transferred. PRIDE publishes no checksums, so integrity rests on pinned zip sizes and member CRC32s. Kept locally per run: analysis.tdf (95-100 MB SQLite) plus 256 verbatim MS1 frame blobs (~15 MB) and extract_ok.json with their SHA-256."
+
+[local_paths]
+downloads = "downloads/pride_pxd073787_timstof_scp_ms1_peak_intensity_u16/"
+filtered = "filtered/pride_pxd073787_timstof_scp_ms1_peak_intensity_u16/"
+index = "index/pride_pxd073787_timstof_scp_ms1_peak_intensity_u16/"
+samples = "samples/pride_pxd073787_timstof_scp_ms1_peak_intensity_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/pride_pxd073787_timstof_scp_ms1_peak_intensity_u16/samples.jsonl"
+summary = "Stream each pinned timsTOF SCP run, keep analysis.tdf and the compressed blobs of 256 time-uniform MS1 frames, derive the run's intensity scale and prove uint16 suffices for every MS1 frame, then decode each frame (zstd, 4-plane byte unshuffle) and write its per-peak intensity words as one little-endian uint16 array."
+deterministic_notes = "Frame selection: candidates are MS1 frames (MsMsType 0, NumPeaks > 0) of a run ordered by Id; for k = 0..255 the frame nearest in Time to t0 + (k+0.5)(t1-t0)/256 is picked (ties to the earlier frame; picks must be distinct). Time-uniform spacing because MS1 cadence is 4-5x higher in the LC void/wash than during elution. GlobalMetadata pins: TimsCompressionType 2, DigitizerNumSamples 396769, DigitizerType NI5155, InstrumentName 'timsTOF SCP', AcquisitionSoftwareVersion 5.0.9, MethodName DDA01_PASEFDDA6F_75-125-150-FilterON_231018.NoPaSer.m, m/z 100-1700; every frame has 1377 scans; MsMsType only 0 or 8. Per run, k = sum(SummedIntensities)/sum(raw) over the selected frames must lie in (0.5, 0.8) and explain every selected frame's SummedIntensities (within 1 + 1e-4 relative) and MaxIntensity (within 1 + 1e-3 relative); then (MaxIntensity+1+1e-3*MaxIntensity)/k < 65536 must hold for EVERY MS1 frame of the run, otherwise the download/build fails (no clipping, no skipping). Every frame must decode to exactly Frames.NumPeaks values with positive TOF deltas below DigitizerNumSamples and no zero intensity. verify.sh re-decodes with an independent byte-plane decoder and byte-compares."
+
+[[series]]
+id = "ms1_frame_peak_intensity_u16"
+description = "Raw detector intensity of each ion peak in one MS1 TIMS frame of a timsTOF SCP DDA-PASEF run."
+semantic_meaning = "Integer ion-peak intensity (digitizer counts, as stored by the acquisition software) of every peak recorded in one ~100 ms trapped-ion-mobility MS1 ramp (1377 mobility scans, m/z 100-1700, 1/K0 0.75-1.25); values are laid out scan by scan in native storage order (ascending TOF within each scan)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The instrument stores each intensity as a uint32 word; every value in this dataset is < 65536 (proved per run from Frames.MaxIntensity over all MS1 frames and re-checked on the decoded words), so uint16 is a lossless narrowing. The per-run constant k relating Frames.SummedIntensities/MaxIntensity to the raw words (~0.6667 on this instrument) is recorded in the index, not applied."
+source_resources = ["timstof_scp_raw_runs"]
+source_format = "Bruker TDF (analysis.tdf_bin frame blobs, TimsCompressionType 2: zstd + 4-plane byte shuffle; analysis.tdf SQLite Frames table)"
+source_field = "per-peak intensity word of MS1 frames (MsMsType = 0)"
+filtered_input_path = "filtered/pride_pxd073787_timstof_scp_ms1_peak_intensity_u16/ingest_stats.json"
+filtering = "Only MS1 frames (MsMsType 0) with at least one peak, 256 per run evenly spaced in retention time over the whole LC run, all 16 runs. DDA-PASEF MS2 frames (MsMsType 8, a different fragment-ion regime) and TOF indices (covered at 32 bits by pride_pxd087434_timstof_ms1_tof_index_u32 for another instrument) are excluded; scan numbers are implicit in the layout and not emitted."
+missing_value_policy = "No missing values exist in the format. Any blob whose header, zstd payload, scan counts, peak total (vs Frames.NumPeaks), TOF-delta alignment, zero intensity, scale consistency, or uint16 range is inconsistent fails the build; nothing is dropped, clipped or imputed."
+conversion = "blob = tdf_bin[TimsId : TimsId + u32 size]; zstd-decompress blob[8:]; un-shuffle the four byte planes into N little-endian uint32 words w; S = 1377 scans; intensity_j = w[S + 1 + 2j] for j = 0..(N-S)/2-1 (native scan-major order); require < 65536 and write as little-endian uint16."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array"
+sample_geometry = "ion_mobility_frame_peak_list_in_scan_order"
+sample_rank = 1
+sample_axes = ["peak (scan-major, ascending TOF within scan)"]
+natural_record_kind = "timstof_ms1_tims_frame"
+sample_count = 4096
+total_size_bytes = 145047738
+output_path = "samples/pride_pxd073787_timstof_scp_ms1_peak_intensity_u16/ms1_frame_peak_intensity_u16/"
+measurement_type = "mass_spectrum_ion_abundance"
+instrument_line = "Bruker timsTOF SCP (trapped ion mobility QTOF, DDA-PASEF, NI5155 digitizer)"
+archive_collection = "PRIDE Archive (EMBL-EBI ProteomeXchange)"

@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "marine_ie_intgn_tide_gauge_water_level_mm_i16"
+name = "Irish National Tide Gauge Network 5-minute Water Level above LAT (int16 mm, station-years)"
+description = "Observed 5-minute coastal sea level above Lowest Astronomical Tide (Water_Level_LAT) at 20 Irish National Tide Gauge Network stations, 97 station-calendar-years 2019-2025 with at least 80% completeness after quality drops, stored as signed int16 little-endian millimetres (the source's native 1 mm resolution)."
+homepage = "https://erddap.marine.ie/erddap/tabledap/IrishNationalTideGaugeNetwork.html"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Marine Institute (Ireland), Irish National Tide Gauge Network Real Time Data (ERDDAP dataset IrishNationalTideGaugeNetwork, ie.marine.data:dataset.2774), https://erddap.marine.ie/erddap/tabledap/IrishNationalTideGaugeNetwork.html. Licensed under CC BY 4.0."
+notes = "ERDDAP global attribute: `license = Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/)`, `license_URL = https://creativecommons.org/licenses/by/4.0/legalcode`. Attribution to the Marine Institute (Ireland) is required. download.sh fetches the info page and refuses to proceed if the license attribute changes."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Marine Institute ERDDAP server, anonymous tabledap queries; no mirrors."
+usage_notes = "Public CC BY 4.0 environmental time series (sea level at harbour tide gauges); no personal data."
+
+[[origins]]
+id = "marine_ie_erddap"
+name = "Marine Institute Ireland ERDDAP"
+url = "https://erddap.marine.ie/erddap/"
+type = "api"
+notes = "ERDDAP 2.32.0-alpha tabledap server. Responses are generated per query (no static files), so the recipe pins the query set and per-query value counts instead of upstream checksums."
+
+[[resources]]
+id = "intgn_info"
+origin = "marine_ie_erddap"
+url = "https://erddap.marine.ie/erddap/info/IrishNationalTideGaugeNetwork/index.csv"
+type = "file"
+version = "fetched at download time"
+access = "Direct public download."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/marine_ie_intgn_tide_gauge_water_level_mm_i16/erddap_info_IrishNationalTideGaugeNetwork.csv"
+notes = "Dataset metadata: license (CC BY 4.0), Water_Level_LAT units metres, resolution 1 mm, _FillValue -9999, time_coverage_resolution PT5M. Checked by download.sh."
+
+[[resources]]
+id = "intgn_station_year_csv"
+origin = "marine_ie_erddap"
+url = "https://erddap.marine.ie/erddap/tabledap/IrishNationalTideGaugeNetwork.csv?time,Water_Level_LAT&station_id=%22<station>%22&time%3E%3D<year>-01-01T00%3A00%3A00Z&time%3C<year+1>-01-01T00%3A00%3A00Z"
+type = "api_query_result"
+version = "station-year plan pinned 2026-12-16 (scripts/station_years.tsv, 97 rows)"
+access = "One anonymous tabledap CSV query per pinned (station_id, calendar year); only the time and Water_Level_LAT columns are requested."
+size_bytes = 262000000
+sha256 = ""
+local_path = "downloads/marine_ie_intgn_tide_gauge_water_level_mm_i16/<year>/<station_slug>.csv"
+notes = "About 2.4-2.8 MB per station-year (~27 bytes/row). Pinned per-query non-missing Water_Level_LAT counts came from `orderByCount(\"station_id\")` queries per year on 2026-12-16; download.sh requires >= 98% of the pinned count. Per-file sha256 values are recorded locally in collection_checksums.sha256 and re-checked by build.sh."
+
+[local_paths]
+downloads = "downloads/marine_ie_intgn_tide_gauge_water_level_mm_i16/"
+extracted = "extracted/marine_ie_intgn_tide_gauge_water_level_mm_i16/"
+filtered = "filtered/marine_ie_intgn_tide_gauge_water_level_mm_i16/"
+index = "index/marine_ie_intgn_tide_gauge_water_level_mm_i16/"
+samples = "samples/marine_ie_intgn_tide_gauge_water_level_mm_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/marine_ie_intgn_tide_gauge_water_level_mm_i16/samples.jsonl"
+summary = "Query ERDDAP once per pinned station-calendar-year for time and Water_Level_LAT, validate each CSV, convert metres to exact integer millimetres, drop missing values and logger dropouts, and emit one int16 little-endian sample per station-year."
+deterministic_notes = "Window 2019-2025: the network switched from 6-minute (and 15-minute at Castletownbere) to 5-minute sampling during 2018, so 2019 is the first fully 5-minute year; 2026 is incomplete and excluded. Station-years were kept in the plan when the non-missing count was at least 80% of the year's 5-minute slots (105,120 or 105,408). Seven station-years whose responses failed the quality policy on the first full download were removed from the plan: Sligo 2019 (legacy 6-minute cadence until April, 15% off-grid rows), Killybegs Port 2021 (1.4% off-grid rows), Dublin Port 2020 (5.6% dropouts at -3.2 to -3.4 m plus interior negative spikes), Ballyglass Harbour 2024 (11.9% stuck at -30.659 m), Ballyglass Harbour 2025 (stuck at -0.661 m for months), Kilrush Lough 2024 and 2025 (sensor drift to -1.8..-3.6 m over 5-9% of the year). Secondary or unreferenced sensors (Galway Port 2, Howth Water Level 2, Union Hall Harbor 2, Kinvara - Unreferenced) are excluded; they have no Water_Level_LAT values in the window anyway. Water_Level_OD_Malin (a different datum) and QC_Flag are not requested. Samples are ordered by plan row (year, then station name); index rows carry station_id, year, completeness, gap count, dropped counts, min/max of the stored int16 values and sha256 checksums of the source and sample."
+
+[[series]]
+id = "water_level_lat_mm_i16"
+description = "5-minute observed sea level above Lowest Astronomical Tide, one sample per tide-gauge station-calendar-year."
+semantic_meaning = "Instantaneous water level in millimetres above the station's Lowest Astronomical Tide datum (ERDDAP Water_Level_LAT, SDN:P01::ASLVLTPG, fixed in-situ pressure sensor), in time order at a 5-minute cadence, with missing slots removed."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source publishes metres with 1 mm resolution (attribute resolution = 1 mm); every value is an exact integer number of millimetres, so int16 mm is a lossless rescaling of the published decimal value and its native lattice."
+source_resources = ["intgn_station_year_csv"]
+source_format = "ERDDAP tabledap CSV (time, Water_Level_LAT), one query per station and calendar year"
+source_field = "Water_Level_LAT (sea level above Lowest Astronomical Tide, metres, 1 mm resolution)"
+filtered_input_path = "filtered/marine_ie_intgn_tide_gauge_water_level_mm_i16/build_stats.json"
+filtering = "Stations: the 20 primary gauges in scripts/station_years.tsv (97 station-years). Years 2019-2025. Timestamps must lie inside the year and be strictly increasing; rows off the 300 s grid are dropped and may be at most 0.1% of a station-year. A station-year is kept only if it holds >= 80% of its 5-minute slots after all drops, and off-grid + out-of-window + stuck drops stay <= 5% of its non-missing rows."
+missing_value_policy = "Rows whose Water_Level_LAT is NaN or empty (ERDDAP rendering of _FillValue -9999), or a literal -9999, are dropped. Values outside the physical plausibility window [-1000, 7000] mm above LAT are dropped as logger dropouts (e.g. repeated -30.x m readings when a sensor loses submergence, -1.540 m stuck at Howth 2024, -1.694 m stuck at Sligo 2025, a 13.7 m fault at Dunmore East 2024-10-20; QC_Flag does not mark these). Maximal runs of >= 36 identical consecutive kept values (3 h; natural runs at drying piers are <= 20) are dropped as stuck-sensor output. Off-grid + out-of-window + stuck drops are capped at 5% of a station-year, otherwise the recipe fails. No despiking is applied: isolated transient glitches inside the window are retained as published (e.g. single-sample negative spikes at Dublin Port 2019 down to -0.965 m, the ramp edges of the Dunmore East 2024-10-20 fault up to 6.553 m, a short negative offset at Union Hall 2024-01-18). Gaps are dropped, not gap-marked: a sample is the time-ordered sequence of kept values, and its gap count plus nan/off-grid/out-of-window/stuck drop counts are recorded in the index. QC_Flag (0 = unknown, 1 = good; no 'bad' value exists) is not used for filtering because recent years and some stations are almost entirely 'unknown'."
+conversion = "Parse the decimal text with Decimal, multiply by 1000, require an exact integer (and |float(v)*1000 - round| < 1e-6), check the int16 range, and pack as '<h'. verify.sh re-derives each sample with an independent integer-string parser and compares byte for byte."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian int16 millimetre water levels"
+sample_geometry = "station_year_time_series"
+sample_rank = 1
+sample_axes = ["time_5min_gaps_removed"]
+natural_record_kind = "tide_gauge_station_calendar_year_5min_water_level_series"
+sample_count = 97
+total_size_bytes = 19486568
+output_path = "samples/marine_ie_intgn_tide_gauge_water_level_mm_i16/water_level_lat_mm_i16/"

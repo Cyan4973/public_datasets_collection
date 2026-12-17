@@ -1,0 +1,103 @@
+manifest_version = 1
+dataset_id = "ncei_igra2_radiosonde_temperature_profile_i16"
+name = "NOAA NCEI IGRA v2.2 Radiosonde Ascent Temperature Profiles, Tenths of a Degree Celsius, int16, One Station Period-of-Record File per Sample"
+description = "Air temperature at every reported radiosonde sounding level (surface, standard/mandatory pressure, other pressure, tropopause and height-only levels) of 35 long-record IGRA2 stations spread over tropical, subtropical, mid-latitude, polar and Antarctic climates. Each sample is one station's period-of-record file, sounding after sounding in file order, levels in reported ascent order, truncated to soundings dated up to 2025-12-31, in native integer tenths of a degree Celsius as little-endian int16."
+homepage = "https://www.ncei.noaa.gov/products/weather-balloon/integrated-global-radiosonde-archive"
+
+[license]
+name = "U.S. Government Public Domain (NOAA NCEI)"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.ncei.noaa.gov/metadata/geoportal/rest/metadata/item/gov.noaa.ncdc:C00975/xml"
+citation = "Durre, Imke; Yin, Xungang; Vose, Russell S.; Applequist, Scott; Arnfield, Jeff; Korzeniewski, Bryant; Hundermark, Bruce. (2016) Integrated Global Radiosonde Archive (IGRA), Version 2. [35-station temperature subset]. NOAA National Centers for Environmental Information. DOI:10.7289/V5X63K0Q [accessed 2026-12]."
+notes = "IGRA2 is a NOAA NCEI product distributed as a U.S. Government work. The NCEI ISO metadata for C00975 (fetched 2026-12-16) lists accessConstraints/useConstraints 'otherRestrictions' whose only content is a distribution-liability disclaimer, a use-liability disclaimer and the citation request above; no use or redistribution restriction is stated. Same basis as the accepted noaa_ghcn_daily_* recipes. IGRA2 merges soundings from many national met services exchanged via WMO/GTS and historical digitization projects; NCEI distributes the merged archive without additional terms."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA NCEI HTTPS archive (data-por directory); no mirrors."
+usage_notes = "Atmospheric in-situ measurements; no human subjects or personal data."
+
+[[origins]]
+id = "ncei_igra2"
+name = "NOAA NCEI Integrated Global Radiosonde Archive v2.2 - period-of-record station files"
+url = "https://www.ncei.noaa.gov/data/integrated-global-radiosonde-archive/access/data-por/"
+type = "data_portal"
+notes = "Apache directory listing of 2,931 per-station zips (<STATION>-data.txt.zip), each holding one fixed-width ASCII member <STATION>-data.txt. Format: https://www.ncei.noaa.gov/data/integrated-global-radiosonde-archive/doc/igra2-data-format.txt; station list: .../doc/igra2-station-list.txt."
+
+[[resources]]
+id = "igra2_por_station_zips"
+origin = "ncei_igra2"
+url = "https://www.ncei.noaa.gov/data/integrated-global-radiosonde-archive/access/data-por/"
+type = "file"
+version = "IGRA v2.2 data-por, files regenerated daily by NCEI; listing of 2026-12-12 (sizes pinned in stations.tsv); content pinned through 2025-12-31 by pins.tsv"
+access = "Direct anonymous HTTPS GET of 35 station zips listed in stations.tsv (curl, resumable .part, stall-bounded)."
+size_bytes = 1667055362
+sha256 = ""
+local_path = "downloads/ncei_igra2_radiosonde_temperature_profile_i16/"
+notes = "Whole-file SHA-256 cannot be pinned because NCEI regenerates every data-por zip daily (new soundings appended). download.sh rejects files smaller than 95% of the pinned listing size, with a member other than <STATION>-data.txt, whose first line is not an IGRA2 header for that station, whose second line is not a level record, or whose member fails the zip CRC check; it records size, SHA-256 and server Last-Modified of each fetched file in downloads/<id>/download_manifest.tsv. Reproducibility is pinned on the derived content: per-station sounding and value counts and SHA-256 of the truncated (<= 2025) int16 output in pins.tsv."
+
+[local_paths]
+downloads = "downloads/ncei_igra2_radiosonde_temperature_profile_i16/"
+filtered = "filtered/ncei_igra2_radiosonde_temperature_profile_i16/"
+index = "index/ncei_igra2_radiosonde_temperature_profile_i16/"
+samples = "samples/ncei_igra2_radiosonde_temperature_profile_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ncei_igra2_radiosonde_temperature_profile_i16/samples.jsonl"
+summary = "Fetch 35 pinned IGRA2 period-of-record station zips, stream-decode the fixed-width member, keep soundings whose header YEAR <= 2025 and, inside them, every level with a valid TEMP (not -9999 missing, not -8888 QA-removed) in reported order, and emit one little-endian int16 sample per station plus a uint16 per-sounding count auxiliary."
+deterministic_notes = "Stations processed in stations.tsv order (stations listed by climate zone; each sample is one whole station file). Each header line must start with '#' and carry the station id; exactly NUMLEV (cols 33-36) level records must follow, each at least 51 characters. Truncation: soundings whose header YEAR (cols 14-17) > 2025 are skipped entirely; the rule is per sounding, independent of file order. TEMP is cols 23-27 (1-based; slice [22:27]); TFLAG col 28 must be blank, 'A' or 'B' (anything else is fatal). QC-flag policy: every TEMP that is not -9999/-8888 is kept regardless of TFLAG, because per igra2-data-format.txt the flag only records which tier of climatology check was applied, and a non-sentinel value has passed every applicable IGRA QA check (values that failed QA are already replaced by -8888). Values outside int16 are fatal; values outside [-1000, 650] tenths degC are counted and verify fails if they exceed 1e-5 of all values. Soundings with no valid temperature contribute nothing to either series. verify.sh re-derives every sample with an independent chunked byte-level decoder and compares byte-for-byte; checks index fields, min/max/distinct/sha256, per-station pins (pins.tsv: soundings_with_temp, value_count, sha256 of the int16 sample), auxiliary counts summing to the primary length, manifest sample_count/total_size_bytes, minimum acceptance thresholds, and per-station non-degeneracy (>= 100,000 values, >= 500 distinct, range >= 600, zero-delta fraction <= 0.5)."
+
+[[series]]
+id = "igra2_temperature_tenths_degc_i16"
+description = "Radiosonde air temperature at each reported sounding level, one sample per station period-of-record file (soundings up to 2025-12-31)."
+semantic_meaning = "In-situ air temperature measured by the radiosonde (or, in early decades, kite/aircraft/radiosonde ascents archived by IGRA) at every reported level with a valid temperature: surface, standard pressure levels (1000..1 hPa), other (significant) pressure levels, tropopause and height-only levels. Within a sounding the levels follow the reported order (ascent, decreasing pressure); soundings follow file order (chronological). The stream therefore forms a lapse-rate sawtooth: warm near the surface, cooling to the tropopause, then stratospheric structure, then reset at the next sounding."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "IGRA2 stores TEMP as an integer count of 0.1 degC; values are stored unchanged as int16."
+source_resources = ["igra2_por_station_zips"]
+source_format = "IGRA v2.2 fixed-width ASCII sounding data file (<STATION>-data.txt inside <STATION>-data.txt.zip)"
+source_field = "TEMP (data record columns 23-27, integer tenths of degC)"
+filtered_input_path = "filtered/ncei_igra2_radiosonde_temperature_profile_i16/station_stats.jsonl"
+filtering = "35 stations listed in stations.tsv (long records, all climate zones). Soundings with header YEAR <= 2025. Levels with valid TEMP only; pressure, height, humidity, dewpoint depression and wind are not emitted."
+missing_value_policy = "TEMP -9999 (missing, e.g. wind-only levels) and -8888 (removed by IGRA quality assurance) are dropped; all other values are kept regardless of TFLAG (blank/A/B). Unknown TFLAG characters, short records, NUMLEV/record-count mismatches and values outside int16 are fatal. No imputation."
+conversion = "Parse the 5-character TEMP field as a signed integer, append in reported order, write the station's values as one little-endian int16 array."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian int16 array"
+sample_geometry = "station_soundings_then_levels"
+sample_rank = 1
+sample_axes = ["sounding_then_level"]
+natural_record_kind = "igra2_station_period_of_record_file"
+sample_count = 35
+total_size_bytes = 131546168
+output_path = "samples/ncei_igra2_radiosonde_temperature_profile_i16/igra2_temperature_tenths_degc_i16/"
+
+[[series]]
+id = "igra2_sounding_temperature_count_u16"
+description = "Number of kept temperatures per kept sounding, aligned with the matching primary sample."
+semantic_meaning = "Alignment metadata: for each sounding (YEAR <= 2025) with at least one valid temperature, in file order, the number of values it contributed to the primary sample; the counts sum to the primary sample length."
+role = "auxiliary"
+representation_class = "native_numeric"
+representation_notes = "Bookkeeping only; does not count toward acceptance."
+source_resources = ["igra2_por_station_zips"]
+source_format = "IGRA v2.2 fixed-width ASCII sounding data file"
+source_field = "per-sounding count of TEMP values kept (derived from header NUMLEV and level records)"
+filtered_input_path = "filtered/ncei_igra2_radiosonde_temperature_profile_i16/station_stats.jsonl"
+filtering = "Same soundings as the primary series; soundings with no valid temperature are omitted."
+missing_value_policy = "Same as the primary series."
+conversion = "One little-endian uint16 per sounding."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw little-endian uint16 array"
+sample_geometry = "per_sounding_counts"
+sample_rank = 1
+sample_axes = ["sounding"]
+natural_record_kind = "igra2_station_period_of_record_file_sounding_layout"
+sample_count = 35
+total_size_bytes = 3353332
+output_path = "samples/ncei_igra2_radiosonde_temperature_profile_i16/igra2_sounding_temperature_count_u16/"

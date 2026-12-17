@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "bts_ontime_airport_month_taxi_out_minutes_u8"
+name = "BTS On-Time Performance Taxi-Out Minutes per Origin Airport-Month (2023-2024) UInt8"
+description = "Per-departure aircraft taxi-out durations (gate departure to wheels-off, whole minutes) from the US DOT BTS Reporting Carrier On-Time Performance table, one chronologically ordered uint8 timeline per origin airport and calendar month, 2023-01 through 2024-12, for airport-months with at least 1,000 departures."
+homepage = "https://www.transtats.bts.gov/TableInfo.asp?QO_fu146_anzr=b0-gvzr&V0s1_b0yB=D&gnoyr_VQ=FGJ"
+
+[license]
+name = "Public domain (US Government work)"
+spdx = "LicenseRef-US-Government-Work-Public-Domain"
+url = "https://www.law.cornell.edu/uscode/text/17/105"
+citation = "U.S. Department of Transportation, Bureau of Transportation Statistics, TranStats: Reporting Carrier On-Time Performance (1987-present)."
+notes = "BTS is a federal statistical agency of US DOT; 17 U.S.C. 105: 'Copyright protection under this title is not available for any work of the United States Government.' See also https://www.usa.gov/government-works. Independent re-users of this exact table (delayhistory.com sources page; the Netzschleuder bts_ontime_flights entry) record it as a US government work not subject to copyright. bts.gov policy pages refused anonymous automated fetches during authoring, so no BTS-hosted license sentence is pinned."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official BTS TranStats PREZIP bulk monthly files fetched directly from transtats.bts.gov; no mirrors. Records describe scheduled commercial flights (carrier, flight number, tail number, airports), not individuals."
+usage_notes = "Only the TaxiOut minute column is emitted; airport code and month appear only in sample filenames and index metadata."
+
+[[origins]]
+id = "bts_transtats_prezip"
+name = "BTS TranStats PREZIP bulk download directory"
+url = "https://transtats.bts.gov/PREZIP/"
+type = "data_portal"
+notes = "Pre-zipped monthly extracts of the Reporting Carrier On-Time Performance (1987-present) table, all 110 columns."
+
+[[resources]]
+id = "prezip_ontime_2023_2024"
+origin = "bts_transtats_prezip"
+url = "https://transtats.bts.gov/PREZIP/On_Time_Reporting_Carrier_On_Time_Performance_1987_present_{YYYY}_{M}.zip"
+type = "archive"
+version = "24 monthly files 2023_1 .. 2024_12; Last-Modified dates 2023-03-28 .. 2025-03-14 (see resources.tsv)"
+access = "Direct public anonymous HTTPS download, 24 zips; exact per-file byte sizes and Last-Modified pinned in resources.tsv."
+size_bytes = 694112854
+sha256 = "per-file values in resources.tsv"
+local_path = "downloads/bts_ontime_airport_month_taxi_out_minutes_u8/"
+notes = "Each zip holds exactly 'On_Time_Reporting_Carrier_On_Time_Performance_(1987_present)_YYYY_M.csv' (deflate, ~240 MB uncompressed, 110-column quoted header with a trailing empty column) plus 'readme.html'. download.sh rejects non-ZIP payloads (HTML error pages served with HTTP 200), wrong sizes, unexpected members, CRC failures, missing columns, and Year/Month mismatches."
+
+[local_paths]
+downloads = "downloads/bts_ontime_airport_month_taxi_out_minutes_u8/"
+filtered = "filtered/bts_ontime_airport_month_taxi_out_minutes_u8/"
+index = "index/bts_ontime_airport_month_taxi_out_minutes_u8/"
+samples = "samples/bts_ontime_airport_month_taxi_out_minutes_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/bts_ontime_airport_month_taxi_out_minutes_u8/samples.jsonl"
+summary = "Stream each pinned monthly CSV out of its zip, keep non-cancelled departures with a TaxiOut value, group by Origin, order by actual local departure time, and write one uint8 taxi-out-minutes timeline per origin airport-month with at least 1,000 departures."
+deterministic_notes = "Pinned 24 URLs with exact sizes (sha256 recorded per file in resources.tsv). Columns are looked up by header name. Sort key per airport-month: FlightDate ordinal * 1440 + minutes(CRSDepTime) + DepDelay (equal to FlightDate + DepTime modulo 1440, but correct across midnight wraps and DepTime '2400'), tie-break on the 0-based source CSV data-row index. verify.sh re-derives every sample with an independent datetime-based parser and compares bytes, sha256, counts, min/max, over-255 and diverted counters, manifest totals, and rejects samples with fewer than 10 distinct values or one value above 50%."
+
+[[series]]
+id = "taxi_out_minutes_u8"
+description = "Aircraft taxi-out minutes for every reported non-cancelled departure from one US origin airport in one calendar month, in departure-time order."
+semantic_meaning = "BTS TaxiOut: elapsed whole minutes between gate departure (OUT) and wheels-off (OFF), as reported by the marketing/operating carriers to BTS. One value per departure; reflects airport-surface congestion, departure banks, de-icing and ground stops."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Source integer minutes written as decimal text with two zero decimals (e.g. '16.00'); parsed and stored unchanged as uint8."
+source_resources = ["prezip_ontime_2023_2024"]
+source_format = "ZIP-wrapped quoted CSV, BTS Reporting Carrier On-Time Performance (1987-present) monthly extract"
+source_field = "TaxiOut"
+filtered_input_path = "filtered/bts_ontime_airport_month_taxi_out_minutes_u8/ingest_stats.json"
+filtering = "All 24 monthly files 2023-01..2024-12. Rows with Cancelled = 1 are dropped; rows with blank TaxiOut are dropped; diverted flights with a TaxiOut are kept (they left the gate and took off). Rows are grouped by Origin (IATA code) within each monthly file; airport-months with fewer than 1,000 kept departures are not emitted."
+missing_value_policy = "Blank TaxiOut and cancelled flights are dropped (no imputation, no sentinel). TaxiOut must be non-negative and integer-valued, otherwise the build fails. TaxiOut > 255 does not fit uint8: such rows are dropped and counted per sample in the index field over_255_dropped and per month in ingest_stats.json. Missing DepDelay falls back to FlightDate + DepTime for ordering and is counted."
+conversion = "Parse TaxiOut decimal text to an integer, write one byte per departure (uint8), samples ordered by (FlightDate ordinal * 1440 + minutes(CRSDepTime) + DepDelay, source data-row index). One file per origin airport-month: samples/<id>/taxi_out_minutes_u8/YYYY-MM_<ORIGIN>.bin."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array"
+sample_geometry = "per_departure_event_sequence"
+sample_rank = 1
+sample_axes = ["departure_in_time_order"]
+natural_record_kind = "origin_airport_calendar_month_departure_taxi_out_timeline"
+sample_count = 2210
+total_size_bytes = 12461712
+output_path = "samples/bts_ontime_airport_month_taxi_out_minutes_u8/taxi_out_minutes_u8/"

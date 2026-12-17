@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "stockfish_nnue_halfkav2hm_psqt_weights_i32"
+name = "Stockfish NNUE HalfKAv2_hm Feature-Transformer PSQT Weights Int32"
+description = "Native quantized int32 piece-square-table (PSQT) weight tensors (22528 HalfKAv2_hm features x 8 material buckets) of every HalfKAv2_hm-era Stockfish master evaluation network archived in official-stockfish/networks, one sample per distinct tensor."
+homepage = "https://github.com/official-stockfish/networks"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://raw.githubusercontent.com/official-stockfish/networks/156a8da79636dd62b7c226b39f774d9fab3b221f/LICENSE"
+citation = "Stockfish developers and network authors, official-stockfish/networks (https://github.com/official-stockfish/networks); networks trained with https://github.com/official-stockfish/nnue-pytorch."
+notes = "Repository README: 'All networks in this repository were uploaded by the authors under the CC0 license.' The LICENSE file is the CC0 1.0 Universal legal code; GitHub reports spdxId CC0-1.0. download.sh fetches both files at the pinned commit and checks the CC0 text."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Stockfish network archive on GitHub, commit-pinned raw (plain git blob) and media (Git LFS) mirrors. Only byte ranges holding the network header and the PSQT tensor are fetched."
+usage_notes = "Chess-engine evaluation weights; no personal content. Only the PSQT tensor is emitted."
+
+[[origins]]
+id = "stockfish_networks_github"
+name = "official-stockfish/networks (GitHub)"
+url = "https://github.com/official-stockfish/networks/tree/156a8da79636dd62b7c226b39f774d9fab3b221f"
+type = "repository"
+notes = "126 nn-<sha256[:12]>.nnue files at commit 156a8da79636dd62b7c226b39f774d9fab3b221f (master, 2026-12-13). 58 of the kept nets are plain git blobs on raw.githubusercontent.com; 1 (nn-47fc8b7fff06) is a Git LFS object served by media.githubusercontent.com. tests.stockfishchess.org / data.stockfishchess.org are never used (they ignore HTTP Range)."
+
+[[resources]]
+id = "halfkav2_hm_net_psqt_ranges"
+origin = "stockfish_networks_github"
+url = "https://raw.githubusercontent.com/official-stockfish/networks/156a8da79636dd62b7c226b39f774d9fab3b221f/<net>.nnue"
+type = "file"
+version = "commit 156a8da79636dd62b7c226b39f774d9fab3b221f"
+access = "HTTP byte-range GETs (must return 206 with the exact length): header bytes [0, 16+desc_len) and the PSQT block [psqt_hdr, psqt_end+4) of each of the 59 nets pinned in scripts/nets.tsv (name, git blob sha1, host, full file size, LFS oid, version, arch hash, desc length, FT hash, L1, encoding, PSQT offset, PSQT byte count)."
+size_bytes = 36736813
+sha256 = ""
+local_path = "downloads/stockfish_nnue_halfkav2hm_psqt_weights_i32/pieces/"
+notes = "Pieces are validated semantically on download: header fields equal the pins, FT hash == 0x7F234CB8 ^ (2*L1), LEB128 magic and byte count, exactly 180,224 decoded values, and the 4 bytes after the PSQT block equal arch_hash ^ ft_hash (the layer-stack hash). Each net file name is its own sha256 prefix; per-piece sha256 values are written to SHA256SUMS.local."
+
+[[resources]]
+id = "license_files"
+origin = "stockfish_networks_github"
+url = "https://raw.githubusercontent.com/official-stockfish/networks/156a8da79636dd62b7c226b39f774d9fab3b221f/LICENSE"
+type = "file"
+version = "commit 156a8da79636dd62b7c226b39f774d9fab3b221f"
+access = "Direct public download of LICENSE and README.md."
+size_bytes = 8437
+sha256 = ""
+local_path = "downloads/stockfish_nnue_halfkav2hm_psqt_weights_i32/meta/"
+notes = "License evidence only; not decoded into samples. LICENSE 7,048 bytes sha256 a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499; README.md 1,389 bytes sha256 e07d5042a169d0ef0c5c714ae3e25a48e366c60c044a9cf158225b4128352309."
+
+[local_paths]
+downloads = "downloads/stockfish_nnue_halfkav2hm_psqt_weights_i32/"
+filtered = "filtered/stockfish_nnue_halfkav2hm_psqt_weights_i32/"
+index = "index/stockfish_nnue_halfkav2hm_psqt_weights_i32/"
+samples = "samples/stockfish_nnue_halfkav2hm_psqt_weights_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/stockfish_nnue_halfkav2hm_psqt_weights_i32/samples.jsonl"
+summary = "Range-fetch the header and PSQT block of the 59 HalfKAv2_hm Stockfish master nets, decode the PSQT tensor (signed LEB128 or raw int32), drop byte-identical duplicate tensors and near-duplicate tensors (>= 50% of positions within +/-16 of an earlier kept net), and write one raw little-endian int32 sample per distinct tensor."
+deterministic_notes = "Net list, hosts, offsets and hashes pinned in scripts/nets.tsv (resolved by scripts/discover.py from header range GETs on all 126 nets). Excluded regimes: HalfKP nets (version 0x7af32f16, 15), HalfKAv2 non-hm (FT 0x5f2348b8, 45056 features, 17), FT 0x8f2344b8 nets (8), threat-input nets with FT 0x6165ddc9 (5), and all version-0x6a448afa nets (22). Nets processed in file-name order; a net whose decoded PSQT is byte-identical to an earlier kept net is dropped (recorded as duplicates_dropped), then a net is dropped as a near-duplicate if, against ANY earlier kept net, the fraction of positions i with |a[i]-b[i]| <= 16 is >= 0.50 (constants NEAR_TOL=16, NEAR_FRAC=0.50 in scripts/build_psqt.py; recorded as near_duplicates_dropped). Both drop lists are written to filtered/ingest_stats.json and to the keeper's index row. On the pinned pieces this drops 17 exact and 3 near duplicates (fractions 0.9485, 0.7935, 0.5489; the next-highest pair is 0.2863), leaving 39 samples. The LEB128 decoder is self-tested on synthetic values (negatives, values beyond 2^15 and int32 extremes) before every download and build. Index min/max are computed from stored int32 values."
+
+[[series]]
+id = "psqt_weights_i32"
+description = "Quantized int32 PSQT weight tensor of a Stockfish NNUE feature transformer (HalfKAv2_hm, 8 PSQT buckets)."
+semantic_meaning = "For each of the 22528 HalfKAv2_hm input features (32 mirrored king buckets x 11 piece kinds x 64 squares) and each of 8 material-count PSQT buckets, the learned integer piece-square offset added directly to the engine evaluation, in Stockfish internal fixed-point eval units. Same quantity and unit in every bucket and every net."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The values are the network's own stored int32 PSQT weights (psqtWeights in Stockfish FeatureTransformer), decoded from signed LEB128 or read as raw little-endian int32. No rescaling or remapping; int32 is the native width. Per sample 3.9-21.4% of values lie outside the int16 range (about 3.9-8.5% for the nine arch-0x1c102eec L1=1024 nets, about 15-21% for the rest); values span about +/-44k to +/-79.5k."
+source_resources = ["halfkav2_hm_net_psqt_ranges"]
+source_format = "Stockfish NNUE network file (version 0x7AF32F20), feature-transformer section; COMPRESSED_LEB128 block or raw int32le block"
+source_field = "feature transformer psqtWeights tensor [22528 features][8 PSQT buckets], third FT tensor after biases and int16 weights"
+filtered_input_path = "filtered/stockfish_nnue_halfkav2hm_psqt_weights_i32/ingest_stats.json"
+filtering = "Keep only nets with version 0x7AF32F20 and FT hash 0x7F234CB8 ^ (2*L1) (HalfKAv2_hm; L1 in {128, 1024, 1536, 2048, 2560, 3072}) whose trailing layer-stack hash validates; emit only the PSQT tensor (FT biases and int16 weights, and all layer-stack tensors, are not emitted). Byte-identical duplicate PSQT tensors across nets are dropped; then, in file-name order, a net is dropped as a near-duplicate if against any earlier kept net the fraction of positions with |a[i]-b[i]| <= 16 is >= 0.50."
+missing_value_policy = "No missing values exist in a weight tensor. Any truncated or overlong LEB128 payload, byte-count mismatch, value count other than 180,224, out-of-int32 value or header/hash mismatch is fatal. Constant runs (e.g. 2016/-2016 piece-value initialisation, zeros) are genuine weights and kept."
+conversion = "Signed LEB128 decode (or little-endian int32 unpack) of the PSQT block into 180,224 integers, stored as little-endian int32 in source file order (feature-major, bucket-minor: index = feature*8 + bucket). One file per distinct net tensor."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian int32 NNUE PSQT weight tensor"
+sample_geometry = "fixed_shape_weight_tensor_feature_by_psqt_bucket"
+sample_rank = 2
+sample_axes = ["halfkav2_hm_feature", "psqt_bucket"]
+natural_record_kind = "stockfish_nnue_network_psqt_weight_tensor"
+sample_count = 39
+total_size_bytes = 28114944
+output_path = "samples/stockfish_nnue_halfkav2hm_psqt_weights_i32/psqt_weights_i32/"

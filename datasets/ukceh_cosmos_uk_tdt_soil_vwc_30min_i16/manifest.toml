@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "ukceh_cosmos_uk_tdt_soil_vwc_30min_i16"
+name = "UKCEH COSMOS-UK 30-Minute Buried-TDT Volumetric Soil Water Content per Probe-Year (Int16 hundredths of %)"
+description = "In-situ 30-minute volumetric water content (%) from the buried TDT soil-moisture probes (tdt1_vwc..tdt10_vwc, 5-50 cm) of the UK Centre for Ecology & Hydrology COSMOS-UK network, complete calendar years 2013-2025, one int16 sample (hundredths of a percent) per site x probe x calendar year."
+homepage = "https://cosmos.ceh.ac.uk/"
+
+[license]
+name = "Open Government Licence v3.0"
+spdx = "OGL-UK-3.0"
+url = "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+citation = "COSMOS-UK API (2013 to current day), UK Centre for Ecology & Hydrology, https://catalogue.ceh.ac.uk/documents/e29d2d3b-8aaf-4b13-9577-5ca9b8215e73. Supported by NERC award NE/R016429/1."
+notes = "The UKCEH Environmental Information Data Centre catalogue record for the COSMOS-UK API (e29d2d3b-8aaf-4b13-9577-5ca9b8215e73) states: 'The COSMOS-UK API provides public access to near real-time COSMOS-UK soil moisture and meteorological data and metadata at daily and sub-hourly resolutions. ... Data is freely available under an Open Government License (OGL).' OGL v3 permits copying, publishing, adapting and commercial use with attribution."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official UKCEH COSMOS-UK OGC-EDR API (cosmos-api.ceh.ac.uk, API version 1.3.8 at authoring), anonymous HTTPS, no key or login."
+usage_notes = "Environmental sensor measurements at fixed monitoring sites; no personal data."
+
+[[origins]]
+id = "cosmos_uk_api"
+name = "COSMOS-UK API (OGC API - Environmental Data Retrieval)"
+url = "https://cosmos-api.ceh.ac.uk/"
+type = "api"
+notes = "Collection 30M (30-minute data). Location queries return a ZIP holding one CSV when f=CSV."
+
+[[resources]]
+id = "site_list"
+origin = "cosmos_uk_api"
+url = "https://cosmos-api.ceh.ac.uk/collections/30M/locations"
+type = "api_query_result"
+version = "captured 2026-12-16 (52 features)"
+access = "Pinned in the recipe as sites_20261216.tsv: the 51 sites whose record starts before 2026 (CAMBO, installed 2026-03-26, has no complete past year and is excluded). download.sh re-fetches the live list for provenance only and logs differences."
+size_bytes = 0
+sha256 = "becaa63c323ccef2f5be39efde0c86ac41c91aeac9190acba69a1aeef460b6e0"
+local_path = "downloads/ukceh_cosmos_uk_tdt_soil_vwc_30min_i16/locations_live.json"
+notes = "sha256 is that of the pinned sites_20261216.tsv, checked by download.sh; the live JSON changes daily (timeStamp, open end dates)."
+
+[[resources]]
+id = "site_tdt_vwc_csv_zip"
+origin = "cosmos_uk_api"
+url = "https://cosmos-api.ceh.ac.uk/collections/30M/locations/{site_id}?datetime=2013-01-01T00:00:00Z/2025-12-31T23:30:00Z&parameter-name=tdt1_vwc,tdt2_vwc,tdt3_vwc,tdt4_vwc,tdt5_vwc,tdt6_vwc,tdt7_vwc,tdt8_vwc,tdt9_vwc,tdt10_vwc&f=CSV"
+type = "api_query_result"
+version = "complete calendar years 2013-2025, fetched at download time"
+access = "One anonymous GET per pinned site (51 requests, 3 s sleep between requests, curl retries, up to 3 validated attempts). The API is near-real-time and data may be re-QC'd, and each response embeds its request timestamp, so no upstream checksum exists: download.sh records the ZIP sha256 and the sha256 of the CSV without its first (timestamp) line in download_plan.tsv; build.sh and verify.sh re-check both."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/ukceh_cosmos_uk_tdt_soil_vwc_30min_i16/sites/"
+notes = "About 1-2.5 MB per ZIP (probe: ALIC1 10 years 0.94 MB, MOORH 0.97 MB, CHIMN 2.2 MB). Validation: exactly one member COSMOS_UK_<site>_30M_<start>_<end>.csv, CRC ok, UTF-8, 8-line header with keys timestamp/site-id/site-name/date-installed/date-decommissioned/parameter-id/parameter-name/parameter-units, site-id equal to the requested site, parameter-id exactly tdt1_vwc..tdt10_vwc, units all '%', parameter-name 'TDT NN - Volumetric Water Content at <d>cm', every row 11 fields, on-grid strictly increasing UTC timestamps inside the requested range, cells blank or plain decimal numbers."
+
+[local_paths]
+downloads = "downloads/ukceh_cosmos_uk_tdt_soil_vwc_30min_i16/"
+filtered = "filtered/ukceh_cosmos_uk_tdt_soil_vwc_30min_i16/"
+index = "index/ukceh_cosmos_uk_tdt_soil_vwc_30min_i16/"
+samples = "samples/ukceh_cosmos_uk_tdt_soil_vwc_30min_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ukceh_cosmos_uk_tdt_soil_vwc_30min_i16/samples.jsonl"
+summary = "Fetch one 30-minute TDT VWC CSV (ZIP) per pinned COSMOS-UK site for 2013-2025, drop blank slots, split each probe column by UTC calendar year, convert decimal strings exactly to integer hundredths of a percent, apply fixed inclusion rules, and emit one int16 sample per included site x probe x year."
+deterministic_notes = "Fixed site list (sha256 pinned), fixed parameter list tdt1_vwc..tdt10_vwc, fixed range 2013-01-01T00:00Z to 2025-12-31T23:30Z. Inclusion rules fixed before download, per probe-year: valid slots >= 50% of the slots in the calendar year (17,520 or 17,568); all values within 0..100 % (any violation excludes the whole probe-year, never clamps); at least two distinct values; most frequent value at most 80% of valid slots. Any value with more than two decimals aborts the build (lattice assumption broken). File name <SITE>_tdtNN_<YYYY>.bin; index sorted by sample_path. Every probe-year decision is listed in filtered/.../probe_year_stats.tsv. verify.sh re-parses every ZIP with csv + decimal.Decimal, re-derives inclusion and bytes, compares byte-exact, checks checksums, index bookkeeping (valid/missing counts, min/max, sha256), manifest counts, and rejects constant or duplicate samples."
+
+[[series]]
+id = "tdt_vwc_i16"
+description = "30-minute volumetric soil water content from one buried TDT probe at one COSMOS-UK site over one calendar year, hundredths of a percent."
+semantic_meaning = "Volumetric water content (%, observedProperty WMO 2-0-9) measured instantaneously every 30 minutes by one buried Acclima time-domain transmissometry probe (tdtN_vwc, depth 5, 10, 15, 25 or 50 cm per the CSV parameter-name), in UTC time order over one calendar year with missing slots removed. Probes at different depths measure the same quantity with the same sensor; depth_cm is recorded per sample in the index."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The API publishes VWC with at most two decimals (trailing zeros dropped, e.g. 36.2 = 36.20); values are stored as exact integer hundredths (36.22 % -> 3622), a lossless rescaling of the published 0.01 % lattice. No float arithmetic is involved."
+source_resources = ["site_tdt_vwc_csv_zip"]
+source_format = "COSMOS-UK API 30M location query CSV (in ZIP): 8-line metadata header then 'ISO-UTC-timestamp,tdt1_vwc,...,tdt10_vwc' rows"
+source_field = "tdtN_vwc columns (N = 1..10), TDT volumetric water content, %"
+filtered_input_path = "filtered/ukceh_cosmos_uk_tdt_soil_vwc_30min_i16/probe_year_stats.tsv"
+filtering = "TDT VWC only: tdtN_tsoil, stp_tsoil*, cosmos_vwc (CRNS-derived) and meteorology are not requested. Calendar years 2013-2025 (complete past years only). Probe-years kept only if valid slots >= 50% of the year's slots, all values in 0..100 %, >= 2 distinct values and mode share <= 0.80."
+missing_value_policy = "The API marks missing slots with empty cells (no NaN or numeric sentinel was observed). Empty cells are dropped, never padded or imputed; valid_count and missing_count (= slots_in_year - valid_count) are recorded per sample in samples.jsonl. Any value outside 0..100 % (e.g. a -9999 sentinel) excludes the whole probe-year. Exact 0.0 readings, which occur in some probe-years from failing or dry-saturated sensors, are within range and are kept as published; the mode-share guard excludes probe-years dominated by them."
+conversion = "Decimal string d[.f] (at most 2 fractional digits) -> integer int(d)*100 + int(f padded to 2 digits); written as little-endian int16 in source time order. Samples split by UTC calendar year of the slot timestamp."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous int16 array"
+sample_geometry = "station_time_series"
+sample_rank = 1
+sample_axes = ["valid_30min_slot"]
+natural_record_kind = "cosmos_uk_site_tdt_probe_calendar_year_30min_vwc_record"
+sample_count = 2262
+total_size_bytes = 75934144
+output_path = "samples/ukceh_cosmos_uk_tdt_soil_vwc_30min_i16/tdt_vwc_i16/"

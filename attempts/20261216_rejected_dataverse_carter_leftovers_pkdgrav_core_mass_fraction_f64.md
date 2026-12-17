@@ -1,0 +1,21 @@
+# dataverse_carter_leftovers_pkdgrav_core_mass_fraction_f64
+
+- Date: 2026-12-16
+- Status: rejected
+- Candidate dataset: Carter & Stewart 2022 PKDGRAV terrestrial-planet-formation runs, per-particle core mass fraction (.cfrac) snapshots, float64
+- Source: Harvard Dataverse doi:10.7910/DVN/4NOILF v1.0 (CC0 1.0). The 938 pinned .cfrac files are 7 runs × the 134 output steps all runs share, fetched via api/access/datafile/<id>.
+- Why it looked promising: genuine float64 values (14-significant-digit decimals, none float32-exact), CC0, a clean one-quantity-per-snapshot structure, and a pre-build probe on 12 snapshots that measured Strict v2 OK (narrowly).
+- Failure class: not novel (Strict v2 WEAK)
+- What happened:
+  - The download, build (938 samples, 8,967,134 values, 71,737,072 bytes, median 4,689.5 values per sample), verify (independent Decimal re-parse, byte-exact) and gate.py all passed.
+  - The full-build `zlsim.py gate` returned WEAK. The single series is a clone of `tr_ood:cdrp_parity_features_f64` on all four tests: fdist 0.0749, d_bf 0.0075, c_top3 0.0132, both at production parity (gap -0.12% vs 7.97%).
+  - Subset probes:
+    - The late half (469 snapshots) and late quarter (238) measured OK. Their nearest family, `tr_ood:jpl_cad_dist_min`, matches on fdist 0.075 and c_top3 0.028; only d_bf 0.072 (threshold 0.05) separates them.
+    - The early quarter was still a cdrp clone.
+  - The data has no regime boundary to justify a cut. Particles near the initial fraction fall to 3–25% by step 6 of 134, and the distribution then evolves smoothly. A late-only subset would be chosen just to pass the gate, so the recipe was not thinned.
+- Evidence: Strict v2 report at /tmp/autocollect/dataverse_carter_leftovers_pkdgrav_core_mass_fraction_f64/zlsim_gate.json (verdict WEAK, redundant_series matched_existing tr_ood:cdrp_parity_features_f64). Subset probe output is from subset_gate.py in the same scratch dir.
+- Logs: .data/logs/dataverse_carter_leftovers_pkdgrav_core_mass_fraction_f64/{download,build,verify}.latest.log
+- Decision: reject. The natural population is a Strict v2 clone of an existing OOD family, and the only passing subset is a cut chosen for the gate that is itself borderline. The sibling deposit (dataverse_carter_pkdgrav_planetesimal_ss_state_f64) was rejected for the same reason.
+- Retry conditions:
+  - Retry if Strict v2 thresholds or the reference library change so that the full 938-snapshot .cfrac series measures OK or STRONG against tr_ood:cdrp_parity_features_f64.
+  - Or retry if a source-documented epoch boundary (for example, gas-disk dispersal time stated in the paper) defines a distinct late-stage population that passes on its own merits.

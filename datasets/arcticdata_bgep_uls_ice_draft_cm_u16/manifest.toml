@@ -1,0 +1,101 @@
+manifest_version = 1
+dataset_id = "arcticdata_bgep_uls_ice_draft_cm_u16"
+name = "BGEP Moored Upward-Looking Sonar 2-Second Sea-Ice Draft per Mooring-Year (UInt16 cm)"
+description = "Full-deployment 2-second sea-ice draft series (depth of the ice underside below the waterline) from the upward-looking Ice Profiling Sonars on the WHOI Beaufort Gyre Exploration Project moorings A/B/C/D, 20 mooring-years 2003-2012 (2 per deployment year, 5 per mooring), released as metres with 2 decimals and stored exactly as integer centimetres in uint16."
+homepage = "https://arcticdata.io/catalog/view/doi:10.18739/A2NG4GS2G"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Beaufort Gyre Exploration Project (Woods Hole Oceanographic Institution; Robbins, P., Bahr, F., Krishfield, R.), 'Beaufort Gyre Exploration Project - Mooring <X> <YYYY-YYYY>', NSF Arctic Data Center; package DOIs listed per mooring-year in moorings.tsv (eml_doi), e.g. doi:10.18739/A2NG4GS2G (Mooring A 2009-2010)."
+notes = "Every one of the 20 package EMLs (the current, non-obsoleted DOI EML of each mooring-year) carries intellectualRights: 'This work is licensed under the Creative Commons Attribution 4.0 International License. To view a copy of this license, visit http://creativecommons.org/licenses/by/4.0/.' download.sh pins each EML by size and SHA-256 and re-checks this sentence and the package title. Attribution to WHOI BGEP and the Arctic Data Center is required."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NSF Arctic Data Center (DataONE member node) objects; non-obsoleted data objects pinned by identifier, size and the SHA-256 recorded in their system metadata. The EMLs name the WHOI data managers (metadata only; not part of the samples)."
+usage_notes = "Physical oceanographic sonar measurements of sea ice; no people or personal information."
+
+[[origins]]
+id = "arcticdata"
+name = "NSF Arctic Data Center (metacat DataONE API)"
+url = "https://arcticdata.io/metacat/d1/mn/v2/"
+type = "data_portal"
+notes = "Anonymous public object API (honours HTTP Range) and Solr query endpoint."
+
+[[resources]]
+id = "pinned_object_listing"
+origin = "arcticdata"
+url = "https://arcticdata.io/metacat/d1/mn/v2/query/solr/?q=identifier:(<20 ZIP ids and 20 EML DOIs from moorings.tsv>)&fl=identifier,fileName,size,checksum,checksumAlgorithm,obsoletedBy"
+type = "api_query_result"
+version = "queried at download time"
+access = "Public Solr query; not byte-stable, validated semantically: every pinned ZIP must be present, not obsoleted, with the pinned fileName, size and SHA-256. An obsoleted EML only warns (the pinned EML version is still fetched and checked)."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/arcticdata_bgep_uls_ice_draft_cm_u16/metadata/solr_pinned_objects.json"
+notes = "Selection regenerable with discover.sh (Solr q=fileName:uls*draft.zip AND -obsoletedBy:*, ZIP head/tail range probes, EML Solr records)."
+
+[[resources]]
+id = "package_emls"
+origin = "arcticdata"
+url = "https://arcticdata.io/metacat/d1/mn/v2/object/<eml_doi from moorings.tsv>"
+type = "file"
+version = "20 current DOI EMLs (eml-2.1.1), one per mooring-year package"
+access = "Direct public download; size and SHA-256 pinned per EML in moorings.tsv; CC BY 4.0 sentence and title re-checked."
+size_bytes = 230754
+sha256 = ""
+local_path = "downloads/arcticdata_bgep_uls_ice_draft_cm_u16/metadata/"
+notes = "License evidence. Per-file SHA-256 in moorings.tsv (eml_sha256)."
+
+[[resources]]
+id = "uls_draft_zips"
+origin = "arcticdata"
+url = "https://arcticdata.io/metacat/d1/mn/v2/object/<object_id from moorings.tsv>"
+type = "archive"
+version = "20 immutable non-obsoleted uls<YY><m>_draft.zip objects (2003-2012) listed in moorings.tsv"
+access = "Direct public download with curl -C - resume and stall detection; size and SHA-256 (from DataONE system metadata) pinned per ZIP; each ZIP must hold exactly one deflate (method 8) member uls<YY><m>_draft.dat with the pinned uncompressed size, CRC-32 and first header line."
+size_bytes = 1049629219
+sha256 = ""
+local_path = "downloads/arcticdata_bgep_uls_ice_draft_cm_u16/zips/"
+notes = "Per-file SHA-256 in moorings.tsv (zip_sha256). The .tar.Z twins of the same packages are not used. uls05b (3.5 MB, about 22 days, truncated deployment) and the 2013+ deployments are excluded; see README."
+
+[local_paths]
+downloads = "downloads/arcticdata_bgep_uls_ice_draft_cm_u16/"
+filtered = "filtered/arcticdata_bgep_uls_ice_draft_cm_u16/"
+index = "index/arcticdata_bgep_uls_ice_draft_cm_u16/"
+samples = "samples/arcticdata_bgep_uls_ice_draft_cm_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/arcticdata_bgep_uls_ice_draft_cm_u16/samples.jsonl"
+summary = "Download 20 pinned per-mooring-year ULS draft ZIPs, stream each single deflate member line by line, convert the draft column (metres, 2 decimals) exactly to integer centimetres and write one little-endian uint16 sample per mooring-year."
+deterministic_notes = "Selection (pinned in moorings.tsv, regenerable with discover.sh): of the 31 non-obsoleted 2003-2012 draft ZIPs, uls05b is dropped (truncated, ~22 days) leaving 30; the recipe takes 2 mooring-years per deployment year 2003-2012 and 5 per mooring (A: 03,05,08,09,11; B: 04,07,10,11,12; C: 03,04,05,06,07 = every C deployment; D: 06,08,09,10,12). Every member is two '%' header lines plus fixed 22-byte data lines (body size divisible by 22 for all 31 files), so the expected row count per file is pinned and enforced. build.sh runs a synthetic self-test (deflate ZIP round trip, gap detection, refusal of stored/non-deflate members, negative/NaN/sentinel/off-lattice drafts and extra header lines), then parses with byte-level split and a d.dd regex; verify.sh re-derives with an independent text/float/datetime parser, compares bytes, recomputes min/max/distinct/zero counts/gaps against the index, rejects constant series, zero fraction > 0.95 or < 200 distinct values, and checks manifest totals. Expected: 20 samples, 311,637,853 values, 623,275,706 bytes."
+
+[[series]]
+id = "bgep_uls_ice_draft_cm_u16"
+description = "Full-deployment 2-second sea-ice draft from one BGEP mooring upward-looking sonar, one sample per mooring-year."
+semantic_meaning = "Sea-ice draft (depth of the ice underside below the sea surface) in centimetres, estimated every 2 s by the ASL Ice Profiling Sonar on the top float of a Beaufort Gyre mooring and processed by WHOI (BGOS ULS processing with beta sound-speed correction). Open water is exactly 0; level ice is ~50-300 cm; pressure-ridge keels reach a few thousand cm. Values are in source row order (UTC chronological)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source publishes draft as ASCII metres with exactly two decimals ('%5.2f'), i.e. on a 0.01 m lattice. draft_cm = draft_m * 100 is an exact, lossless integer rescaling of the published decimal (the 'd.dd' text is converted by digit concatenation, no float rounding); uint16 is the smallest native integer width holding the observed 0..~3000 cm range."
+source_resources = ["uls_draft_zips"]
+source_format = "ZIP (deflate) holding one ASCII table uls<YY><m>_draft.dat: two '%' header lines then 'YYYYMMDD hhmmss draft_m' rows"
+source_field = "draft(m) column (third field)"
+filtered_input_path = "filtered/arcticdata_bgep_uls_ice_draft_cm_u16/ingest_stats.json"
+filtering = "Only the draft column of the 20 pinned mooring-years; date/time columns are parsed for validation (calendar validity, 2-s cadence, gaps) but not emitted. No rows are dropped."
+missing_value_policy = "No rows are dropped, imputed or clamped. Every draft must match the exact text form d.dd (non-negative, two decimals); negative values, NaN or other text, sentinels such as -9.99/999 written with another format, off-lattice values, malformed lines, '%' lines after the header and a header other than the two expected lines are fatal in build and verify (none were seen in authoring probes of 2.4 M rows; open water is reported as exactly 0.00 by the source). Timestamp steps other than 2 s are kept as-is and counted per sample (gap_count, max_time_step_s, missing_seconds_in_gaps, nonpositive_time_steps in samples.jsonl; every irregular step listed in index/<id>/time_gaps.jsonl), so time can be reconstructed from start_utc + 2 s steps plus the gap list. Row count must equal the pinned expected_rows."
+conversion = "Stream the ZIP member line by line (never loaded whole), split each data line on whitespace, convert the draft text 'I.FF' to I*100+FF (cm), append to an array of uint16, and write the whole mooring-year as one raw little-endian uint16 array."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array"
+sample_geometry = "time_series_2s"
+sample_rank = 1
+sample_axes = ["time_2s"]
+natural_record_kind = "bgep_mooring_year_uls_draft_file"
+sample_count = 20
+total_size_bytes = 623275706
+output_path = "samples/arcticdata_bgep_uls_ice_draft_cm_u16/bgep_uls_ice_draft_cm_u16/"

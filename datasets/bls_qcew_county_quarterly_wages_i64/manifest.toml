@@ -1,0 +1,100 @@
+manifest_version = 1
+dataset_id = "bls_qcew_county_quarterly_wages_i64"
+name = "BLS QCEW 2024 County Total and UI-Taxable Quarterly Wages (int64)"
+description = "Per-county administrative payroll totals from the BLS Quarterly Census of Employment and Wages, 2024 NAICS-based quarterly by-area files: total_qtrly_wages and taxable_qtrly_wages (whole US dollars) of every disclosed ownership x industry x quarter cell of one county, in published file row order, stored as native little-endian int64. One sample per county-equivalent member (all 3,143)."
+homepage = "https://www.bls.gov/cew/downloadable-data-files.htm"
+
+[license]
+name = "U.S. Government work (public domain)"
+spdx = "LicenseRef-USGov-PD"
+url = "https://www.bls.gov/opub/copyright-information.htm"
+citation = "Source: U.S. Bureau of Labor Statistics, Quarterly Census of Employment and Wages, 2024 quarterly data by area (https://www.bls.gov/cew/)."
+notes = "BLS copyright page (fetched 2026-12-16): 'everything that we publish, both in hard copy and electronically, is in the public domain' (exception only for older third-party photos/illustrations), 'You are free to use our public domain material without specific permission', and BLS asks users to cite the Bureau of Labor Statistics as the source. QCEW data files are BLS publications."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official BLS download host data.bls.gov. QCEW cells are aggregates over UI-covered establishments; BLS suppresses (disclosure_code 'N') any cell that could reveal an individual employer, and those rows are dropped here. No personal data."
+usage_notes = "Only the two wage columns are emitted. BLS site policy (https://www.bls.gov/bls/pss.htm) reserves the right to block robots without owner contact information; download.sh sends a descriptive User-Agent with a project contact URL (override with BLS_USER_AGENT) and makes a single resumable request."
+
+[[origins]]
+id = "bls_cew"
+name = "BLS QCEW downloadable data files"
+url = "https://www.bls.gov/cew/downloadable-data-files.htm"
+type = "data_portal"
+notes = "Annual CSV archives per year and slicing (by area, by industry, single file). Layout: https://www.bls.gov/cew/about-data/downloadable-file-layouts/quarterly/naics-based-quarterly-layout.htm"
+
+[[resources]]
+id = "qtrly_by_area_2024"
+origin = "bls_cew"
+url = "https://data.bls.gov/cew/data/files/2024/csv/2024_qtrly_by_area.zip"
+type = "archive"
+version = "2024 quarterly by area, Last-Modified Tue, 02 Sep 2025 11:18:18 GMT, ETag 18af8f11-63dcfa521dfa2"
+access = "Direct anonymous HTTPS download (one resumable curl)."
+size_bytes = 414158609
+sha256 = "d42be9780722c6d2ed68cdce3a8ecf2021cee7efe636c7137cdf7daad2040c10"
+local_path = "downloads/bls_qcew_county_quarterly_wages_i64/2024_qtrly_by_area.zip"
+notes = "Deflate zip, 4,452 entries (one directory + 4,451 CSV members, 3,143 of them counties), no zip64. Pinned content: central directory at offset 413,507,789, 650,798 bytes, sha256 eb75fa3d8f2266c64c2c125133b211efa48fe313aef6c0a6014cfc429c321e7e (pins every member name, size and CRC32; zipfile checks member CRC32 on read). The whole-file sha256 is written to downloads/<id>/SHA256SUMS by download.sh; BLS publishes no checksum."
+
+[local_paths]
+downloads = "downloads/bls_qcew_county_quarterly_wages_i64/"
+index = "index/bls_qcew_county_quarterly_wages_i64/"
+samples = "samples/bls_qcew_county_quarterly_wages_i64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/bls_qcew_county_quarterly_wages_i64/samples.jsonl"
+summary = "Download the pinned 2024 QCEW quarterly by-area zip, stream each county CSV member with stdlib zipfile+csv, keep rows with an empty disclosure_code, and write total_qtrly_wages and taxable_qtrly_wages of those rows in file order as little-endian int64, one sample per county per series."
+deterministic_notes = "Members are selected by name '2024.q1-q4.by_area/2024.q1-q4 <code> <title>.csv' where <code> is 5 digits, does not end in 000 (statewide/US000) or 999 (unknown-county), and does not start with 72/78 (Puerto Rico/Virgin Islands); C-coded MSA/CSA and USCMS/USMSA/USNMS members are non-numeric codes and excluded. That yields exactly 3,143 county-equivalent members (checked). Every row must have 47 columns, the exact published header, area_fips equal to the member code, year 2024, qtr 1-4, size_code 0, a disclosure_code in {'', 'N', '-'}, and plain decimal integers in both wage cells (fatal otherwise). Every one of the 3,143 county members is emitted in both series (no size threshold); per-county row accounting (rows, kept, dropped N, dropped '-') is in index/<id>/build_report.json. Row order inside a member is the published order (ownership, industry, then the four quarters adjacent). verify.sh re-derives every sample independently and checks bytes, index fields, the emitted-county set (exactly all 3,143 members), constancy, a < 80% single-value fill, floors and the manifest totals."
+
+[[series]]
+id = "total_qtrly_wages_i64"
+description = "QCEW total quarterly wages of every disclosed ownership x industry x quarter cell of one county in 2024."
+semantic_meaning = "Total wages (US dollars) paid during the quarter by all UI-covered establishments in the county cell, from state UI tax reports compiled by BLS (administrative universe, not a survey). Cells form a hierarchy (county total, ownership, domain, supersector, NAICS 2- to 6-digit), each with four adjacent quarterly values. Realized (build 2026-12-16): 0 to 129,688,688,848 (New York County, NY); 1,981 of 4,667,628 values (0.042%) are >= 2^32, in 140 large counties."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The CSV cell is an unbounded whole-dollar integer; int() parse, stored unchanged as int64 (int32 overflows: county aggregates reach 1e11). No scaling, differencing or reordering."
+source_resources = ["qtrly_by_area_2024"]
+source_format = "BLS QCEW NAICS-based quarterly by-area CSV (one member per area inside the annual deflate zip)"
+source_field = "total_qtrly_wages"
+filtering = "County-equivalent members only (all 3,143 emitted); rows with disclosure_code '' only."
+missing_value_policy = "Rows with disclosure_code 'N' (suppressed for confidentiality, published as 0) and '-' (zero-establishment quarter placeholder, every field 0) are dropped from both series identically, so the two series stay row-aligned. Disclosed zeros are kept as published (realized: 31,973 values, 0.69% of total wages). Blank or non-integer wage cells anywhere, including in dropped rows, are fatal."
+conversion = "Stream the member with zipfile.open + csv.reader, int() each kept total_qtrly_wages cell, pack as array('q') little-endian into samples/bls_qcew_county_quarterly_wages_i64/total_qtrly_wages_i64/<area_fips>.bin."
+numeric_kind = "int"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous little-endian int64 array"
+sample_geometry = "disclosed_cells_of_one_county_year_in_file_order"
+sample_rank = 1
+sample_axes = ["ownership_industry_quarter_row"]
+natural_record_kind = "qcew_county_year_by_area_csv_member"
+sample_count = 3143
+total_size_bytes = 37341024
+output_path = "samples/bls_qcew_county_quarterly_wages_i64/total_qtrly_wages_i64/"
+
+[[series]]
+id = "taxable_qtrly_wages_i64"
+description = "QCEW UI-taxable quarterly wages of every disclosed ownership x industry x quarter cell of one county in 2024."
+semantic_meaning = "Portion of the quarter's wages subject to state unemployment-insurance tax (US dollars). Shows a strong seasonal decay within each Q1-Q4 quadruplet (Q1 taxable is often ~40% of total, falling in later quarters as employees reach the state UI wage base) and is 0 for federal and most state/local government cells, which are not subject to state UI tax. Realized (build 2026-12-16): 0 to 31,570,570,467 (King County, WA); 173 of 4,667,628 values (0.0037%) are >= 2^32, in 45 counties."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The CSV cell is an unbounded whole-dollar integer; int() parse, stored unchanged as int64. No scaling, differencing or reordering."
+source_resources = ["qtrly_by_area_2024"]
+source_format = "BLS QCEW NAICS-based quarterly by-area CSV (one member per area inside the annual deflate zip)"
+source_field = "taxable_qtrly_wages"
+filtering = "County-equivalent members only (all 3,143 emitted); rows with disclosure_code '' only."
+missing_value_policy = "Rows with disclosure_code 'N' (suppressed for confidentiality, published as 0) and '-' (zero-establishment quarter placeholder, every field 0) are dropped from both series identically. Disclosed zeros (mainly government ownership cells) are kept as published (realized: 1,047,279 values, 22.4%). Blank or non-integer wage cells anywhere are fatal."
+conversion = "Stream the member with zipfile.open + csv.reader, int() each kept taxable_qtrly_wages cell, pack as array('q') little-endian into samples/bls_qcew_county_quarterly_wages_i64/taxable_qtrly_wages_i64/<area_fips>.bin."
+numeric_kind = "int"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous little-endian int64 array"
+sample_geometry = "disclosed_cells_of_one_county_year_in_file_order"
+sample_rank = 1
+sample_axes = ["ownership_industry_quarter_row"]
+natural_record_kind = "qcew_county_year_by_area_csv_member"
+sample_count = 3143
+total_size_bytes = 37341024
+output_path = "samples/bls_qcew_county_quarterly_wages_i64/taxable_qtrly_wages_i64/"

@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "opendata_bcn_trams_traffic_state_u8"
+name = "Open Data BCN Road-Section Traffic State Codes (TRAMS, 2025) UInt8"
+description = "Per-section, per-month timelines of the current road-traffic state code (estatActual, ordinal 0-6) published by Barcelona's traffic management centre for ~530 city street sections every 5-15 minutes, calendar 2025, as uint8."
+homepage = "https://opendata-ajuntament.barcelona.cat/data/en/dataset/trams"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Ajuntament de Barcelona, Open Data BCN: 'Informació de l'estat del trànsit per trams de la ciutat de Barcelona' (trams), https://opendata-ajuntament.barcelona.cat/data/en/dataset/trams"
+notes = "CKAN package_show for trams (metadata_modified 2026-11-30T23:11:13) declares license_id CC-BY-4.0, license_title 'Creative Commons Attribution 4.0', license_url https://creativecommons.org/licenses/by/4.0/ for the package, which contains the monthly *_TRAMS_TRAMS.csv resources. Attribute Ajuntament de Barcelona / Open Data BCN."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Barcelona city council open-data portal (CKAN); aggregate road-section traffic state from the municipal traffic management centre, no vehicles, trips or persons."
+usage_notes = "Only the current state code estatActual is emitted; the 15-minute forecast state estatPrevist (equal to estatActual in ~83% of rows) is validated but not emitted, to avoid a sibling clone."
+
+[[origins]]
+id = "opendata_bcn"
+name = "Open Data BCN (Ajuntament de Barcelona) CKAN portal"
+url = "https://opendata-ajuntament.barcelona.cat/data/api/3/action/package_show?id=trams"
+type = "data_portal"
+notes = "The package lists 111 resources (monthly CSVs 2017-10..2026-12 plus section geometry); the 12 calendar-2025 CSVs are pinned in sources.tsv (resolved by discover.sh)."
+
+[[resources]]
+id = "trams_2025_monthly_csv"
+origin = "opendata_bcn"
+url = "https://opendata-ajuntament.barcelona.cat/data/dataset/8319c2b1-4c21-4962-9acd-6db4c5ff1148/resource/<resource_id>/download"
+type = "file"
+version = "2025_01..2025_12 monthly *_TRAMS_TRAMS.csv (CKAN sizes and server Last-Modified as of 2026-12-16)"
+access = "Direct public download; each CKAN download URL 302-redirects to https://opendata-ajuntament.barcelona.cat/resources/auto/transit/<filename>. Exact resource ids, sizes and Last-Modified are listed in sources.tsv."
+size_bytes = 535209084
+sha256 = ""
+local_path = "downloads/opendata_bcn_trams_traffic_state_u8/"
+notes = "12 plain CSV files, 35.2-51.7 MB each. CKAN publishes no checksum; integrity is pinned by byte size (CKAN size == HTTP Content-Length), exact header, LF termination and in-month first/last timestamps (checked by download.sh); download.sh records SHA-256 in download_plan.tsv."
+
+[local_paths]
+downloads = "downloads/opendata_bcn_trams_traffic_state_u8/"
+filtered = "filtered/opendata_bcn_trams_traffic_state_u8/"
+index = "index/opendata_bcn_trams_traffic_state_u8/"
+samples = "samples/opendata_bcn_trams_traffic_state_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/opendata_bcn_trams_traffic_state_u8/samples.jsonl"
+summary = "Parse each monthly CSV (idTram,data,estatActual,estatPrevist), group rows by idTram, stably sort by the 'data' timestamp, and emit one uint8 sample of estatActual codes per retained (month, section)."
+deterministic_notes = "Pinned 12 CSVs (sources.tsv) with a pinned 4-column header. Rows grouped by idTram (native ids, never remapped); within a section-month rows are stably sorted by 'data' (files are already time-ordered; ties keep published order; duplicate timestamps are kept and counted, never deduplicated; no resampling, gaps stay gaps). Retention rule per (month, idTram), idTram ascending within a month, rules in order: (1) drop if code 0 (no data) is >= 80% of values; (2) drop if < 1,000 values; (3) low activity: drop if the codes 1..6 other than the most frequent one make up < 1% of values; (4) drop if byte-identical to an already-retained section of the same month (lowest idTram kept); (5) drop if it differs in <= 1% of positions from an already-retained section of the same month. Counts per month and reason, [dropped, representative] idTram pairs for rules 4-5 and per-month late snapshot block counts are written to filtered/<id>/ingest_stats.json. Samples are written in month then idTram order; the index records month, id_tram, first/last data timestamp, duplicate_timestamps, zero_share, min, max and sha256. verify.sh re-derives every sample and all five retention rules with an independent csv-module parser, compares bytes, index fields, ingest_stats drop counts/pairs and manifest counts, and asserts that no two emitted samples share a sha256 and no two same-month emitted samples differ in <= 1% of positions."
+
+[[series]]
+id = "estat_actual_u8"
+description = "Current traffic state code of one Barcelona road section, one value per published snapshot."
+semantic_meaning = "estatActual: ordinal traffic state of one street section (tram) in each traffic-management-centre snapshot (5/10/15-minute cadence) over one calendar month: 0 no data, 1 very fluid, 2 fluid, 3 dense, 4 very dense, 5 congested, 6 road closed."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native ordinal small-integer codes published by the city traffic centre (1..5 increasing congestion, 6 closed, 0 no data); stored unchanged as uint8."
+source_resources = ["trams_2025_monthly_csv"]
+source_format = "Open Data BCN TRAMS monthly CSV (idTram,data,estatActual,estatPrevist)"
+source_field = "estatActual"
+filtered_input_path = "filtered/opendata_bcn_trams_traffic_state_u8/ingest_stats.json"
+filtering = "All rows of all 12 months; rows grouped by idTram and stably sorted by data. Retention per (month, idTram), idTram ascending, in order: (1) dropped_mostly_no_data: code-0 share >= 0.80 (sections without live measurement); (2) dropped_short: < 1,000 values; (3) dropped_low_activity: minority_share < 0.01, where minority_share = (sum of counts of codes 1..6 except the most frequent one) / n, removing single-code months, {0,2} day/night placeholder schedules shared across unrelated streets, and mostly-closed (code 6) months; (4) dropped_duplicate: bytes identical to an already-retained same-month section (consecutive segments of one street sharing one measurement, e.g. Ganduxer 57/58); lowest idTram kept; (5) dropped_near_duplicate: <= 1% of positions differ from an already-retained same-month section. Realized 2025 build: 23,477,160 rows read, 6,384 section-months seen (532 sections x 12 months), 3,760 retained; dropped 1,757 no-data, 0 short, 317 low-activity, 431 exact duplicates, 119 near-duplicates; 13,836,176 values emitted (22.9% of them code 0). Every section within a month shares the same snapshot grid (2,900-4,260 snapshots per month). Late snapshot blocks (a whole 532-row snapshot published after a later one) per month 01..12: 4,1,5,1,13,17,7,11,3,5,6,4 (77 of 44,130 blocks); the stable sort by data restores time order. No duplicate (idTram, data) pairs exist. Source gaps left as-is: 2025_03 ends 03-31 21:10, 2025_04 covers 04-01 08:35..04-30 15:45, 2025_05 starts 05-02 09:45."
+missing_value_policy = "Code 0 ('sense dades', no data) is the source's own missing marker and is kept natively inside retained timelines (never imputed, never dropped individually); it only enters the section-month retention rule above. Any state code outside 0..6 (in either estatActual or estatPrevist), a wrong field count, a blank line, a non-numeric idTram/timestamp or a changed header is fatal."
+conversion = "Single-digit decimal text -> uint8, one byte per snapshot in data order; one raw file per (month, idTram)."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array"
+sample_geometry = "section_snapshot_timeline_1d"
+sample_rank = 1
+sample_axes = ["traffic_state_snapshot"]
+natural_record_kind = "road_section_month_traffic_state_timeline"
+sample_count = 3760
+total_size_bytes = 13836176
+output_path = "samples/opendata_bcn_trams_traffic_state_u8/estat_actual_u8/"

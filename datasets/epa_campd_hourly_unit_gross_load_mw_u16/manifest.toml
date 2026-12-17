@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "epa_campd_hourly_unit_gross_load_mw_u16"
+name = "US EPA CAMPD Part 75 CEMS Hourly Unit Gross Load (Integer MW), 2023, UInt16"
+description = "Hourly gross electrical load in integer megawatts of individual fossil-fuel generating units (boilers, combustion turbines, combined-cycle units) reported to the US EPA under 40 CFR Part 75 (Acid Rain / CSAPR / RGGI programs), from the EPA Clean Air Markets Program Data (CAMPD) 2023 state hourly-emissions bulk CSVs for 29 pinned states: one little-endian uint16 sample per generating unit-year (8,760 hours in Date/Hour order)."
+homepage = "https://campd.epa.gov/data/bulk-data-files"
+
+[license]
+name = "Public domain (U.S. Government work / EPA data)"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://edg.epa.gov/EPA_Data_License.html"
+citation = "U.S. Environmental Protection Agency, Clean Air Markets Program Data (CAMPD), hourly emissions bulk data files, 2023 (state files, retrieved 2026-12-16). https://campd.epa.gov/"
+notes = "EPA Data License page: 'Unless otherwise specified, all data produced by the U.S EPA is by default in the public domain and is not subject to domestic copyright protection under 17 U.S.C. § 105.' EPA disclaims warranty and liability. The values are reported to EPA by plant operators under 40 CFR Part 75 and published by EPA; emission data reported under the Clean Air Act are public by statute (CAA §114(c)). No CAMPD-specific license overriding the EPA default was found; the bulk-file download endpoint is anonymous (only the listing API needs an api.data.gov key, which this recipe does not use)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official EPA bulk files served from api.epa.gov/easey/bulk-files (anonymous S3-backed downloads). Facility-level industrial operating data; no personal data."
+usage_notes = "Public domain; acknowledge EPA CAMPD as source."
+
+[[origins]]
+id = "epa_campd_bulk"
+name = "US EPA Clean Air Markets Program Data bulk data files"
+url = "https://campd.epa.gov/data/bulk-data-files"
+type = "data_portal"
+notes = "Direct URLs https://api.epa.gov/easey/bulk-files/emissions/hourly/state/emissions-hourly-<YYYY>-<st>.csv answer anonymously (HEAD 200, Range 206). The listing endpoint camd-services/bulk-files requires an API key and is not used; the state URL pattern is fixed."
+
+[[resources]]
+id = "campd_2023_state_hourly_csvs"
+origin = "epa_campd_bulk"
+url = "https://api.epa.gov/easey/bulk-files/emissions/hourly/state/"
+type = "file"
+version = "2023 state hourly-emissions CSVs as pinned in sources.tsv (Last-Modified 2024-02-01 .. 2025-04-30)"
+access = "Direct anonymous HTTPS download, resumable (curl -C -). The 29 URLs, byte sizes, S3 multipart ETags and Last-Modified dates are in sources.tsv."
+size_bytes = 2258348687
+sha256 = ""
+local_path = "downloads/epa_campd_hourly_unit_gross_load_mw_u16/"
+notes = "States: AR AZ CO CT DE IA ID LA MA MD ME MN MS MT ND NE NH NM NV OK OR RI SC SD UT VT WA WV WY (West, Plains, South and Northeast; about 2.26 GB of the 7.87 GB national 2023 set, sized well below the 5 GB per-candidate download cap. Not taken: AK AL CA DC FL GA IL IN KS KY MI MO NC NJ NY OH PA PR TN TX VA WI, i.e. mostly the largest files (TX 834 MB down to AL 187 MB), the tiny AK/DC/PR files, and files reissued after 2025-08 (GA, KS, NY, VA); HI returned 403). Each file is pinned by size and by its S3 multipart ETag, which download.sh recomputes locally (MD5 of the 5 MiB part MD5s) as a content checksum; sha256 is recorded in logs/<id>/observed_sources.tsv. HEAD inventory of all 2023 state files at authoring: scripts/heads_2023_all_states_20261216.tsv (HI returned 403)."
+
+[local_paths]
+downloads = "downloads/epa_campd_hourly_unit_gross_load_mw_u16/"
+filtered = "filtered/epa_campd_hourly_unit_gross_load_mw_u16/"
+index = "index/epa_campd_hourly_unit_gross_load_mw_u16/"
+samples = "samples/epa_campd_hourly_unit_gross_load_mw_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/epa_campd_hourly_unit_gross_load_mw_u16/samples.jsonl"
+summary = "Parse each pinned state CSV by header name, key rows by (Facility ID, Unit ID) and by hour of 2023 (Date, Hour), classify the 'Gross Load (MW)' cell (integer MW; blank with Operating Time 0/blank = 0 MW; blank while operating = missing; anything else invalid), apply the pre-declared unit-year policy, and write each kept unit-year as little-endian uint16 in hour order. All other columns (steam load, SO2/CO2/NOx, heat input, indicators) are excluded."
+deterministic_notes = "Policy shared by scripts/campd_build.py and the independent scripts/campd_verify.py, fixed before the first build. Duplicate (unit, Date, Hour) rows with identical classified values count once; differing ones are a conflict. A unit-year is dropped, with the reason counted in filtered/<id>/build_summary.json, if it has (1) any invalid cell (decimal, sign, > 65535, text), (2) any conflicting duplicate hour, (3) fewer than all 8,760 hours of 2023, (4) missing hours (blank gross load while Operating Time > 0) above 1% of its operating hours; otherwise missing hours are omitted (not imputed; count in index field omitted_missing_hours); then if (5) < 1,000 values, (6) the most common value covers > 75% of values (pre-declared activity filter: removes units operating under roughly 25% of hours and flat-lined series, and keeps every sample under the 80% fill threshold), (7) < 16 distinct values, or (8) its payload is byte-identical to an earlier kept sample in (state, Facility ID, Unit ID) order. Gross load reported while Operating Time is 0 is kept as reported and counted. Samples are named <ST>_<FacilityID>_<UnitID escaped>.bin (unit ID characters outside [A-Za-z0-9-] escaped as _XX hex, injective). Index rows carry state, facility, unit type, primary fuel, operating hours, omitted hours, zero-MW hours, mode share, distinct count, min, max and sha256. verify.sh re-derives every sample with a separate parser, byte-compares, checks the sample set, index fields, manifest totals, degeneracy and payload distinctness."
+
+[[series]]
+id = "epa_campd_unit_gross_load_mw_u16"
+description = "Hourly gross electrical load of one Part 75 generating unit over calendar year 2023."
+semantic_meaning = "Gross electrical output (MW, integer as reported) of one fossil-fuel electric generating unit (Facility ID + Unit ID) for each clock hour of 2023, measured/recorded by the plant's Part 75 data acquisition system; 0 for hours the unit did not operate."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "CAMPD publishes gross load as integer MW text; values are copied exactly. Non-operating hours (Operating Time 0 or blank, gross load blank) are 0 MW, which is the physical output of an offline unit, not a fill code."
+source_resources = ["campd_2023_state_hourly_csvs"]
+source_format = "EPA CAMPD hourly emissions bulk CSV (state-year file)"
+source_field = "Gross Load (MW)"
+filtered_input_path = "filtered/epa_campd_hourly_unit_gross_load_mw_u16/build_summary.json"
+filtering = "All units in the 29 pinned 2023 state files; unit-years failing the policy in processing.deterministic_notes are dropped and listed with their reason in build_summary.json."
+missing_value_policy = "Blank gross load with Operating Time 0/blank -> 0 MW. Blank gross load with Operating Time > 0 -> missing: unit-year dropped if missing hours exceed 1% of its operating hours (e.g. steam-only cogeneration units that report Steam Load instead), otherwise those hours are omitted (count recorded). Any non-integer, signed or > 65535 cell drops the whole unit-year (counted; none seen in 29 probe chunks). Absent hours or conflicting duplicates drop the unit-year."
+conversion = "int() of the ASCII-digit cell; array('H') little-endian uint16, one value per hour of 2023 in (Date, Hour) order."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 hourly series"
+sample_geometry = "hourly_time_series"
+sample_rank = 1
+sample_axes = ["hour_of_2023"]
+natural_record_kind = "campd_generating_unit_calendar_year_hourly_record"
+sample_count = 566
+total_size_bytes = 9916320
+output_path = "samples/epa_campd_hourly_unit_gross_load_mw_u16/epa_campd_unit_gross_load_mw_u16/"

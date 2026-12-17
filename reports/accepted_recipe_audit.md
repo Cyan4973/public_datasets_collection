@@ -4,6 +4,6 @@ Acceptance floor: at least `10000` primary values total or at least `102400` pri
 
 Auxiliary series do not count toward acceptance.
 
-- `ok`: 852
+- `ok`: 853
 - `below_floor`: 0
 - `broken`: 0

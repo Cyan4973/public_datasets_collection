@@ -1,0 +1,92 @@
+manifest_version = 1
+dataset_id = "usgs_waterdata_iv_gage_height_centift_i16"
+name = "USGS Water Data OGC API Instantaneous 15-Minute River Gage Height, WY2023, Int16 Hundredths of a Foot"
+description = "Approved 15-minute instantaneous gage height (parameter 00065) for water year 2023 at pinned USGS stream-type (site_type_code ST) gages, excluding tidal-stream (ST-TS) sites and sites whose series show a semidiurnal tidal signature, one site-water-year per sample, stored as signed int16 hundredths of a foot."
+homepage = "https://api.waterdata.usgs.gov/ogcapi/v1/collections/continuous"
+
+[license]
+name = "U.S. Government Public Domain"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits"
+citation = "U.S. Geological Survey, National Water Information System, Water Data OGC API (api.waterdata.usgs.gov), continuous (instantaneous values) collection, parameter 00065, water year 2023."
+notes = "The official USGS copyright page states: 'USGS-authored or produced data and information are considered to be in the U.S. Public Domain.' download.sh fetches that page and fails if the sentence is missing. Only Approved (not Provisional) values are kept."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official USGS API only, keyless anonymous access (no API key, not even DEMO_KEY); no mirrors or scraped personal content. Values are physical river-stage measurements at fixed public streamgages."
+usage_notes = "Public-domain hydrologic time series used as numeric compression training material."
+
+[[origins]]
+id = "usgs_waterdata_ogcapi"
+name = "USGS Water Data OGC API"
+url = "https://api.waterdata.usgs.gov/ogcapi/v1/"
+type = "api"
+notes = "Keyless access is rate-limited by api.data.gov / api-umbrella. Site discovery used collections/time-series-metadata and collections/monitoring-locations (discover.sh, run once on 2026-12-16); data comes from collections/continuous."
+
+[[resources]]
+id = "continuous_wy2023_00065_csv"
+origin = "usgs_waterdata_ogcapi"
+url = "https://api.waterdata.usgs.gov/ogcapi/v1/collections/continuous/items"
+type = "api_query_result"
+version = "water year 2023 (2022-10-01T00:00:00Z/2023-09-30T23:59:59Z), API version 1.26.8 at probe time"
+access = "One keyless GET per pinned site in sites.tsv: monitoring_location_id, time_series_id, parameter_code=00065, time=<WY2023 window>, f=csv, properties=time,value,approval_status, skipGeometry=true, limit=50000; Accept-Encoding gzip; >= 5 s between request starts; HTTP 429/5xx retried with exponential backoff."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/usgs_waterdata_iv_gage_height_centift_i16/"
+notes = "The gzip-encoded CSV responses are stored as received (<site>_wy2023.csv.gz, about 100 KB each). Per-response URL, size, SHA-256, row and Approved-row counts are recorded in download_inventory.json; responses with 50,000 rows are flagged truncated_at_limit (finer-than-15-minute cadence) and rejected at build time."
+
+[[resources]]
+id = "usgs_rights_page"
+origin = "usgs_waterdata_ogcapi"
+url = "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits"
+type = "file"
+version = "fetched at download time"
+access = "Direct public download; validated for the public-domain sentence."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/usgs_waterdata_iv_gage_height_centift_i16/usgs_copyrights_and_credits.html"
+notes = "License evidence only."
+
+[local_paths]
+downloads = "downloads/usgs_waterdata_iv_gage_height_centift_i16/"
+filtered = "filtered/usgs_waterdata_iv_gage_height_centift_i16/"
+index = "index/usgs_waterdata_iv_gage_height_centift_i16/"
+samples = "samples/usgs_waterdata_iv_gage_height_centift_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/usgs_waterdata_iv_gage_height_centift_i16/samples.jsonl"
+summary = "Fetch one gzip CSV of WY2023 15-minute gage height per pinned stream site, keep Approved values, apply site acceptance rules (15-minute cadence, >= 80% of 35,040 slots, exact 0.01 ft lattice, -2.00..327.67 ft, >= 20 distinct values, no semidiurnal tidal signature), and write one int16 little-endian sample of hundredths of a foot per accepted site-water-year."
+deterministic_notes = "sites.tsv pins 1,600 monitoring locations (with their time_series_id) chosen as an evenly spaced subset, in station-number order, of the 9,722 eligible stream sites found on 2026-12-16: time-series-metadata parameter_code=00065, computation_identifier=Instantaneous, primary=Primary, statistic_id=00011, unit ft, no sublocation, period of record covering WY2023, exactly one such series at the site, and monitoring-locations site_type_code=ST (excludes tidal streams ST-TS, estuaries, lakes, canals). The water year, request parameters, acceptance thresholds and conversion are fixed; a data-derived tidal-signature test (exact integer lag-50/lag-25 step autocorrelation, see filtering) additionally rejects tidally influenced site-years that site_type_code ST does not flag; site_decisions.tsv records the reason for every pinned site. Sample order follows sites.tsv."
+
+[[series]]
+id = "gage_height_centift_i16"
+description = "Water-year-2023 instantaneous gage height at one USGS stream gage, in hundredths of a foot."
+semantic_meaning = "River or stream stage (height of the water surface above the gage's local datum) recorded every 15 minutes by a USGS streamgage sensor and published at 0.01 ft resolution after USGS review (Approved)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The API publishes decimal feet with at most two decimals (the native 0.01 ft recording lattice). Multiplying by 100 is an exact rescale to integer hundredths of a foot; any value that is not an exact multiple of 0.01 ft rejects the whole site."
+source_resources = ["continuous_wy2023_00065_csv"]
+source_format = "USGS Water Data OGC API continuous-collection CSV (columns x,y,time,value,approval_status)"
+source_field = "value (parameter_code 00065 gage height, ft) of rows with approval_status Approved"
+filtered_input_path = "filtered/usgs_waterdata_iv_gage_height_centift_i16/site_decisions.tsv"
+filtering = "Per site: rows sorted by time; reject if more than 35,040 rows (finer than 15-minute cadence), fewer than 28,032 Approved non-empty values (80% of 35,040 slots), more than 1% of consecutive Approved timestamps not separated by a whole multiple of 15 minutes, any value off the 0.01 ft lattice, any value below -2.00 ft or above 327.67 ft (other datum), fewer than 20 distinct values, or a semidiurnal tidal signature (tidal_signature): with integer first differences d of the accepted values, den = sum d[i]^2, n50 = sum d[i]*d[i+50], n25 = sum d[i]*d[i+25], reject if den > 0 and 10*n50 > 3*den and n25 < 0 (lag-50 step autocorrelation above 0.3 at 12.5 h, about one M2 period, and negative at the half period), computed in exact integer arithmetic."
+missing_value_policy = "Provisional rows and rows with an empty value are dropped; time gaps are not filled or interpolated, so a sample holds the retained Approved values in time order. Sites failing the acceptance rules are omitted entirely and listed with their reason in site_decisions.tsv. verify.sh re-applies the same rules independently."
+conversion = "Decimal parse of the CSV value text, multiplied by 100, exactness checked, packed as signed 16-bit little-endian integers in ascending UTC timestamp order; one file per accepted site-water-year named <monitoring_location_id>_wy2023.bin."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous int16 time-series array"
+sample_geometry = "streamgage_water_year_15min_stage"
+sample_rank = 1
+sample_axes = ["approved_15min_observation"]
+natural_record_kind = "streamgage_site_water_year_instantaneous_series"
+measurement_type = "streamflow_stage"
+instrument_line = "usgs_streamgage_network_instantaneous"
+archive_collection = "api.waterdata.usgs.gov/ogcapi/continuous"
+sample_count = 1154
+total_size_bytes = 79612350
+output_path = "samples/usgs_waterdata_iv_gage_height_centift_i16/gage_height_centift_i16/"

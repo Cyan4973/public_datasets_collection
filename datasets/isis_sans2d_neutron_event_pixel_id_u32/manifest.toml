@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "isis_sans2d_neutron_event_pixel_id_u32"
+name = "ISIS Neutron and Muon Source SANS2D Time-of-Flight Small-Angle Neutron Scattering: Raw Event-Mode Detector Spectrum IDs (NXevent_data event_id, 122,880-Spectrum Tube-Detector Lattice, 2016-2023), One Run per Investigation, Native UInt32"
+description = "Detector spectrum number of every neutron recorded in event mode by the SANS2D instrument at the ISIS pulsed neutron source (STFC Rutherford Appleton Laboratory), one sample per raw run, one run per experiment (RB investigation), for up to 72 released investigations spread over 2016-2023. The values are the native uint32 /raw_data_1/detector_1_events/event_id array of each ISIS NeXus raw file, in DAE acquisition order (frame by frame, 50/5 Hz target-station-2 pulses). They are spectrum numbers 9..122888 of the two 120-tube x 512-pixel 3He detectors (122,880 detector spectra; spectra 1-8 are histogram-only monitors that never appear in the event stream), so they span 17 bits."
+homepage = "https://data.isis.stfc.ac.uk/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International (ISIS data policy: raw data released under CC-BY after the 3-year embargo)"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Data provided by the ISIS Neutron and Muon Source, STFC Rutherford Appleton Laboratory. Cite the investigation DOI of each run (10.5286/ISIS.E.*), listed per sample in the index (doi field), in scripts/pins.tsv and in index/<id>/runs.tsv."
+notes = "ISIS Data Policy, section 3.4.2 (https://www.isis.stfc.ac.uk/Pages/Data-Policy.aspx, now served at https://www.isis.stfc.ac.uk/using-isis/academics/policies/): 'Access to raw data obtained from an experiment is restricted to the experimental team for an embargo period of three years after the end of the experiment. Thereafter, it will become available to the wider community under the CC-BY license that obliges users to acknowledge ISIS and cite Digital Object Identifiers (DOI) that are linked to ISIS data.' download.sh and build.sh fail if this sentence disappears from the fetched policy page. Only investigations whose ICAT releaseDate is in the past and that carry a DOI are pinned."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official STFC ISIS ICAT catalogue and ISIS data server (IDS), anonymous access through the ICAT 'anon' authenticator (empty credentials; no account, token or login). No mirrors."
+usage_notes = "Samples hold only detector spectrum numbers. Investigation titles and DOIs (public catalogue metadata) go into the index and runs.tsv only. No user names or personal data are collected."
+
+[[origins]]
+id = "isis_icat"
+name = "ISIS Neutron and Muon Source data catalogue (ICAT 6.2) and data server (IDS)"
+url = "https://data.isis.stfc.ac.uk/"
+type = "data_portal"
+notes = "ICAT REST: POST /icat/session with {\"plugin\":\"anon\",\"credentials\":[]} returns a session id; GET /icat/entityManager runs JPQL queries; IDS GET /ids/getData?sessionId=..&datafileIds=<id> streams one raw file. IDS accepts only open-ended 'bytes=N-' ranges and answers them with 206 without a Content-Range header."
+
+[[resources]]
+id = "isis_data_policy"
+origin = "isis_icat"
+url = "https://www.isis.stfc.ac.uk/Pages/Data-Policy.aspx"
+type = "file"
+version = "fetched at download time"
+access = "Anonymous HTML (redirects to /using-isis/academics/policies/); must contain the 3.4.2 CC-BY release sentence."
+size_bytes = 118061
+sha256 = ""
+local_path = "downloads/isis_sans2d_neutron_event_pixel_id_u32/isis_data_policy.html"
+notes = "Licence evidence. Size is indicative, not enforced."
+
+[[resources]]
+id = "sans2d_raw_runs"
+origin = "isis_icat"
+url = "https://isisicatds.stfc.ac.uk/ids/getData?sessionId=<anon session>&datafileIds=<datafile_id>"
+type = "file"
+version = "72 investigations x up to 3 ranked candidate runs pinned in scripts/pins.tsv by ICAT datafile id, file name and exact size (discover.sh, 2026-12-16)"
+access = "Fresh anonymous ICAT session per file, then IDS getData; resumable with 'Range: bytes=N-' (206 accepted only when Content-Length equals the missing byte count); stall-bounded with --speed-limit/--speed-time."
+size_bytes = 1132862792
+sha256 = ""
+local_path = "downloads/isis_sans2d_neutron_event_pixel_id_u32/runs/SANS2D<run>.nxs"
+notes = "size_bytes is the sum of the 72 rank-0 files (12.0-25.0 MB each). A rank-0 file that is semantically inadmissible is deleted and the next rank fetched, so the realized download differs slightly. ICAT stores no checksums; the exact pinned size, the HDF5 signature and a full event_id decode with total_counts/event_index/lattice checks are enforced, and the SHA-256 of every kept file is recorded under downloads/<id>/ok/."
+
+[local_paths]
+downloads = "downloads/isis_sans2d_neutron_event_pixel_id_u32/"
+index = "index/isis_sans2d_neutron_event_pixel_id_u32/"
+samples = "samples/isis_sans2d_neutron_event_pixel_id_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/isis_sans2d_neutron_event_pixel_id_u32/samples.jsonl"
+summary = "Fetch one raw SANS2D run (ISIS NeXus HDF5, 12-25 MB) per pinned investigation from the ISIS ICAT/IDS with an anonymous session, decode /raw_data_1/detector_1_events/event_id with a pure-stdlib HDF5 reader (superblock v0, v1 object headers, symbol-table groups, chunked v1 B-tree, deflate), and emit it unchanged as one raw little-endian uint32 sample per run."
+deterministic_notes = "Selection (discover.sh + scripts/select_pins.py, frozen in scripts/pins.tsv): ICAT Datafiles of instrument SANS2D named SANS2D*.nxs, 12,000,000-25,000,000 bytes, investigation releaseDate < now (out of embargo) and DOI present, datafileCreateTime >= 2016-01-01. 7,685 files in 272 investigations; investigations sorted by RB number, 72 evenly spaced ones kept; within each, candidates ranked by (description contains TRANS, |size - 15 MB|, datafile id), top 3 kept. download.sh takes the first admissible rank per investigation. Admissible run (identical rule in download check-file and build): beamline 'SANS2D'; detector_1/counts dims exactly [1, 122880, 481]; detector_1/spectrum_index exactly 9..122888; detector_1_events/event_id present, 1-D uint32; >= 200,000 events; total_counts == decoded length; event_index non-decreasing from 0 and <= length; all ids within 9..122888. HDF5 structures outside the reader's scope reject the run. Sample = full event_id array in stored order, no sorting, filtering, sharding or concatenation. Verify re-decodes each sample from its pinned source file byte-for-byte, cross-checks per-spectrum event counts against the run's own TOF histogram (histogram <= events for every spectrum, histogram total >= 90% of events), and rejects degenerate streams (< 1,000 distinct ids, one id >= 80%, non-decreasing fraction >= 0.99). Both build and verify run the synthetic self-test first (v1/v2 object headers, compact-link group, out-of-order 2-level chunk B-tree, mask-bit-0 raw chunk, partial edge chunks in 1-D and 3-D, big-endian conversion, corrupted chunk, and 7 rejection cases)."
+
+[[series]]
+id = "event_id_u32"
+description = "Detector spectrum number of each neutron event of one SANS2D run, in acquisition order."
+semantic_meaning = "Each value identifies the detector pixel (spectrum) of SANS2D's two 1 m^2 3He tube detectors (2 x 120 tubes x 512 pixels, front and rear detector) on which one scattered neutron was detected. Spectrum numbers run 9..122888 through the ISIS DAE spectra table; consecutive numbers follow pixels along a tube, so the stream encodes where on the 2-D detector each neutron landed: clustered around the beam centre and the sample's small-angle scattering pattern, with a diffuse background. Events are written frame by frame (one ISIS target-station-2 pulse per frame); inside a frame the DAE emits them either in readout order (45 runs, mostly before April 2021; 50-76% of steps non-decreasing) or in time-of-flight order (25 runs, all from April 2021 on plus 3 earlier ones; event_id then looks shuffled, about 50% non-decreasing). The recipe keeps the source order either way."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "event_id is stored in the NeXus file as a 1-D unsigned 32-bit little-endian HDF5 dataset (NXevent_data), chunked 32,000 elements, deflate level 1. The sample is the inflated array unchanged. Values need 17 bits (> u16), so uint32 is the native and minimal standard width. Index min/max come from the stored uint32 values."
+source_resources = ["sans2d_raw_runs"]
+source_format = "ISIS NeXus raw run file (HDF5, superblock v0, v1 object headers, symbol-table groups) written by the ISIS DAE / ICP"
+source_field = "/raw_data_1/detector_1_events/event_id (NXevent_data event_id, uint32 detector spectrum number per neutron event)"
+filtering = "SANS2D only (other ISIS instruments use other spectrum lattices and would be different families). Post-2016 tube-detector lattice only (122,880 spectra 9..122888, checked per file). One run per investigation; run files 12-25 MB; runs with < 200,000 events, no event-mode data (histogram-only or monitor-only runs exist), or any check failure are skipped in favour of the next ranked run of the same investigation. Every event of a kept run is kept."
+missing_value_policy = "No missing values or sentinels exist in event_id; every element is one detected neutron. No events are dropped, deduplicated or reordered. An id outside 9..122888, a total_counts mismatch, or any decode error makes the run inadmissible (download/build) or fails verification; build and verify apply the same rules."
+conversion = "Superblock v0 -> root group -> raw_data_1 -> detector_1_events -> event_id. Walk the v1 B-tree (type 1) chunk index, zlib-inflate each 32,000-element chunk (copy verbatim if the chunk filter mask has bit 0 set), place by key offset, crop the partial last chunk to the dataset length, and write the uint32 values little-endian, one file per run: samples/<id>/event_id_u32/RB<investigation>_SANS2D<run>.bin."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 event stream"
+sample_geometry = "event_stream_1d"
+sample_rank = 1
+sample_axes = ["neutron_event (acquisition order)"]
+natural_record_kind = "neutron_scattering_run_event_list"
+measurement_type = "neutron_event_pixel_id"
+instrument_line = "ISIS SANS2D time-of-flight SANS, two 120-tube x 512-pixel 3He detectors, ISIS DAE event-mode acquisition"
+archive_collection = "stfc_isis_icat_data_catalogue"
+sample_count = 70
+total_size_bytes = 331705940
+output_path = "samples/isis_sans2d_neutron_event_pixel_id_u32/event_id_u32/"

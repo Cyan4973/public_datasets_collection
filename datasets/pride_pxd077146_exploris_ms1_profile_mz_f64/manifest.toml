@@ -1,0 +1,109 @@
+manifest_version = 1
+dataset_id = "pride_pxd077146_exploris_ms1_profile_mz_f64"
+name = "PRIDE PXD077146 Orbitrap Exploris 240 MS1 Profile-Spectrum m/z Arrays (float64)"
+description = "Native float64 m/z arrays, one sample per MS1 profile spectrum (FTMS + p NSI Full ms 350-1800, R=60,000), from two whole ProteoWizard mzML runs (FLAG-Wcp1 AP-MS, pH 5 and pH 7, replicate 1) of CC0 PRIDE project PXD077146 acquired on a Thermo Orbitrap Exploris 240."
+homepage = "https://www.ebi.ac.uk/pride/archive/projects/PXD077146"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "PRIDE Archive PXD077146: Cryptococcus Wcp1-mCherry Wcp1-FLAG AP-MS. https://www.ebi.ac.uk/pride/archive/projects/PXD077146"
+notes = "The PRIDE v3 project record carries \"license\" : \"Creative Commons Public Domain (CC0)\"; download.sh re-fetches the record and fails unless that exact value is present."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official EMBL-EBI PRIDE Archive public FTP (HTTPS) and REST API. Samples are affinity-purified proteins from the fungus Cryptococcus; no human material."
+usage_notes = "Only instrument m/z sampling positions of MS1 profile scans are emitted (no intensities, identifications or metadata)."
+
+[[origins]]
+id = "pride_api"
+name = "PRIDE Archive REST API v3"
+url = "https://www.ebi.ac.uk/pride/ws/archive/v3/projects/PXD077146"
+type = "api"
+notes = "Project record (license, instrument) and file listing (fileSizeBytes); no checksums are published."
+
+[[origins]]
+id = "pride_ftp"
+name = "PRIDE Archive public FTP over HTTPS"
+url = "https://ftp.pride.ebi.ac.uk/pride/data/archive/2026/05/PXD077146/"
+type = "repository"
+notes = "Anonymous HTTPS with byte-range support."
+
+[[resources]]
+id = "project_record"
+origin = "pride_api"
+url = "https://www.ebi.ac.uk/pride/ws/archive/v3/projects/PXD077146"
+type = "api_query_result"
+version = "published 2026-05-16"
+access = "Public JSON; license, accession and instrument checked on every run, not hash-pinned (metadata may be revised)."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/pride_pxd077146_exploris_ms1_profile_mz_f64/project.json"
+notes = "License gate."
+
+[[resources]]
+id = "file_listing"
+origin = "pride_api"
+url = "https://www.ebi.ac.uk/pride/ws/archive/v3/projects/PXD077146/files?pageSize=200&page=0"
+type = "api_query_result"
+version = "probed 2026-12-16 (37 files: 12 mzML, 12 raw, 12 mzid, 1 sdrf)"
+access = "Public JSON; fileSizeBytes of each pinned run must equal scripts/runs.tsv."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/pride_pxd077146_exploris_ms1_profile_mz_f64/files.json"
+notes = "Size pin source."
+
+[[resources]]
+id = "flag_rep1_mzml_runs"
+origin = "pride_ftp"
+url = "https://ftp.pride.ebi.ac.uk/pride/data/archive/2026/05/PXD077146/"
+type = "exact_file_selection"
+version = "CJT_FLAG_PH5_1.mzML (753,822,517 B, embedded SHA-1 025b27dddd6fbde22312378ae2b9901c14cae4b2, 31,749 spectra) and CJT_FLAG_PH7_1.mzML (653,129,113 B, SHA-1 359600b186bd439f1a38d7505bcc0c412c98bb6c, 29,279 spectra); ProteoWizard 3.0.26102"
+access = "Resumable curl; size, embedded indexedmzML SHA-1 (recomputed), spectrum index offsets and full spectrum-policy decode enforced before the .part is accepted."
+size_bytes = 1406951630
+sha256 = ""
+local_path = "downloads/pride_pxd077146_exploris_ms1_profile_mz_f64/"
+notes = "Pins in scripts/runs.tsv. Selection rule: replicate 1 of the FLAG bait at each of the two pH conditions; realized 23,481 MS1 spectra / 792,351,792 B from these two runs; a third run would exceed the 1 GB cap."
+
+[local_paths]
+downloads = "downloads/pride_pxd077146_exploris_ms1_profile_mz_f64/"
+filtered = "filtered/pride_pxd077146_exploris_ms1_profile_mz_f64/"
+index = "index/pride_pxd077146_exploris_ms1_profile_mz_f64/"
+samples = "samples/pride_pxd077146_exploris_ms1_profile_mz_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/pride_pxd077146_exploris_ms1_profile_mz_f64/samples.jsonl"
+summary = "Validate license and pins, stream-parse each mzML run, and emit the zlib/base64-decoded native float64 m/z array of every MS1 profile spectrum as its own little-endian sample, in run (sorted name) then acquisition order. MS2 centroid spectra are skipped; intensities are dropped."
+deterministic_notes = "Fixed 2-run selection (scripts/runs.tsv; size from the PRIDE files API and the ProteoWizard-embedded indexedmzML SHA-1, recomputed over the file through the <fileChecksum> tag). Every spectrum must be ms level 1 or 2; MS2 must be MSn centroid and is skipped; MS1 must be MS1 + positive + profile (not centroid) with filter 'FTMS + p NSI Full ms [350.0000-1800.0000]', one m/z and one intensity array each declared exactly {64-bit float, zlib}, decoded length = defaultArrayLength, m/z finite in [100, 2500] and strictly increasing. spectrumList count and index entry count must equal the pin. No length filtering, no concatenation; zero-length MS1 spectra emit nothing and are counted. Build and verify also fail if >1% of m/z values are float32-exact, if the median fraction of m/z values shared exactly with the previous MS1 scan exceeds 0.5 (fixed-axis degeneracy), or if >1% of samples are byte-duplicates. verify.sh re-decodes with an independent line-streaming regex decoder (build uses ElementTree) and compares index rows, sample SHA-256 and manifest totals."
+
+[[series]]
+id = "exploris_ms1_profile_mz_f64"
+description = "Orbitrap Exploris 240 MS1 profile-spectrum m/z arrays (float64)."
+semantic_meaning = "The stored m/z array (MS:1000514, Th) of one positive-ion Orbitrap MS1 profile scan (350-1800 m/z, resolving power 60,000): the calibrated mass positions of the profile points ProteoWizard exported for that scan. Thermo profile export keeps only the FT sampling points that support signal plus flanking zero-intensity points, so each array is runs of near-equally spaced points (spacing ~1.9e-3 Th at m/z 346, growing smoothly with m/z) inside each peak window, separated by gaps between signal regions. The set and position of windows, and the per-scan mass calibration, change from scan to scan; it is not a fixed axis."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "mzML declares the array '64-bit float' (MS:1000523); probed values use the full binary64 mantissa (realized build: 0 of 99,043,974 values are float32-exact; build fails if >1% are). Fraction of m/z values shared exactly with the previous MS1 scan: median 0.0, max 0.054 (per-scan calibration shifts the whole grid). Bytes are emitted exactly as decoded, without rescaling or reordering. Intensity arrays are declared 64-bit but are float32-exact widened values and are not emitted."
+source_resources = ["flag_rep1_mzml_runs"]
+source_format = "PSI mzML 1.1 (indexedmzML, ProteoWizard 3.0.26102 msconvert from Thermo .raw, Xcalibur 4.2)"
+source_field = "spectrum.binaryDataArray[m/z array MS:1000514, 64-bit float, zlib] of MS1 profile spectra (MS:1000128) with filter string 'FTMS + p NSI Full ms [350.0000-1800.0000]'"
+filtered_input_path = "filtered/pride_pxd077146_exploris_ms1_profile_mz_f64/spectrum_stats.json"
+filtering = "Keep every MS1 profile spectrum of the two pinned runs; skip all MS2 HCD centroid spectra (float32-exact peak lists, a different material). Intensity arrays are decoded for validation only and discarded. Raw, mzid and other runs are not downloaded."
+missing_value_policy = "Unexpected ms level, MS1 not positive/profile or with another filter, MS2 not centroid, missing or extra arrays, any array accession outside {64-bit float, zlib, m/z array, intensity array} (e.g. numpress), base64/zlib failures, decoded length != defaultArrayLength, non-finite or out-of-range m/z, non-increasing m/z, negative/non-finite intensity, and spectrum-count mismatches are fatal. Zero-length MS1 spectra emit no sample and are counted in spectrum_stats.json."
+conversion = "base64-decode, zlib-decompress, check length = 8 * defaultArrayLength, write the resulting IEEE-754 binary64 little-endian bytes unchanged as one .bin per MS1 spectrum."
+numeric_kind = "float"
+float_format = "ieee754"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 m/z array"
+sample_geometry = "profile_point_mz_array"
+sample_rank = 1
+sample_axes = ["profile_point"]
+natural_record_kind = "orbitrap_ms1_profile_spectrum"
+sample_count = 23481
+total_size_bytes = 792351792
+output_path = "samples/pride_pxd077146_exploris_ms1_profile_mz_f64/exploris_ms1_profile_mz_f64/"

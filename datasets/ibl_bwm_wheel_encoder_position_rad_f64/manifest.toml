@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "ibl_bwm_wheel_encoder_position_rad_f64"
+name = "IBL Brain-Wide Map Steering-Wheel Rotary-Encoder Angular Position (radians) Float64"
+description = "Complete per-session _ibl_wheel.position vectors (wheel angle in radians, native little-endian float64, event-driven one value per encoder transition) of 84 International Brain Laboratory Brain-Wide Map Neuropixels sessions, one session per mouse, spread over all 12 IBL labs, copied verbatim from the NPY files in the public AWS Open Data bucket ibl-brain-wide-map-public."
+homepage = "https://registry.opendata.aws/ibl-brain-wide-map/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "International Brain Laboratory et al. (2023/2025) A Brain-Wide Map of Neural Activity during Complex Behaviour; data: IBL Neuropixels Brainwide Map on AWS, arn:aws:s3:::ibl-brain-wide-map-public (https://registry.opendata.aws/ibl-brain-wide-map/)."
+notes = "The AWS Open Data registry entry (https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/ibl-brain-wide-map.yaml) declares 'License: CC-BY 4.0' for the bucket arn:aws:s3:::ibl-brain-wide-map-public; download.sh re-fetches that YAML on every run and requires both the CC-BY 4.0 line and the bucket ARN. Attribute the International Brain Laboratory."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official IBL public S3 bucket (AWS Open Data Sponsorship Program), anonymous HTTPS GETs of pinned keys; mouse behaviour only."
+usage_notes = "Only the wheel angle vector is emitted. Lab, subject nickname (mouse id), session date and S3 key appear only as index bookkeeping."
+
+[[origins]]
+id = "aws_ibl_bwm"
+name = "IBL Neuropixels Brainwide Map on AWS (ibl-brain-wide-map-public)"
+url = "https://ibl-brain-wide-map-public.s3.amazonaws.com/"
+type = "bucket"
+notes = "Anonymous ListObjectsV2 + GET. Session folders data/<lab>/Subjects/<subject>/<date>/<nnn>/ hold ALF files; the default revision of each dataset sits directly in alf/, superseded revisions in alf/#YYYY-MM-DD#/."
+
+[[resources]]
+id = "aws_registry_yaml"
+origin = "aws_ibl_bwm"
+url = "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/ibl-brain-wide-map.yaml"
+type = "file"
+version = "fetched on every download run"
+access = "Anonymous HTTPS."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/ibl_bwm_wheel_encoder_position_rad_f64/license/ibl-brain-wide-map.yaml"
+notes = "License evidence: must contain 'CC-BY 4.0' and 'arn:aws:s3:::ibl-brain-wide-map-public'."
+
+[[resources]]
+id = "wheel_position_npy"
+origin = "aws_ibl_bwm"
+url = "https://ibl-brain-wide-map-public.s3.amazonaws.com/{key}"
+type = "file"
+version = "84 objects pinned by key, size and ETag in sources.tsv (S3 listing of 2026-12-16)"
+access = "Anonymous HTTPS GET; curl -fL -C - with stall-based speed limits; size, ETag (and MD5 where the ETag is a single-part MD5) and NPY structure checked."
+size_bytes = 670244248
+sha256 = ""
+local_path = "downloads/ibl_bwm_wheel_encoder_position_rad_f64/npy/"
+notes = "One top-level alf/_ibl_wheel.position.<uuid>.npy per selected session; 46 ETags are single-part MD5s (verified), 38 are multipart ETags (identity pin + size + structure). Files mirror the bucket key under npy/ (data/ prefix stripped)."
+
+[local_paths]
+downloads = "downloads/ibl_bwm_wheel_encoder_position_rad_f64/"
+filtered = "filtered/ibl_bwm_wheel_encoder_position_rad_f64/"
+index = "index/ibl_bwm_wheel_encoder_position_rad_f64/"
+samples = "samples/ibl_bwm_wheel_encoder_position_rad_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ibl_bwm_wheel_encoder_position_rad_f64/samples.jsonl"
+summary = "Fetch the license YAML and the 84 pinned wheel-position NPY files, validate each NPY header (<f8, C order, 1-D) and payload length, require every value finite and on the 2*pi/4096 encoder lattice with >=99% one-tick steps, and copy each session's float64 payload verbatim as one sample."
+deterministic_notes = "Session selection (discover.sh + scripts/select_sessions.py, run once on 2026-12-16 over 107,076 listed keys; result pinned in sources.tsv): sessions with exactly one top-level alf/_ibl_wheel.position.<uuid>.npy and an alf/probe00/ folder (444 Brain-Wide Map Neuropixels sessions); revision folders alf/#YYYY-MM-DD#/ ignored; subjects CSH_ZAD_001 and DY_008 (the two DANDI:000409 sessions of dandi_ibl_bwm_spike_amplitudes_f64) excluded entirely; one session per subject (earliest date, lowest number); 84 sessions spread round-robin over the 12 labs, evenly spaced subjects within each lab. build.sh drops (never repairs) any session that fails: all values finite, >=99.9% within 1e-6 tick of an integer multiple of q=2*pi/4096, >=99% of successive steps exactly +/-1 tick, <1% steps of 0 or |step|>1 tick, >=1,000 values, non-constant; it fails if fewer than 75% of sessions survive. verify.sh re-parses each NPY with an independent regex header parser, re-derives the keep/drop decision with struct, byte-compares every sample with its NPY payload, checks index fields, duplicates, manifest totals and lab coverage. Sample order: sources.tsv order."
+
+[[series]]
+id = "wheel_position_rad_f64"
+description = "Steering-wheel angular position in radians, one value per rotary-encoder transition, over one complete IBL Brain-Wide Map ephys session."
+semantic_meaning = "Cumulative angle (radians, sign = rotation direction, zero at session start) of the wheel the head-fixed mouse turns to move the visual stimulus in the IBL decision task. The rig's 1024-PPR rotary encoder is X4 quadrature-decoded (4096 ticks/rev) and acquired on the ephys FPGA; IBL's extraction emits one sample per encoder transition, so consecutive values differ by exactly one tick q = 2*pi/4096 = 0.0015339807878856412 rad. The series is an event-driven unit-step walk: long monotone runs during wheel turns and +/-1-tick jitter during quiescence. Sample times live in the companion _ibl_wheel.timestamps file, which is not collected."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "IBL publishes this quantity only as the float64 radian ALF dataset _ibl_wheel.position (its stable machine-facing artifact); no integer tick-count file is published in the bucket. The NPY descr is '<f8' and every stored bit pattern, including the -0.0 values the extractor emits around the origin, is copied unchanged; nothing is divided by q, rounded or cast. Width disclosure: the values are integer tick counts times the constant 2*pi/4096 (on-lattice fraction recorded per sample), but they are not whole numbers and do not survive a float32 round trip (the per-sample and total float32-exact fractions are recorded by build.sh; realized build: 1.17e-5 of 83,779,187 values are float32-exact, identical to the integral fraction, i.e. only the +/-0.0 values; 980 values are -0.0)."
+source_resources = ["wheel_position_npy"]
+source_format = "NumPy NPY v1.0, descr '<f8', fortran_order False, 1-D"
+source_field = "_ibl_wheel.position (ALF dataset 'position' of object 'wheel', namespace ibl), full array"
+filtered_input_path = "filtered/ibl_bwm_wheel_encoder_position_rad_f64/ingest_stats.json"
+filtering = "84 pinned sessions (one per subject, 12 labs). A session is dropped whole if it fails the lattice/step rule (non-X4 resolution, resampled or Bpod-extracted traces); dropped sessions are listed in ingest_stats.json. Timestamps, wheelMoves and every other ALF dataset are excluded."
+missing_value_policy = "The dataset has no missing-value sentinel. Any NaN or Inf drops the session (build) and is reproduced by verify; nothing is clipped, imputed, reordered or deduplicated within a session. A changed size, ETag, MD5, NPY header or payload length is fatal at download."
+conversion = "Read the NPY header (magic, v1 u16 header length, dict with descr '<f8', fortran_order False, shape (N,)), require payload length 8*N, and write the N*8 payload bytes unchanged (little-endian IEEE-754 binary64) to <lab>_<subject>_<date>_<nnn>.bin. One sample = one session's complete vector."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 vector"
+sample_geometry = "event_driven_encoder_position_sequence_1d"
+sample_rank = 1
+sample_axes = ["encoder_transition"]
+natural_record_kind = "complete_wheel_position_vector_of_one_behavioural_session"
+sample_count = 84
+total_size_bytes = 670233496
+output_path = "samples/ibl_bwm_wheel_encoder_position_rad_f64/wheel_position_rad_f64/"

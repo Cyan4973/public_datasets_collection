@@ -1,0 +1,103 @@
+manifest_version = 1
+dataset_id = "epa_radnet_fixed_gamma_window_cpm_u16"
+name = "EPA RadNet Fixed Air Monitor Gamma Window Count Rates (R02, R05) uint16"
+description = "Hourly NaI(Tl) gamma-spectrometer energy-window gross count rates (CPM) from the US EPA RadNet near-real-time fixed air monitors (about 140 stations), channels R02 and R05 as separate uint16 series, one sample per station-year CSV, calendar years 2012-2025."
+homepage = "https://www.epa.gov/radnet/radnet-csv-file-downloads"
+
+[license]
+name = "US Government work, public domain (EPA Standard Open Data License)"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://edg.epa.gov/EPA_Data_License.html"
+citation = "U.S. Environmental Protection Agency, RadNet near-real-time air monitoring data, RadNet CSV File Downloads, https://www.epa.gov/radnet/radnet-csv-file-downloads (zips retrieved as pinned in sources.tsv)."
+notes = "EPA Data License page: 'Unless otherwise specified, all data produced by the U.S EPA is by default in the public domain and is not subject to domestic copyright protection under 17 U.S.C. § 105.' No other license is stated on the RadNet CSV page."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official EPA per-station zipped CSV exports of RadNet fixed air monitor results; no mirrors."
+usage_notes = "Environmental radiation background monitoring; no personal data. Only the R02 and R05 count-rate columns are emitted."
+
+[[origins]]
+id = "epa_radnet"
+name = "US EPA RadNet CSV File Downloads"
+url = "https://www.epa.gov/radnet/radnet-csv-file-downloads"
+type = "website"
+notes = "The page lists one multi-year zip per station (140 links: 136 under /system/files/other-files/2026-02/, 4 under /2025-02/). The year-to-date REST CSVs on the same page are not frozen and are not used."
+
+[[resources]]
+id = "radnet_station_zips"
+origin = "epa_radnet"
+url = "https://www.epa.gov/system/files/other-files/"
+type = "archive"
+version = "listing scraped and HEAD-probed 2026-12-16 (Last-Modified 2025-02 .. 2026-02)"
+access = "Direct public download of the 140 exact zip URLs in sources.tsv; each is size-pinned and validated (zip CRC, CSV member names, required header columns). SHA-256 of all 140 zips is pinned in sources.tsv (copied from the first full download, 2026-12-16) and enforced by download.sh."
+size_bytes = 283975358
+sha256 = ""
+local_path = "downloads/epa_radnet_fixed_gamma_window_cpm_u16/zips/"
+notes = "Per-resource sizes, Last-Modified and SHA-256 live in sources.tsv. Zip names do not always match contents (az_tucson_2024-2008.zip contains 2008-2025 members); members are identified by their own <ST>_<CITY>_<YEAR>.csv names."
+
+[local_paths]
+downloads = "downloads/epa_radnet_fixed_gamma_window_cpm_u16/"
+filtered = "filtered/epa_radnet_fixed_gamma_window_cpm_u16/"
+index = "index/epa_radnet_fixed_gamma_window_cpm_u16/"
+samples = "samples/epa_radnet_fixed_gamma_window_cpm_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/epa_radnet_fixed_gamma_window_cpm_u16/samples.jsonl"
+summary = "Download 140 pinned per-station RadNet zips, read each station-year CSV member for 2012+, keep APPROVED rows with integral R02 and R05 counts in 1..65535, drop station-years that are short or show a window-definition or detector regime change, and write R02 and R05 as separate little-endian uint16 samples per station-year."
+deterministic_notes = "Columns are selected by normalized header name. Row policy (joint over R02 and R05 so both series stay aligned): STATUS must be APPROVED; SAMPLE COLLECTION TIME must parse as %m/%d/%Y %H:%M:%S in the member's year; R02 and R05 must be non-blank, finite, integral, and in 1..65535 (0 is an instrument-fault sentinel; negative or >65535 values are dropped, never clipped). Source row order is preserved (no sorting; equal timestamps at DST changes are kept). Station-year policy: year >= 2012; >= 2000 kept rows; window-shape check |ln(q/Q)| <= ln(1.25) where q = median(R05)/median(R02) and Q is the network median of q; per-station regime check: each channel median within a factor 1.5 of the median of that station's other surviving years' medians; >= 20 distinct values per channel. Every dropped station-year is listed in filtered/<id>/dropped_station_years.tsv; kept ones in station_years.tsv. verify.sh re-derives everything with a separate parser and compares bytes."
+
+[[series]]
+id = "radnet_gamma_r02_cpm_u16"
+description = "RadNet fixed-monitor gamma count rate in spectrometer window R02 (low-energy, high-rate), hourly, per station-year."
+semantic_meaning = "Gross gamma counts per minute recorded by the RadNet fixed air monitor NaI(Tl) spectrometer in energy region R02 for each hourly reporting interval of one station-year."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native integer counts per minute as published (e.g. '1907.00'); stored exactly as uint16."
+source_resources = ["radnet_station_zips"]
+source_format = "EPA RadNet station-year CSV inside per-station zip"
+source_field = "GAMMA COUNT RATE R02 (CPM)"
+filtered_input_path = "filtered/epa_radnet_fixed_gamma_window_cpm_u16/station_years.tsv"
+filtering = "Calendar years 2012-2025 station-year CSV members that pass the station-year policy in processing.deterministic_notes."
+missing_value_policy = "Rows with STATUS != APPROVED, unparseable/out-of-year timestamps, or blank, non-integral, zero, negative or >65535 R02 or R05 values are dropped (counted per reason in ingest_stats.json); no imputation, no clipping. Gaps from dropped rows are not filled."
+conversion = "float(field) -> int after integrality check -> uint16 little-endian, source row order, one file per station-year."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array"
+sample_geometry = "station_year_hourly_time_series"
+sample_rank = 1
+sample_axes = ["hourly_observation_in_source_order"]
+natural_record_kind = "radnet_station_year_csv"
+sample_count = 1712
+total_size_bytes = 25167258
+output_path = "samples/epa_radnet_fixed_gamma_window_cpm_u16/radnet_gamma_r02_cpm_u16/"
+
+[[series]]
+id = "radnet_gamma_r05_cpm_u16"
+description = "RadNet fixed-monitor gamma count rate in spectrometer window R05 (mid-energy, lower-rate), hourly, per station-year."
+semantic_meaning = "Gross gamma counts per minute recorded by the RadNet fixed air monitor NaI(Tl) spectrometer in energy region R05 for each hourly reporting interval of one station-year."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native integer counts per minute as published (e.g. '156.00'); stored exactly as uint16."
+source_resources = ["radnet_station_zips"]
+source_format = "EPA RadNet station-year CSV inside per-station zip"
+source_field = "GAMMA COUNT RATE R05 (CPM)"
+filtered_input_path = "filtered/epa_radnet_fixed_gamma_window_cpm_u16/station_years.tsv"
+filtering = "Same station-years as radnet_gamma_r02_cpm_u16 (the row and station-year policy is joint)."
+missing_value_policy = "Rows with STATUS != APPROVED, unparseable/out-of-year timestamps, or blank, non-integral, zero, negative or >65535 R02 or R05 values are dropped (counted per reason in ingest_stats.json); no imputation, no clipping. Gaps from dropped rows are not filled."
+conversion = "float(field) -> int after integrality check -> uint16 little-endian, source row order, one file per station-year."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array"
+sample_geometry = "station_year_hourly_time_series"
+sample_rank = 1
+sample_axes = ["hourly_observation_in_source_order"]
+natural_record_kind = "radnet_station_year_csv"
+sample_count = 1712
+total_size_bytes = 25167258
+output_path = "samples/epa_radnet_fixed_gamma_window_cpm_u16/radnet_gamma_r05_cpm_u16/"

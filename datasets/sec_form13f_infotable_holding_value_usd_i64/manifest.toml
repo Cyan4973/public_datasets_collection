@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "sec_form13f_infotable_holding_value_usd_i64"
+name = "SEC Form 13F Information Table Per-Position Market Value (Whole USD) Int64"
+description = "INFOTABLE.VALUE column of every dollar-era SEC DERA Form 13F data set (2023q1 .. 01sep2026-30nov2026): reported market value, in whole US dollars, of each Section 13(f) security position held by an institutional investment manager, one int64 sample per published data set in file order."
+homepage = "https://www.sec.gov/data-research/sec-markets-data/form-13f-data-sets"
+
+[license]
+name = "US federal government work; SEC website public information"
+spdx = "LicenseRef-US-Government-Public-Information"
+url = "https://www.sec.gov/privacy"
+citation = "U.S. Securities and Exchange Commission, Form 13F Data Sets, https://www.sec.gov/data-research/sec-markets-data/form-13f-data-sets"
+notes = "sec.gov policy (Website Dissemination): 'Information presented on sec.gov is considered public information and may be copied or further distributed by users of the web site without the SEC's permission. Please consider appropriate citation to the SEC as the source.' download.sh re-fetches the policy page and fails if the statement disappears. Data sets compiled by SEC staff (DERA / Data Standards and Innovation) from public EDGAR filings."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official SEC download links from the Form 13F Data Sets page; no mirrors. Holdings of institutional investment managers (organisations) as publicly filed on EDGAR. Only the VALUE column is emitted; issuer names, signatory names/phones (SIGNATURE.tsv) and other text are not."
+usage_notes = "Cite the SEC as the source. Data are as filed and may contain filer errors: a heuristic (median VALUE/SSHPRNAMT < $1 per filing) flags about 20% of 2023q1 filings, falling to 3.5% by late 2026, as likely still reporting in thousands; they are kept unscaled (see README)."
+
+[[origins]]
+id = "sec_form13f"
+name = "SEC Form 13F Data Sets (DERA structured data)"
+url = "https://www.sec.gov/data-research/sec-markets-data/form-13f-data-sets"
+type = "data_portal"
+notes = "Listing page links 55 zips (2013q2 onward). Calendar-quarter data sets through 2023q4, then 01jan2024-29feb2024 (2 months) and 3-month windows (Mar-May, Jun-Aug, Sep-Nov, Dec-Feb). The two newest zips live under /files/datastandardsinnovation/ instead of /files/structureddata/; exact URLs are pinned per data set."
+
+[[resources]]
+id = "form13f_dollar_era_zips"
+origin = "sec_form13f"
+url = "https://www.sec.gov/files/structureddata/data/form-13f-data-sets/"
+type = "archive"
+version = "16 dollar-era data sets 2023q1 .. 01sep2026-30nov2026, as listed 2026-12-16"
+access = "Direct public HTTPS download with a declared User-Agent (SEC fair-access policy), sequential, < 1 request/s. Exact URL, Content-Length, Last-Modified, INFOTABLE member path, member CRC-32 and uncompressed size are pinned in resources.tsv (no ETags served); download.sh writes SHA256SUMS of the fetched zips."
+size_bytes = 1346933898
+sha256 = ""
+local_path = "downloads/sec_form13f_infotable_holding_value_usd_i64/"
+notes = "Each zip holds INFOTABLE.tsv, SUBMISSION.tsv, COVERPAGE.tsv, OTHERMANAGER.tsv, OTHERMANAGER2.tsv, SIGNATURE.tsv, SUMMARYPAGE.tsv, FORM13F_metadata.json and FORM13F_readme.htm (01jun2025-31aug2025 nests them under '01JUN2025-31AUG2025_form13f/'). Only INFOTABLE.tsv (VALUE, plus ACCESSION_NUMBER/SSHPRNAMT/SSHPRNAMTTYPE for checks and diagnostics), SUBMISSION.tsv (filing dates/types) and the metadata/readme (unit statement) are read."
+
+[[resources]]
+id = "sec_policy_page"
+origin = "sec_form13f"
+url = "https://www.sec.gov/privacy"
+type = "file"
+version = "fetched at download time"
+access = "Direct public download; checked for the Website Dissemination statement."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/sec_form13f_infotable_holding_value_usd_i64/meta/sec_privacy.html"
+notes = "License evidence only; not a numeric source."
+
+[local_paths]
+downloads = "downloads/sec_form13f_infotable_holding_value_usd_i64/"
+filtered = "filtered/sec_form13f_infotable_holding_value_usd_i64/"
+index = "index/sec_form13f_infotable_holding_value_usd_i64/"
+samples = "samples/sec_form13f_infotable_holding_value_usd_i64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/sec_form13f_infotable_holding_value_usd_i64/samples.jsonl"
+summary = "Download the 16 pinned dollar-era Form 13F data set zips, stream each INFOTABLE.tsv, take the VALUE column (located by header name) in file order, and emit one little-endian int64 sample per data set."
+deterministic_notes = "resources.tsv pins exactly the 16 data sets 2023q1..01sep2026-30nov2026 with contiguous filing windows starting 2023-01-01; pre-2023 data sets (VALUE in thousands) are excluded by construction. Unit gate per zip: FORM13F_metadata.json VALUE description and FORM13F_readme.htm must contain 'rounded to the nearest dollar', and every SUBMISSION.tsv FILING_DATE must be on/after 2023-01-03 (the rule date quoted there), else fatal. download.sh checks size, INFOTABLE CRC-32/uncompressed size (re-inflated), member layout and header. build.sh splits on tab only, requires the header field count, and fails if field-count rejects exceed 0.05%, missing+malformed VALUE exceed 0.05%, or rows whose accession is absent from SUBMISSION.tsv exceed 0.1% of a data set's rows. verify.sh re-derives every sample with a second (text-mode) parser, runs zip testzip, and compares bytes, row/reject/missing counts, sha256, min/max/median/distinct, negative and >=2^32 counts, manifest sample_count/total_size_bytes, and rejects constant, low-diversity (<1000 distinct), >50%-single-value or never->=2^32 samples."
+
+[[series]]
+id = "form13f_infotable_value_usd_i64"
+description = "Reported market value of one 13F information-table position, whole US dollars."
+semantic_meaning = "For one row of a Form 13F-HR / 13F-HR/A information table (one Section 13(f) security position: issuer + class + CUSIP + put/call + investment discretion + other-manager combination of one institutional investment manager at a quarter end), the market value reported by the filer. SEC readme: 'Market value. Starting on January 3, 2023, market value is reported rounded to the nearest dollar. Previously, market value was reported in thousands. NUMBER(16)'. Unit: US dollars; heavy-tailed, roughly shares x price."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Published as decimal integer text (NUMBER(16)); parsed exactly and stored unchanged as signed int64 (signed because the field is a NUMBER with no published sign constraint; negatives, if any, are kept and counted). Values are as filed: some filers kept reporting in thousands after the 2023 rule; they are kept, not rescaled, and quantified per data set in ingest_stats.json and the README."
+source_resources = ["form13f_dollar_era_zips"]
+source_format = "ZIP-compressed UTF-8 tab-separated table (SEC DERA Form 13F data set INFOTABLE.tsv; header ACCESSION_NUMBER, INFOTABLE_SK, NAMEOFISSUER, TITLEOFCLASS, CUSIP, FIGI, VALUE, SSHPRNAMT, ...)"
+source_field = "VALUE"
+filtered_input_path = "filtered/sec_form13f_infotable_holding_value_usd_i64/ingest_stats.json"
+filtering = "All 16 dollar-era data sets, every INFOTABLE row (13F-HR and 13F-HR/A amendments as published, including amendments of pre-2023 periods filed after 2023-01-03), VALUE column only. SSHPRNAMT, voting-authority columns and all text columns are not emitted. Pre-2023 data sets (VALUE in thousands) are excluded."
+missing_value_policy = "A row whose tab-split field count differs from the header is rejected and counted (fieldcount_rejects). An empty VALUE is a missing observation: row dropped and counted (missing_value_rows). A VALUE that is not an optionally-signed ASCII decimal integer is dropped and counted (malformed_value_rows). Zero and negative values are kept as published and counted. Per data set, rejects > 0.05% or missing+malformed > 0.05% of rows is fatal; any value outside int64 is fatal. No imputation, no rescaling. verify.sh applies the same policy with an independent parser and checks the counts match."
+conversion = "Python zipfile streams INFOTABLE.tsv as bytes, split on b'\\n' (trailing \\r stripped) and b'\\t' only; VALUE located by header name; int() of the token; packed with array('q') in explicit little-endian order. One sample per data set, rows kept in published file order (grouped by accession); data sets are neither re-sorted nor concatenated."
+numeric_kind = "int"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous little-endian int64 vector"
+sample_geometry = "data_set_information_table_rows"
+sample_rank = 1
+sample_axes = ["information_table_row"]
+natural_record_kind = "sec_form13f_published_data_set_infotable"
+sample_count = 16
+total_size_bytes = 417721520
+output_path = "samples/sec_form13f_infotable_holding_value_usd_i64/form13f_infotable_value_usd_i64/"

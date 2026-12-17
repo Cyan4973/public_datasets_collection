@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "xatu_libp2p_handle_status_latency_us_u32"
+name = "ethPandaOps Xatu libp2p_handle_status: Per-Request eth2 Status RPC Handling Latency (exact microseconds, uint32), One UTC Day per Sample"
+description = "Ethereum mainnet consensus-layer peer-to-peer telemetry from the ethPandaOps Xatu public parquet exports (table libp2p_handle_status, CC BY 4.0). One sample per UTC day: the latency of every successful /eth2/beacon_chain/req/status/1 RPC handled by the four Xatu cl-mimicry sentries (2x San Francisco sfo3, 2x Sydney syd1) with remote mainnet peers, in parquet row order (event time). The source column latency_milliseconds is DECIMAL(10,3), so its unscaled integer is the latency in exact microseconds; it is emitted unchanged as little-endian uint32. Every day from the first export (2024-04-24) to 2025-04-07, the last day before the sentry fleet grew from 4 to 14 instances; 347 non-empty days."
+homepage = "https://github.com/ethpandaops/xatu-data"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://github.com/ethpandaops/xatu-data/blob/master/README.md"
+citation = "ethPandaOps, Xatu data (mainnet libp2p_handle_status), https://github.com/ethpandaops/xatu-data, CC BY 4.0."
+notes = "The xatu-data README states 'This work is licensed under CC BY 4.0' and, in its License section, 'Code: MIT / Data: CC BY (https://creativecommons.org/licenses/by/4.0/deed.en)'. The schema page schema/libp2p_.md documents the exact data.ethpandaops.io/xatu/NETWORK/databases/default/libp2p_handle_status/YYYY/MM/DD.parquet objects fetched here. CC BY 4.0 permits redistribution and derivative use with attribution. Same license and bucket as the accepted xatu_* recipes."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ethPandaOps public parquet bucket (Cloudflare, anonymous, Range-capable). Per day only the footer and three column chunks (latency_milliseconds, error, meta_client_name) are fetched. meta_client_name names ethPandaOps' own sentry instances and is used only to assert the pinned fleet; peer IDs, client IPs, geo fields and all other metadata are never fetched or emitted."
+usage_notes = "Only latency numbers are emitted. Remote peers are identified upstream only by a hashed peer_id_unique_key, which is not fetched."
+
+[[origins]]
+id = "ethpandaops_xatu"
+name = "ethPandaOps Xatu public parquet exports"
+url = "https://github.com/ethpandaops/xatu-data/blob/master/schema/libp2p_.md"
+type = "bucket"
+notes = "Daily parquet exports of the Xatu ClickHouse table default.libp2p_handle_status for mainnet (availability listed from 2024-04-24). Written by parquet-cpp 1.5.1, ZSTD codec, one row group per day, rows in non-decreasing event_date_time order."
+
+[[resources]]
+id = "libp2p_handle_status_daily_projection"
+origin = "ethpandaops_xatu"
+url = "https://data.ethpandaops.io/xatu/mainnet/databases/default/libp2p_handle_status/YYYY/M/D.parquet"
+type = "other"
+version = "349 days 2024-04-24 .. 2025-04-07 pinned in dates.tsv by content-length, ETag (single-part MD5), Last-Modified, footer row count, footer error count and schema variant. Most objects were backfilled on 2025-06-20; 2024-08-13 was re-exported on 2026-01-28 with the newer 35-column layout."
+access = "Public anonymous HTTPS with Range support. download.sh range-GETs the 8-byte trailer, the footer, and the latency_milliseconds, error and meta_client_name column chunks of each day; whole files are never fetched."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/xatu_libp2p_handle_status_latency_us_u32/<YYYY-MM-DD>/{tail8,footer,latency_milliseconds,error,meta_client_name}.bin"
+notes = "The 349 remote objects total 263,975,028 bytes; the projection is expected to transfer about 28.6 MB (footers 1.78 MB, latency chunks 25.2 MB, meta_client_name chunks 1.48 MB, error chunks 0.12 MB). size_bytes/sha256 are per object in dates.tsv (content-length + ETag) rather than for the projection."
+
+[local_paths]
+downloads = "downloads/xatu_libp2p_handle_status_latency_us_u32/"
+extracted = "extracted/xatu_libp2p_handle_status_latency_us_u32/"
+filtered = "filtered/xatu_libp2p_handle_status_latency_us_u32/"
+index = "index/xatu_libp2p_handle_status_latency_us_u32/"
+samples = "samples/xatu_libp2p_handle_status_latency_us_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/xatu_libp2p_handle_status_latency_us_u32/samples.jsonl"
+summary = "Check each pinned day's size and ETag, range-fetch its parquet footer and validate schema/row count/error count/protocol, range-fetch the latency_milliseconds, error and meta_client_name column chunks, decode them with the shared pure-stdlib Xatu parquet reader plus an OPTIONAL-column decoder, assert the four-sentry fleet, drop rows whose error is non-null, and write the remaining latencies (DECIMAL(10,3) unscaled = microseconds) as little-endian uint32, one file per UTC day in parquet row order."
+deterministic_notes = "Pinned: dates.tsv (349 days, content-length + ETag + footer num_rows + footer error count + schema variant A/B). Window: from the first exported day (2024-04-24; earlier days are 404) through 2025-04-07. 2025-04-08 adds ten ams3/blr1 sentries (4 -> 14 instances, daily rows 35k -> 84k); 2025-08-08 switches to a different, much larger instrument fleet (tysm clients, 12-290 MB/day). Both are excluded so the family is one fixed vantage set. No day inside the window is thinned or skipped except the two 0-row days (2024-04-25, 2024-06-30), which yield no sample. Rows with a non-null error are dropped (error column only, never a value threshold); counts are pinned per day and recorded in filtered/<id>/ingest_stats.json. Row order is the parquet file order (non-decreasing event_date_time; the four sentries are interleaved, not grouped). verify.sh re-derives every sample through a separate path (error-string filter, sign-extended '>q' conversion), compares bytes, index fields (min/max computed from the stored uint32, sha256), ingest stats and manifest totals, and rejects constant samples, a value filling >= 50% of a sample, fewer than 20% distinct values per sample, fewer than 100,000 distinct values overall, fewer than 10% of values above 65535, or below-floor output."
+
+[[series]]
+id = "latency_us_u32"
+description = "Per-request libp2p eth2 Status RPC handling latency (microseconds) for one UTC day, in parquet row order."
+semantic_meaning = "libp2p_handle_status.latency_milliseconds: how long one /eth2/beacon_chain/req/status/1/ssz_snappy request/response exchange took between a Xatu cl-mimicry sentry and a remote Ethereum mainnet consensus peer, recorded by the sentry. Typical values: a fast cluster around 0.3-3 ms and a wide-area cluster around 150-400 ms, with a long tail that piles up near 5 s (5,000,000 us) and reaches tens of seconds (max 57,077,187 us in the window). The window's export has no usable direction column, and the fast sub-2 ms cluster (13.1% of all emitted values in the window; about 1.5-33% of a day's rows, varying from day to day) is probably status requests handled for inbound peers rather than outbound round trips. It is kept, because no documented field separates the two."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Parquet DECIMAL(10,3) stored as 5-byte big-endian two's-complement FIXED_LEN_BYTE_ARRAY. The unscaled integer is latency in exact microseconds (not ms-quantized: about 0.1% of values are multiples of 1000). It is emitted unchanged as uint32, without rescaling or rounding. All values in the window satisfy 0 <= v < 2^32 (checked from the footer statistics at download and per value at build/verify). About 61% of the values exceed 65535 (realized: 60.9%; quantiles p1=454, p10=1,812, p50=153,801, p90=591,342, p99=5,404,335, max=57,077,187 us)."
+source_resources = ["libp2p_handle_status_daily_projection"]
+source_format = "Apache Parquet (parquet-cpp 1.5.1, ZSTD), Xatu table default.libp2p_handle_status"
+source_field = "latency_milliseconds"
+filtered_input_path = "filtered/xatu_libp2p_handle_status_latency_us_u32/"
+filtering = "Every pinned day 2024-04-24 .. 2025-04-07 with at least one row (347 of 349). Every row of the day's single row group, except rows whose nullable `error` column is non-null (failed exchanges such as 'stream reset' or 'i/o deadline exceeded': 3,744 of 5,815,987 rows). No value-based filtering. The meta_client_name chunk is fetched for this check alone (about 1.5 MB in total, never emitted). The fleet is asserted to be exactly {sfo3-mainnet-001, sfo3-mainnet-002, syd1-mainnet-001, syd1-mainnet-002} on every day, and the protocol to be status v1 throughout (footer min = max)."
+missing_value_policy = "latency_milliseconds is REQUIRED (no nulls); a null, short value, negative value, value >= 2^32 or malformed page is fatal. Rows with a non-null error are dropped and counted per day; the count must equal the pinned footer count. Days with zero rows produce no sample and are listed as empty_days in ingest_stats.json."
+conversion = "Thrift compact footer and page headers decoded; ZSTD pages decompressed with compression.zstd; PLAIN dictionary page plus RLE_DICTIONARY data page v1 decoded (shared xatu_pq.read_chunk). The error column is decoded through its RLE definition levels (OPTIONAL). latency_us = int.from_bytes(5 bytes, 'big', signed=True), kept rows packed as '<I' in file order. One file per day: samples/<id>/latency_us_u32/<YYYY-MM-DD>.bin."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous numeric array"
+sample_geometry = "per_day_rpc_latency_sequence"
+sample_rank = 1
+sample_axes = ["status RPC exchange (event-time order)"]
+natural_record_kind = "xatu_daily_parquet_partition_status_rpc_events"
+sample_count = 347
+total_size_bytes = 23248972
+output_path = "samples/xatu_libp2p_handle_status_latency_us_u32/latency_us_u32/"

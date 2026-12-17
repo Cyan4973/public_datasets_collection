@@ -1,0 +1,151 @@
+manifest_version = 1
+dataset_id = "nyc_tlc_yellow_taxi_meter_fare_distance_f64"
+name = "NYC TLC Yellow Taxi Trip Records 2023-07..2024-12 (TPEP taximeter submissions): Per-Trip Metered Fare (fare_amount, USD) and Meter Trip Distance (trip_distance, miles), Native Parquet DOUBLE"
+description = "Native float64 fare_amount (USD, time-and-distance meter fare) and trip_distance (miles, taximeter-reported) of every NYC yellow taxi trip in the 18 TLC monthly trip-record files yellow_tripdata_2023-07 .. yellow_tripdata_2024-12 (59,986,326 trips), in file row order, decoded bit-exactly from ranged ZSTD Parquet column chunks. Two homogeneous scalar series, one sample per month per series."
+homepage = "https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page"
+
+[license]
+name = "NYC Open Data Law (Local Law 11 of 2012, NYC Admin. Code §23-502(d)): public data sets without registration, license requirement or use restrictions"
+spdx = "LicenseRef-NYC-Open-Data"
+url = "https://cityofnewyork.github.io/opendatatsm/LocalLaw11of2012.html"
+citation = "NYC Taxi and Limousine Commission (TLC) Trip Record Data, yellow taxi trip records, https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page (NYC Open Data: '2023 Yellow Taxi Trip Data' 4b4i-vvec, '2024 Yellow Taxi Trip Data' rwwi-khbc)."
+notes = "The TLC yellow trip records are published by the City on the NYC Open Data portal (datasets 4b4i-vvec '2023 Yellow Taxi Trip Data' and rwwi-khbc '2024 Yellow Taxi Trip Data', attribution 'Taxi and Limousine Commission (TLC)'), and the TLC trip-record page links that collection. NYC Admin. Code §23-502(d) (Local Law 11 of 2012) states: 'Such public data sets shall be made available without any registration requirement, license requirement or restrictions on their use'. The same precedent (NYC Open Data terms) is used by the accepted nyc_311_descriptor_u16 recipe. Caveats stated plainly: there is no CC/SPDX license; the Registry of Open Data on AWS entry nyc-tlc-trip-records-pds points its License field at the general NYC.gov Terms of Use, whose intellectual-property clause reserves rights in website content; the TLC page itself only carries accuracy disclaimers ('TLC makes no representations as to the accuracy of these data'). download.sh re-fetches the Local Law 11 page and both portal metadata records and re-checks the quoted sentence, the dataset names and the TLC attribution on every run."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official TLC CloudFront distribution (d37ci6vzurychx.cloudfront.net/trip-data) linked from the TLC trip-record page; anonymous HTTPS range GETs. Only the fare_amount and trip_distance column chunks are fetched; no timestamps, location IDs, vendor IDs or payment fields are downloaded or emitted."
+usage_notes = "Two per-trip meter quantities without any identifier, timestamp or location; trips cannot be re-identified from them."
+
+[[origins]]
+id = "tlc_trip_data"
+name = "NYC Taxi and Limousine Commission Trip Record Data"
+url = "https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page"
+type = "website"
+notes = "Monthly Parquet files per fleet (yellow, green, FHV, HVFHV), served from https://d37ci6vzurychx.cloudfront.net/trip-data/<fleet>_tripdata_YYYY-MM.parquet (S3-backed, ETag + Content-Range on range responses). The page warns that schemas may be standardized in the future; every file is pinned by size + ETag + footer SHA-256."
+
+[[origins]]
+id = "nyc_open_data"
+name = "NYC Open Data portal (Socrata)"
+url = "https://data.cityofnewyork.us/"
+type = "data_portal"
+notes = "Portal listing of the same TLC yearly yellow trip datasets (4b4i-vvec for 2023, rwwi-khbc for 2024); used as license evidence."
+
+[[resources]]
+id = "local_law_11_2012"
+origin = "nyc_open_data"
+url = "https://cityofnewyork.github.io/opendatatsm/LocalLaw11of2012.html"
+type = "file"
+version = "fetched 2026-12-16"
+access = "Public anonymous; validated by content (the §23-502(d) sentence)."
+size_bytes = 20243
+sha256 = ""
+local_path = "downloads/nyc_tlc_yellow_taxi_meter_fare_distance_f64/license/LocalLaw11of2012.html"
+notes = "License evidence; validated by content rather than checksum."
+
+[[resources]]
+id = "socrata_2023_yellow"
+origin = "nyc_open_data"
+url = "https://data.cityofnewyork.us/api/views/4b4i-vvec.json"
+type = "api_query_result"
+version = "fetched 2026-12-16"
+access = "Public anonymous; validated by content (name '2023 Yellow Taxi Trip Data', attribution TLC)."
+size_bytes = 32941
+sha256 = ""
+local_path = "downloads/nyc_tlc_yellow_taxi_meter_fare_distance_f64/license/socrata_4b4i-vvec.json"
+notes = "License evidence (the 2023 records are published on the Open Data portal)."
+
+[[resources]]
+id = "socrata_2024_yellow"
+origin = "nyc_open_data"
+url = "https://data.cityofnewyork.us/api/views/rwwi-khbc.json"
+type = "api_query_result"
+version = "fetched 2026-12-16"
+access = "Public anonymous; validated by content (name '2024 Yellow Taxi Trip Data', attribution TLC)."
+size_bytes = 33015
+sha256 = ""
+local_path = "downloads/nyc_tlc_yellow_taxi_meter_fare_distance_f64/license/socrata_rwwi-khbc.json"
+notes = "License evidence (the 2024 records are published on the Open Data portal)."
+
+[[resources]]
+id = "yellow_tripdata_monthly_column_chunks"
+origin = "tlc_trip_data"
+url = "https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_{2023-07..2024-12}.parquet"
+type = "other"
+version = "18 monthly files pinned in resources.tsv (size, ETag, footer length and SHA-256, rows, row groups, per-column chunk byte totals), resolved 2026-12-16 by discover.sh"
+access = "Anonymous HTTPS range GETs: per month the footer (last footer_len+8 bytes) and, per row group, the fare_amount and trip_distance column chunks [chunk_start, chunk_start+total_compressed_size) from the footer. Each response must carry the pinned ETag and Content-Range object size; each footer must match its pinned SHA-256; each chunk length must equal total_compressed_size; each month is fully decoded and validated before it is marked complete."
+size_bytes = 150307918
+sha256 = ""
+local_path = "downloads/nyc_tlc_yellow_taxi_meter_fare_distance_f64/<month>/{footer.bin,<column>.rgN.bin}"
+notes = "size_bytes = 67,158,513 fare_amount + 83,007,772 trip_distance column-chunk bytes + 141,633 footer bytes. The 18 source files total 1,009,319,396 bytes and are never fetched whole. ETags are S3 multipart ETags, not content hashes; the footer SHA-256 pins the exact chunk layout and per-chunk sizes."
+
+[local_paths]
+downloads = "downloads/nyc_tlc_yellow_taxi_meter_fare_distance_f64/"
+index = "index/nyc_tlc_yellow_taxi_meter_fare_distance_f64/"
+samples = "samples/nyc_tlc_yellow_taxi_meter_fare_distance_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nyc_tlc_yellow_taxi_meter_fare_distance_f64/samples.jsonl"
+summary = "Range-fetch the footer plus the fare_amount and trip_distance column chunks of 18 pinned TLC monthly yellow-taxi Parquet files, decode them with a pure-stdlib Parquet reader (Thrift compact footer, ZSTD via compression.zstd or the zstd CLI, PLAIN dictionary + RLE_DICTIONARY/PLAIN pages, v1/v2 pages, OPTIONAL definition levels) and emit each month's column as one little-endian float64 sample."
+deterministic_notes = "Months: 2023-07 .. 2024-12 (18). Scope rule: whole months under the TLC fare schedule in force since 2022-12-19 ($3.00 initial charge, $0.70 per 1/5 mile or 60 s slow traffic, $70 JFK flat fare), ending with the last month before the 2025 Congestion Relief Zone (CBD) fee era; 2022-and-earlier files ($2.50/$0.50 lattice) are excluded. 2023-01..2023-06 are excluded only because both series for all of 2023-2024 (79.5M trips, 1.27 GB) exceed the 1 GB primary cap; 2023-07 is the earliest start that keeps both series under the cap. Pins per month: size, ETag, footer length/SHA-256, rows, row groups, fare/distance chunk byte totals (resources.tsv). Values are the stored Parquet DOUBLE bits copied verbatim (no rounding, clipping or outlier filtering; zeros, -0.0, negative refunds and absurd outliers such as 398,608.62 miles are kept). Validation: every page must decode and consume its chunk exactly; per row group value + null counts must equal num_rows; footer null_count and min/max statistics (present in 2024-08..2024-12) must match the decoded values; non-finite values are fatal. Index min/max/distinct/top-value/lattice-share are computed from the stored doubles; per-sample SHA-256 recorded and re-checked by verify.sh, which re-decodes every sample from the downloaded chunks."
+
+[[series]]
+id = "fare_amount_usd_f64"
+description = "Per-trip time-and-distance taximeter fare of NYC yellow taxi trips, USD, one sample per TLC monthly file."
+semantic_meaning = "fare_amount: 'the time-and-distance fare calculated by the meter' (TLC yellow trip-record data dictionary), in US dollars. Under the post-2022-12-19 schedule it sits on a $3.00 + $0.70-step lattice (7.2, 7.9, 8.6, ... most frequent), plus the $70.00 JFK flat fare, negotiated/out-of-city fares on a cents lattice, zeros, and negative values for voids/refunds/disputes (e.g. -70.0, mirrored fares). About 8-11k distinct values per million trips."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source column is a native Parquet DOUBLE (physical type 5) written by TLC; values are copied bit-exactly to little-endian float64. They are dollar amounts on a cents lattice, but TLC's own published binary type is DOUBLE and most stored values are not exactly representable in float32 (probe of 2024-12 row group 3: 644 of 11,060 distinct fares, 14% of values, are float32-exact), so this is the native width, not a widening."
+source_resources = ["yellow_tripdata_monthly_column_chunks"]
+source_format = "Apache Parquet (parquet-cpp-arrow 11.0.0-16.1.0, ZSTD, PLAIN dictionary + RLE_DICTIONARY data pages v1), NYC TLC yellow taxi monthly trip-record file"
+source_field = "fare_amount (optional DOUBLE)"
+filtering = "Every trip row of each monthly file, in file row order; no value-based filtering, deduplication or clipping. Other columns (timestamps, location IDs, extra/MTA/improvement/congestion/airport surcharges, tolls, tip_amount, total_amount) are neither fetched nor emitted."
+missing_value_policy = "Null fare_amount (definition level 0) rows are skipped and counted per sample (index null_count); non-null values are all kept. verify.sh requires nulls <= 0.1% of rows and footer null_count agreement where present. NaN/Inf values are fatal (none expected)."
+conversion = "Range-fetched Parquet column chunks -> pure-stdlib Thrift compact + ZSTD + PLAIN/RLE_DICTIONARY DOUBLE page decoding (scripts/tlcpq.py) -> non-null values of all row groups concatenated in row-group order -> written as little-endian float64 (stored bits verbatim), one file per month."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "variable_length_monthly_trip_sequence"
+sample_rank = 1
+sample_axes = ["trip_in_file_row_order"]
+natural_record_kind = "tlc_monthly_yellow_trip_record_file"
+sample_count = 18
+total_size_bytes = 479890608
+output_path = "samples/nyc_tlc_yellow_taxi_meter_fare_distance_f64/fare_amount_usd_f64/"
+measurement_type = "taximeter_trip_fare"
+instrument_line = "NYC TLC TPEP taximeters / in-vehicle systems (Creative Mobile Technologies, Curb Mobility, Myle) feeding the TLC trip-record database"
+archive_collection = "nyc_tlc_trip_record_data"
+
+[[series]]
+id = "trip_distance_mi_f64"
+description = "Per-trip taximeter-reported trip distance of NYC yellow taxi trips, miles, one sample per TLC monthly file."
+semantic_meaning = "trip_distance: 'the elapsed trip distance in miles reported by the taximeter' (TLC yellow trip-record data dictionary), on a 0.01-mile lattice. Mostly 0.3-20 miles (mode ~1 mile), a few percent zeros (cancelled/void trips), and rare absurd odometer values up to ~400,000 miles kept as published."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source column is a native Parquet DOUBLE (physical type 5) written by TLC; values are copied bit-exactly to little-endian float64 (including -0.0 if present). Probe of 2024-12 row group 3: 140 of 3,141 distinct distances (13% of values) are float32-exact."
+source_resources = ["yellow_tripdata_monthly_column_chunks"]
+source_format = "Apache Parquet (parquet-cpp-arrow 11.0.0-16.1.0, ZSTD, PLAIN dictionary + RLE_DICTIONARY data pages v1), NYC TLC yellow taxi monthly trip-record file"
+source_field = "trip_distance (optional DOUBLE)"
+filtering = "Every trip row of each monthly file, in file row order; no value-based filtering, deduplication or clipping."
+missing_value_policy = "Null trip_distance (definition level 0) rows are skipped and counted per sample (index null_count); non-null values are all kept. verify.sh requires nulls <= 0.1% of rows and footer null_count agreement where present. NaN/Inf values are fatal (none expected)."
+conversion = "Range-fetched Parquet column chunks -> pure-stdlib Thrift compact + ZSTD + PLAIN/RLE_DICTIONARY DOUBLE page decoding (scripts/tlcpq.py) -> non-null values of all row groups concatenated in row-group order -> written as little-endian float64 (stored bits verbatim), one file per month."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "variable_length_monthly_trip_sequence"
+sample_rank = 1
+sample_axes = ["trip_in_file_row_order"]
+natural_record_kind = "tlc_monthly_yellow_trip_record_file"
+sample_count = 18
+total_size_bytes = 479890608
+output_path = "samples/nyc_tlc_yellow_taxi_meter_fare_distance_f64/trip_distance_mi_f64/"
+measurement_type = "taximeter_trip_distance"
+instrument_line = "NYC TLC TPEP taximeters / in-vehicle systems (Creative Mobile Technologies, Curb Mobility, Myle) feeding the TLC trip-record database"
+archive_collection = "nyc_tlc_trip_record_data"

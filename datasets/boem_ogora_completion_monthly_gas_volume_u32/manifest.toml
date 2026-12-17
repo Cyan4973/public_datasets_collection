@@ -1,0 +1,124 @@
+manifest_version = 1
+dataset_id = "boem_ogora_completion_monthly_gas_volume_u32"
+name = "BOEM Gulf of America OCS OGOR-A Completion Monthly Gas Production Volume UInt32"
+description = "Operator-reported monthly gas production volume (mcf) of every producing oil-well and gas-well completion on the Gulf of America Outer Continental Shelf, from the BOEM OGOR-A production records, one production calendar year per sample, 1947-2025 (years with at least 1,000 producing completion-months)."
+homepage = "https://www.data.boem.gov/Main/OGOR-A.aspx"
+
+[license]
+name = "US Government work, public domain (17 U.S.C. 105)"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.boem.gov/about-boem/copyright-restrictions-and-permissions"
+citation = "Bureau of Ocean Energy Management (BOEM), Data Center, OGOR-A Production ASCII downloads, https://www.data.boem.gov/Main/OGOR-A.aspx"
+notes = "BOEM copyright page: 'Generally, materials produced by federal agencies are in the public domain and may be reproduced without permission.' The OGOR-A files are factual regulatory production records compiled and published by BOEM (US Department of the Interior); no donated or third-party material is involved."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official BOEM Data Center ASCII production downloads, fetched directly from data.boem.gov. Records identify leases, completions and operating companies (business entities), not individuals; no personal fields are emitted."
+usage_notes = "Only the monthly gas and oil volumes and the days-on-production field are emitted. BOEM republishes these files when operators re-report; the recipe pins byte sizes, Last-Modified stamps and SHA-256 digests and fails on drift."
+
+[[origins]]
+id = "boem_data_center"
+name = "BOEM Data Center, Production ASCII downloads (OGOR-A)"
+url = "https://www.data.boem.gov/Main/OGOR-A.aspx"
+type = "data_portal"
+notes = "Field definitions: https://www.data.boem.gov/Main/HtmlPage.aspx?page=ogorA (19 columns; MON_O/G/WTR_PROD_VOL are 9-character volume fields, DAYS_ON_PROD 2 characters)."
+
+[[resources]]
+id = "ogora_delimited_zips_1947_2025"
+origin = "boem_data_center"
+url = "https://www.data.boem.gov/Production/Files/ogora{1947-1979,1980-1989,1990-1995,1996..2025}delimit.zip"
+type = "archive"
+version = "BOEM publication as of 2026-12-16 (Last-Modified 2026-11-03 for decade files, 2026-12-01 for 1996-2006, 2026-12-15 for 2007-2025)"
+access = "Direct public anonymous HTTPS download of 33 zip files; exact names, byte sizes and Last-Modified stamps are pinned in resources.tsv, SHA-256 digests in checksums.sha256."
+size_bytes = 198625176
+sha256 = "see checksums.sha256 (one digest per zip)"
+local_path = "downloads/boem_ogora_completion_monthly_gas_volume_u32/"
+notes = "Each zip holds a single deflated text member ogora<span>delimit.txt: comma-separated, every field double-quoted, no header, 19 fields. The current-year rolling file ogoradelimit.zip (partial 2026, rewritten daily) is deliberately excluded."
+
+[local_paths]
+downloads = "downloads/boem_ogora_completion_monthly_gas_volume_u32/"
+filtered = "filtered/boem_ogora_completion_monthly_gas_volume_u32/"
+index = "index/boem_ogora_completion_monthly_gas_volume_u32/"
+samples = "samples/boem_ogora_completion_monthly_gas_volume_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/boem_ogora_completion_monthly_gas_volume_u32/samples.jsonl"
+summary = "Download the 33 pinned OGOR-A delimited zips, parse every record, keep producing oil-well and gas-well completion-months (DAYS_ON_PROD 1..31, PRODUCT_CODE O or G), and emit one little-endian uint32 sample per production calendar year in native file order for the gas volume and the oil volume, plus an aligned uint8 days-on-production auxiliary."
+deterministic_notes = "Pinned file list, sizes, Last-Modified and SHA-256; download.sh rejects drift, multi-member zips, CRC failures, wrong field counts and out-of-span dates. Decade files 1947-1979, 1980-1989 and 1990-1995 are split by PRODUCTION_DATE year; yearly files must contain only their own year. Years with fewer than 1,000 retained rows are dropped (recorded in ingest_stats.json). Row order is the native file order (month-major, then lease and completion), never sorted. verify.sh re-derives every sample with an independent line splitter and compares bytes, sha256, min, max and zero counts, checks manifest totals, and rejects gas samples with fewer than 500 distinct values, more than 50% zeros, or no value above 65535."
+
+[[series]]
+id = "boem_ogora_completion_monthly_gas_volume_u32"
+description = "Monthly gas production volume (mcf) per producing OCS well completion, one production year per sample."
+semantic_meaning = "MON_G_PROD_VOL: the operator-reported quantity of gas (thousand cubic feet) produced by one well completion in one production month, for every oil-well or gas-well completion that produced on at least one day that month."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native non-negative integer volumes from 9-digit zero-padded decimal fields, stored unchanged as uint32."
+source_resources = ["ogora_delimited_zips_1947_2025"]
+source_format = "BOEM OGOR-A delimited ASCII (quoted CSV, 19 fields, no header) inside zip"
+source_field = "MON_G_PROD_VOL"
+filtered_input_path = "filtered/boem_ogora_completion_monthly_gas_volume_u32/ingest_stats.json"
+filtering = "Keep rows with DAYS_ON_PROD in 1..31 and PRODUCT_CODE in {O, G}. Rows with DAYS_ON_PROD = 0 (non-producing completion-months, about two thirds of records), a blank DAYS_ON_PROD (13 records in 1983-1997, all with zero volumes), DAYS_ON_PROD > 31, and other product codes (S service/injection completions, U unknown, T and any other code) are counted in ingest_stats.json and excluded. Years with fewer than 1,000 retained rows are dropped."
+missing_value_policy = "No sentinels exist: a retained row with a non-numeric, signed or over-9-digit volume is fatal, as are wrong field counts, out-of-span PRODUCTION_DATE and a non-numeric non-blank DAYS_ON_PROD. A blank DAYS_ON_PROD (13 records, all zero-volume) is treated as no producing days and the row is excluded. Zero gas in a producing completion-month is a genuine reported value and is kept."
+conversion = "Strip the field, parse as a decimal integer, assert 0 <= v <= 2^32-1, and append as uint32 little-endian in native file order. One sample per PRODUCTION_DATE calendar year."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "producing_completion_month_records_in_native_file_order"
+sample_rank = 1
+sample_axes = ["completion_month_record"]
+natural_record_kind = "ogora_production_calendar_year"
+sample_count = 70
+total_size_bytes = 15388136
+output_path = "samples/boem_ogora_completion_monthly_gas_volume_u32/boem_ogora_completion_monthly_gas_volume_u32/"
+
+[[series]]
+id = "boem_ogora_completion_monthly_oil_volume_u32"
+description = "Monthly oil and condensate production volume (bbl) per producing OCS well completion, one production year per sample."
+semantic_meaning = "MON_O_PROD_VOL: the operator-reported quantity of oil (barrels) produced by one well completion in one production month, on exactly the same retained rows as the gas series."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native non-negative integer volumes from 9-digit zero-padded decimal fields, stored unchanged as uint32. A different physical quantity and unit from the gas series (liquid barrels, not gas mcf)."
+source_resources = ["ogora_delimited_zips_1947_2025"]
+source_format = "BOEM OGOR-A delimited ASCII (quoted CSV, 19 fields, no header) inside zip"
+source_field = "MON_O_PROD_VOL"
+filtered_input_path = "filtered/boem_ogora_completion_monthly_gas_volume_u32/ingest_stats.json"
+filtering = "Same retained rows as the gas series: DAYS_ON_PROD in 1..31 and PRODUCT_CODE in {O, G}; years with fewer than 1,000 retained rows dropped."
+missing_value_policy = "No sentinels exist: a retained row with a non-numeric, signed or over-9-digit volume is fatal. Zero oil (typical for dry gas-well completions) is a genuine reported value and is kept."
+conversion = "Strip the field, parse as a decimal integer, assert 0 <= v <= 2^32-1, and append as uint32 little-endian in native file order. One sample per PRODUCTION_DATE calendar year."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "producing_completion_month_records_in_native_file_order"
+sample_rank = 1
+sample_axes = ["completion_month_record"]
+natural_record_kind = "ogora_production_calendar_year"
+sample_count = 70
+total_size_bytes = 15388136
+output_path = "samples/boem_ogora_completion_monthly_gas_volume_u32/boem_ogora_completion_monthly_oil_volume_u32/"
+
+[[series]]
+id = "boem_ogora_completion_days_on_prod_u8"
+description = "Days on production (1..31) aligned with the gas and oil volume samples."
+semantic_meaning = "DAYS_ON_PROD: number of days the completion produced in the production month; alignment metadata only."
+role = "auxiliary"
+representation_class = "native_numeric"
+source_resources = ["ogora_delimited_zips_1947_2025"]
+source_format = "BOEM OGOR-A delimited ASCII (quoted CSV, 19 fields, no header) inside zip"
+source_field = "DAYS_ON_PROD"
+filtering = "Same retained rows as the primary series."
+missing_value_policy = "Non-numeric DAYS_ON_PROD is fatal; values are 1..31 by construction of the filter."
+conversion = "Parse the 2-digit field as an integer and store as uint8, row-aligned with the primary samples."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array"
+natural_record_kind = "ogora_production_calendar_year"
+sample_count = 70
+total_size_bytes = 3847034
+output_path = "samples/boem_ogora_completion_monthly_gas_volume_u32/boem_ogora_completion_days_on_prod_u8/"

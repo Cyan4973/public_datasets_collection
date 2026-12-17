@@ -1,0 +1,84 @@
+manifest_version = 1
+dataset_id = "encode_rnaseq_star_bam_template_length_i32"
+name = "ENCODE STAR 2.5.1b Paired-End 101 bp Total RNA-seq Genome BAMs: Per-Alignment Observed Template Length (TLEN) at 8 Pinned Genomic Loci, int32"
+description = "BAM TLEN (signed observed template length, bp) of every paired, mapped, mate-mapped alignment record in 8 pinned genomic-locus windows (chr1:10 Mb, chr3:50 Mb, chr5:140 Mb, chr7:100 Mb, chr11:65 Mb, chr12:6 Mb, chr17:40 Mb, chr19:1 Mb; 2 MiB of compressed BAM each) of each of the 109 released ENCODE Processing Pipeline GRCh38 / GENCODE V29 paired-end 101 bp total RNA-seq genome alignment BAMs from cell lines (STAR 2.5.1b, coordinate sorted). Loci are located by bisecting byte-range probes because ENCODE publishes no .bai. One sample per BAM, little-endian int32, native file order."
+homepage = "https://www.encodeproject.org/"
+
+[license]
+name = "ENCODE Data Use Policy for External Users (no restrictions)"
+spdx = "LicenseRef-ENCODE-Data-Use-Policy"
+url = "https://www.encodeproject.org/help/citing-encode/"
+citation = "ENCODE Project Consortium. Expanded encyclopaedias of DNA elements in the human and mouse genomes. Nature 583, 699-710 (2020); Dobin et al., STAR: ultrafast universal RNA-seq aligner, Bioinformatics 29, 15-21 (2013). Cite the file accessions in sources.tsv."
+notes = "The citing-encode page states: 'External data users may freely download, analyze and publish results based on any ENCODE data without restrictions.' download.sh re-fetches the page JSON and fails if this sentence is absent. This is a policy statement, not a CC licence; the same policy backs the accepted encode_hic_intrachrom_1mb_contact_counts_u32, encode_atac_fold_change_signal_f32 and encode_methylation_pct_u8 recipes."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Released open-access ENCODE alignments of established cell lines (A549, GM12878, K562, H7, IMR-90 and 22 others). Only the integer TLEN field is emitted: no read names, sequences, qualities, positions, CIGARs or tags, so no genotype or haplotype information leaves the recipe. Raw window bytes (which do contain read sequences) stay under the gitignored .data/downloads/."
+usage_notes = "Single primary series. POS, FLAG, MAPQ and all other record fields are deliberately not emitted."
+
+[[origins]]
+id = "encode_portal"
+name = "ENCODE Portal search API"
+url = "https://www.encodeproject.org/search/?type=File&file_format=bam&output_type=alignments&assay_title=total+RNA-seq&assembly=GRCh38&status=released&mapped_run_type=paired-ended&mapped_read_length=101&lab.title=ENCODE+Processing+Pipeline&biosample_ontology.classification=cell+line&genome_annotation=V29"
+type = "api"
+notes = "Used once by discover.sh (2026-12-16) to freeze sources.tsv: 109 objects, all 109 kept after explicit field re-checks (STAR 2.5.1b, *_genome.bam, S3 URL, size, ETag)."
+
+[[origins]]
+id = "encode_public_s3"
+name = "ENCODE public S3 bucket (AWS Open Data)"
+url = "https://encode-public.s3.amazonaws.com/"
+type = "bucket"
+notes = "Anonymous HTTPS; each file's cloud_metadata.url (stable object URL, not a pre-signed redirect). Byte ranges are served as HTTP 206 with Content-Range and the object ETag."
+
+[[resources]]
+id = "star_genome_bam_locus_windows"
+origin = "encode_public_s3"
+url = "https://encode-public.s3.amazonaws.com/"
+type = "file"
+version = "109 ENCFF accessions pinned in sources.tsv (file_size, md5sum, S3 ETag frozen 2026-12-16); 8 loci pinned in targets.tsv"
+access = "Per file: bytes 0-262143 (BAM header), ~70-120 bisection probes of 48 KiB (196,608 B on resync failure) that are deleted after their first-record (refID, pos) is logged in keys.tsv, and one 2,097,152-byte window per locus starting at the last probe offset whose first record precedes the locus (bisection stops when the bracket is <= 256 KiB). Every response must be HTTP 206 with Content-Range total equal to the pinned file_size and the pinned ETag."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/encode_rnaseq_star_bam_template_length_i32/"
+notes = "Whole BAMs are 0.75-65 GB (1.66 TB for the 109); about 17-25 MB is fetched per file (~2.5 GB total, ~1.9 GB kept on disk). The whole-file md5sum cannot validate a partial fetch; identity is the Content-Range total plus the S3 ETag, and every window is fully decoded (BGZF CRC32/ISIZE, strict BAM record checks, coordinate order) before it is accepted."
+
+[local_paths]
+downloads = "downloads/encode_rnaseq_star_bam_template_length_i32/"
+filtered = "filtered/encode_rnaseq_star_bam_template_length_i32/"
+index = "index/encode_rnaseq_star_bam_template_length_i32/"
+samples = "samples/encode_rnaseq_star_bam_template_length_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/encode_rnaseq_star_bam_template_length_i32/samples.jsonl"
+summary = "Range-fetch the header and 8 bisection-located genomic-locus windows of 109 pinned ENCODE STAR genome BAMs, inflate complete BGZF blocks, resync onto BAM record boundaries, and emit the TLEN of kept records at or after each locus start as little-endian int32, one sample per BAM."
+deterministic_notes = "Selection frozen in sources.tsv (scripts/select_files.py re-checks file_format bam, output_type alignments, assay_title total RNA-seq, GRCh38, released, paired-ended, mapped_read_length 101, genome_annotation V29, lab ENCODE Processing Pipeline, classification cell line, STAR 2.5.1b, submitted name *_genome.bam). download.sh additionally requires @HD SO:coordinate, @PG ID:STAR VN:STAR_2.5.1b with alignIntronMax/alignMatesGapMax 1000000, and GRCh38 lengths for the 8 target chromosomes; a file failing this is marked excluded (logged, not emitted). Bisection is deterministic given the file bytes (midpoint of the current [lo, hi) bracket, probes keyed by the first synced record). Window decoding: first BGZF header that chains to 3 more valid headers and inflates with matching CRC32/ISIZE; trailing partial block dropped; record sync = first inflated offset where 64 consecutive records pass strict checks (refID/pos/next_pos inside @SQ lengths, printable NUL-terminated name, size consistency, BAI bin == reg2bin(CIGAR span), coordinate order); every later record must pass the same checks (fatal otherwise); trailing partial record dropped. Records with (refID, pos) before the locus start are skipped. verify.sh re-derives every sample with an independent parser (gzip-member inflation, own header parse, own sync scan that must match the recorded one) and compares bytes and sha256, rejects samples with < 100 distinct values, one value >= 80% or zero TLEN > 5%, checks floors and the manifest totals."
+
+[[series]]
+id = "bam_template_length_i32"
+description = "Signed observed template length (BAM TLEN) of each kept alignment record in 8 pinned genomic-locus windows of one ENCODE STAR RNA-seq genome BAM."
+semantic_meaning = "SAM/BAM TLEN in bp: signed distance from the leftmost to the rightmost mapped base of the read pair, positive for the leftmost mate and negative for the rightmost. For spliced RNA-seq pairs it includes the spanned introns, so most values are +-100-700 bp (the cDNA insert plus introns between the mates) with a long tail up to the STAR alignMatesGapMax limit of 1,000,000 bp; about 1-4% exceed |32767|. Mirrored +t/-t values occur at short lags (mate pairs, multi-mapper copies)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "TLEN is the native int32 field at byte offset 32 of each BAM alignment record body; it is copied unchanged. The values regularly exceed the int16 range (spliced pairs), so int32 is the native width, not a widening."
+source_resources = ["star_genome_bam_locus_windows"]
+source_format = "BAM (BGZF-compressed, coordinate-sorted) alignment records written by STAR 2.5.1b"
+source_field = "BAM alignment record tlen (int32 observed template length)"
+filtered_input_path = "filtered/encode_rnaseq_star_bam_template_length_i32/ingest_stats.json"
+filtering = "Per BAM and locus: every complete record of the fetched window with (refID, pos) >= the locus start, in file order, kept when flag has 0x1 (paired) and neither 0x4 (unmapped) nor 0x8 (mate unmapped). Secondary alignments (0x100, STAR multimappers up to outFilterMultimapNmax 20) are kept in native order; QC-fail/duplicate flags are not set by this pipeline. Loci are concatenated in targets.tsv order."
+missing_value_policy = "TLEN has no missing sentinel for kept records; unmapped records and records whose mate is unmapped (where TLEN is 0 by definition) are dropped by the flag policy. Any kept TLEN of 0 is preserved as-is (none observed in probes). Truncated trailing BGZF blocks and records of each window are excluded. Malformed blocks or records after sync are fatal. Nothing is imputed."
+conversion = "Inflate the complete BGZF blocks of each 2 MiB window (zlib raw deflate, CRC32 and ISIZE checked), resync onto the first record boundary, walk records, apply the locus-start and flag filters, and write each kept record's int32 TLEN as little-endian int32. One file per BAM: <accession>.i32."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian int32 array"
+sample_geometry = "1d_sequence"
+sample_rank = 1
+sample_axes = ["alignment_record_in_coordinate_order"]
+natural_record_kind = "encode_star_genome_bam_locus_windows"
+sample_count = 109
+total_size_bytes = 120202672
+output_path = "samples/encode_rnaseq_star_bam_template_length_i32/bam_template_length_i32/"

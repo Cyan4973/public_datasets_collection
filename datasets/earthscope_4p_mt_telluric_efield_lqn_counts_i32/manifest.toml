@@ -1,0 +1,117 @@
+manifest_version = 1
+dataset_id = "earthscope_4p_mt_telluric_efield_lqn_counts_i32"
+name = "NSF EarthScope MT-TA (4P) NIMS Telluric E-Field North (LQN, 100 m Dipole) Counts, 1 sps, Int32"
+description = "Native int32 NIMS telluric electric-field counts from the north-south 100 m electrode dipole (channel LQN, 40960 counts per mV/km, 1 sample/s) of 52 USArray magnetotelluric transportable-array station deployments (2006-2018, 52 distinct sites: 24 state-coded station prefixes plus 6 RE* regional sites), decoded from Steim2 miniSEED, split at data gaps, and routed by digitizer gain regime into two lattice-homogeneous series: a 1-count lattice saturating at +-2^23 (48 segments, 24 stations, 2006-2013) and a 10-count lattice saturating at +-10*2^23 (86 segments, 31 stations, 2008 and 2010-2018)."
+homepage = "https://doi.org/10.7914/SN/4P_2006"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Schultz, A., Pellerin, L., Egbert, G., Woodward, R., Frassetto, A., et al. (2006). NSF EarthScope MT-TA [Data set]. Incorporated Research Institutions for Seismology (now NSF EarthScope Consortium). https://doi.org/10.7914/SN/4P_2006"
+notes = "DataCite metadata for DOI 10.7914/SN/4P_2006 (fetched 2026-12-16 from api.datacite.org; title 'NSF EarthScope MT-TA', publisher 'Incorporated Research Institutions for Seismology', publicationYear 2006, creators Adam Schultz, Louise Pellerin, Gary Egbert, Robert Woodward, Andrew Frassetto) carries rightsList [{rights: 'Creative Commons Attribution 4.0 International', rightsUri: 'https://creativecommons.org/licenses/by/4.0/legalcode', rightsIdentifier: 'cc-by-4.0', rightsIdentifierScheme: 'SPDX'}]. The license is network-wide (all 4P channels); the accepted sibling earthscope_4p_mt_magnetic_field_counts_i32 uses the same grant. Cite the network DOI."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NSF EarthScope (formerly IRIS DMC) FDSN web services; geophysical instrument time series only."
+usage_notes = "Physical geoelectric-field measurements intended as numeric compression training material."
+
+[[origins]]
+id = "earthscope_fdsnws"
+name = "NSF EarthScope FDSN web services"
+url = "https://service.earthscope.org/fdsnws/"
+type = "api"
+notes = "fdsnws-station (channel metadata: dipole length as SensorDescription, scale, epoch boundaries) and fdsnws-dataselect (miniSEED) for network 4P."
+
+[[resources]]
+id = "station_listing"
+origin = "earthscope_fdsnws"
+url = "https://service.earthscope.org/fdsnws/station/1/query?net=4P&cha=LQN&level=channel&format=text&nodata=404"
+type = "api_query_result"
+version = "listing fetched at download time; pinned epochs checked against it"
+access = "Anonymous HTTPS GET."
+size_bytes = 298960
+sha256 = ""
+local_path = "downloads/earthscope_4p_mt_telluric_efield_lqn_counts_i32/station/station_4P_LQN.txt"
+notes = "Pipe-delimited channel listing, 1,854 LQN epochs (298,960 bytes on 2026-12-16; live listing, not hash-pinned). check-station requires every pinned epoch to still be listed with identical end time, empty location code, SensorDescription '100.0 meters', Scale 40960.0 mV/km and 1.0 sps."
+
+[[resources]]
+id = "dataselect_epochs"
+origin = "earthscope_fdsnws"
+url = "https://service.earthscope.org/fdsnws/dataselect/1/query?net=4P&sta={station}&loc=--&cha=LQN&start={window_start}&end={window_end}&nodata=404"
+type = "api_query_result"
+version = "52 pinned LQN channel epochs in selection.tsv, each requested in 4-day windows aligned at the epoch start"
+access = "Anonymous HTTPS GET, one request per 4-day window (6 windows for a 21-day epoch, 303 windows in total)."
+size_bytes = 240951296
+sha256 = ""
+local_path = "downloads/earthscope_4p_mt_telluric_efield_lqn_counts_i32/mseed/"
+notes = "Realized 2026-12-16: 240,951,296 bytes of miniSEED in 303 windows (no 204/404 windows), 93,821,801 decoded values; per-epoch decoded counts and sha256 of the concatenated window payloads are pinned in selection.tsv. 4096-byte miniSEED 2.4 records, blockette 1000 encoding 11 (Steim2), big-endian word order. A re-fetched window was byte-identical (sha256 19f72bf5bd88ca11...)."
+
+[local_paths]
+downloads = "downloads/earthscope_4p_mt_telluric_efield_lqn_counts_i32/"
+filtered = "filtered/earthscope_4p_mt_telluric_efield_lqn_counts_i32/"
+index = "index/earthscope_4p_mt_telluric_efield_lqn_counts_i32/"
+samples = "samples/earthscope_4p_mt_telluric_efield_lqn_counts_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/earthscope_4p_mt_telluric_efield_lqn_counts_i32/samples.jsonl"
+summary = "Fetch the 4P LQN station listing and 52 pinned LQN channel epochs in 4-day dataselect windows; decode Steim2 to int32 with a pure-Python decoder; sort records, drop window-boundary duplicates, split each epoch at time gaps; classify each kept segment by the gcd of its values (1 or 10, with the matching +-2^23 or +-10*2^23 range check) and emit one little-endian int32 sample per contiguous segment under the matching gain-regime series, values stored exactly as archived."
+deterministic_notes = "selection.tsv is produced by `mt_mseed.py select --exclude excluded_epochs.tsv` (driven by discover.sh) from the station listing: among 4P LQN epochs with empty location, SensorDescription exactly '100.0 meters', Scale exactly 40960.0 mV/km and 1.0 sps (1,425 of 1,854 listed; the 52 epochs at 40959.98 and all other dipole lengths are excluded) lasting 14-42 days, per calendar year 2006-2018 sort by longitude, cut into 4 equal-count longitude bins and take in each bin the epoch closest to 21 days (ties: station, start), never reusing a station. discover.sh probed four 1-hour windows (10/35/60/85 % of each selected epoch); epochs answering 404 in any probe (MNG36 2012, KSR35 2013, SCV55 2015) are listed in excluded_epochs.tsv and replaced by the next candidate of the same bin. Each epoch is requested in 4-day windows aligned at its whole-second start; HTTP 204/404 windows are recorded as no-data gaps; every HTTP 200 window must hold only 4096-byte Steim2 records of stream 4P.<sta>..LQN (encoding 11, word order 1, rate factor/multiplier 1/1) passing the Steim2 reverse-integration-constant (Xn) check. Records are sorted by start time; records fully covered by earlier data (window-boundary repeats) are dropped and partially overlapping ones lose their overlapped leading samples (first-seen wins; differing overlaps are counted). Segments split where the next record starts more than 0.5 s after the predicted time, except a -1 s step across a UTC leap second (2008-12-31, 2012-06-30, 2015-06-30, 2016-12-31). Segments shorter than 1000 values are dropped and counted. Segments where one value covers >= 80 % or with fewer than 16 distinct values (dead electrode / flatline) are dropped and counted in ingest_stats.json. Every kept segment is classified by the gcd of its values: gcd 1 -> step1 series (max |v| must be <= 8,388,608 = 2^23), gcd 10 -> step10 series (max |v| must be <= 83,886,080 = 10*2^23); any other gcd or a range violation fails the build; values are never rescaled. Time-distinct values per epoch must be in [0.5*nominal, nominal+1]; decoded counts and sha256 of the concatenated window payloads are pinned per epoch in selection.tsv."
+
+[[series]]
+id = "mt_nims_efield_north_lqn_100m_step1_counts_i32"
+description = "1 sps NIMS telluric electric-field north-south dipole (LQN) counts, standard 100 m dipole, segments on the 1-count lattice (high-gain regime saturating at +-2^23): 48 segments from 24 USArray MT deployments, 2006-2013."
+semantic_meaning = "Native NIMS digitizer counts of the voltage across the buried north-south 100 m Pb-PbCl2 electrode dipole, i.e. the north component of the telluric (geoelectric) field at the listed 40960 counts per mV/km (409.6 counts per mV of dipole voltage). Gain regime: 1-count step, range +-2^23 (realized max |v| 8,388,606, i.e. at the 24-bit full scale). Values carry each site's static electrode self-potential offset plus magnetotelluric variations, cultural noise, spikes and electrode resets."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The Steim2 payload losslessly encodes the logger's integer counts; output is those integers as little-endian int32. Every segment in this series has value gcd 1 and max |v| <= 2^23 (checked by build and verify, recorded as value_gcd/max_abs_value in the index). Segments on the 10-count lattice are in the sibling step10 series."
+source_resources = ["station_listing", "dataselect_epochs"]
+source_format = "miniSEED 2.4, blockette 1000 encoding 11 (Steim2), 4096-byte records"
+source_field = "Steim2-decoded integer samples of channel LQN (network 4P, empty location code)"
+filtered_input_path = "filtered/earthscope_4p_mt_telluric_efield_lqn_counts_i32/ingest_stats.json"
+filtering = "Only the 52 pinned LQN epochs with SensorDescription '100.0 meters', Scale 40960.0 mV/km and 1.0 sps, and within them only contiguous segments whose values have gcd 1. The east-west sibling LQE (same instrument, same regime) is deliberately not collected; magnetic channels LF* are in earthscope_4p_mt_magnetic_field_counts_i32. Other dipole lengths (70-102 m, which change the count-to-field scale), the 40959.98 epochs and other MT networks are excluded."
+missing_value_policy = "No sentinel or fill values exist in the source. Data gaps (including HTTP 204/404 request windows) split an epoch into separate samples; no interpolation or concatenation across gaps. Window-boundary duplicate records are removed. Segments under 1000 values and dead-electrode/flatline segments (one value >= 80 % or < 16 distinct values) are dropped and counted. Spikes, electrode resets and offsets are preserved unclipped. Malformed records, foreign streams, wrong encoding or record length, Steim2 integrity failures, decoded counts/sha256 differing from selection.tsv, a segment gcd other than 1 or 10, or a value outside the regime range fail the build."
+conversion = "Parse each 4096-byte record fixed header and blockette 1000, decode the Steim2 frames (X0 forward constant, differences, Xn reverse-constant check), sort records by start time, remove duplicated/overlapping samples, concatenate records only while time-contiguous within one channel epoch, route the segment by value gcd (1 -> this series), and write the int32 values little-endian in time order. No scaling, detrending or despiking."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian int32 time series"
+sample_geometry = "contiguous_1sps_channel_segment"
+sample_rank = 1
+sample_axes = ["time"]
+natural_record_kind = "station_channel_deployment_epoch_contiguous_segment"
+# realized: 48 segments, 24 stations, 2006-2013, 42,571,797 int32 values, max |v| 8,388,606
+sample_count = 48
+total_size_bytes = 170287188
+output_path = "samples/earthscope_4p_mt_telluric_efield_lqn_counts_i32/mt_nims_efield_north_lqn_100m_step1_counts_i32/"
+
+[[series]]
+id = "mt_nims_efield_north_lqn_100m_step10_counts_i32"
+description = "1 sps NIMS telluric electric-field north-south dipole (LQN) counts, standard 100 m dipole, segments on the 10-count lattice (low-gain regime saturating at +-10*2^23): 86 segments from 31 USArray MT deployments, 2008 and 2010-2018."
+semantic_meaning = "Native NIMS digitizer counts of the voltage across the buried north-south 100 m Pb-PbCl2 electrode dipole, i.e. the north component of the telluric (geoelectric) field, archived at the same listed 40960 counts per mV/km. Gain regime: the low-gain NIMS E-channel, 10-count step, range +-10*2^23 (realized max |v| 83,885,970; 5.7 % of values lie beyond 2^23). Values carry each site's static electrode self-potential offset plus magnetotelluric variations, cultural noise, spikes and electrode resets."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The Steim2 payload losslessly encodes the logger's integer counts; output is those integers as little-endian int32, NOT divided by 10. Every segment in this series has value gcd 10 and max |v| <= 10*2^23 (checked by build and verify, recorded as value_gcd/max_abs_value in the index). Segments on the 1-count lattice are in the sibling step1 series."
+source_resources = ["station_listing", "dataselect_epochs"]
+source_format = "miniSEED 2.4, blockette 1000 encoding 11 (Steim2), 4096-byte records"
+source_field = "Steim2-decoded integer samples of channel LQN (network 4P, empty location code)"
+filtered_input_path = "filtered/earthscope_4p_mt_telluric_efield_lqn_counts_i32/ingest_stats.json"
+filtering = "Only the 52 pinned LQN epochs with SensorDescription '100.0 meters', Scale 40960.0 mV/km and 1.0 sps, and within them only contiguous segments whose values have gcd 10. The east-west sibling LQE (same instrument, same regime) is deliberately not collected; magnetic channels LF* are in earthscope_4p_mt_magnetic_field_counts_i32. Other dipole lengths (70-102 m, which change the count-to-field scale), the 40959.98 epochs and other MT networks are excluded."
+missing_value_policy = "No sentinel or fill values exist in the source. Data gaps (including HTTP 204/404 request windows) split an epoch into separate samples; no interpolation or concatenation across gaps. Window-boundary duplicate records are removed. Segments under 1000 values and dead-electrode/flatline segments (one value >= 80 % or < 16 distinct values) are dropped and counted. Spikes, electrode resets and offsets are preserved unclipped. Malformed records, foreign streams, wrong encoding or record length, Steim2 integrity failures, decoded counts/sha256 differing from selection.tsv, a segment gcd other than 1 or 10, or a value outside the regime range fail the build."
+conversion = "Parse each 4096-byte record fixed header and blockette 1000, decode the Steim2 frames (X0 forward constant, differences, Xn reverse-constant check), sort records by start time, remove duplicated/overlapping samples, concatenate records only while time-contiguous within one channel epoch, route the segment by value gcd (10 -> this series), and write the int32 values little-endian in time order, unscaled. No scaling, detrending or despiking."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian int32 time series"
+sample_geometry = "contiguous_1sps_channel_segment"
+sample_rank = 1
+sample_axes = ["time"]
+natural_record_kind = "station_channel_deployment_epoch_contiguous_segment"
+# realized: 86 segments, 31 stations, 2008 and 2010-2018, 51,248,972 int32 values, max |v| 83,885,970
+sample_count = 86
+total_size_bytes = 204995888
+output_path = "samples/earthscope_4p_mt_telluric_efield_lqn_counts_i32/mt_nims_efield_north_lqn_100m_step10_counts_i32/"

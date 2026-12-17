@@ -1,0 +1,96 @@
+manifest_version = 1
+dataset_id = "bas_pdc_bedmap3_mcords_radar_ice_thickness_cm_i32"
+name = "Bedmap3 MCoRDS Airborne Radar Ice Thickness (int32 cm)"
+description = "Per-trace along-track Antarctic land-ice thickness picked from CReSIS MCoRDS-family airborne radio-echo-sounding surveys (NASA Operation IceBridge 2013-2019, CReSIS 2013 Siple Coast, AWI 2018-2019 UWB/MCoRDS v5), taken from the Bedmap3 standardised data points and stored as exact integer centimetres in little-endian int32, one sample per radar frame."
+homepage = "https://doi.org/10.5285/91523ff9-d621-46b3-87f7-ffb6efcd1847"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Fremand, A., Fretwell, P., Bodart, J., Pritchard, H., et al. (2022). BEDMAP3 - Ice thickness, bed and surface elevation for Antarctica - standardised data points (Version 1.0). NERC EDS UK Polar Data Centre. https://doi.org/10.5285/91523ff9-d621-46b3-87f7-ffb6efcd1847"
+notes = "DataCite rightsList for 10.5285/91523ff9-d621-46b3-87f7-ffb6efcd1847 is 'Creative Commons Attribution 4.0 International' (SPDX cc-by-4.0); the UK PDC record GB/NERC/BAS/PDC/01614 states the data is covered by CC BY 4.0; every CSV header carries '#license: https://creativecommons.org/licenses/by/4.0/'. download.sh validates both the DataCite record and each CSV license line. Attribution to the Bedmap3 consortium and to the original survey providers (CReSIS / NASA OIB, AWI) is required."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official UK Polar Data Centre RAMADDA distribution of the Bedmap3 standardised points; no mirrors."
+usage_notes = "Glaciological geophysical measurements; only the land_ice_thickness column is emitted."
+
+[[origins]]
+id = "uk_pdc_ramadda"
+name = "UK Polar Data Centre RAMADDA - Bedmap3 standardised data points"
+url = "https://ramadda.data.bas.ac.uk/repository/entry/show?entryid=91523ff9-d621-46b3-87f7-ffb6efcd1847"
+type = "data_portal"
+notes = "84 per-survey CSVs (2022-11-12 release, v1.0). The server ignores HTTP Range requests."
+
+[[origins]]
+id = "datacite"
+name = "DataCite DOI record"
+url = "https://api.datacite.org/dois/10.5285/91523ff9-d621-46b3-87f7-ffb6efcd1847"
+type = "api"
+notes = "Rights statement (CC BY 4.0) validated at download time."
+
+[[resources]]
+id = "datacite_record"
+origin = "datacite"
+url = "https://api.datacite.org/dois/10.5285/91523ff9-d621-46b3-87f7-ffb6efcd1847"
+type = "api_query_result"
+version = "1.0"
+access = "Public JSON API; rightsList must contain cc-by-4.0."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/bas_pdc_bedmap3_mcords_radar_ice_thickness_cm_i32/datacite.json"
+notes = "Small, dynamic metadata document; not size-pinned."
+
+[[resources]]
+id = "bedmap3_mcords_csvs"
+origin = "uk_pdc_ramadda"
+url = "https://ramadda.data.bas.ac.uk/repository/entry/get/<file_name>?entryid=synth:91523ff9-d621-46b3-87f7-ffb6efcd1847:<base64('/'+file_name)>"
+type = "file"
+version = "Bedmap3 standardised data points v1.0 (files dated 2022-11-12 / 2023-04-12)"
+access = "Direct public download of 10 whole CSV files listed in sources.tsv (no Range support)."
+size_bytes = 1629671230
+sha256 = ""
+local_path = "downloads/bas_pdc_bedmap3_mcords_radar_ice_thickness_cm_i32/"
+notes = "Per-file Content-Length is pinned in sources.tsv (SHA-256 pinned where observed; all observed digests are written to SHA256SUMS.observed). Files: NASA_2013/2014/2016/2017/2018/2019_ICEBRIDGE, CRESIS_2013_Siple-Coast, AWI_2018_DML-Coast, AWI_2018_JURAS, AWI_2019_JURAS (all *_AIR_BM3.csv). Excluded Bedmap3 surveys: other radars (BAS PASIN, UTIG HiCARS, AWI EMR, INGV, KOPRI MARFA, PRIC, LDEO IcePod, RNRF, NIPR, ...) and CRESIS_2009 MCoRDS files, which are not on the 0.01 m lattice."
+
+[local_paths]
+downloads = "downloads/bas_pdc_bedmap3_mcords_radar_ice_thickness_cm_i32/"
+filtered = "filtered/bas_pdc_bedmap3_mcords_radar_ice_thickness_cm_i32/"
+index = "index/bas_pdc_bedmap3_mcords_radar_ice_thickness_cm_i32/"
+samples = "samples/bas_pdc_bedmap3_mcords_radar_ice_thickness_cm_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/bas_pdc_bedmap3_mcords_radar_ice_thickness_cm_i32/samples.jsonl"
+summary = "Fetch 10 pinned Bedmap3 MCoRDS-family CSVs whole, stream-parse them, and emit one little-endian int32 centimetre land-ice-thickness array per CReSIS radar frame (contiguous trajectory_id run)."
+deterministic_notes = "Files are processed in sources.tsv order and rows in native trace order. Frames must be contiguous (a trajectory_id reappearing later in a file is fatal). Every non-sentinel thickness token must match ^(0|[1-9][0-9]*)(\\.[0-9]{1,2})?$ and convert exactly via Decimal*100 (fatal otherwise); '-0.0' signed-zero tokens are 0 cm. Frames with < 1000 valid picks, or whose most common value is >= 80% of picks (ice-free rock / constant frames), are dropped. verify.sh re-derives every frame with an independent csv-module + string-arithmetic parser and compares bytes, index stats, SHA-256s and manifest totals."
+
+[[series]]
+id = "land_ice_thickness_cm_i32"
+description = "Airborne radio-echo-sounding land-ice thickness per radar trace, integer centimetres."
+semantic_meaning = "Ice thickness (radar surface pick to bed pick, converted with ~169 m/us wave speed by the data provider, no firn correction) at each along-track MCoRDS trace of one CReSIS radar frame, in native trace order. 0 means the radar saw no ice (rock or ice-free surface)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source publishes thickness as decimal metres on an exact 0.01 m lattice; multiplying by 100 is an exact, lossless change of unit to the integer centimetre lattice, verified per token."
+source_resources = ["bedmap3_mcords_csvs"]
+source_format = "Bedmap3 standardised CSV (ACDD '#' header block, 12 columns)"
+source_field = "land_ice_thickness (m)"
+filtered_input_path = "filtered/bas_pdc_bedmap3_mcords_radar_ice_thickness_cm_i32/ingest_stats.json"
+filtering = "Only the 10 MCoRDS-family surveys on the 0.01 m lattice. Frames (contiguous trajectory_id runs) with at least 1000 valid thickness picks and a most-common value below 80% of picks."
+missing_value_policy = "Rows whose thickness is the -9999 no-pick sentinel ('-9999', '-9999.0', '-9999.00') are skipped, never filled, so a frame's array is its valid picks in trace order with gaps closed. Any other negative, blank, NaN, off-lattice (>2 decimals) or >5 km token is fatal. verify.sh enforces the same rule independently."
+conversion = "Exact decimal metres -> integer centimetres (Decimal(token)*100, must be integral), packed as little-endian signed int32, one file per retained frame."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian int32 array"
+sample_geometry = "along_track_radar_frame_profile"
+sample_rank = 1
+sample_axes = ["radar_trace"]
+natural_record_kind = "cresis_radar_frame_along_track_ice_thickness_profile"
+sample_count = 4395
+total_size_bytes = 53367680
+output_path = "samples/bas_pdc_bedmap3_mcords_radar_ice_thickness_cm_i32/land_ice_thickness_cm_i32/"

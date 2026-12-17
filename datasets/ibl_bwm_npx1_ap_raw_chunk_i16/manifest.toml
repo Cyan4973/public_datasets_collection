@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "ibl_bwm_npx1_ap_raw_chunk_i16"
+name = "IBL Brain-Wide Map Raw Neuropixels 1.0 AP-Band Voltage, One mtscomp Chunk per Insertion (int16)"
+description = "Raw SpikeGLX action-potential-band extracellular voltage (10-bit ADC codes stored as int16, gain 500, 30 kHz, 384 neural sites) from 22 Neuropixels 1.0 probe insertions in 11 International Brain Laboratory labs, one native 1-s mtscomp compression chunk per insertion, range-fetched from the CC BY 4.0 AWS Open Data bucket."
+homepage = "https://registry.opendata.aws/ibl-brain-wide-map/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "International Brain Laboratory et al. A brain-wide map of neural activity during complex behaviour. Nature (2025), doi:10.1038/s41586-025-09235-0. Data: IBL Neuropixels Brainwide Map on AWS, arn:aws:s3:::ibl-brain-wide-map-public."
+notes = "The AWS Open Data Registry entry for the bucket (https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/ibl-brain-wide-map.yaml) states `License: CC-BY 4.0` for the resource `Project data in public bucket, ARN arn:aws:s3:::ibl-brain-wide-map-public`. Attribute the International Brain Laboratory."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official IBL public S3 bucket (anonymous HTTPS, us-east-1), listed in the AWS Open Data Registry; mouse (Mus musculus) electrophysiology only."
+usage_notes = "Only decoded AP-band voltage samples are emitted. Subject nicknames, session dates and probe serial numbers appear only as index bookkeeping."
+
+[[origins]]
+id = "ibl_aws_open_data"
+name = "IBL Neuropixels Brainwide Map on AWS (ibl-brain-wide-map-public)"
+url = "https://ibl-brain-wide-map-public.s3.amazonaws.com/"
+type = "bucket"
+notes = "Public anonymous S3 bucket; keys follow data/<lab>/Subjects/<subject>/<date>/<number>/raw_ephys_data/probeNN/_spikeglx_ephysData_g0_t0.imec0.ap.<uuid>.{cbin,ch,meta}."
+
+[[resources]]
+id = "ap_sidecars"
+origin = "ibl_aws_open_data"
+url = "https://ibl-brain-wide-map-public.s3.amazonaws.com/"
+type = "file"
+version = "object keys pinned in sources.tsv (resolved 2026-12-16 by scripts/discover.py)"
+access = "Anonymous HTTPS GET of 22 SpikeGLX `.ap.meta` and 22 mtscomp `.ap.ch` JSON objects."
+size_bytes = 3694000
+sha256 = ""
+local_path = "downloads/ibl_bwm_npx1_ap_raw_chunk_i16/<lab>__<subject>__<date>__<number>__probe00/ap.{meta,ch}"
+notes = "Exact key, size and SHA-256 of every sidecar are pinned per insertion in sources.tsv (columns meta_key/meta_size/meta_sha256 and ch_key/ch_size/ch_sha256); download.sh rejects any mismatch."
+
+[[resources]]
+id = "ap_cbin_middle_chunk_ranges"
+origin = "ibl_aws_open_data"
+url = "https://ibl-brain-wide-map-public.s3.amazonaws.com/"
+type = "other"
+version = "byte ranges pinned in sources.tsv"
+access = "Anonymous HTTPS byte-range GET (HTTP 206) of exactly [chunk_offsets[k], chunk_offsets[k+1]) of each pinned `.ap.cbin`, k = n_chunks // 2."
+size_bytes = 193317239
+sha256 = ""
+local_path = "downloads/ibl_bwm_npx1_ap_raw_chunk_i16/<lab>__<subject>__<date>__<number>__probe00/ap.chunkNNNNN.zlib"
+notes = "Each range is one self-contained zlib stream (one mtscomp chunk) of a 30.7 to 57.4 GB cbin (928 GB in total for the 22 insertions). The ranges come from the pinned .ch chunk table; the whole-file sha1_compressed recorded in sources.tsv pins cbin identity (absent from the two cortexlab .ch files, whose cbin size and .ch SHA-256 still pin them). download.sh records each range's SHA-256 in chunk_sha256.tsv; zlib's Adler-32 trailer checks the inflated content."
+
+[local_paths]
+downloads = "downloads/ibl_bwm_npx1_ap_raw_chunk_i16/"
+index = "index/ibl_bwm_npx1_ap_raw_chunk_i16/"
+samples = "samples/ibl_bwm_npx1_ap_raw_chunk_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ibl_bwm_npx1_ap_raw_chunk_i16/samples.jsonl"
+summary = "For each pinned insertion, gate the SpikeGLX .meta and mtscomp .ch, range-fetch the middle mtscomp chunk of the AP-band .cbin, inflate it, undo mtscomp's per-channel time differencing, drop the sync channel, and write one channel-major 384 x 30000 little-endian int16 matrix per insertion."
+deterministic_notes = "Insertion selection (scripts/discover.py, log discover_20261216.log): labs under data/ in sorted order (registration/ and resources/ excluded); subjects in sorted order; sessions newest date first; probe00 only; first session per subject whose probe00 holds exactly one ap.cbin/ap.ch/ap.meta and passes the gates; at most two subjects per lab. Gates: meta typeThis=imec, imDatPrb_type=0 (Neuropixels 1.0), nSavedChans=385, snsApLfSy=384,0,1, imSampRate within 1 Hz of 30000, imAiRangeMax=0.6, imroTbl header (0,384) with AP gain 500 on all 384 rows; ch algorithm zlib, dtype int16, n_channels 385, do_time_diff true, do_spatial_diff false, chunk_order F, version 1.0, sample_rate within 1 Hz of 30000, last offset = cbin size, chunk_bounds[-1]*770 = meta fileSizeBytes, chunk k = n_chunks//2 spans exactly 30000 samples and is not the last chunk. 11 of 12 labs qualify (churchlandlab metas predate the imDatPrb_type key and are excluded). Each chunk must inflate to exactly 385*30000*2 bytes and every reconstructed neural value must lie in [-512, 511]; a chunk with more than 38 constant sites is rejected. verify.sh re-inflates with a streaming decompressor and checks that per-channel first differences of every stored sample reproduce the source diff stream, plus sizes, ranges, index fields and SHA-256."
+
+[[series]]
+id = "ibl_npx1_ap_band_voltage_i16"
+description = "Raw Neuropixels 1.0 AP-band extracellular voltage, 384 sites x 1 s, one mtscomp chunk per probe insertion."
+semantic_meaning = "SpikeGLX AP-band (hardware 300 Hz high-pass) extracellular voltage digitized by the Neuropixels 1.0 probe's 10-bit ADC at gain 500 (imAiRangeMax 0.6 V, so 1.2 V / 1024 / 500 = 2.34 uV per code), sampled at 30 kHz on 384 recording sites, recorded from head-fixed mice performing the IBL decision-making task. Values are the native ADC codes in [-512, 511] stored as int16, not converted to volts."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "SpikeGLX writes int16 ADC codes; mtscomp losslessly time-differences and zlib-compresses them per 1-s chunk. The running sum reconstructs the original SpikeGLX .ap.bin values exactly (mtscomp is lossless and the .ch carries the whole-file sha1_uncompressed of the original). The site at channel index 191 is the Neuropixels 1.0 internal reference site and is near-flat; it is kept native."
+source_resources = ["ap_sidecars", "ap_cbin_middle_chunk_ranges"]
+source_format = "SpikeGLX imec AP-band recording compressed with mtscomp 1.0 (.ap.cbin chunked zlib streams + .ap.ch JSON chunk table + .ap.meta)"
+source_field = "neural channels 0-383 (of 385 saved; channel 384, the digital sync word, dropped) of time samples [chunk_bounds[k], chunk_bounds[k+1]) of the AP-band int16 sample matrix, k = n_chunks // 2"
+filtering = "22 insertions (two subjects in each of 11 labs, probe00, one per subject), the middle 1-s chunk of each. Excluded: Neuropixels 2.0 and probes whose meta lacks imDatPrb_type, any non-500 AP gain, the LF band files, channel 384 (sync), every other chunk of the same recording."
+missing_value_policy = "No missing values exist in the format. A chunk that does not inflate to exactly 385 x 30000 int16 values, a reconstructed value outside [-512, 511], more than 38 constant sites, a sidecar size/SHA-256 mismatch, or a chunk table that disagrees with sources.tsv is fatal; nothing is dropped, clipped or imputed."
+conversion = "zlib-inflate the fetched range; read 385 x 30000 little-endian int16; block c (values c*30000 .. c*30000+29999) holds channel c's first sample followed by successive differences; take a running sum per block; keep blocks 0-383 in channel order; write as little-endian int16. Output shape [384, 30000], channel-major (each site's 1-s trace contiguous), matching mtscomp chunk_order F."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian int16 matrix"
+sample_geometry = "neuropixels_site_by_time_matrix_2d"
+sample_rank = 2
+sample_axes = ["recording_site", "time_sample"]
+natural_record_kind = "mtscomp_1s_chunk_of_one_neuropixels_1_0_ap_band_insertion_recording"
+sample_count = 22
+total_size_bytes = 506880000
+output_path = "samples/ibl_bwm_npx1_ap_raw_chunk_i16/ibl_npx1_ap_band_voltage_i16/"
+measurement_type = "extracellular_ephys"
+instrument_line = "neuropixels_1_0_spikeglx_ap"
+archive_collection = "ibl_brain_wide_map_public"

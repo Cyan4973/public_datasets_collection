@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "cod_iucrdata_shelx_hkl_intensity_centi_i32"
+name = "COD IUCrData SHELX HKLF-4 Unmerged Reflection Intensities (0.01 fixed-point Int32)"
+description = "Unmerged measured single-crystal X-ray reflection intensities Fo^2 from the raw SHELX HKLF-4 .hkl files embedded in Crystallography Open Database CIFs of IUCrData small-molecule structures, one sample per COD entry, stored exactly as int32 counts of 0.01."
+homepage = "https://www.crystallography.net/cod/"
+
+[license]
+name = "Creative Commons Zero 1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "Grazulis S. et al. Crystallography Open Database (COD): an open-access collection of crystal structures. J. Appl. Cryst. 42 (2009) 726-729; data originally published in IUCrData (IUCr Journals)."
+notes = "COD home page (retrieved 2026-12-16): 'All data in the COD and the database itself are dedicated to the public domain and licensed under the CC0 License. Users of the data should acknowledge the original authors of the structural data.' and 'All data on this site have been placed in the public domain by the contributors.' Each CIF header also asks for attribution to the original authors and IUCr Journals; per-entry COD ids are kept in the sample index for attribution."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official COD CIF endpoint (https://www.crystallography.net/cod/<id>.cif); the entry list is the official COD journal query for IUCrData, pinned by SHA-256. CIFs contain author names as bibliographic metadata, but only reflection intensities are emitted."
+usage_notes = "Keep COD ids and the IUCrData attribution. Only the Fo^2 column of the embedded HKLF-4 reflection list is emitted."
+
+[[origins]]
+id = "cod"
+name = "Crystallography Open Database"
+url = "https://www.crystallography.net/cod/"
+type = "data_portal"
+notes = "Open-access crystal structure database; serves each entry as a CIF via a stable URL keyed by its 7-digit COD id."
+
+[[resources]]
+id = "cod_iucrdata_id_list"
+origin = "cod"
+url = "https://www.crystallography.net/cod/result.php?format=lst&journal=IUCrData"
+type = "api_query_result"
+version = "2026-12-16"
+access = "Public COD search result in plain-list format, fetched once while writing the recipe and pinned in the recipe as cod_iucrdata_ids.txt (download.sh checks its SHA-256 and line count; it does not re-query)."
+size_bytes = 12704
+sha256 = "3d093c792f5b758c22f7eab128a3b8ed8df3ce756f7af82bfb59739b0e4cbe2a"
+local_path = "cod_iucrdata_ids.txt (in the recipe directory)"
+notes = "1,588 sorted COD ids, 1542452 .. 1577510."
+
+[[resources]]
+id = "cod_iucrdata_cifs"
+origin = "cod"
+url = "https://www.crystallography.net/cod/<cod_id>.cif"
+type = "file"
+version = "COD svn revisions current on download (recorded per file in downloads/cod_iucrdata_shelx_hkl_intensity_centi_i32/download_plan.tsv)"
+access = "Direct anonymous HTTPS GET per id, 3 parallel workers, at least 1 s pacing per request, up to 10 attempts with exponential backoff (5 s .. 300 s), then up to 4 sequential recovery passes over exhausted ids after 5-20 min cooldowns; payload must be a COD CIF whose svn $URL header and data_ block name match the requested id."
+size_bytes = 1180000000
+sha256 = ""
+local_path = "downloads/cod_iucrdata_shelx_hkl_intensity_centi_i32/cif/<cod_id>.cif"
+notes = "size_bytes is approximate: the first run fetched 1582 of 1588 CIFs totalling 1,171,572,020 bytes (6 ids hit transient TLS failures and are fetched on rerun). Per-file size, SHA-256 and COD svn revision are inventoried in download_plan.tsv; an optional sources.tsv pin in the recipe is enforced when present."
+
+[local_paths]
+downloads = "downloads/cod_iucrdata_shelx_hkl_intensity_centi_i32/"
+filtered = "filtered/cod_iucrdata_shelx_hkl_intensity_centi_i32/"
+index = "index/cod_iucrdata_shelx_hkl_intensity_centi_i32/"
+samples = "samples/cod_iucrdata_shelx_hkl_intensity_centi_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/cod_iucrdata_shelx_hkl_intensity_centi_i32/samples.jsonl"
+summary = "Fetch every CIF of the pinned IUCrData COD id list, extract the embedded _shelx_hkl_file text field, keep HKLF-4 files whose every intensity field is strict F8.2 text, and emit the Fo^2 column of each as one little-endian int32 sample in units of 0.01."
+deterministic_notes = "Ids are processed in pinned sorted order. Per entry: COD identity checked (svn $URL id and data_ name), journal must be IUCrData, exactly one _shelx_hkl_file field, HKLF instruction outside the hkl block must be exactly {4}. Reflection lines are read until the 0 0 0 terminator, the closing ';', or a stray CIF data-name line (a COD/IUCr tooling artifact that replaces the terminator in some entries). Any line with non-integer h,k,l, an intensity field (cols 13-20) that is not exactly 2-decimal text, '*' overflow, or bad sigma field causes the whole entry to be skipped, never partially kept. Entries with < 1,000 reflections, < 10 distinct values, or a byte-identical payload of an earlier entry are skipped. Skip reasons per entry go to filtered/.../entries.tsv. verify.sh re-derives every entry with an independent byte-level parser and float round-trip and checks stored values, min/max, hashes, eligibility set, floors and manifest totals."
+
+[[series]]
+id = "iucrdata_shelx_fo2_intensity_centi_i32"
+description = "Unmerged measured reflection intensities Fo^2 of one small-molecule single-crystal X-ray diffraction experiment, in data-reduction file order."
+semantic_meaning = "Integrated, scaled (and usually absorption-corrected) intensity of every measured Bragg reflection, including symmetry-equivalent repeats, as written by SAINT/SADABS, CrysAlisPro, X-AREA etc. into the SHELX .hkl file used for refinement. Wilson-like heavy-tailed distribution with weak and negative reflections; per-dataset scale is chosen so the strongest reflection fits F8.2."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source is fixed-point decimal text with exactly two decimals (SHELX F8.2); storing the integer count of 0.01 is the exact native lattice. Values routinely exceed the i16 range (strong reflections up to 9999.99 -> 999999) and include negatives."
+source_resources = ["cod_iucrdata_id_list", "cod_iucrdata_cifs"]
+source_format = "COD CIF 1.1 text with embedded SHELX HKLF-4 reflection file (_shelx_hkl_file text field, fixed columns 3I4,2F8.2[,I4])"
+source_field = "_shelx_hkl_file line columns 13-20 (Fo^2, F8.2)"
+filtered_input_path = "filtered/cod_iucrdata_shelx_hkl_intensity_centi_i32/entries.tsv"
+filtering = "IUCrData COD entries with exactly one embedded HKLF-4 reflection file, strict F8.2 intensities, >= 1,000 reflections; h, k, l, sigma(Fo^2) and batch numbers are not emitted. HKLF 5 (twin) files, entries without embedded hkl, non-IUCrData journals and duplicate payloads are skipped."
+missing_value_policy = "No missing values exist inside a kept reflection list; entries with any malformed or overflowed ('*' or fewer-decimal) intensity field are skipped whole. Overload/clip sentinels written by data-reduction software (e.g. 9999.00, 9999.99, 1000.00 as the per-file maximum) are real source values and are kept natively. Negative intensities are genuine background-subtracted measurements and kept."
+conversion = "Exact decimal-text to integer: sign * (integer_part*100 + two_fraction_digits), packed as little-endian int32 ('<i4'); verify re-derives as int(round(float(field)*100)) and requires equality. One sample per COD entry, reflections in file order, terminator excluded, no concatenation."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian int32 array (units of 0.01 of the file's intensity scale)"
+sample_geometry = "unmerged_reflection_list"
+sample_rank = 1
+sample_axes = ["reflection"]
+natural_record_kind = "cod_entry_single_crystal_diffraction_experiment_hkl_file"
+sample_count = 1028
+total_size_bytes = 116619620
+output_path = "samples/cod_iucrdata_shelx_hkl_intensity_centi_i32/iucrdata_shelx_fo2_intensity_centi_i32/"

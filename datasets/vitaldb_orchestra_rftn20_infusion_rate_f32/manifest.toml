@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "vitaldb_orchestra_rftn20_infusion_rate_f32"
+name = "VitalDB Orchestra Remifentanil 20 ug/mL Infusion Rate Tracks (float32 mL/h)"
+description = "Intraoperative remifentanil (20 ug/mL syringe) infusion rate in mL/h reported by the Fresenius Kabi Orchestra target-controlled-infusion workstation (track Orchestra/RFTN20_RATE), one native float32 series per surgical case of the CC BY 4.0 VitalDB open dataset (SNUH, non-cardiac surgery)."
+homepage = "https://vitaldb.net/dataset/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Lee HC, Park Y, Yoon SB, Yang SM, Park D, Jung CW. VitalDB, a high-fidelity multi-parameter vital signs database in surgical patients. Scientific Data 9, 279 (2022). https://doi.org/10.1038/s41597-022-01411-5"
+notes = "vitaldb.net/dataset states: 'The dataset will be released to Users under a Creative Commons Attribution 4.0 International (CC BY 4.0) license' and permits sharing and adaptation for any purpose, even commercially. Users must credit VitalDB, link the license, indicate changes, and must not attempt to identify any personal information. The PhysioNet copy (physionet.org/content/vitaldb/1.0.0) is also CC BY 4.0. Same source and license evidence as the accepted recipe vitaldb_solar8000_etco2_mmhg_u8."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official VitalDB open-data API (api.vitaldb.net, S3/CloudFront static objects last modified 2023-01-21). Data acquisition and release were approved by the SNUH IRB (H-1408-101-605); names, dates, identifiers and other PHI were removed by the provider."
+usage_notes = "Only the de-identified Orchestra/RFTN20_RATE numeric track is emitted, keyed by the provider's anonymous case number. No demographics, clinical metadata, dates or free text are collected. Do not attempt re-identification (provider terms)."
+
+[[origins]]
+id = "vitaldb_api"
+name = "VitalDB Open Dataset API"
+url = "https://api.vitaldb.net/"
+type = "api"
+notes = "Static S3 objects behind CloudFront: /trks is the gzip track index (caseid,tname,tid); /<tid> is a gzip CSV 'Time,<tname>' (CRLF rows) for one track of one case. Bodies are gzip bytes whether or not Content-Encoding is set (25 of the 4,773 selected objects advertise gzip, the rest none). Invalid keys return S3 AccessDenied XML."
+
+[[resources]]
+id = "vitaldb_trks_snapshot"
+origin = "vitaldb_api"
+url = "https://api.vitaldb.net/trks"
+type = "table_export"
+version = "S3 object last-modified 2023-01-21T02:59:30Z (same snapshot as vitaldb_solar8000_etco2_mmhg_u8)"
+access = "Direct public download, stored as served (gzip)."
+size_bytes = 13857879
+sha256 = "6bfda7ac524f2f219673b893e7d62e526c45e8f2daa02c47fc4442e613efd0bd"
+local_path = "downloads/vitaldb_orchestra_rftn20_infusion_rate_f32/trks.csv.gz"
+notes = "486,449 track rows over 6,388 cases; exactly 4,773 rows have tname == 'Orchestra/RFTN20_RATE' (one per case, unique tids). download.sh checks that this selection equals sources.tsv."
+
+[[resources]]
+id = "vitaldb_orchestra_rftn20_rate_tracks"
+origin = "vitaldb_api"
+url = "https://api.vitaldb.net/<tid>"
+type = "api_query_result"
+version = "4,773 S3 objects, all last-modified 2023-01-21, pinned in sources.tsv (sha256 0f8ddee50c68bc19bde9a9bf0b6da7f406ef56b43c352e975b9b9fab6c707334)"
+access = "Anonymous GET per tid, 4 parallel workers, per-file retry; re-runs keep files that already match their pins."
+size_bytes = 317556218
+sha256 = ""
+local_path = "downloads/vitaldb_orchestra_rftn20_infusion_rate_f32/tracks/"
+notes = "sources.tsv pins caseid, tid, byte size (HEAD Content-Length) and MD5 (single-part S3 ETag, equal to body MD5 in probes) for each object, resolved 2026-12-16 by HEAD requests. download.sh rejects size, MD5, gzip-magic or CSV-header mismatches and writes per-file sha256 to downloads/<id>/download_ledger.tsv."
+
+[local_paths]
+downloads = "downloads/vitaldb_orchestra_rftn20_infusion_rate_f32/"
+filtered = "filtered/vitaldb_orchestra_rftn20_infusion_rate_f32/"
+index = "index/vitaldb_orchestra_rftn20_infusion_rate_f32/"
+samples = "samples/vitaldb_orchestra_rftn20_infusion_rate_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/vitaldb_orchestra_rftn20_infusion_rate_f32/samples.jsonl"
+summary = "Fetch the pinned trks snapshot and the 4,773 pinned Orchestra/RFTN20_RATE track objects, decode each gzip CSV, keep the rate column in stored row order as native float32 (build fails on any non-float32-exact value), and emit one sample per surgical case that passes the pinned length and zero-share rules."
+deterministic_notes = "Selection is every case whose trks row has tname exactly 'Orchestra/RFTN20_RATE' (no RFTN50, PPF20, VOL or CE/CP/CT tracks). Cases are processed in ascending caseid. A data row identical to the row immediately before it (same Time and value tokens) is collapsed as an export duplicate and counted. Cases with fewer than 1,000 kept values, zero share above 0.5, or a single distinct value are dropped, as is a case whose emitted bytes equal those of an earlier kept case; drops are counted by reason in filtered/<id>/ingest_stats.json. verify.sh re-derives every sample with a separate parser and checks sample bytes, hashes, per-case statistics, drop counts and the manifest totals."
+
+[[series]]
+id = "orchestra_rftn20_rate_ml_per_h_f32"
+description = "Remifentanil 20 ug/mL syringe infusion rate (mL/h) commanded/reported by the Orchestra TCI workstation, one series per surgical case."
+semantic_meaning = "Infusion pump rate of the remifentanil 20 ug/mL channel in mL/h, in recording order (about 1 s cadence in most cases; about 10 s plus event-driven rows in some early cases). Piecewise-constant: 0 while the pump is idle or stopped, bolus/fill plateaus (typically 400-500 mL/h, up to about 1,200) and frequent small target-controlled maintenance adjustments (about 5-60 mL/h). Zeros are genuine pump states and are kept in place."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Vital Recorder stores Orchestra rate tracks as float32; the API CSV prints the float32 value expanded to a double repr (e.g. 21.41900062561035). Every kept value is checked to round-trip exactly through IEEE-754 binary32, so the stored bytes equal the device-recorded float32. In probes every value is the binary32 rounding of a 0.001 mL/h decimal; the recipe keeps the native float32 rather than inventing a fixed-point integer."
+source_resources = ["vitaldb_trks_snapshot", "vitaldb_orchestra_rftn20_rate_tracks"]
+source_format = "gzip CSV track export (Time,Orchestra/RFTN20_RATE) from the VitalDB API"
+source_field = "Orchestra/RFTN20_RATE column (remifentanil 20 ug/mL infusion rate, mL/h)"
+filtered_input_path = "filtered/vitaldb_orchestra_rftn20_infusion_rate_f32/ingest_stats.json"
+filtering = "All 4,773 Orchestra/RFTN20_RATE tracks are decoded. Adjacent exact duplicate rows are collapsed. A case is emitted only if it keeps at least 1,000 values, its zero share is at most 0.5 and it has at least two distinct values; a case whose value sequence exactly repeats an earlier kept case is dropped. Dropped cases are listed by reason in ingest_stats.json."
+missing_value_policy = "A row identical to the immediately preceding row (same Time and value tokens) is skipped and counted as duplicate_rows. Blank value fields are skipped and counted. Tokens that do not parse as a finite non-negative float are skipped and counted as invalid; the build fails if they exceed 0.1% of non-blank rows across the population. A parsed value that is not exactly representable as binary32 fails the build (no widening, no rounding). Zeros are kept as stored. Time gaps are not filled; Time is not emitted."
+conversion = "gzip-decompress, strict ASCII, header must be exactly 'Time,Orchestra/RFTN20_RATE', CRLF or LF rows, two fields per row, finite Time; adjacent exact duplicate rows collapsed; value token parsed with float(), checked binary32-exact, and written with struct '<f' (little-endian IEEE-754 binary32) in stored row order. One raw float32 file per case: samples/<id>/orchestra_rftn20_rate_ml_per_h_f32/case_<caseid>.bin. Index min/max/mode are computed from the stored float32 values."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian IEEE-754 float32 array"
+sample_geometry = "per_case_time_series"
+sample_rank = 1
+sample_axes = ["pump_record_order"]
+natural_record_kind = "vitaldb_surgical_case_orchestra_rftn20_rate_track"
+sample_count = 4474
+total_size_bytes = 225776596
+output_path = "samples/vitaldb_orchestra_rftn20_infusion_rate_f32/orchestra_rftn20_rate_ml_per_h_f32/"

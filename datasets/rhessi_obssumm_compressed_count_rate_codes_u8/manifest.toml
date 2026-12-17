@@ -1,0 +1,121 @@
+manifest_version = 1
+dataset_id = "rhessi_obssumm_compressed_count_rate_codes_u8"
+name = "RHESSI Observing Summary Compressed Count-Rate Codes (UInt8)"
+description = "Native 8-bit on-board-compressed RHESSI hard X-ray / gamma-ray detector-averaged count-rate codes at 4-s cadence, one UT day (21,600 intervals) per sample, for two representative energy bands (6-12 keV and 50-100 keV), sampled every 3rd day across the 2002-2017 science mission."
+homepage = "https://hesperia.gsfc.nasa.gov/hessidata/metadata/catalog/"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal (NASA Science Data license for NASA-led mission data)"
+spdx = "CC0-1.0"
+url = "https://science.data.nasa.gov/about/license"
+citation = "RHESSI (Reuven Ramaty High Energy Solar Spectroscopic Imager) observing summary data, NASA Goddard Space Flight Center HESPERIA archive; Lin, R. P. et al. 2002, Solar Physics 210, 3-32."
+notes = "NASA Science Data license: 'Unless the data file is marked with a restrictive notice or license, data that is provided from a NASA-led mission including observations, engineering, calibration, and auxiliary data are licensed as Creative Commons Zero. There are no restrictions on the usage of these data.' RHESSI was a NASA Small Explorer; the FITS primary headers (TELESCOP='HESSI', OBSERVER='hessiops') carry no restrictive notice. Citation is encouraged, not required."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official RHESSI hessidata archive tree (NASA GSFC HESPERIA and its official UC Berkeley SSL mirror hessi.ssl.berkeley.edu); direct byte-range requests to the published daily observing-summary FITS files. Prefixes are FITS-validated and SHA-256 pinned, so the serving mirror does not affect the bytes."
+usage_notes = "Solar/space-instrument telemetry-derived count rates; no personal content."
+
+[[origins]]
+id = "hesperia_rhessi_catalog"
+name = "HESPERIA RHESSI metadata catalog (observing summaries)"
+url = "https://hesperia.gsfc.nasa.gov/hessidata/metadata/catalog/"
+type = "archive"
+notes = "Apache directory listing of 6,031 hsi_obssumm_YYYYMMDD_NNN.fits files (2002-02-12..2018-08-05), all listed as 1.5M (probed files are 1,569,600 bytes), reprocessed 2019-11 (Last-Modified 2020-01-03). The same tree is mirrored at http://hessi.ssl.berkeley.edu/hessidata/metadata/catalog/ (same 6,031 names; prefixes compared byte-identical); download.sh tries the Berkeley mirror first because HESPERIA returned empty replies (curl 52) to every request during the first driver run (2026-12-17)."
+
+[[resources]]
+id = "catalog_listing"
+origin = "hesperia_rhessi_catalog"
+url = "https://hesperia.gsfc.nasa.gov/hessidata/metadata/catalog/"
+type = "other"
+version = "listing as of 2026-12-16 (sha256 79c248ae05d9bab45e0d7739e951d07f9a21a33e4528f05ea649f353124b7a18 at authoring; not pinned because the HTML may be regenerated)"
+access = "Direct public GET; Berkeley SSL mirror (http://hessi.ssl.berkeley.edu/hessidata/metadata/catalog/) first, HESPERIA fallback."
+size_bytes = 4303980
+sha256 = ""
+local_path = "downloads/rhessi_obssumm_compressed_count_rate_codes_u8/catalog_listing.html"
+notes = "Used only to confirm that every pinned file name in files.tsv is still published. files.tsv was derived from it by scripts/discover.py (highest _NNN version per date; every 3rd day from 2002-02-12 to 2017-12-31)."
+
+[[resources]]
+id = "obssumm_daily_prefixes"
+origin = "hesperia_rhessi_catalog"
+url = "https://hesperia.gsfc.nasa.gov/hessidata/metadata/catalog/hsi_obssumm_YYYYMMDD_NNN.fits"
+type = "file"
+version = "1,934 pinned file names in files.tsv (sha256 ae46a147b6869df3ddead446738b68d707b5938d387541cd5cd9db8c04c3caf9)"
+access = "HTTP Range: bytes=0-262143 per file (206 Partial Content required, Content-Range total > 262144); sequential with polite delay and retries; Berkeley SSL mirror first, HESPERIA fallback (range_headers.tsv records the serving host per file)."
+size_bytes = 506986496
+sha256 = ""
+local_path = "downloads/rhessi_obssumm_compressed_count_rate_codes_u8/ranges/"
+notes = "Each 262,144-byte prefix contains the primary header, ID/info tables, HSI_OBSSUMMRATEINFO and the full HSI_OBSSUMMRATEDATA table (data bytes 34,560-228,959 in all probed eras). Per-prefix SHA-256 values are pinned in the recipe file pinned_ranges.sha256 (1,934 entries, recorded from the 2026-12-17 driver run) and checked by download.sh and verify.sh."
+
+[local_paths]
+downloads = "downloads/rhessi_obssumm_compressed_count_rate_codes_u8/"
+filtered = "filtered/rhessi_obssumm_compressed_count_rate_codes_u8/"
+index = "index/rhessi_obssumm_compressed_count_rate_codes_u8/"
+samples = "samples/rhessi_obssumm_compressed_count_rate_codes_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/rhessi_obssumm_compressed_count_rate_codes_u8/samples.jsonl"
+summary = "Range-fetch the first 256 KiB of 1,934 pinned daily RHESSI observing-summary FITS files, walk the FITS headers to the HSI_OBSSUMMRATEDATA binary table (21600 rows x 9B COUNTRATE), de-interleave the 6-12 keV and 50-100 keV band columns, and emit each day's 21,600 native compressed rate codes unchanged as one uint8 sample."
+deterministic_notes = "files.tsv pins every file name (including _NNN version) and is itself SHA-256 pinned. Every prefix must be HTTP 206 with exact Content-Range 0-262143, and must pass the FITS walk: TELESCOP='HESSI', DATE_OBS equal to the file date, RATEINFO N_TIME_INTV=21600, TIME_INTV=4.0, N_ENERGY_BANDS=9, ENERGY_EDGES=[3,6,12,25,50,100,300,800,7000,15000] keV, UT_REF equal to the day start (s since 1979-01-01), RATEDATA NAXIS1=9, NAXIS2=21600, TFORM1='9B', TTYPE1='COUNTRATE', and data extent inside the prefix. Band indices are resolved from ENERGY_EDGES (6-12 keV -> column 1, 50-100 keV -> column 4). A day is dropped from a series when its most common code covers >= 80% of the 21,600 intervals (all-zero, mostly-off or constant days); build_stats.json records every dropped day. Samples are sorted by date; sample index rows are written in date order."
+
+[[series]]
+id = "rhessi_obssumm_rate_code_6_12kev_u8"
+description = "RHESSI observing-summary compressed count-rate code, 6-12 keV band, 4-s intervals, one UT day per sample."
+semantic_meaning = "Detector-averaged RHESSI germanium-detector count rate in the 6-12 keV band (thermal / flare soft-hard X-ray band) for each 4-s interval of the UT day, stored as the native on-board quasi-logarithmic compressed byte code (decompressed in SolarSoft by hsi_obs_summ_decompress). Code 0 marks intervals with no data (spacecraft night, SAA passages, data gaps)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The archived FITS column is the compressed code itself (TFORM '9B', comment 'compressed c/s/d, see hsi_obs_summ_decompress'); it is a monotone machine-facing encoding of count rate produced on board and kept as-is in the archive. Bytes are copied unchanged; no decompression, rescaling or remapping is applied."
+source_resources = ["obssumm_daily_prefixes"]
+source_format = "FITS binary table extension HSI_OBSSUMMRATEDATA (21600 rows x 1 column of 9 unsigned bytes)"
+source_field = "COUNTRATE[:, 1] (energy band 6-12 keV, column index resolved from HSI_OBSSUMMRATEINFO.ENERGY_EDGES)"
+filtered_input_path = "filtered/rhessi_obssumm_compressed_count_rate_codes_u8/build_stats.json"
+filtering = "Every 3rd UT day from 2002-02-12 to 2017-12-31 (1,934 days; highest reprocessing version per date). Days whose most common code covers >= 80% of intervals are dropped (listed in build_stats.json). 2018 (post science operations, all-zero) is excluded."
+missing_value_policy = "Code 0 (no data: night, SAA, gaps) is preserved in place as a native value so each sample keeps the full 4-s UT-day lattice; whole days dominated (>= 80%) by one code are dropped; any FITS structure deviation is fatal."
+conversion = "data = bytes of HSI_OBSSUMMRATEDATA (row-major 21600 x 9); sample = data[1::9] written unchanged as 21,600 uint8 values (endianness irrelevant for 1-byte values)."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array"
+sample_geometry = "time_series_4s_ut_day"
+sample_rank = 1
+sample_axes = ["time_interval_4s"]
+natural_record_kind = "rhessi_daily_observing_summary_file_energy_band_column"
+sample_count = 1848
+total_size_bytes = 39916800
+output_path = "samples/rhessi_obssumm_compressed_count_rate_codes_u8/rhessi_obssumm_rate_code_6_12kev_u8/"
+measurement_type = "solar_hard_xray_count_rate"
+instrument_line = "RHESSI germanium spectrometer (9 coaxial HPGe detectors), observing-summary compressed rates"
+archive_collection = "hesperia.gsfc.nasa.gov/hessidata/metadata/catalog"
+
+[[series]]
+id = "rhessi_obssumm_rate_code_50_100kev_u8"
+description = "RHESSI observing-summary compressed count-rate code, 50-100 keV band, 4-s intervals, one UT day per sample."
+semantic_meaning = "Detector-averaged RHESSI germanium-detector count rate in the 50-100 keV band (non-thermal hard X-ray band, dominated by orbit-modulated particle/cosmic background outside large flares) for each 4-s interval of the UT day, stored as the native on-board quasi-logarithmic compressed byte code (hsi_obs_summ_decompress). Code 0 marks intervals with no data."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Same archived compressed-code column as the 6-12 keV series, a different energy band with a distinct statistical regime (background plateaus vs thermal flare excursions); bytes copied unchanged."
+source_resources = ["obssumm_daily_prefixes"]
+source_format = "FITS binary table extension HSI_OBSSUMMRATEDATA (21600 rows x 1 column of 9 unsigned bytes)"
+source_field = "COUNTRATE[:, 4] (energy band 50-100 keV, column index resolved from HSI_OBSSUMMRATEINFO.ENERGY_EDGES)"
+filtered_input_path = "filtered/rhessi_obssumm_compressed_count_rate_codes_u8/build_stats.json"
+filtering = "Same 1,934 pinned days as the 6-12 keV series; days whose most common code covers >= 80% of intervals are dropped independently for this band (listed in build_stats.json)."
+missing_value_policy = "Code 0 (no data) preserved in place; whole days dominated (>= 80%) by one code are dropped; any FITS structure deviation is fatal."
+conversion = "sample = data[4::9] of the HSI_OBSSUMMRATEDATA table bytes, written unchanged as 21,600 uint8 values."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array"
+sample_geometry = "time_series_4s_ut_day"
+sample_rank = 1
+sample_axes = ["time_interval_4s"]
+natural_record_kind = "rhessi_daily_observing_summary_file_energy_band_column"
+sample_count = 1849
+total_size_bytes = 39938400
+output_path = "samples/rhessi_obssumm_compressed_count_rate_codes_u8/rhessi_obssumm_rate_code_50_100kev_u8/"
+measurement_type = "solar_hard_xray_count_rate"
+instrument_line = "RHESSI germanium spectrometer (9 coaxial HPGe detectors), observing-summary compressed rates"
+archive_collection = "hesperia.gsfc.nasa.gov/hessidata/metadata/catalog"

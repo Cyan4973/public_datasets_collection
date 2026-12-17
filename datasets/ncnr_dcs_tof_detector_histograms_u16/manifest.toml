@@ -1,0 +1,80 @@
+manifest_version = 1
+dataset_id = "ncnr_dcs_tof_detector_histograms_u16"
+name = "NCNR Disk Chopper Spectrometer (DCS) raw neutron time-of-flight histograms, 913 He-3 detectors x 1024 TOF channels per run (2005-2026 cycles), uint16"
+description = "Raw neutron counts per (detector, time-of-flight channel) of the NIST Center for Neutron Research Disk Chopper Spectrometer, a cold-neutron direct-geometry inelastic TOF spectrometer: one sample per signal-bearing sample run (*.dcs.gz, Octave binary 'histodata' matrix 1024 TOF channels x 913 detectors), at most 2 runs per reactor cycle from distinct experimenters, emitted as little-endian uint16 in the stored column-major (detector-major) order."
+homepage = "https://www.ncnr.nist.gov/pub/ncnrdata/dcs/"
+
+[license]
+name = "NIST Center for Neutron Research data policy (unrestricted use and distribution, attribution required)"
+spdx = "LicenseRef-NIST-NCNR-Data-Policy"
+url = "https://www.nist.gov/ncnr/for-users/data-and-tools/ncnr-data-management-plan"
+citation = "NIST Center for Neutron Research data repository, https://www.ncnr.nist.gov/pub/ncnrdata/, DOI 10.18434/t4201b. Raw data from the NCNR Disk Chopper Spectrometer (DCS); the cycle/experiment path and run file name of every sample, and the 'user' (experimenter) header string, are listed in sources.tsv, the decision log and the sample index."
+notes = "NCNR Data Management Plan: 'All NCNR raw data within the scope stated above are made available to the public following an experiment unless the researcher who collected the raw data opts out' and 'Permission is granted to all for unrestricted use and distribution of all NCNR raw data and published data within the scope stated above, subject to the following conditions: Publications and presentations that use the raw data must cite or acknowledge the researchers who generated the raw data and the NCNR must be acknowledged for the use of its facilities in generating the raw data.' Same grant and server as the accepted ncnr_ng7sans_ornl_detector_counts_i16 and ncnr_bt1_powder_diffraction_counts_u16."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NCNR public raw-data web server (https://www.ncnr.nist.gov/pub/ncnrdata/dcs/); files pinned by path, size and the server-listed SHA-256 from the JSON-LD directory listings (?format=jsonld)."
+usage_notes = "Only histodata counts are emitted as samples. The 'comments' (sample description) and 'user' (experimenter surnames, as published on the NCNR server) header strings appear only in the decision log for auditability; the index carries path, URL, hashes and numeric run parameters (wavelength, chopper mode, master speed, duration, temperature setpoint)."
+
+[[origins]]
+id = "ncnr_pub_ncnrdata"
+name = "NIST Center for Neutron Research public data repository"
+url = "https://www.ncnr.nist.gov/pub/ncnrdata/"
+type = "data_portal"
+notes = "Anonymous HTTPS directory tree with JSON-LD listings (?format=jsonld) that report contentSize and sha256 per file (sha256 present for cycles 200512 onward). DOI 10.18434/t4201b."
+
+[[resources]]
+id = "dcs_run_files"
+origin = "ncnr_pub_ncnrdata"
+url = "https://www.ncnr.nist.gov/pub/ncnrdata/dcs/<cycle>[/<experiment>/data]/<yyyymmdd>_<nnn>.dcs.gz"
+type = "file"
+version = "listings crawled 2026-12-16 (331 directories, 131 cycle directories 200003..202610, 241,938 .dcs.gz files, 23.4 GB)"
+access = "Direct public HTTPS download, one GET per file, pinned in sources.tsv."
+size_bytes = 324922638
+sha256 = ""
+local_path = "downloads/ncnr_dcs_tof_detector_histograms_u16/raw/"
+notes = "691 .dcs.gz files from 89 cycles (200512..202610), per-file SHA-256 (server listing) pinned in sources.tsv. Pool rule (discover.sh + scripts/select_sources.py): run files whose listing has a sha256 (cycles 2000-2005 have none and are skipped) with listed gz size 350,000..2,000,000 bytes (9,868 eligible); per cycle, sort by path and take up to 8 evenly spaced files (positions floor((i+0.5)n/8)); try_rank orders them bit-reversed so the first tries span the cycle. 201210/20121119_011.dcs.gz is dropped (no replacement) because its listed sha256 does not match the served bytes (size matches). Every run gunzips to ~7.66 MB, so gz size tracks how many counts a run holds; smaller files are short, dark or near-empty runs."
+
+[local_paths]
+downloads = "downloads/ncnr_dcs_tof_detector_histograms_u16/"
+filtered = "filtered/ncnr_dcs_tof_detector_histograms_u16/"
+index = "index/ncnr_dcs_tof_detector_histograms_u16/"
+samples = "samples/ncnr_dcs_tof_detector_histograms_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ncnr_dcs_tof_detector_histograms_u16/samples.jsonl"
+summary = "Fetch 691 pinned DCS run files (candidate pool, <= 8 per cycle), gunzip and parse the Octave-1-L binary with a strict stdlib reader, keep at most 2 signal-bearing sample runs per cycle (distinct experimenters), and emit each kept run's complete 1024 x 913 histodata count matrix as little-endian uint16 in stored column-major (detector-major) order."
+deterministic_notes = "sources.tsv pins path, size and server SHA-256 of every file; download.sh rejects size/hash mismatches and audits that payloads gunzip to Octave-1-L ('Octave-1-L', IEEE-LE byte, first variable 'command'). Parsing (scripts/octave_bin.py, self-tested by scripts/selftest_octave.py on synthetic files covering scalar, matrix with all 8 precision codes, string and string-array types and malformed inputs; run by build.sh and verify.sh): types 1/2/5/7 only, everything else is a parse error. Selection rule, rows processed in sources.tsv order (cycle asc, try_rank asc): cycle already has 2 kept runs -> not_needed_cycle_quota (not decoded); parse error -> reject_parse_error; no histodata -> reject_no_histodata; histodata not 1024 x 913 or precision code != 7 (float64) -> exclude_shape_or_precision; 'comments' matches the calibration regex (vanadium, van, empty, mt, ec, dark counts, background, bkg*, bck*, blank, cadmium, cd, align*, test, white beam/bm, beam off, no sample, calib*, or a leading 'V'/'dark' word) -> exclude_calibration_comment; any value non-integral or negative -> reject_nonintegral_or_negative; any value > 65535 -> reject_count_above_u16 (never clipped); zero fraction > 0.65 -> exclude_zero_fraction; < 16 distinct values -> exclude_low_information; normalized 'user' string equal to one already kept in this cycle -> exclude_same_user_in_cycle; identical payload to a kept sample -> exclude_duplicate_payload; else keep. Every decision is logged in filtered/.../decisions.jsonl with the reason; per-reason counts in build_summary.json. verify.sh re-derives every decision with an independent Octave walker and byte-compares every sample."
+
+[[series]]
+id = "dcs_histodata_counts_u16"
+description = "Raw DCS neutron time-of-flight count histograms, one complete 913-detector x 1024-channel matrix per sample run, detector-major."
+semantic_meaning = "Neutrons counted in each of the 1024 time-of-flight channels of each of the 913 He-3 detector tubes of the DCS during one run: per detector, a low-count Poisson TOF spectrum with an elastic line, quasielastic/inelastic structure, frame-overlap-free empty channels and detector-efficiency and solid-angle differences between tubes. Detector d's contiguous 1024 values are its own TOF spectrum."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source stores counts as float64 in an Octave binary matrix; every kept value is verified to be an exact non-negative integer <= 65535, so uint16 represents it exactly (no rounding, scaling or clipping; files with a count above 65535 or a non-integral value are rejected). Layout is unchanged: the Octave matrix is rows = 1024 TOF channels x cols = 913 detectors stored column-major, which is written as-is, i.e. detector-major (detector 0 channels 0..1023, then detector 1, ...)."
+source_resources = ["dcs_run_files"]
+source_format = "Octave-1-L binary save file (gzip-compressed, *.dcs.gz) written by the NCNR DCS data-acquisition program ('DCS core program')"
+source_field = "histodata (1024 x 913 float64 matrix of raw neutron counts per TOF channel and detector)"
+filtered_input_path = "filtered/ncnr_dcs_tof_detector_histograms_u16/decisions.jsonl"
+filtering = "Signal-bearing sample runs only: 1024 x 913 float64 histodata; calibration/background runs excluded by comment (vanadium, empty can, dark counts, background, blank, cadmium, alignment, test, white-beam mode, calibration); runs with more than 65% zero channels (short, weak or near-empty runs) and fewer than 16 distinct values excluded; at most 2 kept runs per cycle and never two from the same 'user' string in a cycle, so no sample or experiment dominates; duplicate payloads excluded. The zero-fraction and gz-size rules bias the series toward longer, higher-count runs on purpose (signal-bearing run policy). Auxiliary arrays (detsum, timsum, histohigh monitor/high-rate channels, tchanlook, temperature logs) are not emitted."
+missing_value_policy = "No sentinels and no missing values: histodata is a dense matrix; zero is a genuine count. Non-integral, negative or > 65535 values reject the whole run (logged), never clipped or rounded. Header scalars missing from a run only leave the corresponding index metadata null."
+conversion = "gunzip, parse Octave-1-L, take histodata (precision 7, little-endian float64, column-major 1024 x 913), check integrality and range, convert each value to uint16 and write the 934,912 values in stored order as little-endian uint16 (1,869,824 bytes per sample); one sample file per run file. sample_shape [913, 1024] (detector, tof_channel) per index row."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 detector-major count matrix (913 detectors x 1024 TOF channels)"
+sample_geometry = "tof_spectrometer_detector_by_time_channel_histogram_2d"
+sample_rank = 2
+sample_axes = ["detector", "tof_channel"]
+natural_record_kind = "ncnr_dcs_run_file_histodata"
+sample_count = 147
+total_size_bytes = 274864128
+output_path = "samples/ncnr_dcs_tof_detector_histograms_u16/dcs_histodata_counts_u16/"
+measurement_type = "neutron_tof_inelastic_detector_histogram"
+instrument_line = "NCNR DCS (Disk Chopper Spectrometer) 913-tube He-3 detector bank, 1024-channel TOF histogramming"
+archive_collection = "ncnr.nist.gov/pub/ncnrdata/dcs"

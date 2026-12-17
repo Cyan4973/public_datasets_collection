@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "ncei_trackline_usgov_shipboard_freeair_gravity_i16"
+name = "NOAA NCEI Marine Trackline (MGD77T) Shipboard Free-Air Gravity Anomaly Profiles, U.S. Federal Survey Cruises, 0.1 mGal int16"
+description = "Free-air gravity anomaly (MGD77T FREEAIR column) along the ship track of U.S. federal survey cruises (USGS Pacific Marine Geology / Woods Hole, U.S. Navy NAVOCEANO, NOAA AOML/ESSA/POL; 1967-1993) archived in the NCEI Marine Trackline Geophysical Database, as native integer tenths of a milligal, one little-endian int16 sample per cruise."
+homepage = "https://www.ncei.noaa.gov/products/marine-trackline-geophysical-data"
+
+[license]
+name = "U.S. Government work, public domain in the United States (17 U.S.C. 105); NCEI distributes without use restrictions"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://data.noaa.gov/metaview/page?xml=NOAA/NESDIS/NGDC/Collection//iso/xml/G00129.xml&view=getDataView&header=none"
+citation = "NOAA National Geophysical Data Center. 1977: Marine Trackline Geophysical Database. NOAA National Centers for Environmental Information. https://doi.org/10.7289/V5CZ35DR. Accessed 2026-12-16."
+notes = "The NCEI ISO collection record G00129 (checked by download.sh on every run) states only liability text under Use/Access Constraints ('Use liability: NOAA and NCEI cannot provide any warranty as to the accuracy, reliability, or completeness of furnished data...'; 'Distribution liability: NOAA and NCEI make no warranty, expressed or implied, regarding these data, nor does the fact of distribution constitute such a warranty...') and a citation request under Other Constraints; no restriction is stated. The recipe additionally restricts itself to cruises whose survey-table INST_SHORT names a U.S. federal agency (USGS, NOAA, U.S. Navy) and COUNTRY is USA, so the data are works of the U.S. Government, which are not subject to copyright in the U.S. (17 U.S.C. 105; USGS data policy: such works are 'in the U.S. public domain'). Academic-institution cruises (Lamont, Scripps, WHOI, Hawaii, ...) are excluded. A few USGS cruises used chartered or other-agency hulls (Farnella, Starella, United Geo I, Cecil H. Green, Parizeau, Thomas G. Thompson, Polar Star, Burton Island); the survey table attributes the data source to USGS for those."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA NCEI (ex-NGDC) HTTPS archive www.ngdc.noaa.gov/mgg/trk/trackline/; no mirrors. Only the FREEAIR numeric column is emitted; chief-scientist names in the survey table are not copied into samples (the index carries platform, institution, gravimeter description and year only)."
+usage_notes = "Marine geophysical survey data; no human subjects."
+
+[[origins]]
+id = "ncei_trackline"
+name = "NOAA NCEI Marine Trackline Geophysical Database"
+url = "https://www.ngdc.noaa.gov/mgg/trk/trackline/"
+type = "website"
+notes = "Apache directory tree <ship>/<cruise>/mgd77/<cruise>.m77t (MGD77T tab-separated text, one file per survey) plus the survey metadata table archive survey_tables.zip."
+
+[[resources]]
+id = "survey_tables"
+origin = "ncei_trackline"
+url = "https://www.ngdc.noaa.gov/mgg/trk/survey_tables.zip"
+type = "archive"
+version = "Last-Modified 2014-10-14 21:09:51 GMT"
+access = "Direct anonymous HTTPS GET."
+size_bytes = 11109244
+sha256 = "79627fd3525ddfff3d3706a7fac6131bd04451e11d489c69a6aba9b3b20e2c78"
+local_path = "downloads/ncei_trackline_usgov_shipboard_freeair_gravity_i16/survey_tables.zip"
+notes = "Member trk_survey.h77ts (MGD77T survey header table, 6,142 surveys) is the selection basis: COUNTRY == 'USA', COUNT_GRAV >= 1000 and INST_SHORT starting with 'USGS', 'NOAA' or 'US Navy' -> 208 surveys. build.sh re-derives this selection and requires it to equal sources.tsv."
+
+[[resources]]
+id = "federal_m77t_files"
+origin = "ncei_trackline"
+url = "https://www.ngdc.noaa.gov/mgg/trk/trackline/"
+type = "file"
+version = "Resolved 2026-12-16 by discover.sh (directory listings + HEAD); 208 files pinned in sources.tsv with exact size and Last-Modified (2010-2012)"
+access = "Direct anonymous HTTPS GET of each pinned file (curl, retries, resumable)."
+size_bytes = 332527675
+sha256 = ""
+local_path = "downloads/ncei_trackline_usgov_shipboard_freeair_gravity_i16/m77t/"
+notes = "NCEI publishes no checksums; download.sh records SHA-256 of every fetched file in downloads/<id>/download_manifest.tsv and the index carries source_sha256 per sample. Ship directory = PLATFORM lower-cased with spaces as '_'; cruise directory and file matched case-insensitively to SURVEY_ID; all 208 selected surveys mapped (0 unmapped)."
+
+[local_paths]
+downloads = "downloads/ncei_trackline_usgov_shipboard_freeair_gravity_i16/"
+filtered = "filtered/ncei_trackline_usgov_shipboard_freeair_gravity_i16/"
+index = "index/ncei_trackline_usgov_shipboard_freeair_gravity_i16/"
+samples = "samples/ncei_trackline_usgov_shipboard_freeair_gravity_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ncei_trackline_usgov_shipboard_freeair_gravity_i16/samples.jsonl"
+summary = "Fetch the pinned survey table and the 208 pinned U.S.-federal MGD77T cruise files, locate the FREEAIR column by header name, convert each non-empty decimal string exactly to integer tenths of a mGal, screen each cruise (0.1-mGal lattice, no integer-mGal cruises or segments, no sentinels, no placeholder-zero runs, >= 1000 values, >= 50 distinct, no coarse 0.5/1-mGal step lattice (coarse_step), no sample-and-hold coarse lattice (held_coarse), |median| <= 500 mGal (implausible_level), no single value filling > 10% of the cruise (stale_fill), <= 1% backward steps in (DATE, TIME) file order (time_order), no duplicate payloads), and write one little-endian int16 sample per kept cruise."
+deterministic_notes = "Cruises are processed in sources.tsv order (ship_dir, cruise_dir); values stay in file record order, never sorted or de-interleaved; cruises whose file record order is not chronological (> 1% of consecutive kept records stepping backwards in (DATE, float(TIME)), missing/unparsable stamps counted as backward) are excluded (time_order), so file record order is time order for every kept cruise. Screens and thresholds are listed in scripts/trk_build.py and README.md; each excluded cruise is logged with reason in filtered/<id>/cruise_status.jsonl (which also records per-cruise distinct count, fraction of distinct values on whole mGal, worst 200-value block whole-mGal fraction, longest exact-zero run, the last-digit histogram, zero-step share, share of nonzero steps that are multiples of 5 tenths, share of nonzero steps <= 4 tenths, the median, the most frequent value and its share (mode_value, mode_share; stale_fill excludes > 10%), and the backward-time step share (time_reversal_frac; time_order excludes > 1%)). verify.sh re-decodes every file with an independent decimal.Decimal parser, re-applies the screens, and checks byte equality, index fields (incl. min/max/distinct), non-constancy (no value > 10% of a sample, the stale_fill rule), >= 20 samples, median >= 1000 values and manifest totals."
+
+[[series]]
+id = "freeair_anomaly_tenth_mgal_i16"
+description = "Shipboard free-air gravity anomaly along the track of one U.S. federal survey cruise, in integer tenths of a milligal."
+semantic_meaning = "Free-air anomaly = observed gravity (Eotvos corrected) minus theoretical (normal) gravity at the sea surface, as computed and archived by the submitting institution/NCEI in the MGD77T FREEAIR field, for every record of the cruise that carries it, in file record order; cruises whose file record order is not chronological are excluded, so this is time order."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "MGD77T stores FREEAIR as a decimal number of mGal with at most one decimal (0.1 mGal resolution; the legacy fixed-width MGD77 format stores the same field as an integer number of tenths). The decimal string is converted exactly (no float) to integer tenths and stored as int16. Upstream quantization varies by instrument/processing within the 0.1 lattice: e.g. some 1969-1972 NAVOCEANO cruises show quarter-mGal clustering of last digits (0/3/5/8 peaks); cruises with 0.5-mGal or coarser effective resolution are excluded, not mixed, whether stored as whole mGal (integer_mgal, integer_mgal_segment) or hidden behind a 0.1-precision normal-gravity offset (coarse_step, held_coarse); the quarter-mGal NAVOCEANO cruises are kept and documented."
+source_resources = ["survey_tables", "federal_m77t_files"]
+source_format = "MGD77T tab-separated marine geophysical trackline text (.m77t)"
+source_field = "FREEAIR (free-air gravity anomaly, mGal)"
+filtered_input_path = "filtered/ncei_trackline_usgov_shipboard_freeair_gravity_i16/cruise_status.jsonl"
+filtering = "All 208 survey-table-selected U.S.-federal cruises are decoded; a cruise is kept only if it parses strictly and passes the lattice, sentinel, integer-mGal, placeholder-zero, size, distinctness, coarse_step (> 40% of nonzero consecutive steps are multiples of 5 tenths), held_coarse (> 50% zero steps and < 30% of nonzero steps within 4 tenths), implausible_level (|median| > 5000 tenths), stale_fill (most frequent value > 10% of kept values: a frozen placeholder record interleaved with live data), time_order (> 1% of consecutive kept records step backwards in (DATE, TIME); file not chronological) and duplicate screens. Within a kept cruise every non-empty FREEAIR value is kept; depth, magnetics and other columns are ignored."
+missing_value_policy = "Empty FREEAIR fields (records without gravity) are skipped. A non-lattice string, |value| >= 999.9 mGal (sentinel/fill), a run of >= 10 exact zeros (placeholder), an integer-mGal cruise or 200-value segment, a coarse 0.5/1-mGal step lattice hidden by a 0.1-precision offset (coarse_step), sample-and-hold FREEAIR on a coarse lattice (held_coarse), a whole-cruise datum error with |median| > 500 mGal (implausible_level), a frozen nonzero placeholder value filling > 10% of the cruise (stale_fill), or a non-chronological file order with > 1% backward steps or missing DATE/TIME stamps on kept records (time_order) excludes the whole cruise; values are never imputed, clipped or dropped inside a kept cruise. GRA_QUALCO quality codes are not used to filter (values are kept as archived)."
+conversion = "Header lookup of FREEAIR; per record, s = field.strip(); tenths = sign * (int(integer part) * 10 + int(decimal digit or 0)); array('h') little-endian; one file per cruise named <SURVEY_ID>.bin."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian int16 array"
+sample_geometry = "cruise_along_track_profile"
+sample_rank = 1
+sample_axes = ["record_time"]
+natural_record_kind = "mgd77t_survey_cruise_file"
+sample_count = 151
+total_size_bytes = 4008850
+output_path = "samples/ncei_trackline_usgov_shipboard_freeair_gravity_i16/freeair_anomaly_tenth_mgal_i16/"

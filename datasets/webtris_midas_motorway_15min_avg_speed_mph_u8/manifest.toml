@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "webtris_midas_motorway_15min_avg_speed_mph_u8"
+name = "National Highways WebTRIS MIDAS Motorway Loop Sites: 15-Minute Mean Traffic Speed (Avg mph, uint8, one site-year 2024 per sample)"
+description = "Integer mph mean vehicle speed per 15-minute interval from MIDAS dual inductive-loop detector sites on English motorway main carriageways, as published by the National Highways WebTRIS Daily report API, one uint8 time-ordered sample per site for calendar year 2024."
+homepage = "https://webtris.nationalhighways.co.uk/"
+
+[license]
+name = "Open Government Licence v3.0"
+spdx = "OGL-UK-3.0"
+url = "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+citation = "Contains National Highways information licensed under the Open Government Licence v3.0. Source: National Highways WebTRIS (https://webtris.nationalhighways.co.uk/)."
+notes = "The data.gov.uk catalogue entry 'Highways England - Network Journey Time and Traffic Flow Data' (https://www.data.gov.uk/dataset/9562c512-4a0b-45ee-b6ad-afc0f99b841f/highways-england-network-journey-time-and-traffic-flow-data) lists Licence: UK Open Government Licence (OGL) and states 'This new service will be referred to as WebTRIS' and 'This data replaces the data previously made available via the Hatris and Trads websites.' The WebTRIS pages carry no separate licence text. Modification notice: only the 'Avg mph' column is kept, blanks and zero-volume intervals are dropped, values serialized as uint8."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official National Highways public API (anonymous HTTPS GET, no key). Aggregated 15-minute statistics of fixed roadside loop detectors; no vehicles or people are identified."
+usage_notes = "Only the per-interval mean speed is emitted. Volumes, vehicle-length bins and speed bins are not emitted."
+
+[[origins]]
+id = "webtris_api"
+name = "National Highways WebTRIS API v1"
+url = "https://webtris.nationalhighways.co.uk/api/swagger/ui/index"
+type = "api"
+notes = "Site list: /api/v1/sites. Report: /api/v1/reports/Daily?sites=<id>&start_date=DDMMYYYY&end_date=DDMMYYYY&page=1&page_size=N."
+
+[[resources]]
+id = "sites_snapshot_20261216"
+origin = "webtris_api"
+url = "https://webtris.nationalhighways.co.uk/api/v1/sites"
+type = "api_query_result"
+version = "snapshot 2026-12-16 22:06 UTC: 20,076 sites, 1,127,944 bytes gzip (sha256 67d0e97440cd184731554e7a197b43b25a4f0a9997e4abfd54a7b28e45c3fc69), decompressed JSON sha256 ff358e67ab1383c302752907024f52cafb77a1950dd948ff1967d8094e007070"
+access = "Anonymous HTTPS GET; used at authoring time only. download.sh does not re-fetch it."
+size_bytes = 1127944
+sha256 = "67d0e97440cd184731554e7a197b43b25a4f0a9997e4abfd54a7b28e45c3fc69"
+local_path = ""
+notes = "scripts/select_sites.py applied to this snapshot produced the pinned sites.tsv (511 sites on 34 motorways): Status=Active, 'MIDAS site' in Description, Name ^M<n>/<4-digit chainage><A|B>$, greedy by integer Id with >= 5.0 km same-carriageway and >= 1.0 km opposite-carriageway chainage spacing per motorway."
+
+[[resources]]
+id = "daily_reports_2024"
+origin = "webtris_api"
+url = "https://webtris.nationalhighways.co.uk/api/v1/reports/Daily?sites=<site_id>&start_date=01012024&end_date=31122024&page=1&page_size=40000"
+type = "api_query_result"
+version = "calendar 2024 (01012024..31122024); one call per pinned site in sites.tsv (511 calls)"
+access = "Anonymous HTTPS GET with 'Accept-Encoding: gzip'; the gzip body is stored as served (no --compressed)."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/webtris_midas_motorway_15min_avg_speed_mph_u8/"
+notes = "About 1.2-1.4 MB gzip per site with data, about 0.45 MB for all-blank sites. Each payload is JSON {Header:{row_count,start_date,end_date,links}, Rows:[...]}; Header.row_count is 35040 for 2024 (2024-02-25 is absent for every site; 2024-03-31 lacks intervals 4..7; 2024-10-27 repeats intervals 4..7). Per-payload sha256 recorded in downloads/<id>/download_status.tsv and in the sample index. The API serves live data, so payload hashes are not pinned in advance."
+
+[local_paths]
+downloads = "downloads/webtris_midas_motorway_15min_avg_speed_mph_u8/"
+filtered = "filtered/webtris_midas_motorway_15min_avg_speed_mph_u8/"
+index = "index/webtris_midas_motorway_15min_avg_speed_mph_u8/"
+samples = "samples/webtris_midas_motorway_15min_avg_speed_mph_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/webtris_midas_motorway_15min_avg_speed_mph_u8/samples.jsonl"
+summary = "Fetch one gzip Daily report per pinned site, validate it semantically, decode with stdlib gzip+json, keep 'Avg mph' in (Report Date, Time Interval) order, drop blank and zero-volume intervals, keep site-years with >= 95% of the 35040 rows valid, and write each as raw uint8."
+deterministic_notes = "Pinned site list sites.tsv (511 sites) and fixed year 2024. download.sh validates gzip magic, JSON, Header.row_count == 35040, start/end dates, no pagination links, len(Rows) == 35040, Site Name equal to the pinned name on every row, and the exact (Report Date, Time Interval) template; invalid payloads are retried 3 times then deleted (re-run refetches). Build skips (and records in filtered/<id>/build_stats.json) sites with no payload, any non-integer or >255 Avg mph, fewer than 0.95*35040 = 33288 kept values, or fewer than 10 distinct values. Index rows (sorted as sites.tsv) carry site id/name, motorway, carriageway, direction, blank_dropped, zero_volume_dropped, min, max, sample sha256 and payload sha256. verify.sh re-derives every sample through a separate decoder and template, checks byte identity, index fields, the keep/skip decision of every pinned site, floors, >= 20 samples, >= 40 distinct values, top value share <= 0.5, and manifest scope."
+
+[[series]]
+id = "avg_speed_mph_u8"
+description = "15-minute mean traffic speed (integer mph) of one MIDAS motorway main-carriageway site over calendar 2024."
+semantic_meaning = "Arithmetic mean speed of all vehicles detected by a MIDAS dual inductive-loop site (all lanes of one carriageway) within each 15-minute interval, as aggregated and published by National Highways TRIS/WebTRIS, in integer miles per hour, in time order."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The upstream 'Avg mph' field is a decimal integer string; it is stored unchanged as one uint8 per kept interval (observed range in probes 4..147; free flow ~55-70 mph)."
+source_resources = ["daily_reports_2024"]
+source_format = "WebTRIS API v1 Daily report JSON (gzip transfer encoding), Rows of 15-minute records"
+source_field = "Rows[*]['Avg mph']"
+filtered_input_path = "filtered/webtris_midas_motorway_15min_avg_speed_mph_u8/build_stats.json"
+filtering = "Only the 511 pinned active MIDAS motorway main-carriageway (A/B) sites of sites.tsv, calendar year 2024. A site-year is kept only if all non-blank Avg mph values are integers 0..255, at least 95% of the 35040 rows are kept after the missing policy, and the sample has at least 10 distinct values."
+missing_value_policy = "Rows with Avg mph == '' (no data) are dropped. Rows with Total Volume == '0' are dropped (the mean speed of zero vehicles is undefined; WebTRIS writes 0 there; in probes Avg mph 0 occurs only with zero volume). Per-sample counts of both drops are recorded in the index (blank_dropped, zero_volume_dropped) and rechecked by verify. No filling or interpolation; dropped intervals are simply absent from the sample. Site-years below 95% kept are skipped whole."
+conversion = "gzip.decompress + json.loads; rows in API order, which verify requires to equal the 2024 template (dates ascending without 2024-02-25; Time Interval 0..95, with 4..7 absent on 2024-03-31 and doubled on 2024-10-27, the repeated BST/GMT hour); int(Avg mph) written as one byte each to samples/<id>/avg_speed_mph_u8/site_<site_id>.u8."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array"
+sample_geometry = "time_ordered_site_year_series"
+sample_rank = 1
+sample_axes = ["time_interval_15min"]
+natural_record_kind = "detector_site_calendar_year_15min_speed_series"
+sample_count = 197
+total_size_bytes = 6792575
+output_path = "samples/webtris_midas_motorway_15min_avg_speed_mph_u8/avg_speed_mph_u8/"

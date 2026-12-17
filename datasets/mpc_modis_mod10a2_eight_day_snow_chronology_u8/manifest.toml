@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "mpc_modis_mod10a2_eight_day_snow_chronology_u8"
+name = "Terra MODIS MOD10A2 v061 8-Day 500 m Eight_Day_Snow_Cover Snow-Chronology UInt8 Tiles"
+description = "Complete source-native uint8 Eight_Day_Snow_Cover grids (the MOD10A2 'chronobyte': bit i set = snow observed on day i+1 of the 8-day period) from the Terra MODIS MOD10A2 Collection 6.1 8-day snow product, written exactly as stored. Each sample is one complete 2400x2400 sinusoidal tile for one 8-day period. Pool: every Terra tile in rows v02-v04 (about 40-70 N; North America, Europe, Asia) for six periods spaced 32 days apart across the 2023/24 snow season. A fixed two-stage zero/fill rule is applied to every item, with no ranking."
+homepage = "https://planetarycomputer.microsoft.com/dataset/modis-10A2-061"
+
+[license]
+name = "Creative Commons Zero 1.0 Universal (NASA Earthdata data use guidance; NSIDC DAAC openly shared)"
+spdx = "CC0-1.0"
+url = "https://nsidc.org/data/data-programs/nsidc-daac/citing-nsidc-daac"
+citation = "Hall, D. K. and G. A. Riggs. 2021. MODIS/Terra Snow Cover 8-Day L3 Global 500m SIN Grid, Version 61. [Subset: tile-periods listed in sources.tsv and the sample index]. Boulder, Colorado USA. NASA National Snow and Ice Data Center Distributed Active Archive Center. https://doi.org/10.5067/MODIS/MOD10A2.061"
+notes = "The Planetary Computer collection modis-10A2-061 has STAC 'license' = 'proprietary' and no rel=license link. Its providers list names the National Snow and Ice Data Center (https://nsidc.org) as producer, licensor and processor. NSIDC's use page (https://nsidc.org/data/data-programs/nsidc-daac/citing-nsidc-daac) says: 'Data hosted by the NSIDC DAAC are openly shared, without restriction, in accordance with NASA's Earth Science program Data and Information Guidance. NASA data are freely accessible; however, when you publish these data or works based on the data, you should clearly cite the data in your research.' NASA Earthdata Data Use Guidance (https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-guidance) says: 'Unless the content is marked with a use restriction or license, data provided from a NASA-led mission are licensed as Creative Commons Zero (CC0).' MOD10A2 is NASA Terra mission data. This is the same license basis as the accepted sibling recipe mpc_modis_mod10a1_ndsi_snow_cover_u8, where the MOD10A1 collection links the NSIDC page explicitly. Preserve the DOI (embedded in every file as identifier_product_doi), NSIDC/NASA attribution, version, item IDs and periods."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Public NASA Earth-observation snow grids. Produced by MODAPS (PGE MOD_PR10A2, C6.1 snow algorithm of Hall and Riggs) by compositing eight MOD10A1 daily granules, distributed by NSIDC DAAC, and mirrored by Microsoft Planetary Computer as COGs. No personal or sensitive data."
+usage_notes = "CC0 NASA mission data suitable for model training; cite the MOD10A2.061 DOI."
+
+[[origins]]
+id = "planetary_computer_modis"
+name = "Microsoft Planetary Computer MODIS Collection 6.1 mirror"
+url = "https://planetarycomputer.microsoft.com/api/stac/v1/collections/modis-10A2-061"
+type = "api"
+notes = "STAC collection modis-10A2-061 (Terra MOD10A2 and Aqua MYD10A2). Item IDs were resolved with one STAC /search per period start on modis:vertical-tile 2..4. Only IDs with the 'MOD10A2.A<YYYYDDD>.' prefix and start_datetime equal to the period start were kept. The STAC 'platform' property is missing on every 2024-04-06 item, so Terra identity is also enforced from the embedded ASSOCIATEDPLATFORMSHORTNAME.1 = Terra. See scripts/probe.py, scripts/probe_candidates_20261216.tsv (all 360 pool items) and scripts/select_plan.py (stage-1 rule)."
+
+[[resources]]
+id = "mod10a2_061_eight_day_snow_cover_cogs"
+origin = "planetary_computer_modis"
+url = "https://modiseuwest.blob.core.windows.net/modis-061-cogs/MOD10A2/"
+type = "file"
+version = "MOD10A2 Collection 6.1 (VERSIONID 61, PGEVERSION 6.1.x); 148 exact item IDs with production timestamps pinned in sources.tsv"
+access = "Public container read with the anonymous short-lived SAS signature from https://planetarycomputer.microsoft.com/api/sas/v1/token/modiseuwest/modis-061-cogs (no account or key). The signature is kept in memory only."
+size_bytes = 304032389
+sha256 = ""
+local_path = "downloads/mpc_modis_mod10a2_eight_day_snow_chronology_u8/rasters/"
+notes = "148 single-band Eight_Day_Snow_Cover COGs, 0.65-3.96 MB each. sources.tsv pins each file's byte size and its Azure x-ms-blob-content-md5; download.sh rejects size or MD5 mismatches. It also validates the TIFF structure and the embedded metadata: SHORTNAME MOD10A2, VERSIONID 61, platform Terra, granule ID, tile numbers, period begin/end dates, 'Number of input days' 8, DOI, long_name 'Eight day snow cover chronobyte', units 'bit', the bit-order Key, _FillValue 0, valid_range 0..255, GDAL nodata 0. SHA-256 receipts are written at download time. The Maximum_Snow_Extent layer and the HDF granules are never fetched."
+
+[local_paths]
+downloads = "downloads/mpc_modis_mod10a2_eight_day_snow_chronology_u8/"
+filtered = "filtered/mpc_modis_mod10a2_eight_day_snow_chronology_u8/"
+index = "index/mpc_modis_mod10a2_eight_day_snow_chronology_u8/"
+samples = "samples/mpc_modis_mod10a2_eight_day_snow_chronology_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/mpc_modis_mod10a2_eight_day_snow_chronology_u8/samples.jsonl"
+summary = "Download 148 pinned MOD10A2.061 Eight_Day_Snow_Cover COGs. Decode each primary 2400x2400 uint8 grid (Deflate tiles, edge padding cropped) and apply the fixed full-resolution rule. Emit each passing grid unchanged as one raw uint8 sample per tile-period."
+deterministic_notes = "Fixed scope: Terra only (MOD10A2, never Aqua MYD10A2), Collection 6.1, layer Eight_Day_Snow_Cover only (never Maximum_Snow_Extent). Pool: every Terra item in sinusoidal rows v02-v04 for the six 8-day periods starting 2023-11-01, 2023-12-03, 2024-01-01, 2024-02-02, 2024-03-05 and 2024-04-06 (every fourth period, 32 days apart), 360 items. Stage 1 (scripts/select_plan.py, the download plan): keep an item when its 300x300 overview zero fraction is <= 0.40. The overview is average-resampled, so its zero fraction is a lower bound of the full-grid zero fraction; 12 calibration tiles read 0.03-0.25 lower. The 0.40 threshold was set after inspecting the probe table so that the output is bounded by construction: 148 items x 5,760,000 bytes = 852,480,000 bytes, under the 1 GB cap. Stage 2 (build.sh, full resolution): keep an item when its zero fraction is <= 0.60, its most common value covers < 80% of cells, and it holds >= 32 distinct values. Both stages apply to every item; there is no ranking, capping or hand-picking. verify.sh re-derives sources.tsv from the committed probe table, then re-decodes every downloaded item with an independent decoder and re-applies stage 2. Overview IFDs are ignored when building. Samples follow sources.tsv order (period, tile). Index min/max/sum are computed from the stored uint8 values."
+
+[[series]]
+id = "modis_mod10a2_eight_day_snow_chronology_u8"
+description = "MOD10A2.061 Eight_Day_Snow_Cover grids, one complete 2400x2400 sinusoidal tile for one 8-day period per sample, values as stored."
+semantic_meaning = "Per-500 m-cell (463.3 m) snow-observation chronology for one 8-day compositing period on the MODIS sinusoidal grid. The producer packs one bit per day: bit 0 = day 1 ... bit 7 = day 8. A set bit means the MOD10A1 daily input mapped the cell as snow on that day (embedded Key: 'Snow occurrence in chronological order. Day in period ordered as 87654321 corresponds to bit order of 76543210. Bit value of 1 means snow was observed. Bit value of 0 means snow was not observed.'). The value 0 means snow was not observed on any of the 8 days. That covers snow-free land, and cells that were cloud, night, ocean, inland water or missing on every day. The SDS declares _FillValue 0 and valid_range 0..255, so there is no separate fill code. The byte is ordinal in time: higher bits are later days. It is the product's day-indexed snow record from which Maximum_Snow_Extent is summarized."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Eight_Day_Snow_Cover is a native uint8 SDS of the source HDF4-EOS granule ('Eight day snow cover chronobyte', units 'bit', valid_range 0..255, _FillValue 0). The Planetary Computer COG carries the same uint8 plane plus the HDF-EOS metadata. The recipe only removes the TIFF tiling and Deflate compression. Bits are not unpacked, counted or remapped, and the layer is not merged with Maximum_Snow_Extent."
+source_resources = ["mod10a2_061_eight_day_snow_cover_cogs"]
+source_format = "cloud_optimized_geotiff"
+source_field = "Eight_Day_Snow_Cover"
+filtered_input_path = "filtered/mpc_modis_mod10a2_eight_day_snow_chronology_u8/ingest_stats.json"
+filtering = "Keep all 5,760,000 primary-resolution cells of each pinned complete tile that passes the stage-2 rule: full-grid zero fraction <= 0.60, most common value < 80% of cells, >= 32 distinct values. Items that fail are listed with the reason in ingest_stats.json. Verify also requires every day bit to be set somewhere in each sample, no duplicate grids, and at least 5% of cells to change between consecutive periods of the same tile."
+missing_value_policy = "0 is both the declared _FillValue and the 'no snow observed on any day' value. It is preserved in place as stored, as are all values 0..255 (all are valid per valid_range). Tiles dominated by 0 are excluded by the stage-1 and stage-2 rules rather than edited. Fatal: missing or truncated files, size or MD5 mismatches, unexpected TIFF structure or metadata (including 'Number of input days' != 8), corrupt Deflate streams, duplicate grids, fewer than 50 passing tiles, or output above 1 GB."
+conversion = "Parse the classic little-endian TIFF IFD0: 2400x2400, BitsPerSample 8, SampleFormat 1, Compression 8, Predictor 1, 512x512 tiles, GDAL nodata 0. Inflate its 25 tiles with exact-length checks, crop the TIFF edge padding of the last tile row and column (2400 = 4x512 + 352), and write the uint8 grid row-major (y, x). No rescaling, resampling, bit unpacking, remapping or concatenation."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 MOD10A2 Eight_Day_Snow_Cover chronobyte grid (bit i = snow observed on day i+1), as stored"
+sample_geometry = "2400x2400_modis_sinusoidal_tile"
+sample_rank = 2
+sample_axes = ["y", "x"]
+natural_record_kind = "MOD10A2 granule tile-period"
+sample_count = 120
+total_size_bytes = 691200000
+output_path = "samples/mpc_modis_mod10a2_eight_day_snow_chronology_u8/modis_mod10a2_eight_day_snow_chronology_u8/"

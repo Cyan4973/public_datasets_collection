@@ -1,0 +1,44 @@
+# lichess_db_standard_blitz180_clock_remaining_seconds_u8
+
+- Date: 2026-12-16
+- Status: rejected
+- Candidate dataset: Lichess Open Database (CC0), rated 3+0 blitz games (TimeControl 180+0). Remaining clock seconds after each move, from the PGN `[%clk H:MM:SS]` comments. Source is a 48 MiB start-of-month prefix of each monthly standard-rated export, 2021-01..2024-12, stored as uint8.
+- Source: `https://database.lichess.org/standard/lichess_db_standard_rated_YYYY-MM.pgn.zst` (48 months, 28-35 GB each, range-fetched `bytes=0-50331647`), `https://database.lichess.org/standard/sha256sums.txt`, license page `https://database.lichess.org/`.
+- Why it looked promising:
+  - A new quantity: no game-clock series exists at any width, locally or downstream. The nearest families are chesscom_blitz ratings and plies (u16, game-level) and statsbomb_event_second (u8, 0-59).
+  - CC0 license.
+  - Honest native uint8 values in 0..180.
+  - Homogeneous: one time control, one 1-s lattice.
+  - Strict v2 STRONG: nearest `tr_train:met_painting_rgb_plane_u8_interleaved` at fdist 0.674, gap_pct -8.76%.
+- Failure class: natural record below floor (protocol hard rule 8, with rule 6 median floor).
+- What happened:
+  - The recipe builds and verifies cleanly. The output is 48 samples and 101,220,830 uint8 values (median 2,119,596 per sample), each sample being one month's prefix stream of 27,521-31,689 kept games.
+  - The bytes show the structure directly. Upward steps are 2.84-2.88% of values, which means a reset to 180 about every 35 values, and there are 70.3 values per game on average.
+  - Each game is a separately issued record in the export: its own PGN header block and its own `[Site "https://lichess.org/<id>"]`. The file is ordered by game start time.
+  - So the natural record is the game, about 70 values made of two staircases of about 35. That is far below the 1,000-value median floor. The month-prefix sample reaches the floor only by concatenating about 30k independent games.
+  - Rule 8 says grouping by source file or archive "is not a valid escape hatch when the upstream material has smaller independent records such as ... FASTA records, or match/event files". A PGN multi-game export is exactly such a file.
+  - Precedent is consistent with this reading:
+    - `zenodo_trackml_event_truth_f32` was rejected. Its events were row groups in one CSV with a median of 235 values, and they could not be concatenated.
+    - The `lczero_test80_selfplay_mcts_policy_f32` judge kept chess games as one sample each. The 605 short games were "not concatenated".
+    - `hf_slippi_melee_gcc_raw_stick_x_i8` emits one sample per player per game.
+    - The accepted log-stream families the builder cites have much smaller records that are not separately issued. `tii_wim2014` has 2-9 axles per vehicle. `rijdendetreinen` has 2-30 stops per service, accepted because a service is "a row group inside the published table, not a separately issued record". `cmu_pdl_twemcache` has 1 value per request.
+  - No repair exists inside the recipe. Per-game samples would have a median of about 70 values, and grouping by player or event is still concatenation.
+- Evidence (judge checks):
+  - `python3 tools/autocollect/gate.py staging/lichess_db_standard_blitz180_clock_remaining_seconds_u8`: gate PASS, no warnings.
+  - `bash staging/.../verify.sh` (run by the judge): exit 0 in 3m46s. The independent line-based parser byte-matched all 48 samples, ending with `verify_ok samples=48 total_values=101220830 distinct_global=181`.
+  - Byte inspection of 2021-01, 2022-12 and 2024-12:
+    - all 181 values present, mean 112.5-114.3, sd 55.4-55.7, value 180 modal at 3.8-4.0%;
+    - delta -1 about 25%, -2 about 21%, 0 about 9%;
+    - 98-135 non-reset upward steps per month;
+    - zlib-9 0.68, xz 0.53.
+  - The 48 sample SHA-256 values are unique, and 2021-01 and 2024-12 share 0 aligned 64-byte windows.
+  - month_stats.tsv: 0 malformed 180+0 games in every month. Per month, 750-2,524 berserked games, 3-26 above-180 games and 83-188 short games were excluded.
+  - Rights: the saved and live database.lichess.org pages both carry "Database exports are released under the Creative Commons CC0 license." No credentials are used and no usernames are emitted.
+  - Novelty: `novelty.py --terms lichess chess clock blitz pgn` and `--type game_clock_remaining --archive lichess_open_database` find no comparable family (0/0/0).
+  - Tooling issue: `novelty.py --url` crashes with `ValueError: Invalid IPv6 URL` on a malformed URL in an existing recipe. That is a bug in the tool, not in this candidate.
+- Logs: `.data/logs/lichess_db_standard_blitz180_clock_remaining_seconds_u8/{download,build,verify}.latest.log`, `.data/filtered/lichess_db_standard_blitz180_clock_remaining_seconds_u8/month_stats.tsv`
+- Decision: rejected. Every other criterion has positive evidence, but the primary natural record (one game, about 70 values) is intrinsically below the median floor. The sample shape is archive-level concatenation of independent records, which rule 8 forbids.
+- Retry conditions:
+  - Retry only if a reviewed policy note explicitly waives the median floor for per-game clock records from a chronological server game log, or with a source whose individual game or clock records reach a median of at least 1,000 homogeneous values.
+  - Do not concatenate independent games by month, file prefix, player or event.
+  - Separately, fix `novelty.py --url` so it survives malformed recipe URLs.

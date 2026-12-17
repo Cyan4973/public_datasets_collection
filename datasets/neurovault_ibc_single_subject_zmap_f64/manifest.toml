@@ -1,0 +1,104 @@
+manifest_version = 1
+dataset_id = "neurovault_ibc_single_subject_zmap_f64"
+name = "NeuroVault IBC Single-Subject fMRI GLM Z Maps Float64"
+description = "Fifty complete native-float64 single-subject first-level fMRI GLM Z-statistic maps (nilearn, 1.5 mm MNI grid 105x127x105) from the Individual Brain Charting collection 6618 on NeuroVault, one per-session map per sample, spread over 13 subjects and 25 task paradigms with 50 distinct contrasts."
+homepage = "https://neurovault.org/collections/6618/"
+
+[license]
+name = "Creative Commons CC0 1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "Pinho, A.L. et al. (2020). Individual Brain Charting dataset extension, second release of high-resolution fMRI data for cognitive mapping. Scientific Data 7, 353. doi:10.1038/s41597-020-00670-4. NeuroVault collection 6618."
+notes = "NeuroVault FAQ item 13: 'All data in NeuroVault (with exclusion of private collections) is distributed under CC0 license.' Collection 6618 is public (private=false); download.sh re-fetches the FAQ and refuses to proceed if the clause disappears."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NeuroVault media objects uploaded by the IBC team (owner bthirion). Group-template (MNI) statistical maps of deidentified healthy volunteers; no anatomy, demographics or free text are retained."
+usage_notes = "Only voxel Z statistics on the standard MNI grid are emitted; subject identifiers are the public pseudonymous sub-XX labels."
+
+[[origins]]
+id = "neurovault"
+name = "NeuroVault"
+url = "https://neurovault.org/collections/6618/"
+type = "repository"
+notes = "Collection 6618, 9,532 public images (all 'Z map', 'single-subject'); REST API at https://neurovault.org/api/."
+
+[[resources]]
+id = "license_page"
+origin = "neurovault"
+url = "https://neurovault.org/FAQ"
+type = "file"
+version = "fetched at download time"
+access = "Public HTML page; checked for the CC0 clause."
+local_path = "downloads/neurovault_ibc_single_subject_zmap_f64/neurovault_faq.html"
+
+[[resources]]
+id = "collection_record"
+origin = "neurovault"
+url = "https://neurovault.org/api/collections/6618/?format=json"
+type = "api_query_result"
+version = "collection modify_date 2020-10-26"
+access = "Public API; checked id=6618, number_of_images=9532, private=false, DOI."
+local_path = "downloads/neurovault_ibc_single_subject_zmap_f64/collection_6618.json"
+
+[[resources]]
+id = "image_records"
+origin = "neurovault"
+url = "https://neurovault.org/api/images/<api_id>/?format=json"
+type = "api_query_result"
+version = "per selection.tsv"
+access = "Public API; each record must match selection.tsv (name, file_size, file url, map_type, analysis_level, task, subject_id)."
+local_path = "downloads/neurovault_ibc_single_subject_zmap_f64/records/"
+
+[[resources]]
+id = "selected_zmaps"
+origin = "neurovault"
+url = "https://neurovault.org/media/images/6618/"
+type = "file"
+version = "uploaded 2020-02-14 (last-modified)"
+access = "Fifty exact public .nii.gz objects pinned in selection.tsv by API id, URL and API file_size; sha256 recorded at download into checksums.tsv and re-checked by build/verify."
+size_bytes = 152829169
+local_path = "downloads/neurovault_ibc_single_subject_zmap_f64/maps/"
+notes = "Stored by API id (<api_id>.nii.gz) because upstream basenames repeat across subjects with _1/_2 suffixes."
+
+[local_paths]
+downloads = "downloads/neurovault_ibc_single_subject_zmap_f64/"
+filtered = "filtered/neurovault_ibc_single_subject_zmap_f64/"
+index = "index/neurovault_ibc_single_subject_zmap_f64/"
+samples = "samples/neurovault_ibc_single_subject_zmap_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/neurovault_ibc_single_subject_zmap_f64/samples.jsonl"
+summary = "Validate the CC0 clause and collection record, fetch 50 pinned per-session IBC Z maps sequentially, reject any image whose NIfTI-1 header deviates, and emit each map's 1,400,175 float64 voxels unchanged as one little-endian sample."
+deterministic_notes = "selection.tsv is produced by scripts/select_maps.py from the full paged API listing (discover.sh reproduces it): per-session maps only (name token dir-ap/dir-pa; 'ffx' cross-session fixed-effects maps excluded), 2 maps per task for all 25 tasks, distinct subjects per task via a global round-robin, distinct canonical contrasts (run-NN_ prefix dropped, a-b/b-a sign flips identified), lowest API id within a (subject, task, contrast) bucket. Header gate: sizeof_hdr=348 little-endian, magic n+1, dim=(3,105,127,105), datatype=64, bitpix=64, pixdim 1.5 mm, vox_offset=352, scl_slope in {0,1}, scl_inter=0, no extensions, descrip 'stat of contrast'. Voxel bytes copied verbatim in stored x-fastest order. Index min/max are computed from the stored float64."
+
+[[series]]
+id = "ibc_zmap_f64"
+description = "Single-subject first-level GLM Z-statistic maps, native float64 NIfTI voxels."
+semantic_meaning = "Voxelwise unitless Z statistic of one first-level GLM contrast (one IBC subject, one session/run, one task contrast) on the 1.5 mm MNI grid; exactly 0.0 outside the analysis brain mask."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "nilearn writes the Z maps natively as NIfTI datatype 64 (float64) with full 53-bit mantissas (0% of probed nonzero voxels are float32-exact); no rescaling, masking, cropping or width change is applied."
+source_resources = ["selected_zmaps"]
+source_format = "NIfTI-1 single-file (.nii.gz), datatype 64 FLOAT64"
+source_field = "3D image voxel array (Z statistic)"
+filtered_input_path = "filtered/neurovault_ibc_single_subject_zmap_f64/ingest_stats.json"
+filtering = "The 50 maps of selection.tsv; per-session maps only, fixed-effects (ffx) maps excluded; whole volumes kept."
+missing_value_policy = "Out-of-mask voxels are stored upstream as exact 0.0 and are preserved unchanged. Missing files, size/sha256 mismatches, gzip errors, header deviations, truncated payloads, non-finite voxels, maps without both signs, maps with <5% nonzero voxels or <10,000 distinct values fail the build; no voxel is dropped or imputed."
+conversion = "gzip-decompress, parse the 348-byte NIfTI-1 header with struct, copy the 11,201,400 bytes after vox_offset=352 verbatim (the source is already little-endian IEEE float64) into one sample per map."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous float64 voxel array"
+sample_geometry = "3d_statistical_map"
+sample_rank = 3
+sample_axes = ["x", "y", "z"]
+natural_record_kind = "single_subject_glm_contrast_zmap_nifti"
+sample_count = 50
+total_size_bytes = 560070000
+output_path = "samples/neurovault_ibc_single_subject_zmap_f64/ibc_zmap_f64/"

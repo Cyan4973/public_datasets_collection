@@ -1,0 +1,79 @@
+manifest_version = 1
+dataset_id = "alexandria_pbe_crystal_fractional_coordinates_f64"
+name = "Alexandria PBE 3-D 2025.07.02 Crystal Site Fractional Coordinates Float64"
+description = "Fractional (unit-cell-relative) coordinates of every atomic site of VASP-PBE-relaxed inorganic crystal structures from 20 evenly spaced published shards of the Alexandria materials database PBE 3-D release 2025.07.02, one component-planar float64 sample per shard."
+homepage = "https://alexandria.icams.rub.de/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Th. Cavignac, J. Schmidt, P.-P. De Breuck, A. Loew, T. F. T. Cerqueira, H.-C. Wang, A. Bochkarev, Y. Lysogorskiy, A. H. Romero, R. Drautz, S. Botti and M. A. L. Marques, AI-Driven expansion and application of the Alexandria database, J. Phys. Mater. 9, 025014 (2026), doi:10.1088/2515-7639/ae6620 (citation requested on https://alexandria.icams.rub.de/about.html)."
+notes = "https://alexandria.icams.rub.de/about.html: 'Alexandria is available for use under the terms of the Creative Commons Attribution 4.0 License. Under this license you are free to share and adapt the data, but you must give appropriate credit to Alexandria, provide a link to the license, and indicate if changes were made.' Changes made here: site fractional coordinates extracted from the JSON entries and re-encoded as float64; all other fields dropped. download.sh re-checks the license sentence on every run."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ICAMS / Ruhr University Bochum Alexandria download server; computed crystal structures, no personal data."
+usage_notes = "Public CC BY 4.0 computational materials data; attribution to Alexandria required."
+
+[[origins]]
+id = "alexandria_pbe_2025_07_02"
+name = "Alexandria materials database, PBE 3-D release 2025.07.02"
+url = "https://alexandria.icams.rub.de/data/pbe/2025.07.02/"
+type = "data_portal"
+version = "2025.07.02"
+notes = "Directory of 58 bzip2-compressed JSON shards alexandria_00000..00057.json.bz2 (3,736,633,271 bytes total, listing timestamp 20-Oct-2025) plus convex_hull.json.bz2 (not used). Each shard is a JSON object {\"entries\": [ComputedStructureEntry, ...]} serialized by pymatgen."
+
+[[resources]]
+id = "alexandria_pbe_shards"
+origin = "alexandria_pbe_2025_07_02"
+url = "https://alexandria.icams.rub.de/data/pbe/2025.07.02/alexandria_{00000,00003,...,00057}.json.bz2"
+type = "shard"
+version = "2025.07.02"
+access = "Direct anonymous HTTPS download (curl -C - resumable, stall-bounded)."
+size_bytes = 1221881501
+sha256 = "computed at download time per shard into downloads/alexandria_pbe_crystal_fractional_coordinates_f64/SHA256SUMS (upstream publishes no checksums); build and verify re-hash every shard against it"
+local_path = "downloads/alexandria_pbe_crystal_fractional_coordinates_f64/"
+notes = "20 shards with indices round(i*57/19) for i = 0..19 (00000, 00003, ..., 00054, 00057), spread evenly because shards are ordered by chemical system/workflow batch. Exact names and listing sizes are pinned in shards.tsv; download.sh fails if the live listing disagrees or if a shard does not decode to a pymatgen ComputedStructureEntry list."
+
+[local_paths]
+downloads = "downloads/alexandria_pbe_crystal_fractional_coordinates_f64/"
+filtered = "filtered/alexandria_pbe_crystal_fractional_coordinates_f64/"
+index = "index/alexandria_pbe_crystal_fractional_coordinates_f64/"
+samples = "samples/alexandria_pbe_crystal_fractional_coordinates_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/alexandria_pbe_crystal_fractional_coordinates_f64/samples.jsonl"
+summary = "Stream-decompress each pinned shard (stdlib bz2), decode it one ComputedStructureEntry object at a time, and emit every structure.sites[].abc triple in file order as one component-planar little-endian float64 sample per shard (all a, then all b, then all c)."
+deterministic_notes = "Shard set, names and sizes are pinned in shards.tsv; SHA-256 is recorded at download time and re-checked by build and verify. build.sh parses entries structurally with json.JSONDecoder.raw_decode and checks @class, data.nsites == len(sites) and 3 finite numbers per abc. verify.sh re-derives every sample independently with a chunked byte-regex scan anchored on the '\"abc\": [' site key (overlap carry for chunk-straddling matches), requires regex abc count == '\"species\": [' count == built site count and '\"@class\": \"ComputedStructureEntry\"' count == built entry count, byte-compares each sample, recomputes min/max from the stored doubles, and rejects constant component blocks, duplicate samples, values outside [-0.5, 1.5], more than 0.1% of values outside [0, 1], or fewer than 1000 distinct values per sample."
+
+[[series]]
+id = "alexandria_pbe_site_fractional_coordinate_f64"
+description = "DFT-relaxed crystal site fractional coordinates (pymatgen Structure sites[].abc) of all ComputedStructureEntry rows of one Alexandria PBE shard."
+semantic_meaning = "Dimensionless position of each atomic site along the three lattice vectors of its VASP-PBE-relaxed unit cell. Mixture intrinsic to crystal symmetry: exact Wyckoff special positions (0, 1/2, 1/4, 3/4, 1/8, ...), 1/3 and 2/3 written as 0.33333333 / 0.66666667 (some older entries 0.666667), symmetry-related 1-x pairs, and free relaxed coordinates printed with up to 8 decimals."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Values are decimal JSON numbers written by pymatgen; each token is converted with Python float() (correctly rounded nearest IEEE-754 double), exactly as pymatgen itself would load it. About 65.5% of realized values are not float32-representable (per-shard float32-exact fraction 0.342-0.346) and float32 spacing near 0.5 (~6e-8) is coarser than the 1e-8 print step, so float64 is the honest width. Lattice matrices, Cartesian xyz, forces, magmoms and energies are not emitted."
+source_resources = ["alexandria_pbe_shards"]
+source_format = "bzip2-compressed pymatgen JSON ({\"entries\": [ComputedStructureEntry]})"
+source_field = "entries[].structure.sites[].abc"
+filtered_input_path = "filtered/alexandria_pbe_crystal_fractional_coordinates_f64/ingest_stats.json"
+filtering = "Every entry and every site of each of the 20 pinned shards is kept; no structure, element or value filtering."
+missing_value_policy = "No missing values are expected. Any entry that is not a ComputedStructureEntry with a pymatgen Structure, any site whose abc is not three finite numbers, any data.nsites mismatch, a truncated bz2 stream or a malformed document is fatal. Values are kept exactly as published: no wrapping into [0,1), no rounding (about 0.25% of values are exactly 1.0 and are kept as 1.0; the realized 20 shards contain no negative values, min 0.0 and max 1.0, but negatives would be kept if present)."
+conversion = "Per shard: bz2 stream decode, UTF-8 incremental decode, entry-by-entry JSON decode, append abc[0], abc[1], abc[2] of each site in entry/site file order to three arrays, then write a | b | c concatenated as little-endian IEEE-754 float64. Sample value_count = 3 x site count; the index row records entry_count, site_count, source SHA-256 and stored-dtype min/max."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array, component-planar (a block, b block, c block)"
+sample_geometry = "per_shard_site_fractional_coordinate_column_component_planar"
+sample_rank = 1
+sample_axes = ["component_block_then_site_in_file_order"]
+natural_record_kind = "published_alexandria_pbe_database_shard_file_site_abc_column"
+sample_count = 20
+total_size_bytes = 488024112
+output_path = "samples/alexandria_pbe_crystal_fractional_coordinates_f64/alexandria_pbe_site_fractional_coordinate_f64/"

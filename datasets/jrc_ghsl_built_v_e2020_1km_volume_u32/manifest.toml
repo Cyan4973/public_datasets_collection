@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "jrc_ghsl_built_v_e2020_1km_volume_u32"
+name = "JRC GHSL GHS-BUILT-V R2023A Epoch-2020 1 km Built-Up Volume Grid (UInt32)"
+description = "Native uint32 total built-up volume per 1 km x 1 km World Mollweide cell (cubic metres, epoch 2020) from the JRC GHS-BUILT-V R2023A producer tiles, one native-shape grid per tile, restricted to tiles where exact-zero plus NoData cells are at most 65%."
+homepage = "https://human-settlement.emergency.copernicus.eu/ghs_buV2023.php"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Pesaresi M., Politis P. (2023): GHS-BUILT-V R2023A - GHS built-up volume grids derived from joint assessment of Sentinel2, Landsat, and global DEM data, multitemporal (1975-2030). European Commission, Joint Research Centre (JRC). doi:10.2905/AB2F107A-03CD-47A3-85E5-139D8EC63283"
+notes = "The product directory's copyright.txt states: '(c) European Union, 1995-2026. ... Any copyright and/or sui generis right on the dataset is licensed under the Creative Commons Attribution 4.0 International (CC BY 4.0) licence. Reuse is allowed provided appropriate credit is given and any changes are indicated.' (Commission Decision 2011/833/EU). Change indicated: GeoTIFF tiles are decoded to raw little-endian uint32 grids; no values are altered."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official JRC open-data FTP/HTTPS distribution (jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL). Modelled 1 km aggregate built-up volume from satellite classification and DEM-derived building height; no individual building or person records."
+usage_notes = "Public, CC BY 4.0, gridded aggregate statistics; preserve JRC/GHSL attribution."
+
+[[origins]]
+id = "jrc_ghsl_open_data"
+name = "JRC Global Human Settlement Layer open data"
+url = "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_BUILT_V_GLOBE_R2023A/GHS_BUILT_V_E2020_GLOBE_R2023A_54009_1000/V1-0/"
+type = "data_portal"
+notes = "Apache directory listing of GHS_BUILT_V_E2020_GLOBE_R2023A_54009_1000 V1-0: global zip (156M, not used), copyright.txt, and tiles/ with 375 tile zips (all last-modified Tue, 24 Sep 2024)."
+
+[[resources]]
+id = "ghs_built_v_e2020_1km_tile_tifs"
+origin = "jrc_ghsl_open_data"
+url = "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_BUILT_V_GLOBE_R2023A/GHS_BUILT_V_E2020_GLOBE_R2023A_54009_1000/V1-0/tiles/"
+type = "file"
+version = "GHS-BUILT-V R2023A V1-0, E2020, 1000 m, ESRI:54009; tile zips last-modified 2024-09-24"
+access = "HTTP range GET bytes 0..range_bytes-1 of each of the 375 tile zips pinned in sources.tsv; this returns only the first zip member (the tile GeoTIFF local header + deflate stream), skipping the per-tile copy of GHSL_Data_Package_2023_light.pdf."
+size_bytes = 98434895
+sha256 = ""
+local_path = "downloads/jrc_ghsl_built_v_e2020_1km_volume_u32/tif_members/"
+notes = "sources.tsv pins per tile: zip name, URL, zip size, ETag, Last-Modified, member name, range length, deflate size, inflated TIF size and CRC32 (from the zip central directory). JRC publishes no checksums; the locally computed SHA-256 of every fetched range is written to downloads/<id>/download_ledger.tsv and is pinned in sources.tsv (range_sha256, pinned 2026-12-16 from the first download), which download.sh enforces. All 375 tiles are candidates (no zip-size preselection)."
+
+[[resources]]
+id = "ghs_built_v_copyright"
+origin = "jrc_ghsl_open_data"
+url = "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_BUILT_V_GLOBE_R2023A/GHS_BUILT_V_E2020_GLOBE_R2023A_54009_1000/V1-0/copyright.txt"
+type = "file"
+version = "last-modified 2026-03-05"
+access = "Direct public download; content must state CC BY 4.0."
+size_bytes = 540
+sha256 = ""
+local_path = "downloads/jrc_ghsl_built_v_e2020_1km_volume_u32/copyright.txt"
+notes = "License notice; not hashed because the copyright year range is updated upstream."
+
+[local_paths]
+downloads = "downloads/jrc_ghsl_built_v_e2020_1km_volume_u32/"
+filtered = "filtered/jrc_ghsl_built_v_e2020_1km_volume_u32/"
+index = "index/jrc_ghsl_built_v_e2020_1km_volume_u32/"
+samples = "samples/jrc_ghsl_built_v_e2020_1km_volume_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/jrc_ghsl_built_v_e2020_1km_volume_u32/samples.jsonl"
+summary = "Range-fetch the GeoTIFF member of all 375 pinned tile zips, inflate, decode the internal 256x256 LZW uint32 blocks with a pure-Python TIFF LZW decoder, crop padded edge blocks to the tile's native shape (1000x1000 for full tiles), and emit one little-endian uint32 grid per tile whose exact-0 plus NoData share is at most 65%."
+deterministic_notes = "Candidate set fixed by sources.tsv (all 375 producer tiles). Kept set fixed by the decoded content only: a tile is excluded when (exact 0 cells + 0xFFFFFFFF NoData cells) / cells > 0.65. build.sh runs a synthetic LZW/classic-TIFF/BigTIFF uint32 self-test first (including a 1000x1000 4x4-block raster with 232-cell edge crops). verify.sh re-decodes every tile with a second, independently written LZW decoder, re-applies the fill rule in both directions, and checks SHA-256, shape, size, min/max/valid_min/valid_max, zero/NoData counts, nondegeneracy (>= max(10,000, 25% of the tile's cells) positive cells, >= 10,000 distinct values, valid max above 65535), duplicates, and manifest totals. Per-tile statistics are in samples.jsonl and filtered/<id>/ingest_stats.json."
+
+[[series]]
+id = "ghs_built_v_e2020_1km_u32"
+description = "GHS-BUILT-V R2023A epoch-2020 total built-up volume per 1 km Mollweide cell, one producer tile per sample."
+semantic_meaning = "Total built-up volume (cubic metres) in each 1 km x 1 km ESRI:54009 grid cell for 2020, estimated by JRC from the GHS-BUILT-S built-up surface (Sentinel-2/Landsat) times GHS-BUILT-H building height (AW3D30/SRTM DEM derived); 0 = no built volume (including sea), 4294967295 (0xFFFFFFFF) = NoData."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The producer GeoTIFF stores BitsPerSample=32, SampleFormat=1 (unsigned integer); values are copied bit-exactly after lossless LZW decompression. Valid values reach about 2e7 m3 per cell, so the upper bytes are used (about 4-10% of cells exceed 65535 in dense tiles)."
+source_resources = ["ghs_built_v_e2020_1km_tile_tifs"]
+source_format = "GeoTIFF/BigTIFF, 256x256 internal tiles, LZW (Compression=5), Predictor=1, uint32, inside a deflate zip member"
+source_field = "band 1: total built-up volume per cell in m3 (GHS_BUILT_V E2020, total, not the NRES layer)"
+filtered_input_path = "filtered/jrc_ghsl_built_v_e2020_1km_volume_u32/ingest_stats.json"
+filtering = "Of the 375 pinned producer tiles, keep those whose exact-0 plus 0xFFFFFFFF NoData cells are at most 65% of the tile's cells; per-tile fill fractions of all tiles are listed in ingest_stats.json."
+missing_value_policy = "Native 0xFFFFFFFF NoData cells and exact 0 cells are preserved in place (no substitution). Index min/max are computed on the stored uint32 values including the NoData sentinel (so max = 4294967295 on tiles that contain NoData); valid_min/valid_max exclude NoData only."
+conversion = "Inflate the zip member (CRC32 checked), parse the little-endian BigTIFF/TIFF IFD, assert 32-bit unsigned/LZW/Predictor 1/1000 m Mollweide/NoData 4294967295 and 1 <= width,height <= 1000, LZW-decode each 256x256x4-byte block, copy the in-image part of each block (edge blocks cropped, e.g. 256 -> 232 for 1000-cell tiles) into a row-major north-to-south, west-to-east frame, and write width*height*4 little-endian bytes."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 grid, row-major, native tile shape (shape recorded per sample in samples.jsonl)"
+sample_geometry = "2d_built_volume_raster_tile"
+sample_rank = 2
+sample_axes = ["y_north_to_south", "x_west_to_east"]
+natural_record_kind = "ghs_built_v_producer_tile"
+sample_count = 29
+total_size_bytes = 104360000
+output_path = "samples/jrc_ghsl_built_v_e2020_1km_volume_u32/ghs_built_v_e2020_1km_u32/"

@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "rijdendetreinen_nl_train_departure_delay_minutes_u8"
+name = "Rijden de Treinen Train Archive: Per-Stop Departure Delay (whole minutes) of Every Passenger Rail Service in the Netherlands, One Monthly Archive File per Sample, 2023-01..2026-11, UInt8"
+description = "Realized departure delay in whole minutes at each station stop of every passenger train service on the Dutch rail network (NS, Arriva, Blauwnet, R-net, RRReis, Breng, DB, NMBS, Eurobahn, VIAS, NS International, ...). Taken from the 'Stop:Departure delay' column of the Rijden de Treinen train archive, which records the NS real-time departure feed. One uint8 sample per published monthly file services-YYYY-MM.csv.gz for 2023-01..2026-11 (all 47 monthly files), in the publisher's row order (service, then stop within service). Rail-replacement services (bus and metro 'ipv trein'), completely cancelled services, cancelled departures and stops without a scheduled departure are dropped, and so are placeholder zeros without a real-time measurement behind them: (company, type) groups with no real-time coverage (>= 99.9% zeros) and network-wide feed-outage hours (>= 95% zeros)."
+homepage = "https://www.rijdendetreinen.nl/en/open-data/train-archive"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Rijden de Treinen, Train archive (Treinarchief), https://www.rijdendetreinen.nl/en/open-data/train-archive, monthly files services-2023-01.csv.gz .. services-2026-11.csv.gz."
+notes = "Train-archive page (checked 2026-12-16), section 'License and attribution': 'This dataset is released under the Creative Commons Attribution 4.0 license. This means that you can use the data for any purpose, as long as you mention Rijden de Treinen as the source.' The schema.org Dataset JSON-LD on the same page gives \"license\":\"https://creativecommons.org/licenses/by/4.0/\" for every services-*.csv.gz distribution. Attribution: credit 'Rijden de Treinen' as the source. download.sh re-checks the license text on every run."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official publisher open-data server (opendata.rijdendetreinen.nl), anonymous HTTPS, no mirrors. Rows describe scheduled train services and stations, not people."
+usage_notes = "Operational public-transport performance data; no personal data."
+
+[[origins]]
+id = "rdt_train_archive"
+name = "Rijden de Treinen open data, train archive (services)"
+url = "https://opendata.rijdendetreinen.nl/public/services/"
+type = "data_portal"
+notes = "nginx autoindex with annual roll-ups (2019-2025) and monthly files (2023-01..2026-11 on 2026-12-16). The publisher states the data is updated yearly and has re-issued older files (all 2023-2025-03 files carry an mtime of 13-Apr-2025). All 47 monthly files 2023-01..2026-11 are used. The annual roll-ups duplicate them and are never fetched."
+
+[[resources]]
+id = "monthly_services"
+origin = "rdt_train_archive"
+url = "https://opendata.rijdendetreinen.nl/public/services/services-<YYYY-MM>.csv.gz"
+type = "file"
+version = "files as listed on 2026-12-16 (2023-01..2025-03 mtime 13-Apr-2025; 2025-04..2026-11 published monthly on the 4th of the following month)"
+access = "Direct anonymous download, resumable (curl -C -)."
+size_bytes = 1531978839
+sha256 = ""
+local_path = "downloads/rijdendetreinen_nl_train_departure_delay_minutes_u8/services/"
+notes = "47 files pinned by exact size, nginx ETag and Last-Modified in scripts/pinned_files.tsv (HEAD on 2026-12-16). download.sh refuses a changed size or ETag (re-issued file) unless ALLOW_REISSUE=1. The publisher provides no checksums, so download.sh writes the sha256 of every file to downloads/<id>/download_inventory.tsv and enforces the pinned sha256 column where filled (2024-01..2025-12 from the first download on 2026-12-16, the 23 files added in repair 1 filled from their first download on 2026-12-16)."
+
+[[resources]]
+id = "train_archive_page"
+origin = "rdt_train_archive"
+url = "https://www.rijdendetreinen.nl/en/open-data/train-archive"
+type = "file"
+version = "2026-12-16 (222,302 bytes)"
+access = "Direct anonymous download."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/rijdendetreinen_nl_train_departure_delay_minutes_u8/train-archive.html"
+notes = "License statement and column documentation ('Stop:Departure delay: Departure delay in minutes. This column is empty when no departure was scheduled.'). Not byte-pinned because the page carries news banners. download.sh requires the CC BY 4.0 text and URL."
+
+[local_paths]
+downloads = "downloads/rijdendetreinen_nl_train_departure_delay_minutes_u8/"
+filtered = "filtered/rijdendetreinen_nl_train_departure_delay_minutes_u8/"
+index = "index/rijdendetreinen_nl_train_departure_delay_minutes_u8/"
+samples = "samples/rijdendetreinen_nl_train_departure_delay_minutes_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/rijdendetreinen_nl_train_departure_delay_minutes_u8/samples.jsonl"
+summary = "Download the 47 pinned monthly train-archive files (2023-01..2026-11). For each file, decode the CSV, drop replacement-service, cancelled and non-departure rows, then drop placeholder-zero rows from no-real-time (company, type) groups and feed-outage hours, and write the integer departure delay of every remaining stop as one uint8, in file order. One sample per month."
+deterministic_notes = "Rules live in scripts/rdt_delay.py (docstring), applied in order: rows without 20 fields are fatal; a replacement Service:Type containing 'bus' or 'ipv trein' (case-insensitive, dots ignored: 'Stopbus ipv trein', 'Snelbus ipv trein', 'Taxibus ipv trein', 'Metro ipv trein', 'Metro i.p.v. trein') drops the row; Service:Completely cancelled == 'true' drops it; Stop:Departure cancelled == 'true' drops it (those rows carry a filler 0); an empty Stop:Departure delay drops it (no scheduled departure, i.e. the terminal stop); a non-integer delay is fatal; a delay outside 0..255 is dropped and counted (fatal if more than 1e-3 of the candidate values; realized maximum 2.6e-4, mostly the day-wrap artifact of DB train 20236 in 2026-06..10, values 1440+delay). Then, per month over the rows kept so far (buffered, two passes): every (Service:Company, Service:Type) group with >= 1,000 rows and a zero share >= 0.999 is dropped (no real-time coverage; data-driven, not a hardcoded list); then every row whose scheduled-departure hour key Stop:Departure time[:13] (published local string, e.g. '2024-07-09T06') has >= 300 remaining rows and a zero share >= 0.95 is dropped (feed outage). Every drop is counted per month (rows_replacement_dropped, rows_no_realtime_group_dropped, rows_feed_outage_dropped, ...), and the dropped groups and hours are listed in ingest_stats.json and the verify log. All stops of international services (ICE, Eurostar, Nightjet, EuroCity, European Sleeper) are kept, including stops outside the Netherlands, identically in every month. Row order is the publisher's (service, then stop) and is never sorted. Each month needs >= 500,000 kept values, >= 20 distinct values and no value at >= 95%. verify.sh re-derives every sample with an independent zlib/line-splitter decode, header-name column lookup and its own implementation of the group and hour rules, then compares bytes, sha256, counts, every drop counter, the dropped group and hour lists, min/max and the manifest totals. It reports zero fraction (warning at >= 0.80), mean and lag-1 autocorrelation per month."
+
+[[series]]
+id = "departure_delay_minutes_u8"
+description = "One monthly train-archive file per sample: departure delay in whole minutes at every kept stop of every Dutch passenger rail service, in publisher order (service, then stop)."
+semantic_meaning = "Realized minus scheduled departure time, in whole minutes, of one train at one station stop, as reported by the NS real-time departure feed and archived by Rijden de Treinen. Placeholder zeros without a real-time measurement (replacement services, service groups without real-time coverage such as DB Stoptrein, and network-wide feed outages) are excluded. Within a service the delay is carried from stop to stop and grows or shrinks along the route, so the stream is run-structured: long zero runs from on-time services, punctuated by geometric-tailed excursions during disruptions."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source column is a plain integer literal in minutes. It is stored unchanged as one uint8. There is no scaling, rounding, resampling, sorting or gap filling."
+source_resources = ["monthly_services"]
+source_format = "gzip-compressed CSV (Rijden de Treinen train archive services-YYYY-MM.csv.gz, 20 columns, one row per stop of a service)"
+source_field = "Stop:Departure delay"
+filtered_input_path = "filtered/rijdendetreinen_nl_train_departure_delay_minutes_u8/ingest_stats.json"
+filtering = "All 47 monthly files 2023-01..2026-11, never the annual roll-ups. Dropped: rail-replacement service types (Service:Type containing 'bus' or 'ipv trein', case-insensitive, dots ignored), completely cancelled services, cancelled departures, stops without a scheduled departure, (company, type) groups with >= 1,000 rows and >= 99.9% zeros in the month (no real-time coverage; exactly DB/'Deutsche B' Stoptrein in every month 2023-01..2026-02 and nothing from 2026-03, when DB Stoptrein gained real-time data), and scheduled-departure hours with >= 300 rows and >= 95% zeros (feed outages, e.g. 2024-04-02T06..04-03T09 and 2024-07-08T21..07-11T08). All other service types are kept, including Sprinter, Stoptrein, Intercity, Sneltrein, Intercity direct, ICE, EuroCity, Eurocity Direct, Eurostar, Nightjet, European Sleeper, Extra trein and Speciale Trein, with all of their stops including foreign stops of international services."
+missing_value_policy = "An empty departure delay (no scheduled departure) is dropped, not filled. Cancelled departures and completely cancelled services are dropped, because their delay field is a filler 0. Placeholder zeros without a real-time measurement are dropped by deterministic rules: replacement services ('bus' or 'ipv trein' in Service:Type), no-real-time (company, type) groups (>= 1,000 rows, >= 99.9% zeros per month) and feed-outage hours (>= 300 rows, >= 95% zeros per scheduled-departure hour), each counted per month in the index. Partial-outage transition hours below the 95% cut (e.g. 2024-07-08T20 at 94.6%, 2024-07-11T09 at 92.6%) are kept, so a few thousand placeholder zeros remain at outage edges and in the isolated hour 2023-09-12T12 (94.5%). Delays outside 0..255 are dropped and counted per month in the index (rows_out_of_range_dropped). Malformed rows and non-integer delays are fatal. verify.sh applies the identical policy."
+conversion = "Decode each gzip CSV with the csv module, buffer the rows kept by the per-row rules, apply the per-month group and hour rules, and write int('Stop:Departure delay') as one unsigned byte per kept row, in file order. One file per month: samples/<id>/departure_delay_minutes_u8/services-YYYY-MM.bin."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw uint8"
+sample_geometry = "event_sequence"
+sample_rank = 1
+sample_axes = ["service_stop_record"]
+natural_record_kind = "publisher_monthly_train_archive_file"
+sample_count = 47
+total_size_bytes = 68935137
+output_path = "samples/rijdendetreinen_nl_train_departure_delay_minutes_u8/departure_delay_minutes_u8/"

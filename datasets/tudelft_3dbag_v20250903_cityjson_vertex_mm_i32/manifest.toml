@@ -1,0 +1,127 @@
+manifest_version = 1
+dataset_id = "tudelft_3dbag_v20250903_cityjson_vertex_mm_i32"
+name = "3DBAG v2025.09.03 CityJSON Tile Vertex Coordinates (int32 millimetre quanta)"
+description = "Native CityJSON 2.0 integer vertex coordinates (scale 0.001 m) of the nationwide Dutch 3DBAG building models, one sample per quadtree leaf tile, emitted as two homogeneous int32 series: vertex height Z and vertex easting X."
+homepage = "https://3dbag.nl/en/download"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "3DBAG door de 3D geoinformation onderzoeksgroep (TU Delft) en 3DGI, release v2025.09.03, https://3dbag.nl"
+notes = "The release metadata (https://3dbag.fsn1.your-objectstorage.com/v20250903/metadata.json, identificationInfo.resourceConstraints) links http://creativecommons.org/licenses/by/4.0/ with the attribution text 'Naamensvermelding verplicht, 3DBAG door de 3D geoinformation onderzoeksgroep (TU Delft) en 3DGI'; the abstract states '3DBAG is open data'. download.sh re-checks the CC BY 4.0 href in the downloaded metadata.json."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official 3DBAG release objects on the project's public Hetzner object storage; building geometry reconstructed from public BAG footprints and AHN airborne lidar. No mirrors."
+usage_notes = "Only integer vertex coordinates are emitted. Building attributes (BAG identifiers, construction year, roof statistics) and the boundary topology are not emitted."
+
+[[origins]]
+id = "3dbag_object_storage"
+name = "3DBAG release v20250903 object storage"
+url = "https://3dbag.fsn1.your-objectstorage.com/v20250903/"
+type = "bucket"
+notes = "Public anonymous HTTPS object storage linked from https://3dbag.nl/en/download; tile URLs are listed in the release tile_index.fgb (column cj_download)."
+
+[[resources]]
+id = "tile_index"
+origin = "3dbag_object_storage"
+url = "https://3dbag.fsn1.your-objectstorage.com/v20250903/tile_index.fgb"
+type = "file"
+version = "v20250903 (last-modified 2026-10-23)"
+access = "Direct public download."
+size_bytes = 3330872
+sha256 = "aef4d4b259692a4a5f8303187ad07dc202c2086a14186f17d8373e47d24d4fb9"
+local_path = "downloads/tudelft_3dbag_v20250903_cityjson_vertex_mm_i32/tile_index.fgb"
+notes = "FlatGeobuf with 8,941 non-overlapping quadtree leaf tiles (levels 3-10) and columns tile_id, cj_sha256, cj_download. Used to derive and re-check the tile selection and the per-tile SHA-256; not a sample source."
+
+[[resources]]
+id = "release_metadata"
+origin = "3dbag_object_storage"
+url = "https://3dbag.fsn1.your-objectstorage.com/v20250903/metadata.json"
+type = "file"
+version = "v2025.09.03"
+access = "Direct public download."
+size_bytes = 6313
+sha256 = ""
+local_path = "downloads/tudelft_3dbag_v20250903_cityjson_vertex_mm_i32/metadata.json"
+notes = "License and lineage evidence; edition and CC BY 4.0 href are asserted, bytes are not pinned."
+
+[[resources]]
+id = "cityjson_tiles"
+origin = "3dbag_object_storage"
+url = "https://3dbag.fsn1.your-objectstorage.com/v20250903/tiles/"
+type = "file"
+version = "v20250903; 640 tiles listed in sources.tsv"
+access = "Direct public download of 640 pinned <L>-<X>-<Y>.city.json.gz objects."
+size_bytes = 819191221
+sha256 = ""
+local_path = "downloads/tudelft_3dbag_v20250903_cityjson_vertex_mm_i32/tiles/"
+notes = "Each tile pinned in sources.tsv by byte size, S3 ETag MD5 and the official cj_sha256 from tile_index.fgb."
+
+[local_paths]
+downloads = "downloads/tudelft_3dbag_v20250903_cityjson_vertex_mm_i32/"
+filtered = "filtered/tudelft_3dbag_v20250903_cityjson_vertex_mm_i32/"
+index = "index/tudelft_3dbag_v20250903_cityjson_vertex_mm_i32/"
+samples = "samples/tudelft_3dbag_v20250903_cityjson_vertex_mm_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/tudelft_3dbag_v20250903_cityjson_vertex_mm_i32/samples.jsonl"
+summary = "Fetch 640 pinned 3DBAG CityJSON 2.0 tiles, decompress and parse each, assert transform.scale = 0.001 and int32 vertices, and write the native integer Z and X vertex components of each tile as separate little-endian int32 samples."
+deterministic_notes = "Selection: the 8,941 tile_index.fgb features in packed Hilbert R-tree leaf order, taking index (2i+1)*8941//1280 for i = 0..639 (evenly spaced along the Hilbert curve, so evenly spread across the country; all tiles are leaves, so no coverage is duplicated). check-index re-derives this selection from the local tile_index.fgb on every download/build/verify. Tiles are validated by size, ETag MD5 and official SHA-256. Vertices are written in source order without dedup, re-offsetting or sorting; per-tile transform.translate is recorded in samples.jsonl (transform_translate) and filtered/tile_stats.json, never as a sample. verify re-decodes every tile with a separate struct-packing path, compares bytes, checks dequantized coordinates against metadata.geographicalExtent, rejects constant or duplicate samples, and checks manifest counts."
+
+[[series]]
+id = "vertex_z_mm_i32"
+description = "3DBAG tile vertex heights as native CityJSON integer quanta (1 mm)."
+semantic_meaning = "Vertical coordinate of every vertex in one 3DBAG tile's shared vertex list: NAP height = value * 0.001 m + transform.translate[2]. LoD0 footprints sit at a constant level (z = 0 m NAP), LoD1.2/1.3/2.2 solids at ground, eave and ridge levels, so the stream is piecewise constant with runs per building."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The CityJSON 'vertices' integers are emitted unchanged; CityJSON binary encodings (e.g. FlatCityBuf) store them as int32. The per-tile translate (about the mid-height of the tile's extent) makes typical values small: per-tile max |z| ranges from about 4,000 to 102,506 mm; 565 of 640 tiles fit in int16 (median per-tile max |z| 15,691)."
+source_resources = ["cityjson_tiles"]
+source_format = "CityJSON 2.0 (gzip) with quantized vertices"
+source_field = "vertices[i][2]"
+filtered_input_path = "filtered/tudelft_3dbag_v20250903_cityjson_vertex_mm_i32/tile_stats.json"
+filtering = "All vertices of each selected tile, in source order (object order; LoD1.2/1.3/2.2 share vertices, LoD0 footprints have their own)."
+missing_value_policy = "None expected. A non-integer, non-int32, or malformed vertex, a scale other than 0.001, or a constant sample fails the recipe; nothing is dropped or imputed."
+conversion = "gzip.decompress, json.loads, take integer component 2 of each vertex, write as little-endian int32."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian int32 array"
+sample_geometry = "city_model_tile_vertex_list_component"
+sample_rank = 1
+sample_axes = ["cityjson_vertex_index"]
+natural_record_kind = "3dbag_quadtree_tile_cityjson_vertex_list"
+sample_count = 640
+total_size_bytes = 138277812
+output_path = "samples/tudelft_3dbag_v20250903_cityjson_vertex_mm_i32/vertex_z_mm_i32/"
+
+[[series]]
+id = "vertex_x_mm_i32"
+description = "3DBAG tile vertex eastings as native CityJSON integer quanta (1 mm)."
+semantic_meaning = "Easting of every vertex in one 3DBAG tile's shared vertex list: RD New easting = value * 0.001 m + transform.translate[0]. Values are offsets from the tile centre and span the tile width (about +-0.25 km at level 10 up to several km at levels 5-7)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "CityJSON 'vertices' integers emitted unchanged. Northing (component 1) is omitted as a statistically symmetric sibling of easting."
+source_resources = ["cityjson_tiles"]
+source_format = "CityJSON 2.0 (gzip) with quantized vertices"
+source_field = "vertices[i][0]"
+filtered_input_path = "filtered/tudelft_3dbag_v20250903_cityjson_vertex_mm_i32/tile_stats.json"
+filtering = "All vertices of each selected tile, in source order."
+missing_value_policy = "None expected. A non-integer, non-int32, or malformed vertex, a scale other than 0.001, or a constant sample fails the recipe; nothing is dropped or imputed."
+conversion = "gzip.decompress, json.loads, take integer component 0 of each vertex, write as little-endian int32."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian int32 array"
+sample_geometry = "city_model_tile_vertex_list_component"
+sample_rank = 1
+sample_axes = ["cityjson_vertex_index"]
+natural_record_kind = "3dbag_quadtree_tile_cityjson_vertex_list"
+sample_count = 640
+total_size_bytes = 138277812
+output_path = "samples/tudelft_3dbag_v20250903_cityjson_vertex_mm_i32/vertex_x_mm_i32/"

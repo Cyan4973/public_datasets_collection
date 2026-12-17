@@ -1,0 +1,114 @@
+manifest_version = 1
+dataset_id = "pubchem_cid_monoisotopic_mass_f64"
+name = "PubChem Compound Monoisotopic Mass per 500k-CID Block (Monthly 2026-12-01) Float64"
+description = "PubChem-computed monoisotopic mass (Da) of every live compound, in CID order, from the CID-Mass table of the PubChem Compound Monthly snapshot 2026-12-01; one float64 sample per complete 500,000-CID compound block of a pinned leading byte-range prefix."
+homepage = "https://pubchem.ncbi.nlm.nih.gov/"
+
+[license]
+name = "NCBI public data, no restrictions (PubChem FTP Fair Use Disclaimer)"
+spdx = "LicenseRef-NCBI-No-Restrictions"
+url = "https://ftp.ncbi.nlm.nih.gov/pubchem/README"
+citation = "Kim S, et al. PubChem 2025 update. Nucleic Acids Res. PubChem, National Center for Biotechnology Information, https://pubchem.ncbi.nlm.nih.gov/."
+notes = "PubChem FTP README, Fair Use Disclaimer: 'NCBI itself places no restrictions on the use or distribution of the data contained therein.' The submitter-rights caveat concerns deposited data; monoisotopic mass is computed by PubChem from the standardized structure, not deposited. download.sh re-checks the disclaimer text on every run."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NCBI PubChem FTP (Compound/Monthly/2026-12-01/Extras); no mirrors. Only one computed numeric column is emitted: no structures, names, formulas or identifiers."
+usage_notes = "Public computed chemistry property table appropriate for reproducible numeric dataset collection."
+
+[[origins]]
+id = "pubchem_ftp"
+name = "PubChem FTP, Compound Monthly snapshot 2026-12-01"
+url = "https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/Monthly/2026-12-01/Extras/"
+type = "data_portal"
+notes = "PubChem keeps only a few monthly snapshots (2026-09-01, 2026-10-18, 2026-11-01, 2026-12-01 at authoring time); 2026-12-01 will rotate out within months and the recipe must then be re-pinned. download.sh fails with an explicit rotation hint on HTTP 404."
+
+[[resources]]
+id = "cid_mass_prefix"
+origin = "pubchem_ftp"
+url = "https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/Monthly/2026-12-01/Extras/CID-Mass.gz"
+type = "bounded_byte_range_selection"
+version = "Compound Monthly 2026-12-01 (Last-Modified Tue, 01 Dec 2026 10:01:48 GMT)"
+access = "HTTP Range request bytes=0-671088639 (640 MiB leading prefix), resumable by re-requesting from the current length. Full-object identity checked before download: HEAD Content-Length 1395883350 and published MD5 6936e32875695984c0fa2cf8d1b3f3a6 (CID-Mass.gz.md5)."
+size_bytes = 671088640
+sha256 = "d60049bb89a7a32e8cffa3062162f2f720aa00938240f78d25d69fbdd958d7ff"
+local_path = "downloads/pubchem_cid_monoisotopic_mass_f64/CID-Mass.prefix.gz"
+notes = "Gzip text, one line per live compound: CID TAB formula TAB monoisotopic mass TAB exact mass, sorted by CID. The truncated tail is tolerated: only complete lines are decoded and only blocks proven complete by a later CID are emitted. The prefix SHA-256 (pinned after the first validated download) is enforced by download.sh."
+
+[[resources]]
+id = "cid_mass_md5"
+origin = "pubchem_ftp"
+url = "https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/Monthly/2026-12-01/Extras/CID-Mass.gz.md5"
+type = "file"
+version = "2026-12-01"
+access = "Direct public download; must list 6936e32875695984c0fa2cf8d1b3f3a6 for CID-Mass.gz."
+size_bytes = 46
+sha256 = ""
+local_path = "downloads/pubchem_cid_monoisotopic_mass_f64/CID-Mass.gz.md5"
+notes = "Snapshot identity of the full object the prefix is cut from."
+
+[[resources]]
+id = "readme_extras"
+origin = "pubchem_ftp"
+url = "https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/Monthly/2026-12-01/Extras/README-Extras"
+type = "file"
+version = "2026-04-15"
+access = "Direct public download."
+size_bytes = 9215
+sha256 = "25cb8d5b4774b5be54bba8f9ddc91c1d7578afd7e9167c5ab3f6e77b05a1dbc4"
+local_path = "downloads/pubchem_cid_monoisotopic_mass_f64/README-Extras"
+notes = "Documents CID-Mass.gz: 'CID, tab, formula, tab, monoisotopic mass, tab, exact mass on each line.'"
+
+[[resources]]
+id = "pubchem_ftp_readme"
+origin = "pubchem_ftp"
+url = "https://ftp.ncbi.nlm.nih.gov/pubchem/README"
+type = "file"
+version = "accessed 2026-12-16"
+access = "Direct public download; the Fair Use Disclaimer sentence is checked by download.sh."
+size_bytes = 2245
+sha256 = "1e6b69ec566f1d5e76a0ab43d979a6b58129090d269ecbaea6ffb5d4aaf855cf"
+local_path = "downloads/pubchem_cid_monoisotopic_mass_f64/pubchem_README"
+notes = "License evidence. Not hash-enforced (the top-level README may be edited); the disclaimer text is enforced."
+
+[local_paths]
+downloads = "downloads/pubchem_cid_monoisotopic_mass_f64/"
+filtered = "filtered/pubchem_cid_monoisotopic_mass_f64/"
+index = "index/pubchem_cid_monoisotopic_mass_f64/"
+samples = "samples/pubchem_cid_monoisotopic_mass_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/pubchem_cid_monoisotopic_mass_f64/samples.jsonl"
+summary = "Fetch a pinned 640 MiB leading byte-range prefix of the 2026-12-01 CID-Mass.gz, stream-decompress it with zlib, parse column 3 (monoisotopic mass) of every complete line, and emit one little-endian float64 array per complete 500,000-CID compound block (PubChem's Compound_XXXXXXXXX_YYYYYYYYY shard convention)."
+deterministic_notes = "Deterministic given the pinned snapshot and prefix length: rows are kept in source (CID) order; block b holds CIDs b*500000+1..(b+1)*500000; a block is emitted only if a later CID was decoded from a complete line (so the truncated final block is dropped) and it holds at least 1,000 values. download.sh rejects a payload unless the full object has the pinned size and published MD5, the prefix is a gzip stream whose first row is CID 1 (C9H17NO4, 203.11575802), every complete row has 4 tab fields with strictly increasing integer CIDs, at least 98% of formula-checkable rows (CID % 31 == 0, elements H C N O S P F Cl Br I Si B Se Na K) have a monoisotopic mass within 1e-4 Da of the formula sum, and at least 50 complete blocks are present. Index min/max are computed from the stored float64 values; each row carries the block name, CID range, first/last CID, skipped-row count, distinct count and SHA-256."
+
+[[series]]
+id = "pubchem_monoisotopic_mass_da_f64"
+description = "PubChem-computed monoisotopic mass of each live compound, in CID order, one sample per 500,000-CID block."
+semantic_meaning = "Monoisotopic mass in daltons (sum of the most-abundant-isotope masses of the standardized structure's atoms, as computed by PubChem) of every live compound in the block, ordered by CID. Values span about 1 to 60,000 Da (realized 1.00783 to 59,750.748); isomers share a value, so exact repeats are frequent."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "PubChem publishes the mass as decimal text with up to 11 significant digits; each token is parsed once with Python float() (correctly rounded IEEE-754 binary64). The values are not float32-representable, so float64 is the native width. Column 4 (exact mass) equals column 3 in about 97% of rows and is deliberately not emitted (sibling clone); CID and formula are not emitted."
+source_resources = ["cid_mass_prefix"]
+source_format = "gzip-compressed tab-separated text table PubChem CID-Mass (CID, formula, monoisotopic mass, exact mass)"
+source_field = "column 3: monoisotopic mass (Da)"
+filtered_input_path = "filtered/pubchem_cid_monoisotopic_mass_f64/ingest_stats.json"
+filtering = "All rows of complete 500,000-CID blocks in the pinned prefix; the incomplete final block of the prefix and any block with fewer than 1,000 values are not emitted (both logged in ingest_stats.json)."
+missing_value_policy = "Rows with an empty, unparsable, non-finite or non-positive mass are skipped and counted per block (skipped_rows in the index, totals in ingest_stats.json); verify.sh applies the same rule. Malformed rows (not 4 fields, non-integer or non-increasing CID) are fatal. No imputation."
+conversion = "float(column 3 text) -> IEEE-754 binary64, written little-endian in CID order; one .bin per block named Compound_<first CID>_<last CID> (9-digit, PubChem SDF shard naming)."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "1d_sequence"
+sample_rank = 1
+sample_axes = ["compound_cid_order"]
+natural_record_kind = "pubchem_500k_cid_compound_block"
+sample_count = 205
+total_size_bytes = 499346688
+output_path = "samples/pubchem_cid_monoisotopic_mass_f64/pubchem_monoisotopic_mass_da_f64/"

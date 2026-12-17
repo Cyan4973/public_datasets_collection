@@ -1,0 +1,104 @@
+manifest_version = 1
+dataset_id = "dvsa_mot_test_odometer_mileage_u32"
+name = "DVSA/DfT Anonymised MOT Tests and Results 2010 (Great Britain): Per-Test Recorded Odometer Reading (test_mileage), One Test Day per Sample, UInt32"
+description = "Odometer reading recorded by the MOT tester at every periodic roadworthiness test conducted in Great Britain in calendar year 2010, from the Department for Transport's anonymised MOT test result file test_result_2010.txt.gz (OGL v3.0). Each test day becomes one raw little-endian uint32 sample holding that day's non-empty test_mileage values in source file order."
+homepage = "https://www.data.gov.uk/dataset/e3939ef8-30c7-4ca8-9c7c-ad9475cc9b2f/anonymised_mot_test"
+
+[license]
+name = "Open Government Licence v3.0"
+spdx = "OGL-UK-3.0"
+url = "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+evidence_url = "https://www.data.gov.uk/dataset/e3939ef8-30c7-4ca8-9c7c-ad9475cc9b2f/anonymised_mot_test"
+evidence_quote = "data.gov.uk catalogue record anonymised_mot_test (publisher Department for Transport): license_id 'uk-ogl', license_title 'UK Open Government Licence (OGL)'. The dataset page reads 'Licence: UK Open Government Licence (OGL) ... Open Government Licence v3.0, except where otherwise stated. (c) Crown copyright'."
+citation = "Department for Transport / Driver and Vehicle Standards Agency, Anonymised MOT tests and results, data.gov.uk dataset e3939ef8-30c7-4ca8-9c7c-ad9475cc9b2f. Contains public sector information licensed under the Open Government Licence v3.0."
+notes = "download.sh re-fetches the CKAN package_show record on every run and fails unless license_id is still 'uk-ogl' and the 2010 file and user guide are still listed resources."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official DfT download host data.dft.gov.uk, linked from the data.gov.uk catalogue record. The published file is already anonymised by the publisher (pseudonymous vehicle_id, postcode area only)."
+usage_notes = "Only test_date (sample boundary) and test_mileage (payload) are used. vehicle_id, test_id, postcode_area, make, model, colour and other columns are never emitted; class and type are only tallied in ingest statistics."
+
+[[origins]]
+id = "dft_anonymised_mot"
+name = "Department for Transport, Anonymised MOT tests and results (data.dft.gov.uk)"
+url = "https://data.dft.gov.uk/anonymised-mot-test/"
+type = "data_portal"
+version = "2005-2016 yearly test_result files (static; catalogue metadata_modified 2024-02-29)"
+notes = "Yearly pipe-separated gzip text files 2005-2016; 2017+ are zips using Deflate64 and are not used. The host ignores Range requests and answers HEAD with 405."
+
+[[resources]]
+id = "test_result_2010"
+origin = "dft_anonymised_mot"
+url = "https://data.dft.gov.uk/anonymised-mot-test/test_data/test_result_2010.txt.gz"
+type = "file"
+version = "2010 (gzip member name test_result_2010.txt, mtime 2017-09-02)"
+access = "Direct public download; no Range support, so each attempt restarts from zero into a .part file with stall detection; size checked, gzip -t integrity, exact header and early-row format checked."
+size_bytes = 1018342757
+sha256 = "b3a730544a67bcf4dc98c1f083e9292e1c64af876a656658049dc9aa3d9bde04"
+local_path = "downloads/dvsa_mot_test_odometer_mileage_u32/test_result_2010.txt.gz"
+notes = "Header: test_id|vehicle_id|test_date|test_class_id|test_type|test_result|test_mileage|postcode_area|make|model|colour|fuel_type|cylinder_capacity|first_use_date. sha256 pinned in download.sh, verify.sh and here."
+
+[[resources]]
+id = "user_guide"
+origin = "dft_anonymised_mot"
+url = "https://data.dft.gov.uk/anonymised-mot-test/test_data/mot-testing-data-user-guide-v5.1.odt"
+type = "file"
+version = "v5.1"
+access = "Direct public download; sha256-pinned and content-checked."
+size_bytes = 73606
+sha256 = "af4739c48e4e172811110fdfe0d115391d68861d7cd4e14bc04f3d9987974ad2"
+local_path = "downloads/dvsa_mot_test_odometer_mileage_u32/mot-testing-data-user-guide-v5.1.odt"
+notes = "Defines Test Mileage as 'Mileage recorded at point of test' (TESTMILEAGE INT UNSIGNED) and states that before 2022 the field 'sometimes holds a value that is actually kilometres rather than miles'; no correction exists for earlier data."
+
+[[resources]]
+id = "catalogue_record"
+origin = "dft_anonymised_mot"
+url = "https://ckan.publishing.service.gov.uk/api/action/package_show?id=e3939ef8-30c7-4ca8-9c7c-ad9475cc9b2f"
+type = "api_query_result"
+version = "live"
+access = "Direct public JSON; content-checked for licence and resource listing."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/dvsa_mot_test_odometer_mileage_u32/package_show.json"
+notes = "Licence evidence (license_id uk-ogl)."
+
+[local_paths]
+downloads = "downloads/dvsa_mot_test_odometer_mileage_u32/"
+filtered = "filtered/dvsa_mot_test_odometer_mileage_u32/"
+index = "index/dvsa_mot_test_odometer_mileage_u32/"
+samples = "samples/dvsa_mot_test_odometer_mileage_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/dvsa_mot_test_odometer_mileage_u32/samples.jsonl"
+summary = "Fetch the 2010 anonymised MOT test result file, stream it line by line with gzip.open, and for each test day emit that day's non-empty test_mileage integers as one raw little-endian uint32 sample in file order."
+deterministic_notes = "Input size and sha256 pinned. scripts/build_mileage.py requires the exact 14-column header and 14 fields on every row, test_date of the form 2010-MM-DD, test_date never decreasing in file order and no date occurring in two separate runs (fatal otherwise). Empty test_mileage is dropped and counted per day; any non-decimal or > 2^32-1 value is fatal; all integer values are kept, including 0 and 999999 placeholders, whose counts are recorded per day. Median sample >= 1,000 values, non-constant samples and <= 1e9 primary bytes are enforced. Index rows carry test_date, source_rows, empty_mileage_rows, zero_values, value_999999, min, max, distinct and sha256; filtered/<id>/ingest_stats.json holds totals plus test_class_id and test_type tallies. scripts/verify_mileage.py re-derives every sample with a separate decoder (raw zlib over all gzip members, manual line splitting, struct '<I'), requires byte equality, re-checks all index fields, date order, row accounting, stray files, floors and the manifest totals."
+
+[[series]]
+id = "test_mileage_u32"
+description = "Odometer reading recorded at each MOT test conducted on one day of 2010 in Great Britain."
+semantic_meaning = "Vehicle odometer reading (lifetime distance, nominally miles) as entered or validated by the MOT tester at the point of test, one value per test record. Dense integers from 0 to 999,999 with a broad, skewed distribution set by fleet age; about half the values exceed 65,535, so the upper 16 bits are used. All test classes (mostly class 4 cars/light vans, also class 7 goods vehicles, class 1/2 motorcycles, class 3/5) and test types (normal tests NT and retests RT) are kept: it is the same tester-recorded odometer quantity in all of them; class and type tallies are recorded in ingest_stats.json. The pre-2017 schema has no unit field: per the DfT user guide, before 2022 the field sometimes holds a kilometre reading rather than miles, and no correction was applied, so a minority of values may be km."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native source integer (user guide: TESTMILEAGE INT UNSIGNED), parsed from decimal text and stored unchanged as uint32; no rescaling, unit conversion or filtering of placeholder values."
+source_resources = ["test_result_2010", "user_guide"]
+source_format = "gzip-compressed pipe-separated UTF-8 text table with header (test_result_2010.txt.gz)"
+source_field = "test_mileage"
+filtered_input_path = "filtered/dvsa_mot_test_odometer_mileage_u32/ingest_stats.json"
+filtering = "All rows of the 2010 file are read. Rows with empty test_mileage are dropped and counted (per day and in total). No other filter: 0, 999999 and other placeholder-like readings are kept as source values and counted (realized 2010: 36,134,920 rows, 428,765 empty dropped, 0 zero values, 218 values of 999999). test_id, vehicle_id, postcode_area, make, model and the other columns are not emitted."
+missing_value_policy = "Empty test_mileage = missing: dropped, counted per day (index empty_mileage_rows) and in total. No sentinel is written. Non-decimal mileage, values > 2^32-1, wrong field counts, a test_date outside 2010, a date regression or a date appearing in two separate runs are fatal."
+conversion = "int(test_mileage) range-checked to [0, 2^32), appended in file order; one sample per test_date run, written as raw little-endian uint32: samples/<id>/test_mileage_u32/YYYY-MM-DD.u32."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "one_value_per_mot_test_with_recorded_mileage_on_one_day"
+sample_rank = 1
+sample_axes = ["mot_test_record_in_file_order"]
+natural_record_kind = "mot_test_day"
+sample_count = 365
+total_size_bytes = 142824620
+output_path = "samples/dvsa_mot_test_odometer_mileage_u32/test_mileage_u32/"

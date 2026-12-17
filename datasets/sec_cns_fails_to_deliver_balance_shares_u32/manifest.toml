@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "sec_cns_fails_to_deliver_balance_shares_u32"
+name = "SEC Fails-to-Deliver (NSCC CNS) Per-Security Per-Settlement-Date Share Balances UInt32"
+description = "QUANTITY (FAILS) column of every SEC fails-to-deliver half-month file from July 2009 (cnsfails200907a) to November 2026 (cnsfails202611b): the aggregate net balance of shares that failed to be delivered, per US equity security (CUSIP) per settlement date, as recorded in NSCC's Continuous Net Settlement system. One uint32 sample per half-month file in native row order."
+homepage = "https://www.sec.gov/data-research/sec-markets-data/fails-deliver-data"
+
+[license]
+name = "US federal government work; SEC website public information"
+spdx = "LicenseRef-US-Government-Public-Information"
+url = "https://www.sec.gov/privacy"
+citation = "U.S. Securities and Exchange Commission, Fails-to-Deliver Data, https://www.sec.gov/data-research/sec-markets-data/fails-deliver-data"
+notes = "sec.gov policy (Website Dissemination): 'Information presented on sec.gov is considered public information and may be copied or further distributed by users of the web site without the SEC's permission. Please consider appropriate citation to the SEC as the source.' download.sh re-fetches the policy page and fails if the statement disappears. Same licensing basis as the accepted sec_midas_stock_day_cancel_messages_u32."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official sec.gov download links scraped from the Fails-to-Deliver Data page on 2026-12-16; no mirrors. Aggregate per-security settlement-fail balances over all NSCC members; no personal or member-level data."
+usage_notes = "Cite the SEC as the source. Only QUANTITY (FAILS) is emitted; SETTLEMENT DATE, CUSIP, SYMBOL, DESCRIPTION and PRICE are dropped. The SEC notes it cannot guarantee the accuracy of the data and that a fails balance is not evidence of naked short selling."
+
+[[origins]]
+id = "sec_ftd"
+name = "SEC Fails-to-Deliver Data"
+url = "https://www.sec.gov/data-research/sec-markets-data/fails-deliver-data"
+type = "data_portal"
+notes = "The listing page links one zip per half-month under four path prefixes: /files/data/fails-deliver-data/ (218), /files/data/frequently-requested-foia-document-fails-deliver-data/ (191, mostly 2009-2017), /files/node/add/data_distribution/ (6, 2020-02a..2020-04b) and /files/data/other/fails-deliver-data/ (3: 202308b_0, 202605a, 202605b). Guessing paths gives 404s, so every URL is pinned from the page."
+
+[[resources]]
+id = "cns_fails_halfmonth_zips"
+origin = "sec_ftd"
+url = "https://www.sec.gov/files/data/fails-deliver-data/"
+type = "archive"
+version = "418 half-month files 200907a..202611b as listed on 2026-12-16"
+access = "Direct public HTTPS download with a declared User-Agent (SEC requirement), <= ~3 requests/s. Exact URL, Content-Length, Last-Modified (HEAD on 2026-12-16; no ETags served), realized member name and SHA-256 (first full download 2026-12-16) of each file are pinned in resources.tsv; download.sh and verify.sh enforce size and SHA-256."
+size_bytes = 550038255
+sha256 = ""
+local_path = "downloads/sec_cns_fails_to_deliver_balance_shares_u32/"
+notes = "Each zip holds a single deflated member, normally cnsfailsYYYYMMx.txt (names vary: 201305a/201305b/201306b 'cnsfail...txt', 202204b 'SEC Failed To Deliver April 2022 second half.txt', and 89 members from 202205b onward 'cnsfailsYYYYMMx' without extension, 93 non-canonical in all; any single member is accepted, its name is informational, and identity is checked from content: header, settlement dates within the month, trailer count) (latin-1; CRLF line ends in early files such as 200907a, LF in later ones such as 201910a and 202308b; both handled). Exactly one link per half-month exists on the page; the two '_0'-suffixed names (cnsfails201910a_0.zip, cnsfails202308b_0.zip) are the only copies listed for those periods and are taken as-is. Period key = YYYYMM + a/b from the file name; the scripts require exactly one file per key over 200907a..202611b."
+
+[[resources]]
+id = "sec_policy_page"
+origin = "sec_ftd"
+url = "https://www.sec.gov/privacy"
+type = "file"
+version = "fetched at download time"
+access = "Direct public download; checked for the Website Dissemination statement."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/sec_cns_fails_to_deliver_balance_shares_u32/meta/sec_privacy.html"
+notes = "License evidence only; not a numeric source."
+
+[local_paths]
+downloads = "downloads/sec_cns_fails_to_deliver_balance_shares_u32/"
+filtered = "filtered/sec_cns_fails_to_deliver_balance_shares_u32/"
+index = "index/sec_cns_fails_to_deliver_balance_shares_u32/"
+samples = "samples/sec_cns_fails_to_deliver_balance_shares_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/sec_cns_fails_to_deliver_balance_shares_u32/samples.jsonl"
+summary = "Download the 418 pinned half-month fails-to-deliver zips, read the QUANTITY (FAILS) field of each pipe-delimited member in native row order, and emit one little-endian uint32 sample per half-month file."
+deterministic_notes = "resources.tsv pins URL, size and Last-Modified of every half-month 200907a..202611b; the scripts require that exact contiguous key list with no duplicates. download.sh checks size, zip CRC, the single member, the exact header, per-line policy and trailer consistency. build.sh (line-split parser) fails on header mismatch, a quantity >= 2^32, a malformed settlement date, >0.1% skipped/dropped data lines, >1% rows outside the file's month, trailer record count != data lines, or (when nothing was skipped) trailer total != sum of quantities; it also fails if two samples are byte-identical. verify.sh re-derives every sample with an independent regex parser and compares bytes, value counts, skip/drop counts, index min/max/median/distinct, sample sha256, manifest sample_count and total_size_bytes, and rejects samples that are constant, have < 1000 values or < 100 distinct values, or have no value above 65535."
+
+[[series]]
+id = "sec_cns_ftd_quantity_u32"
+description = "Per-security per-settlement-date aggregate net balance of shares failed to deliver (SEC/NSCC CNS QUANTITY (FAILS))."
+semantic_meaning = "For one US equity security (CUSIP) on one settlement date, the aggregate net balance of shares that failed to be delivered as recorded in NSCC's Continuous Net Settlement system, aggregated over all NSCC members (a balance level outstanding, not a daily flow). Unit: shares. Since 2008-09-16 every security with a non-zero balance is listed (no 10,000-share threshold), so the whole July 2009+ range is one inclusion regime."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Published as plain decimal integers; stored unchanged as uint32. Realized: every sample has min 1; per-sample medians 568-1,951; overall max 1,010,000,000; 5.57% of all values above 65535 (>= 3.5% in every sample), so the upper bytes are used."
+source_resources = ["cns_fails_halfmonth_zips"]
+source_format = "ZIP-compressed pipe-delimited text (cnsfailsYYYYMMx.txt; header SETTLEMENT DATE|CUSIP|SYMBOL|QUANTITY (FAILS)|DESCRIPTION|PRICE; two trailer lines)"
+source_field = "QUANTITY (FAILS)"
+filtered_input_path = "filtered/sec_cns_fails_to_deliver_balance_shares_u32/ingest_stats.json"
+filtering = "All 418 half-month files 200907a..202611b, all data rows, QUANTITY (FAILS) only. Pre-July-2009 monthly/quarterly archives are not used (different packaging; pre-2008-09-16 data also truncated at 10,000 shares). PRICE (prior close, a different quantity), CUSIP, SYMBOL, DESCRIPTION and SETTLEMENT DATE are not emitted."
+missing_value_policy = "Header line and the 'Trailer record count N' / 'Trailer total quantity of shares S' lines are metadata; empty lines are ignored. A data line with a field count other than 6 (embedded pipe) or a non-digit QUANTITY is skipped and counted per file (skipped_bad_fieldcount, skipped_bad_quantity); a QUANTITY of 0 is dropped and counted (zero_quantity_dropped). If the skipped+dropped total exceeds 0.1% of a file's data lines the build fails. No imputation or zero-fill. A value >= 2^32 or a malformed settlement date on a kept row is fatal. verify.sh applies the same policy with an independent parser and checks the counts match the index. Realized: 0 zeros, 0 out-of-month rows, 2 skipped lines of 23,866,677 (both in 202104b: description 'DMY TECHNOLOGY GROUP INC IV | ' has an embedded pipe; the trailer total including them matches the file)."
+conversion = "Python zipfile (CRC-checked) -> latin-1 decode -> split lines, strip one trailing CR, split on '|', require 6 fields, take field index 3 when all ASCII digits, int(), pack with array('I') in little-endian order. One sample per half-month file, rows in native file order (settlement date, then CUSIP); files are neither re-sorted nor concatenated. Sample file name samples/.../cnsfailsYYYYMMx.bin by period key."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 vector"
+sample_geometry = "halfmonth_file_security_settlement_date_rows"
+sample_rank = 1
+sample_axes = ["security_settlement_date_row"]
+natural_record_kind = "sec_fails_to_deliver_halfmonth_release_file"
+sample_count = 418
+total_size_bytes = 95466700
+output_path = "samples/sec_cns_fails_to_deliver_balance_shares_u32/sec_cns_ftd_quantity_u32/"

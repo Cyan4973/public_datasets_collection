@@ -1,0 +1,96 @@
+manifest_version = 1
+dataset_id = "mutopia_lilypond_midi_event_delta_ticks_u16"
+name = "Mutopia Project LilyPond-Engraved Scores: SMF Event Delta Times at 384 PPQ (uint16)"
+description = "Per-event delta times (ticks since the previous event of the same MTrk chunk, 384 ticks per quarter note) of every track event of the Standard MIDI Files that LilyPond exported for the Mutopia Project's free classical scores. One uint16 sample per MIDI file (whole piece, or one \\score movement of a multi-score piece). Scope: the 2,118 catalogue pieces that link a MIDI resource that still exists, all fetched; 1,911 MIDI files from 1,083 pieces are kept after the exclusion rules (the 1,000-event floor included)."
+homepage = "https://www.mutopiaproject.org/"
+
+[license]
+name = "Per piece: Public Domain dedication, Creative Commons Attribution 2.5/3.0/4.0, or Creative Commons Attribution-ShareAlike 2.0/2.5/3.0/4.0"
+spdx = "LicenseRef-Mutopia-PerPiece"
+url = "https://www.mutopiaproject.org/legal.html"
+citation = "The Mutopia Project, https://www.mutopiaproject.org/ (catalogue and /ftp/ tree accessed 2026-12-16). Per-piece credit (composer, title, Mutopia id, maintainer, licence) in sources.tsv and index/<id>/attribution.tsv."
+notes = "legal.html (fetched 2026-12-16): 'All music on Mutopia may be freely downloaded, printed, copied, distributed, modified, performed and recorded. ... All the music is available under Creative Commons licenses which designate the music as free cultural works.' Licence is taken per piece from <mp:licence> in its .rdf and must equal the catalogue licence; only the allow-list (Public Domain, CC BY 2.5/3.0/4.0, CC BY-SA 1.0-4.0) is kept, any other string is excluded. Pinned mix (2,118 pieces): Public Domain 1,112; CC BY-SA 3.0 470; CC BY-SA 4.0 213; CC BY 3.0 101; CC BY 4.0 81; CC BY-SA 2.5 73; CC BY 2.5 63; CC BY-SA 2.0 5. BY/SA duties: attribution (composer, title, Mutopia id, maintainer, licence, source URL) is carried per sample in index/<id>/attribution.tsv and per piece in sources.tsv; derived delta streams of CC BY-SA pieces stay under the same licence."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Mutopia Project server (mutopiaproject.org/ftp/), volunteer-typeset public-domain-era classical scores; MIDI files are the LilyPond compiler's own export. No mirrors."
+usage_notes = "Only MIDI timing fields are emitted. Maintainer names are kept solely as licence attribution; maintainer e-mail and web fields in the .rdf are never copied; the three <mp:maintainer> values that are or contain an e-mail address (pieces 17, 25, 314) are stripped of it in sources.tsv, and build refuses to write, verify fails on, any e-mail-like string in sources.tsv or attribution.tsv."
+
+[[origins]]
+id = "mutopia_catalogue"
+name = "Mutopia Project catalogue (make-table.cgi)"
+url = "https://www.mutopiaproject.org/cgibin/make-table.cgi"
+type = "website"
+notes = "Empty search paged with startat=0,10,...,2120 (213 pages, 2,124 pieces). Used only at authoring time by scripts/discover.py."
+
+[[origins]]
+id = "mutopia_ftp"
+name = "Mutopia Project file tree"
+url = "https://www.mutopiaproject.org/ftp/"
+type = "website"
+notes = "Apache-served per-piece directories /ftp/<Composer>/<Work>/<Piece>/ with .ly, .mid or -mids.zip, .rdf, PDFs."
+
+[[resources]]
+id = "mutopia_piece_rdf"
+origin = "mutopia_ftp"
+url = "https://www.mutopiaproject.org/ftp/"
+type = "file"
+version = "2,118 .rdf files pinned 2026-12-16 (sources.tsv rdf_url, rdf_size, rdf_sha256)"
+access = "download.sh fetches each rdf_url and checks exact size and SHA-256."
+size_bytes = 2868980
+sha256 = ""
+local_path = "downloads/mutopia_lilypond_midi_event_delta_ticks_u16/rdf/"
+notes = "Per-piece metadata: <mp:licence>, <mp:id>, <mp:maintainer>, <mp:lilypondVersion>."
+
+[[resources]]
+id = "mutopia_piece_midi"
+origin = "mutopia_ftp"
+url = "https://www.mutopiaproject.org/ftp/"
+type = "file"
+version = "2,118 MIDI resources pinned 2026-12-16 (sources.tsv url, size_bytes): 1,846 single .mid + 272 -mids.zip"
+access = "download.sh fetches each url and checks exact size (HEAD Content-Length at discovery), MThd magic or zip integrity, and records SHA-256 in downloads/<id>/sha256.lock."
+size_bytes = 24805770
+sha256 = ""
+local_path = "downloads/mutopia_lilypond_midi_event_delta_ticks_u16/midi/"
+notes = "Selection per piece (scripts/discover.py): the catalogue's '.mid files (zipped)' link when present, else its '.mid file' link; never both. One stale catalogue link (piece 665) falls back to the other form in the same directory; 4 pieces with stale links and no alternative and 2 pieces without any MIDI link are not pinned."
+
+[local_paths]
+downloads = "downloads/mutopia_lilypond_midi_event_delta_ticks_u16/"
+filtered = "filtered/mutopia_lilypond_midi_event_delta_ticks_u16/"
+index = "index/mutopia_lilypond_midi_event_delta_ticks_u16/"
+samples = "samples/mutopia_lilypond_midi_event_delta_ticks_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/mutopia_lilypond_midi_event_delta_ticks_u16/samples.jsonl"
+summary = "Fetch the pinned .rdf and MIDI resource of every piece, check the RDF licence against the allow-list, parse every MIDI file (single .mid or each .mid member of the -mids.zip) as a Standard MIDI File, and write the delta-time field of every MTrk event (all tracks in file order, events in track order) as raw uint16 little-endian, one sample per kept MIDI file."
+deterministic_notes = "sources.tsv is sorted by Mutopia piece id and pins URLs, sizes and RDF SHA-256. Zip members are named in sorted member-name order (m<id>_NN.bin; single .mid = m<id>_00.bin). Exclusions (logged in filtered/<id>/decisions.jsonl, never mixed in): RDF licence not allow-listed, malformed SMF, format 2, division != 384, any delta > 65535 (no clamping), fewer than 2 distinct deltas, byte-identical duplicate (SHA-256) of an earlier record, identical delta stream of an earlier kept record (the same work catalogued twice, e.g. a transposed re-edition), fewer than 1,000 events (MIN_EVENTS = 1000; the unfiltered median was 978.5, below the protocol floor), and redundant part extracts (every MTrk of the record is covered by a track of a kept record of the same piece; within a piece records are processed by descending header track count, then name, so full scores win over part files). For the redundancy and duplicate-stream comparisons only, each track is normalized by stripping its leading run of zero deltas (tick-0 setup events differ between part and score MIDIs); a normalized track is covered if it equals a kept normalized track or, when it has >= 50 events, if a kept normalized track of the same piece has a length within max(3, 2%) and difflib.SequenceMatcher(autojunk=False).ratio() >= 0.98. The duplicate-stream hash is registered for kept and redundant-part records. Emitted samples always keep the raw, unstripped deltas. build and verify use independently written SMF parsers; verify re-derives every decision and byte, checks index min/max/sha256, rejects constant, all-zero or duplicate samples and an aggregate dominated (>=95%) by one value, and compares an aggregate SHA-256 with build."
+
+[[series]]
+id = "midi_event_delta_ticks_u16"
+description = "SMF delta-time field of every MTrk event of one LilyPond-exported MIDI file, in ticks at 384 PPQ."
+semantic_meaning = "Ticks since the previous event in the same MTrk chunk at 384 ticks per quarter note, as written by LilyPond's MIDI backend: 0 for simultaneous events (chord notes, note-off/note-on pairs, meta events at the same instant), score-lattice note values elsewhere (96 = sixteenth, 192 = eighth, 384 = quarter, 64/128 = triplets, ...), and occasional large rests/meta gaps. Tracks follow file order (format-1 track 0 is LilyPond's tempo/time-signature/key track, then one track per staff/voice); each track's sequence restarts at its own first event."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The delta-time is the native variable-length-quantity integer field that precedes every MIDI file event; it is decoded, not derived. uint16 holds every value of the kept files (files with any delta > 65535 are excluded, not clamped)."
+source_resources = ["mutopia_piece_midi", "mutopia_piece_rdf"]
+source_format = "Standard MIDI File (SMF format 0/1, MThd division 384), LilyPond MIDI export; single .mid or members of -mids.zip"
+source_field = "MTrk event delta-time (variable-length quantity) of every track event (channel, meta 0xFF and sysex 0xF0/0xF7 events)"
+filtered_input_path = "filtered/mutopia_lilypond_midi_event_delta_ticks_u16/decisions.jsonl"
+filtering = "All MIDI files of all pinned pieces whose RDF licence is allow-listed. Excluded whole: malformed SMF, format 2, division != 384, any delta > 65535, fewer than 1,000 events, fewer than 2 distinct delta values, byte-identical duplicates, identical (leading-zero-normalized) delta streams of an earlier kept or redundant record, redundant part extracts of the same piece (exact or >= 0.98 SequenceMatcher match after leading-zero stripping). Realized: 1,911 kept; excluded under-1000-events 2,643, delta>65535 279, redundant part 319, duplicate 58, duplicate delta stream 4, division 480 2. No sampling: every remaining record of the catalogue is kept."
+missing_value_policy = "No missing values exist in an SMF event stream; no fill or sentinel values. Files that fail any rule above are excluded entirely, never truncated, clamped or repaired."
+conversion = "VLQ-decode the delta of each event (running status honoured; meta and sysex skipped by their VLQ length and cancelling running status; 0xC0/0xD0 take one data byte, other channel messages two), concatenate the per-track lists in MTrk order, write as uint16 little-endian; one file per MIDI file."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 array"
+sample_geometry = "midi_file_event_sequence"
+sample_rank = 1
+sample_axes = ["track_then_event_order"]
+natural_record_kind = "lilypond_midi_file_piece_or_score_movement"
+sample_count = 1911
+total_size_bytes = 11351938
+output_path = "samples/mutopia_lilypond_midi_event_delta_ticks_u16/midi_event_delta_ticks_u16/"

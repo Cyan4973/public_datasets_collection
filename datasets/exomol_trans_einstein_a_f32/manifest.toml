@@ -1,0 +1,94 @@
+# 46 datasets selected, 45 downloaded, 31 kept (statuses and per-file SHA-256
+# pinned in sources.tsv).
+manifest_version = 1
+dataset_id = "exomol_trans_einstein_a_f32"
+name = "ExoMol Molecular Line-List Einstein A Coefficients Float32"
+description = "Einstein A spontaneous-emission coefficients (s^-1, five-significant-digit ES10.4 text) of every rovibronic transition in the single .trans file of ExoMol molecular line lists, one complete A column per molecule, decoded to little-endian float32 in native file order."
+homepage = "https://www.exomol.com/data/molecules/"
+
+[license]
+name = "Creative Commons Attribution-ShareAlike 4.0 International"
+spdx = "CC-BY-SA-4.0"
+url = "https://creativecommons.org/licenses/by-sa/4.0/"
+evidence_url = "https://www.exomol.com/data/licence/"
+evidence_quote = "All data in ExoMol is released under the Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0) licence."
+citation = "J. Tennyson et al., The 2024 release of the ExoMol database: molecular line lists for exoplanet and other hot atmospheres, JQSRT (2024), arXiv:2406.06347; plus the per-dataset line-list reference of every kept dataset (DOI from its .def.json, or the citation note from the ExoMol dataset page where the .def.json has none or a broken one). All 46 selected datasets' references are in sources.tsv and every sample-index row carries its doi and citation_note."
+notes = "Share-alike: derived samples must stay under CC BY-SA 4.0 with attribution to ExoMol and the per-dataset line-list papers."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ExoMol database files (www.exomol.com/db/), resolved from the dataset selection of the accepted exomol_state_energy_levels_f64 recipe, each dataset's .def.json and its ExoMol dataset page; no mirrors."
+usage_notes = "Computed and empirically refined molecular transition probabilities for astrophysical spectroscopy; no personal data."
+
+[[origins]]
+id = "exomol_db"
+name = "ExoMol database (UCL)"
+url = "https://www.exomol.com/db/"
+type = "data_portal"
+notes = "Official ExoMol file tree <molecule>/<iso-slug>/<dataset>/<iso-slug>__<dataset>.<ext>; '+' in a formula maps to '_p' in paths."
+
+[[resources]]
+id = "exomol_selected_def_json"
+origin = "exomol_db"
+url = "https://www.exomol.com/db/"
+type = "file"
+version = "exomol.all 20260605 selection; .def.json as of 2026-12-16"
+access = "46 direct public downloads; size and SHA-256 pinned per file in sources.tsv."
+size_bytes = 191590
+sha256 = ""
+local_path = "downloads/exomol_trans_einstein_a_f32/defjson/"
+notes = "JSON definitions of the 46 selected datasets: dataset version, DOI, number_of_transitions (checked against the decoded record count) and number_of_transition_files."
+
+[[resources]]
+id = "exomol_selected_trans_bz2"
+origin = "exomol_db"
+url = "https://www.exomol.com/db/"
+type = "file"
+version = "Last-Modified per file in sources.tsv (2016-10-07 .. 2026-06-05)"
+access = "45 direct public downloads (curl, resumable); exact Content-Length and SHA-256 pinned per file in sources.tsv; download.sh decodes every file in full and checks that its first record is a transition record."
+size_bytes = 467850926
+sha256 = ""
+local_path = "downloads/exomol_trans_einstein_a_f32/trans/"
+notes = "One .trans.bz2 per molecule (the single transition file of the selected dataset; AsH3 CYT18's carries a __00000-07000 range suffix). 43,950,877 transitions declared across the 46 selected datasets (41,884,342 in the 45 downloaded files)."
+
+[local_paths]
+downloads = "downloads/exomol_trans_einstein_a_f32/"
+filtered = "filtered/exomol_trans_einstein_a_f32/"
+index = "index/exomol_trans_einstein_a_f32/"
+samples = "samples/exomol_trans_einstein_a_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/exomol_trans_einstein_a_f32/samples.jsonl"
+summary = "Fetch the pinned .def.json and single .trans.bz2 of 45 selected ExoMol datasets, stream-decode each transition file, classify whole datasets by fixed rules (record count equal to the .def.json transition count, row format, no exact zeros, ES10.4 token format, float32 normal range, uniform 5-significant-digit lattice), and emit the Einstein-A column of every kept dataset as one little-endian float32 sample in native file order."
+deterministic_notes = "Selection: the 77 datasets of the accepted exomol_state_energy_levels_f64 recipe (first dataset per molecule in exomol.all 20260605 master order with 1,000-5,000,000 states; copied to candidates.tsv), restricted to those whose .def.json declares exactly one transition file and 10,000-5,000,000 transitions (46). LaO BDL's page lists two .trans.bz2 files despite declaring one, so it is pinned exclude:trans_file_count and not downloaded. Whole-dataset exclusion rules (scripts/exomol_trans.py, re-derived independently by scripts/verify_trans.py): trans_count (decoded non-blank record count differs from .def.json number_of_transitions), row_format (a record without 3 or 4 fields or with non-integer state IDs), zero_value (an A token equal to zero; never flushed or dropped), token_format (an A token not matching [1-9].dddd[eE][+-]dd, e.g. nan or a 3-decimal token), f32_range (a positive A below the float32 normal minimum 1.1755e-38 or above float32 max), lattice (for k = 1, 2, 3 the share of tokens whose four-digit fraction ends in >= k zeros implies a coarse-token share q_k = (c_k/n - 10^-k)/(1 - 10^-k) above 0.02 + 5 sigma_k; catches 4- or fewer-significant-digit files such as the MoLLIST LiF/LiCl/KF and HITRAN-HCl lists). Build fails if a realized status differs from the pinned expected_status. Integrity: pinned size (and SHA-256 once pinned) per file; every stored float32 equals the float32 rounding of the correctly rounded binary64 value of its token and formats back to that token with %.4e."
+
+[[series]]
+id = "exomol_einstein_a_s1_f32"
+description = "Einstein A coefficients of every transition in one molecule's ExoMol line list."
+semantic_meaning = "Einstein A coefficient (spontaneous-emission rate, s^-1) of every rovibronic transition of one isotopologue line list, exactly as published in column 3 of the ExoMol .trans file, in file order."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source prints A as ES10.4 (C %10.4e): five significant digits and a two-digit decimal exponent, spanning about 1e-30 to 1e+8 s^-1. Five digits need more than 16 mantissa bits and the range needs an 8-bit exponent, so float32 is the narrowest IEEE format that holds every token exactly to its printed precision (binary16 and bfloat16 cannot; verify.sh measures this). Each token is parsed to the nearest binary64 and rounded to binary32; no rescaling, log transform, sorting or deduplication."
+source_resources = ["exomol_selected_def_json", "exomol_selected_trans_bz2"]
+source_format = "bzip2-compressed ExoMol .trans text file (space-separated records: upper state ID, lower state ID, A, optional wavenumber)"
+source_field = "column 3, A: Einstein A coefficient in s^-1 (ES10.4, C format %10.4e)"
+filtered_input_path = "filtered/exomol_trans_einstein_a_f32/dataset_classification.tsv"
+filtering = "One dataset per molecule by the pinned selection rule; whole datasets are excluded only by the pinned trans_file_count, trans_count, row_format, zero_value, token_format, f32_range or lattice rules (statistics in filtered/<id>/dataset_classification.tsv and the README). Within a kept dataset every transition record is emitted; no rows are dropped. State IDs and the wavenumber column are not emitted."
+missing_value_policy = "No missing values are emitted or imputed. Blank lines are not records. Any exact-zero, non-finite, malformed or float32-subnormal/out-of-range A token excludes the whole dataset, as does a record count that differs from the .def.json transition count; values are never flushed to zero or clamped."
+conversion = "Stream-decode the .bz2 (bz2.BZ2Decompressor, multi-stream aware), split each record on whitespace, parse field 3 with float() to binary64, round to IEEE-754 binary32 (array('f')), and write the values in native file order as little-endian float32, one file per dataset. Index min/max are computed from the stored float32 values."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 array"
+sample_geometry = "one_value_per_rovibronic_transition_in_file_order"
+sample_rank = 1
+sample_axes = ["transition"]
+natural_record_kind = "exomol_isotopologue_dataset_trans_file_einstein_a_column"
+sample_count = 31
+total_size_bytes = 118357016
+output_path = "samples/exomol_trans_einstein_a_f32/exomol_einstein_a_s1_f32/"

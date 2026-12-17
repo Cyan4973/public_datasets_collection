@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "ndbc_dart_bpr_water_column_height_mm_i32"
+name = "NOAA NDBC DART Tsunameter BPR Water-Column Height (15-min, mm, Int32)"
+description = "Seafloor bottom-pressure-recorder water-column height from the NOAA NDBC DART deep-ocean tsunameter historical archive: 1,082 station-year samples from 100 deep-ocean stations (incl. partner DARTs), 2003-2025, 15-minute standard-mode (T=1) records only, as exact 1 mm fixed-point int32. 1,149 files from 107 stations are downloaded; 7 stations (32025, 46010, 46451, 46452, 46483, 54010, 55010) publish only 9999.000 sentinel T=1 rows and contribute no sample."
+homepage = "https://www.ndbc.noaa.gov/dart/dart.shtml"
+
+[license]
+name = "U.S. Government Public Domain"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.weather.gov/disclaimer"
+citation = "NOAA National Data Buoy Center, Deep-ocean Assessment and Reporting of Tsunamis (DART) historical water-column height data, https://www.ndbc.noaa.gov/data/historical/dart/."
+notes = "NDBC is an NWS office. The NWS disclaimer states: 'The information on National Weather Service (NWS) Web pages are in the public domain, unless specifically noted otherwise, and may be used without charge for any lawful purpose so long as you do not: 1) claim it is your own ... 2) use it in a manner that implies an endorsement or affiliation with NOAA/NWS'. Same license basis as the accepted noaa_ndbc_stdmet_historical and noaa_ndbc_wave_spectral_density_f64 recipes. Partner-operated DART stations (7-digit IDs, e.g. New Zealand Hikurangi and Galapagos) are redistributed by NDBC on the same pages without a contrary notice. Many 5-digit stations are also partner-owned, e.g. 55xxx/56xxx Australian Bureau of Meteorology, 32401/32402 Chilean Navy SHOA and 232xx India NIOT; their NDBC station pages state only 'Owned and maintained by ...' with no contrary notice."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA NDBC historical DART archive only; no mirrors."
+usage_notes = "Public-domain deep-ocean bottom-pressure observations; preserve NOAA/NDBC attribution and do not imply endorsement."
+
+[[origins]]
+id = "ndbc_dart_historical"
+name = "NOAA NDBC historical DART data directory"
+url = "https://www.ndbc.noaa.gov/data/historical/dart/"
+type = "archive"
+notes = "Apache directory listing of <station>t<year>.txt.gz files; listing of 2026-12-16 had 1,175 files."
+
+[[resources]]
+id = "ndbc_dart_station_years"
+origin = "ndbc_dart_historical"
+url = "https://www.ndbc.noaa.gov/data/historical/dart/"
+type = "archive_subset"
+version = "listing-2026-12-16; 1149 operational station-year files pinned in sources.tsv"
+access = "Direct anonymous HTTPS GET of each pinned file; exact byte size per file pinned from HEAD Content-Length (ETag recorded)."
+size_bytes = 144770312
+sha256 = ""
+local_path = "downloads/ndbc_dart_bpr_water_column_height_mm_i32/"
+notes = "All 1,175 listed files except the 26 engineering test-buoy files dartpt/dartqt/dartrt/dartst/darttt/dartut (station names 'Test', water column ~11 m, a shallow non-deep-ocean regime). Per-file sha256 is not published upstream; size + gzip integrity + header are validated."
+
+[[resources]]
+id = "nws_disclaimer"
+origin = "ndbc_dart_historical"
+url = "https://www.weather.gov/disclaimer"
+type = "file"
+version = "fetched at download time"
+access = "Direct anonymous HTTPS GET; informational, not fatal on failure."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/ndbc_dart_bpr_water_column_height_mm_i32/weather_gov_disclaimer.html"
+notes = "License evidence page."
+
+[local_paths]
+downloads = "downloads/ndbc_dart_bpr_water_column_height_mm_i32/"
+filtered = "filtered/ndbc_dart_bpr_water_column_height_mm_i32/"
+index = "index/ndbc_dart_bpr_water_column_height_mm_i32/"
+samples = "samples/ndbc_dart_bpr_water_column_height_mm_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ndbc_dart_bpr_water_column_height_mm_i32/samples.jsonl"
+summary = "Download every pinned operational DART station-year file, keep T=1 (15-minute standard-mode) rows in file order, parse HEIGHT exactly as integer millimetres, drop the 9999.000/99999.000 missing sentinels, out-of-window glitches and rows stamped with a year other than the file year, and emit one little-endian int32 sample per station-year file with at least 1,000 retained values."
+deterministic_notes = "File list, sizes and ETags pinned in sources.tsv (from the 2026-12-16 listing + HEAD). download.sh rejects size mismatches, invalid gzip, non-ASCII text, and files lacking either the modern two-line header ('#YY MM DD hh mm ss T HEIGHT' / '#yr mo dy hr mn s - m', 1,124 files) or the legacy one-line header ('YYYY MM DD hh mm ss T HEIGHT', 25 files from 2003-2006, one with CRLF line endings); both layouts carry the same 8 data columns. build.sh runs a synthetic self-test first. Source row order is preserved (no sorting). An otherwise-valid T=1 row whose year field differs from the file year is dropped as misfiled (t1_off_year_dropped; 4,126 rows, all in 46407t2009: two copies of a Dec 2007 block that duplicates 46407t2007). A valid T=1 row whose timestamp already has a retained value is dropped (first valid value wins; 261,762 rows, mostly verbatim re-sent month blocks such as Sep-Oct in every 2017 file). Files where two deployments are interleaved (>=10 persistent >5 m level switches; 6 files) are skipped. All counts are in filtered/.../file_stats.tsv and the index. verify.sh re-parses every source with an independent parser and requires byte-identical samples, matching index fields and drop counts, >=10 distinct values per sample, strictly increasing retained timestamps within every emitted sample, and manifest totals equal to the realized output."
+
+[[series]]
+id = "dart_bpr_water_column_height_mm_i32"
+description = "DART bottom-pressure-recorder water-column height, 15-minute standard-mode records, millimetres."
+semantic_meaning = "Height of the water column above the DART seafloor bottom pressure recorder (Paroscientific quartz pressure converted by NDBC to metres of seawater), in integer millimetres. Values are the abyssal depth (about 1.5-5.9 km) plus ocean tides of +-1-2 m, mm-level noise, level steps at buoy redeployments, and rare seismic/tsunami transients."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source publishes HEIGHT as decimal metres with exactly three decimals, i.e. a 1 mm fixed-point lattice. Removing the decimal point gives the exact integer in mm; no float round trip or rescaling occurs."
+source_resources = ["ndbc_dart_station_years"]
+source_format = "gzip-compressed whitespace-delimited NDBC DART historical text (<station>t<year>.txt.gz)"
+source_field = "HEIGHT column (m, 3 decimals) of rows whose T column equals 1"
+filtered_input_path = "filtered/ndbc_dart_bpr_water_column_height_mm_i32/file_stats.tsv"
+filtering = "Keep rows with T == '1' (15-minute standard mode). T == '2' (1-minute) and T == '3' (15-second) event-mode rows are a different cadence and are excluded and counted. One sample per station-year file; files with fewer than 1,000 retained values (e.g. all-sentinel or very short deployments) are skipped and recorded as skipped_below_min_values (61 files). Files in which an old and a new buoy at different depths are interleaved in alternating blocks (>= 10 persistent level switches: a >5 m step between consecutive retained values, preceded by a value within 1 m of the old level and followed by two values within 1 m of the new level; clean files have 0-5) are skipped as skipped_interleaved_deployments (6 files: 23227t2016, 32066t2014, 32068t2022, 32069t2022, 41424t2010, 55012t2016)."
+missing_value_policy = "HEIGHT in {'9999.000', '99999.000'} is the missing sentinel and the row is dropped (counted per file). Values outside 100.000-8000.000 m (near-zero readings such as 0.001 and five-digit ~16 km glitches, 3,369 T=1 rows across 35 files) are treated as implausible and dropped (counted per file). An otherwise-valid T=1 row whose year field differs from the file's year is dropped as misfiled (t1_off_year_dropped; 4,126 rows, only in 46407t2009). Any HEIGHT token not matching exactly '[-]<1-5 digits>.<3 digits>' or any row not having 8 fields is fatal. Duplicate timestamps: a valid T=1 row whose timestamp already has a retained value in the same file is dropped (first valid value in file order wins; 261,762 rows: verbatim re-sent month blocks and redeployment-overlap rows of a second buoy). No imputation; dropping leaves the remaining values in file order."
+conversion = "HEIGHT token 'DDDD.ddd' -> int('DDDD' + 'ddd') millimetres, written as signed 32-bit little-endian integers in source row order, one .bin file per station-year."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian int32 array"
+sample_geometry = "station_year_time_series"
+sample_rank = 1
+sample_axes = ["t1_record_in_file_order"]
+natural_record_kind = "ndbc_dart_station_year_file_t1_water_column_height_series"
+sample_count = 1082
+total_size_bytes = 110175164
+output_path = "samples/ndbc_dart_bpr_water_column_height_mm_i32/dart_bpr_water_column_height_mm_i32/"

@@ -1,0 +1,33 @@
+# wwpdb_nmr_cs_star_chemical_shift_ppm_f32
+
+- Date: 2026-12-16
+- Status: deferred. The judge asked for a third repair; the driver converts that to deferred because both repair cycles are used.
+- Candidate dataset: wwPDB NMR-STAR assigned chemical shifts (ppm), float32. This is the `_Atom_chem_shift.Val` column of the deposited `<id>_cs.str.gz` files, split by nucleus into 1H and 13C series, one sample per PDB entry.
+- Source: https://files.wwpdb.org/pub/pdb/data/structures/divided/nmr_chemical_shifts/. The 6,038 entries are pinned by size and MD5 from the 2026-12-13 holdings snapshot; 6,028 validated and 10 are upstream stubs or fragments. License: CC0 1.0, per https://www.wwpdb.org/about/usage-policies ("Data files contained in the PDB archive are available under the CC0 1.0 Universal (CC0 1.0) Public Domain Dedication.").
+- Why it looked promising: per-atom assigned chemical shifts are a quantity absent from the local and downstream corpora. The existing NMR families are raw FIDs and 2rr spectra. The values are decimal-quantized and motif-rich, and the source is CC0.
+- Failure class: breadth (a Strict v2 redundant series) on one of the two primary series, with the repair budget used up.
+- What happened:
+  - Cycle 1 removed re-uploaded lists inside one file, cross-entry duplicate tables and the degenerate 2MME 13C listing.
+  - Cycle 2 removed chain-replicated listings (39 1H and 9 13C) and the near-identical 2MZJ lists, and corrected the exclusion docs.
+  - After cycle 2 the 13C series shrank to 28 samples and 34,508 values (138,032 bytes). Strict v2 now matches it to `nd:cms__collection5._0.GenJetAK8_pt` on all four criteria: fdist 0.111 < 0.15, d_bf 0.0219 < 0.05, c_top3 0.0905 < 0.10, and gap -5.26 vs -4.60%, a 0.66 pp difference, under 3.
+  - The earlier rebuilds had 13C nearest fdist 0.206 and 0.130, with no match.
+  - The 1H series is not redundant: nearest fdist 0.2616 (`nd:h1__collection0._0.xelec`), best_bf 1.930, gap +2.39%.
+- Evidence (judge checks):
+  - `gate.py` passed with no warnings: 498 samples, 605,208 values, 2,420,832 bytes, median 1,139.
+  - `verify.sh` passed in my own run (2m06s). It re-derives every status, duplicate-list count and replica share, and re-hashes all 6,028 inventory files. build.sh uses only local files and stdlib.
+  - Bytes: I decoded all 498 samples with `struct`. Lengths, index min/max and `float_format = ieee754` are consistent.
+    - 1H spans -3.095..19.972 ppm (median 2.45) with realistic residue motifs. There are 22 exact zeros, which are methyl triplets in 2-decimal lists.
+    - 13C spans 7.25..185.35 ppm.
+    - A naive parser of my own reproduced 1JAJ, 2MZB, 8SG2 (2 loops) and 2LEM byte-identically. 5JTL differs only by its two skipped duplicate lists.
+  - Rights: I fetched the wwPDB usage policy myself and found the CC0 sentence, with no exceptions.
+  - Novelty:
+    - `novelty.py --terms` found 'chemical shift', nmr-star and _cs.str only in this staging recipe and its ledger row.
+    - `--type/--instrument/--archive` returned 0 matches.
+    - `--url` crashed on an unrelated malformed URL elsewhere in the corpus. A manifest grep shows the host is used only by `wwpdb_mmcif_atom_coords_f32` and `wwpdb_structure_factors_f32`, which take different files and quantities.
+    - Label: new_quantity. NMR as a domain already exists through the nmrxiv FID and 2rr families.
+- Logs: `.data/pipeline/logs/wwpdb_nmr_cs_star_chemical_shift_ppm_f32/zlsim_gate.20261216_175930.json`, `driver_build.20261216_175930.log`, `driver_verify.20261216_175930.log`, `.data/logs/wwpdb_nmr_cs_star_chemical_shift_ppm_f32/verify.latest.log`
+- Decision: do not accept with the 13C clone series. The 1H series meets every acceptance criterion on its own: 470 samples, 570,700 values, 2,282,800 bytes, median 1,139.
+- Retry conditions: one repair cycle that removes `c13_chem_shift_ppm_f32` from build, verify, manifest and README, and leaves `h1_chem_shift_ppm_f32` unchanged.
+  - Update the 1H filtering text to cite the 1H replica-share numbers: max kept 0.1563 (2LEM), lowest excluded 0.2632.
+  - No re-download is needed.
+  - Accept once gate, verify and Strict v2 pass with `redundant_series` empty.

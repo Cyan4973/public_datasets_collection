@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "google_h01_c3_neuropil_segmentation_4um_u64"
+name = "H01 Human Temporal Cortex c3 Neuropil Segmentation, 4096 nm Level (uint64)"
+description = "Complete z-sections of the H01 human temporal cortex connectome (Shapson-Coe et al. 2024; Lichtman lab and Google Connectomics) c3 agglomerated neuropil segmentation, release 20210601, at the published 4096 x 4096 x 4224 nm pyramid level (1008 x 697 x 42 voxels), one native uint64 segment-ID label plane per sample."
+homepage = "https://h01-release.storage.googleapis.com/landing.html"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Shapson-Coe A, Januszewski M, Berger DR, et al. A petavoxel fragment of human cerebral cortex reconstructed at nanoscale resolution. Science 2024;384(6696):eadk4858. H01 release 20210601, gs://h01-release."
+notes = "The H01 release data page https://h01-release.storage.googleapis.com/data.html lists 'c3 segmentation: Neuropil segmentation gs://h01-release/data/20210601/c3/' and, under 'License', states 'All released datasets are licensed under a Creative Commons Attribution 4.0 License.' Preserve Lichtman lab (Harvard) / Google Connectomics attribution and cite the Science paper."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official H01 public Google Cloud Storage bucket (gs://h01-release) used by Neuroglancer and linked from the release landing page; anonymous HTTPS; no mirrors. The tissue is a small fragment of human temporal cortex obtained from neurosurgery and published openly by the authors; the released volume carries no subject identifiers. The collected values are machine-generated agglomerated segment IDs (opaque integers from the flood-filling-network pipeline) and carry no personal data."
+usage_notes = "Only the c3 segmentation at the 4096 nm scale is used. The c2 segmentation, all other c3 scales, EM imagery, meshes, skeletons, synapses, masks and proofread-cell layers are excluded."
+
+[[origins]]
+id = "h01_release_gcs"
+name = "H01 release Google Cloud Storage bucket"
+url = "https://h01-release.storage.googleapis.com/data.html"
+type = "bucket"
+notes = "Public bucket gs://h01-release; release 20210601. The data.html page enumerates the released layers and states the CC BY 4.0 license."
+
+[[resources]]
+id = "c3_info"
+origin = "h01_release_gcs"
+url = "https://storage.googleapis.com/h01-release/data/20210601/c3/info"
+type = "file"
+version = "20210601; GCS generation 1622156690119951; last-modified 2021-05-27T23:04:50Z"
+access = "Direct public HTTPS download. Stored gzip-encoded (Content-Encoding gzip, Cache-Control no-transform): 778 stored bytes, MD5 f0d498799288f2d86751e65bc6a2d0c0 (x-goog-hash md5=8NSYeZKI8thnUeZbxqLQwA==)."
+size_bytes = 778
+sha256 = "006bdd54434e4153c8f2fd256c9f8d99ba27f2f5823815721fbebd49c1e032b5"
+local_path = "downloads/google_h01_c3_neuropil_segmentation_4um_u64/info"
+notes = "Neuroglancer precomputed multiscale metadata (decompressed JSON 7,715 bytes, sha256 77d959684dbcd6ddf7c2a958d33bb189fb9fd889939d99c901886b93789db6a8; download.sh and build pin the decompressed JSON so either transfer form validates). uint64 segmentation, 1 channel, 12 scales; scale key 4096.0x4096.0x4224.0 has size [1008,697,42], chunk [64,64,64], compressed_segmentation block [8,8,8], sharding neuroglancer_uint64_sharded_v1 with hash identity, shard_bits 0, minishard_bits 0, preshift_bits 8, gzip data and minishard index."
+
+[[resources]]
+id = "c3_4096nm_shard"
+origin = "h01_release_gcs"
+url = "https://storage.googleapis.com/h01-release/data/20210601/c3/4096.0x4096.0x4224.0/0.shard"
+type = "shard"
+version = "20210601; GCS generation 1620676021588975; last-modified 2021-05-10T19:47:01Z"
+access = "Direct public HTTPS download (NEARLINE storage class, anonymous read, identity encoding)."
+size_bytes = 33149877
+sha256 = ""
+local_path = "downloads/google_h01_c3_neuropil_segmentation_4um_u64/0.shard"
+notes = "The single shard of the 4096 nm level. MD5 23fb4745bd267e802f39104751e0a34b (x-goog-hash md5=I/tHRb0mfoAvORBHUeCjSw==); download.sh checks size and MD5. Its minishard index (bytes 33,149,416..33,149,876) lists all 176 chunks of the 16 x 11 x 1 chunk grid; 81 of them are 46-48 byte gzip payloads of all-zero chunks outside the tissue footprint (89 are under 5 KB)."
+
+[local_paths]
+downloads = "downloads/google_h01_c3_neuropil_segmentation_4um_u64/"
+filtered = "filtered/google_h01_c3_neuropil_segmentation_4um_u64/"
+index = "index/google_h01_c3_neuropil_segmentation_4um_u64/"
+samples = "samples/google_h01_c3_neuropil_segmentation_4um_u64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/google_h01_c3_neuropil_segmentation_4um_u64/samples.jsonl"
+summary = "Validate the pinned info and 4096 nm shard, decode the neuroglancer uint64 sharded container and gzip'd compressed_segmentation chunks with a pure-stdlib decoder (adapted from the accepted hemibrain recipe), assemble the full 1008 x 697 x 42 segment-ID volume, and write every z-section with at least 20% labelled voxels as one raw little-endian uint64 plane (x fastest, then y)."
+deterministic_notes = "Pinned URLs, sizes, MD5 and info JSON sha256. Chunk ids are neuroglancer compressed Morton codes over the (16,11,1) chunk grid (z contributes no bits); edge chunks are truncated to 48 (x) / 57 (y) / 42 (z) voxels; chunks absent from the minishard index would be background 0 and are counted in ingest_stats.json (none are absent in this shard). Labelled-extent rule: a z-section is kept iff its nonzero voxel fraction is >= 0.20; the same rule is re-applied in verify.sh. build.sh first runs a synthetic self-test of both decoders (all encoded_bits widths, LUT entries up to 2^37, the real edge-chunk shapes, compressed Morton codes over the real and unequal grids, a synthetic shard with absent chunks and preshift_bits 8). verify.sh re-decodes the shard with an independent per-voxel reference decoder and compares every sample byte for byte, re-checks index min/max (on the stored uint64), zero fractions, hashes, duplicate and constant samples, the share of labelled voxels above 2^32, and manifest totals."
+
+[[series]]
+id = "h01_c3_segment_id_4096nm_u64"
+description = "H01 c3 agglomerated neuropil segment-ID label planes at 4096 x 4096 x 4224 nm voxels."
+semantic_meaning = "Per-voxel agglomerated segment identifier of the H01 c3 neuropil segmentation (flood-filling-network supervoxels agglomerated conservatively, biased towards fewer false mergers), as published in the 4096 nm pyramid level of human temporal cortex tissue; 0 is background/unsegmented. A spatially coherent, piecewise-constant label field whose uint64 IDs span about 1e9 to 1e11 (mostly above 2^32)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Values are the source uint64 segment IDs, unchanged. IDs are categorical labels (not magnitudes); the material is a volumetric segmentation label map, the same class as the accepted hemibrain and MICrONS uint64 segmentation families, from a different organism, pipeline lineage and ID space."
+source_resources = ["c3_info", "c3_4096nm_shard"]
+source_format = "neuroglancer precomputed uint64 sharded (neuroglancer_uint64_sharded_v1) volume with gzip'd compressed_segmentation chunks"
+source_field = "20210601/c3 uint64 segment-ID label voxels, scale 4096.0x4096.0x4224.0"
+filtered_input_path = "filtered/google_h01_c3_neuropil_segmentation_4um_u64/ingest_stats.json"
+filtering = "All 42 z-sections are decoded; a z-section is emitted iff at least 20% of its 702,576 voxels are nonzero (labelled-extent rule, applied identically in verify.sh). Per-slice zero fractions, kept flags and dropped z indices are listed in ingest_stats.json. Realized: 39 of 42 sections kept; z=0 (empty), z=13 (zero fraction 0.883) and z=14 (0.846) are dropped. Kept-plane zero fraction 0.6875..0.7635 (mean 0.727)."
+missing_value_policy = "0 is the source background label and is preserved. Chunks absent from the shard's minishard index are background 0 (Neuroglancer semantics) and counted. Malformed shard/minishard index, invalid encoded_bits, out-of-range LUT or value offsets, size/MD5/sha256 mismatch, constant or duplicate planes are fatal."
+conversion = "gzip-decompress each chunk, decode compressed_segmentation (per 8^3 block: 24-bit LUT offset, 8-bit encoded_bits, value offset; LSB-first bit-packed indices in little-endian uint32 words; LUT entries are uint64 as two little-endian uint32 words), place into the global x-fastest volume, then write each kept z-plane (697 rows x 1008 columns, x fastest) as raw little-endian uint64."
+numeric_kind = "uint"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint64 2D label plane"
+sample_geometry = "volume_z_section_2d"
+sample_rank = 2
+sample_axes = ["y", "x"]
+natural_record_kind = "h01_c3_segmentation_4096nm_complete_z_section"
+sample_count = 39
+total_size_bytes = 219203712
+output_path = "samples/google_h01_c3_neuropil_segmentation_4um_u64/h01_c3_segment_id_4096nm_u64/"

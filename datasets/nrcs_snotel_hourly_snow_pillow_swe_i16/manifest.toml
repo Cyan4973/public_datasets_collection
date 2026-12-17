@@ -1,0 +1,118 @@
+manifest_version = 1
+dataset_id = "nrcs_snotel_hourly_snow_pillow_swe_i16"
+name = "NRCS SNOTEL Hourly Snow-Pillow Snow Water Equivalent per Station-Water-Year (Int16 tenths of an inch)"
+description = "Hourly start-of-period snow water equivalent (element WTEQ, snow pillow, 0.1-inch resolution) from the USDA NRCS SNOTEL (SNTL) network, stored as signed int16 tenths of an inch, one sample per station and water year, WY2022-WY2024."
+homepage = "https://www.nrcs.usda.gov/resources/data-and-reports/snow-and-climate-monitoring-network"
+
+[license]
+name = "U.S. Government Public Domain"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://catalog.data.gov/dataset/snowpack-telemetry-network-snotel"
+citation = "USDA Natural Resources Conservation Service, National Water and Climate Center, SNOwpack TELemetry Network (SNOTEL), Report Generator (wcc.sc.egov.usda.gov/reportGenerator)."
+notes = "The data.gov catalog entry 'SNOwpack TELemetry Network (SNOTEL)', publisher Natural Resources Conservation Service (Department of Agriculture), declares License https://www.usa.gov/publicdomain/label/1.0/ and Access Level public; the accepted sibling recipe nrcs_snotel_hourly_snow_depth_u8 cites the same entry for the same endpoint. Work of the U.S. federal government (17 U.S.C. 105). The CSV banner states data are subject to revision and are released without liability."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NRCS National Water and Climate Center Report Generator CSV exports; anonymous public HTTPS, no credentials."
+usage_notes = "Environmental sensor measurements at fixed automated sites; no personal data."
+
+[[origins]]
+id = "nrcs_wcc_report_generator"
+name = "NRCS National Water and Climate Center Report Generator"
+url = "https://wcc.sc.egov.usda.gov/reportGenerator/"
+type = "api"
+notes = "Public CSV report endpoint (view_csv). Same endpoint as the accepted SNWD sibling; this recipe requests a different element (WTEQ) in separate per-station reports."
+
+[[resources]]
+id = "sntl_station_list"
+origin = "nrcs_wcc_report_generator"
+url = "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customMultipleStationReport/daily/start_of_period/network=%22SNTL%22%7Cname/0,0/stationId,state.code,elevation"
+type = "table_export"
+version = "captured 2026-12-16"
+access = "Pinned in the recipe as sntl_stations_20261216.csv (934 SNTL stations, non-comment rows of the live export). Byte-identical to the SNWD sibling's 2026-10-09 pin. download.sh re-fetches the live list for provenance and logs differences but uses the pinned list."
+size_bytes = 11582
+sha256 = "c6af534ef2168d7900ce038b4b059d479e6e33cc35a521d5c2092f979517c6b4"
+local_path = "downloads/nrcs_snotel_hourly_snow_pillow_swe_i16/sntl_stations_live.csv"
+notes = "Pinned file sha256 is checked by download.sh; verify.sh checks the download plan covers exactly these 934 stations."
+
+[[resources]]
+id = "sntl_hourly_wteq_csv"
+origin = "nrcs_wcc_report_generator"
+url = "https://wcc.sc.egov.usda.gov/reportGenerator/view_csv/customSingleStationReport/hourly/start_of_period/{station}:{state}:SNTL%7Cid=%22%22%7Cname/2021-10-01,2024-09-30/WTEQ::value"
+type = "api_query_result"
+version = "WY2022-WY2024 (2021-10-01 00:00 to 2024-09-30 23:00 local standard time), fetched at download time"
+access = "One anonymous GET per pinned station, 1 s sleep between requests, curl retries with stall detection (no hard time limit). Responses are live and provisional (each carries an 'As of' timestamp), so no upstream checksum exists; download.sh records size and sha256 of every response in download_plan.tsv and verify.sh re-checks them."
+size_bytes = 429576406
+sha256 = ""
+local_path = "downloads/nrcs_snotel_hourly_snow_pillow_swe_i16/hourly/"
+notes = "About 0.4-0.55 MB per station with data; size_bytes is the realized total of the 934 responses fetched 2026-12-16 (877 data, 57 nodata). Validation: NRCS banner, 'Reporting Frequency: Hourly', element line 'Snow Water Equivalent ... Inches ... WTEQ', exact header 'Date,Snow Water Equivalent (in)', site line naming the station, confirmed date range, and every row matching 'YYYY-MM-DD HH:MM,<number or empty>'. Comment-only replies ('Stations do not exist ...') and header-only replies are recorded as status nodata and skipped."
+
+[local_paths]
+downloads = "downloads/nrcs_snotel_hourly_snow_pillow_swe_i16/"
+filtered = "filtered/nrcs_snotel_hourly_snow_pillow_swe_i16/"
+index = "index/nrcs_snotel_hourly_snow_pillow_swe_i16/"
+samples = "samples/nrcs_snotel_hourly_snow_pillow_swe_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nrcs_snotel_hourly_snow_pillow_swe_i16/samples.jsonl"
+summary = "Fetch one hourly WTEQ CSV per pinned SNTL station for WY2022-WY2024, drop missing hours, split rows by water year (Oct 1 - Sep 30), convert inches to exact int16 tenths, apply fixed inclusion rules, and emit one int16 sample per included station-water-year plus an auxiliary uint16 hour-offset sample."
+deterministic_notes = "Fixed station list (sha256 pinned), fixed element WTEQ start_of_period value, fixed date range. Inclusion rules fixed up front, applied per station-water-year: at least 1,000 valid hours; every value an exact multiple of 0.1 inch and its tenths code within int16 (any violation excludes the whole station-year, never rounds or clamps); at least two distinct values (drops all-zero years); most frequent value at most 80% of hours (drops snow-free or stuck-pillow years). Negative values are kept as published. Samples sorted by state then station id; file name <STATE>_<station:04d>_wy<YYYY>.bin. verify.sh re-parses every source CSV with an independent code path (csv + decimal.Decimal), re-derives inclusion and bytes, compares byte-exact, checks manifest counts, rejects constant/duplicate samples and reports per-sample mode, zero and zero-delta share (filtered/.../verify_mode_share.tsv)."
+
+[[series]]
+id = "snotel_wteq_hourly_i16"
+description = "Hourly SNOTEL snow-pillow snow water equivalent, int16 tenths of an inch, one station-water-year per sample."
+semantic_meaning = "Snow water equivalent (element WTEQ, instantaneous start-of-period hourly value) measured by the fluid-filled snow pillow and pressure transducer at one SNOTEL site, in tenths of an inch of water, in time order over one water year with missing hours removed."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The Report Generator publishes WTEQ in inches on an exact 0.1-inch lattice; code = value x 10 is the native sensor-report resolution, stored as signed int16 (negatives kept)."
+source_resources = ["sntl_hourly_wteq_csv"]
+source_format = "NRCS Report Generator customSingleStationReport hourly CSV ('#' comment block, header 'Date,Snow Water Equivalent (in)')"
+source_field = "Snow Water Equivalent (in) column (element WTEQ, value, start_of_period)"
+filtered_input_path = "filtered/nrcs_snotel_hourly_snow_pillow_swe_i16/station_year_stats.tsv"
+filtering = "SNTL network only (no SCAN, SNOLITE or snow courses). WY2022, WY2023 and WY2024 for each pinned station with hourly WTEQ. Station-years kept only if they have >= 1,000 valid hours, all values exact tenths with int16 codes, >= 2 distinct values and mode share <= 0.80. Every station-year decision and reason is listed in station_year_stats.tsv."
+missing_value_policy = "Hours absent from the CSV or with an empty value are dropped, never filled (alignment is kept by the auxiliary hour-offset series). Non-tenth or out-of-int16 values exclude the whole station-year; nothing is clamped, rounded or imputed. Negative values and provisional sensor spikes are kept as published."
+conversion = "Skip '#' lines, require header 'Date,Snow Water Equivalent (in)', parse each 'YYYY-MM-DD HH:MM,value' row, assign water year (Oct-Dec -> next calendar year), keep non-empty values, code = value * 10 (exact; asserted integral), write as little-endian int16 in source time order."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous int16 array"
+sample_geometry = "station_time_series"
+sample_rank = 1
+sample_axes = ["valid_hour"]
+natural_record_kind = "snotel_station_water_year_hourly_snow_water_equivalent_record"
+sample_count = 2574
+total_size_bytes = 40114498
+output_path = "samples/nrcs_snotel_hourly_snow_pillow_swe_i16/snotel_wteq_hourly_i16/"
+measurement_type = "snow_pillow_swe"
+instrument_line = "NRCS SNOTEL snow pillow with pressure transducer (WTEQ)"
+archive_collection = "USDA NRCS National Water and Climate Center Report Generator"
+
+[[series]]
+id = "snotel_wteq_hour_offset_u16"
+description = "Hour offset of each retained SWE value from the start of its water year."
+semantic_meaning = "Hours since Oct 1 00:00 local standard time of the water year, one per value in the matching primary sample; preserves alignment after missing hours are dropped."
+role = "auxiliary"
+representation_class = "derived_operational_numeric"
+representation_notes = "Alignment helper only; does not count toward acceptance."
+source_resources = ["sntl_hourly_wteq_csv"]
+source_format = "NRCS Report Generator customSingleStationReport hourly CSV"
+source_field = "Date column"
+filtered_input_path = "filtered/nrcs_snotel_hourly_snow_pillow_swe_i16/station_year_stats.tsv"
+filtering = "Same station-years and rows as snotel_wteq_hourly_i16."
+missing_value_policy = "Same as the primary series; one offset per retained value."
+conversion = "(timestamp - water-year start) in whole hours, 0..8783, little-endian uint16."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 array"
+sample_geometry = "station_time_series"
+sample_rank = 1
+sample_axes = ["valid_hour"]
+natural_record_kind = "snotel_station_water_year_hour_offset_record"
+sample_count = 2574
+total_size_bytes = 40114498
+output_path = "samples/nrcs_snotel_hourly_snow_pillow_swe_i16/snotel_wteq_hour_offset_u16/"

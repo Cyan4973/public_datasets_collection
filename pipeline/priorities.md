@@ -2,10 +2,10 @@
 
 Read by the driver into every scout prompt.
 
-## Campaign goal: genuinely original numeric regimes (+100 families per width)
+## Campaign goal: genuinely original numeric regimes (+200 families per width)
 
-The combined corpus now exceeds **3,400 reference families** across 8, 16, 32
-and 64 bits (739 accepted local recipes plus wired downstream TRAINING and OOD
+The combined corpus now exceeds **3,850 reference families** across 8, 16, 32
+and 64 bits (939 accepted local recipes plus wired downstream TRAINING and OOD
 families). Every built recipe is now gated by **Strict v2**
 (`tools/autocollect/strict_v2.py` via `zlsim.py gate`), matching the downstream
 quantitative redundancy check (`ood_redundancy_check.py`): a candidate is
@@ -14,7 +14,7 @@ auto-rejected if all primary series satisfy `fdist < 0.15` (20-feature
 ratio), `c_top3 < 10%` (top-3 depth-3 codec profile), and `d_gap < 3 pts` (or
 both at Transformer parity `gap >= -2%`) against ANY existing family.
 
-The main challenge of this +100/width campaign is **true statistical and
+The main challenge of this +200/width campaign is **true statistical and
 compression-regime originality**, not merely a new scientific label on an
 already-saturated byte distribution:
 

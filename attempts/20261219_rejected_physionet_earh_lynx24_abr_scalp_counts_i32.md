@@ -1,0 +1,34 @@
+# physionet_earh_lynx24_abr_scalp_counts_i32
+
+- Date: 2026-12-19
+- Status: rejected
+- Candidate dataset: PhysioNet EARH 1.0.0 (Evoked Auditory Responses in Hearing Impaired). The series is the ABR scalp channel: native 24-bit Lynx Two codes, sign-extended to int32. Each sample is one whole 42 s tone-burst run at 48 kHz.
+- Source: https://physionet.org/content/earh/1.0.0/ (ODC-By 1.0, DOI 10.13026/C2Z664). Files come from the anonymous mirror https://physionet-open.s3.amazonaws.com/earh/1.0.0/
+- Why it looked promising:
+  - It is a new modality for the corpus (auditory evoked potentials) with a genuine 24-bit ADC behind it.
+  - The license is open.
+  - The conversion is clean: WFDB format-32 words with the code left-justified are shifted right by 8 bits. The writer's sentinel-dodge word -32769 is mapped back to -128; this was measured and verified.
+- Failure class: not novel (byte-level breadth gate)
+- What happened:
+  - The download ran successfully: 1,019,333,447 bytes in 135 s.
+  - build.sh emitted 42 of 42 whole records (339,720,192 bytes, 84,930,048 values, 0 excluded).
+  - verify.sh re-derived every sample byte-exactly from byte planes; all 8 listeners are present.
+  - gate.py passed with no warnings.
+  - Strict v2 (`strict_v2.py gate`, also run by `zlsim.py gate`, which exited with code 3) returned verdict WEAK and marked the only series redundant.
+- Evidence (clone thresholds: fdist < 0.15, d_bf < 0.05, c_top3 < 0.10, plus gap compatibility):
+  - Matched family `tr_ood:goldberg_piano_left_pcm_s24_in_i32`: fdist 0.103, d_bf 0.030, c_top3 0.083. Both gaps are at production parity: 9.26% for this series and 14.54% for the piano family.
+  - Also clones on all four tests:
+    - local `ia_open_goldberg_ishizaka_24bit_piano_pcm_i32`: 0.105 / 0.047 / 0.047
+    - local `earthscope_ta_hyperion_infrasound_bdf_i32`: 0.104 / 0.001 / 0.099
+    - local `ncei_pad_awi_fram_f5_sonovault_hydrophone_pcm24_i32`: 0.144 / 0.019 / 0.029
+  - Nearest by features: `tr_ood:ta_hyperion_infrasound_bdf_40sps_counts_i32`, fdist 0.076; not a clone on the compression tests.
+  - The best depth-3 operation is `zl.delta_int`, with a ratio of 2.256. To OpenZL, this oversampled, band-limited, roughly 20-bit AC signal compresses like 24-bit PCM audio and infrasound counts.
+- Logs: .data/pipeline/logs/physionet_earh_lynx24_abr_scalp_counts_i32/download.20261219_155228.log, .data/logs/physionet_earh_lynx24_abr_scalp_counts_i32/{build,verify}.latest.log, /tmp/autocollect/physionet_earh_lynx24_abr_scalp_counts_i32/strict_v2.json
+- Decision:
+  - Reject. No legitimate alternative representation exists: raw left-justified words would be a widened series.
+  - OAE is a different quantity, and the screener said not to pad the recipe with it.
+  - Four families are clones on all four tests, so choosing a different subset is unlikely to change the verdict.
+  - EARNDB is effectively 16-bit and was not considered.
+- Retry conditions:
+  - Retry only if the Strict v2 thresholds or the reference library change so that the 24-bit PCM, infrasound and hydrophone families no longer match.
+  - Or retry if a distinct, separately justified EARH quantity (for example OAE ear-canal pressure as its own family) is scouted and measures STRONG or OK on its own.

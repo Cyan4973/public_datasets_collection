@@ -1,0 +1,84 @@
+manifest_version = 1
+dataset_id = "ooi_ce01issm_zplsc_azfp_125khz_echo_counts_u16"
+name = "OOI CE01ISSM Seafloor ZPLSC-C (ASL AZFP) 125 kHz Raw Per-Ping Echo Counts UInt16"
+description = "Native uint16 log-amplifier detector counts of the 125 kHz channel of the upward-looking ASL Environmental Sciences AZFP bio-acoustic sonar (OOI ZPLSC-C) on the seafloor multi-function node of the OOI Coastal Endurance Oregon Inshore Surface Mooring (CE01ISSM, ~25 m water depth). One sample per hourly instrument data file (240 pings x 2,650 range bins of 1.17 cm, seafloor to sea surface): 109 files spread over 14 recovered deployments with identical acquisition settings, 2016-2025."
+homepage = "https://rawdata.oceanobservatories.org/files/CE01ISSM/"
+
+[license]
+name = "OOI Data Use Policy 1102-00010 with User Terms and Conditions 1102-00020"
+spdx = "LicenseRef-OOI-Data-Use-Policy"
+url = "https://oceanobservatories.org/wp-content/uploads/2024/01/1102-00010_Data_Use_Policy_OOI.pdf"
+citation = "Ocean Observatories Initiative (OOI), funded by the U.S. National Science Foundation. Coastal Endurance Array, Oregon Inshore Surface Mooring (CE01ISSM-MFD37-07-ZPLSCC000) bio-acoustic sonar raw data, https://rawdata.oceanobservatories.org/files/CE01ISSM/, accessed 2026-12-19."
+notes = "Data Use Policy section 4.1: 'all OOI data will be made publicly available, free of charge ... The User is granted the right to use OOI data and web sites for any legal and non-prohibited purpose whatsoever ... -- to access, link to and use, create derivative works, publish, distribute, disseminate, transfer, or copy.' The User Terms and Conditions (1102-00020) add the NSF/OOI acknowledgement requirement. Not an SPDX license; a broad written grant plus mandatory attribution, the same terms as the six accepted OOI raw-data recipes (e.g. ooi_ce04osps_optaa_acs_spectral_counts_u16, ooi_profiler_phsen_sami_ph_light_counts_u16). Policy PDF live (HTTP 200, 155,027 bytes) on 2026-12-19 per the candidate card."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official OOI raw-data archive (rawdata.oceanobservatories.org), anonymous HTTPS. Oceanographic echosounder data from a seafloor node; no human subjects."
+usage_notes = "Only the 125 kHz channel block of each ping record is emitted; the 124-byte ping headers and the 38, 200 and 455 kHz channel blocks are not emitted."
+
+[[origins]]
+id = "ooi_rawdata"
+name = "OOI Raw Data Archive"
+url = "https://rawdata.oceanobservatories.org/files/"
+type = "data_portal"
+notes = "nginx/Apache-style directory listings; CE01ISSM/<deployment>/instrmts/dcl37/ZPLSC_sn<serial>/DATA/<YYYYMM>/<YYMMDDHH>.01A, one file per instrument-clock hour."
+
+[[origins]]
+id = "ooi_asset_management"
+name = "OOI asset-management deployment sheets"
+url = "https://github.com/oceanobservatories/asset-management/blob/master/deployment/CE01ISSM_Deploy.csv"
+type = "repository"
+notes = "Source of the deployment start/stop times transcribed into deployments.tsv (metadata only, not downloaded by download.sh)."
+
+[[resources]]
+id = "zplsc_hourly_files"
+origin = "ooi_rawdata"
+url = "https://rawdata.oceanobservatories.org/files/CE01ISSM/"
+type = "file"
+version = "109 hourly .01A files from 14 deployments R00005, R00006, R00007, R00009, R00010, R00011, R00012, R00013, R00014, R00015, R00016, R00017, R00020, R00022 (instrument-clock 2016-05-29 02h .. 2025-09-11 19h), listed and HEAD-pinned 2026-12-19 by discover.sh"
+access = "Direct anonymous HTTPS; exact URLs, byte sizes (5,117,760 each), ETags and Last-Modified in sources.tsv."
+size_bytes = 557835840
+sha256 = ""
+local_path = "downloads/ooi_ce01issm_zplsc_azfp_125khz_echo_counts_u16/"
+notes = "OOI publishes no checksums. Each file is pinned by size and nginx ETag (hex mtime-size) checked by HEAD before fetching; download.sh validates every ping record semantically and self-hashes each file (SHA-256) into download_plan.tsv; per-file SHA-256 values are pinned in sources.tsv (filled from the 2026-12-19 download) and enforced by download, build and verify."
+
+[local_paths]
+downloads = "downloads/ooi_ce01issm_zplsc_azfp_125khz_echo_counts_u16/"
+filtered = "filtered/ooi_ce01issm_zplsc_azfp_125khz_echo_counts_u16/"
+index = "index/ooi_ce01issm_zplsc_azfp_125khz_echo_counts_u16/"
+samples = "samples/ooi_ce01issm_zplsc_azfp_125khz_echo_counts_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ooi_ce01issm_zplsc_azfp_125khz_echo_counts_u16/samples.jsonl"
+summary = "Parse each hourly ASL AZFP .01A file as 240 fixed-size ping records (124-byte big-endian header + 4 x 2,650 big-endian uint16 raw counts), validate the pinned setting key on every record, and emit the 125 kHz (board 1) block of every ping as little-endian uint16, pings in file order; shape [240, 2650]."
+deterministic_notes = "Deployment eligibility (deployments.tsv): one setting key shared by every record - profile_flag 0xFD02, burst_int 900 s, dig_rate 64000 Hz x4, lockout 0, num_bins 2650 x4, range_samples_per_bin 1, ping_per_profile 60, avg_pings 0, ping_period 3 s, data_type raw (0) x4, num_chan 4, pulse 1000 us x4, boards 0-3, frequencies (38,125,200,455) kHz; R00003/R00004/R00019 (ping period 2 s), R00008 (250 bins on the 200 kHz channel) and R00021 (2640 bins) are excluded. R00018 (serial 55079, its only deployment) matches the setting key but is excluded as a whole deployment (eligible=grid_only): its 125 kHz channel sits at/near the ~9k-count noise floor through the deployment (over all 11 grid-selected files p01 8,900-9,356 and midwater bins 400-1599 p10 8,985-11,271 counts, vs p01 >= 13,783 and midwater p10 >= 23,353 in every other eligible deployment; 38 kHz normal; probable fouling or sensitivity fault). File selection (scripts/select_files.py, run by discover.sh): complete files only (listed 4.9M, HEAD 5,117,760 bytes = 240 x 21,324); eligible days per deployment from max(start, first file)+2 d to min(stop, last file)-2 d using the OOI asset-management deployment times (drops on-deck/in-air logging and early instrument stops); 120 grid slots evenly spaced over all 2,251 eligible and grid_only (day, deployment) pairs with target hour (7k+2) mod 24, nearest available hour if absent; the 11 R00018 slots are dropped, leaving 109 files (4-5 per instrument-clock hour, every calendar month covered with 4-15 files). Quality rule (build and verify): a file is excluded if more than 30% of its 125 kHz values are 65535 (saturation), its median is below 16,000 counts (noise-only/in-air water column sits at ~9,000-9,500), or it has fewer than 1,000 distinct values; excluded files are listed in filtered/.../build_stats.json. The quality rule is kept as a guard; realized exclusions: 0 (109 of 109 files kept; medians 32,089-45,800, saturation 2.8-11.1%). Sample order follows sources.tsv (chronological)."
+
+[[series]]
+id = "azfp_125khz_echo_counts_u16"
+description = "ASL AZFP 125 kHz raw log-amplifier echo counts, one ping per row, seafloor-to-surface range bins, every ping of one hourly instrument file."
+semantic_meaning = "Uncalibrated detector output of the AZFP's logarithmic amplifier for the 125 kHz echo envelope (roughly 0.023 dB per count; Sv is derived from counts with per-serial calibration constants), digitised at 64 kHz = 1.17 cm range bins from the upward-looking seafloor transducer at ~25 m to beyond the sea surface. Shows zooplankton/fish scattering layers, bubbles and the surface echo; noise floor ~9-10k counts, saturation at 65535 near the transducer and at the surface."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Raw (data_type 0, unaveraged) big-endian unsigned 16-bit counts exactly as stored by the instrument; copied unchanged apart from the byte swap to little-endian. The three other frequency channels are symmetric siblings of the same instrument and are intentionally not emitted."
+source_resources = ["zplsc_hourly_files"]
+source_format = "ASL Environmental Sciences AZFP binary data file (.01A), fixed 124-byte ping header (flag 0xFD02) + per-channel raw count blocks"
+source_field = "per-ping raw count block of channel index 1 (board_num 1, frequency 125 kHz), num_bins = 2650 uint16 BE"
+filtered_input_path = "filtered/ooi_ce01issm_zplsc_azfp_125khz_echo_counts_u16/build_stats.json"
+filtering = "All 240 ping records of each selected hourly file, 125 kHz channel only; files failing the quality rule (saturation > 30%, median < 16,000, < 1,000 distinct values) are excluded whole."
+missing_value_policy = "No values are imputed or substituted; 65535 is the instrument's saturation value and is kept as measured. Any record deviating from the setting key, a wrong size, a wrong serial or a timestamp outside the file hour fails the recipe; quality-rule exclusions are whole files and are applied identically by build and verify."
+conversion = "For record r in 0..239 at offset r x 21,324: read 2,650 big-endian uint16 at offset 124 + 2,650 x 2 (channel 1) and write them little-endian; concatenate pings in file order. Shape [240 pings, 2650 range bins], row-major."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 ping x range-bin count array"
+sample_geometry = "ping_by_range_bin_2d"
+sample_rank = 2
+sample_axes = ["ping", "range_bin"]
+natural_record_kind = "hourly_azfp_instrument_data_file"
+sample_count = 109
+total_size_bytes = 138648000
+output_path = "samples/ooi_ce01issm_zplsc_azfp_125khz_echo_counts_u16/azfp_125khz_echo_counts_u16/"

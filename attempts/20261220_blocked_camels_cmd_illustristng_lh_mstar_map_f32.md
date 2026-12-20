@@ -1,0 +1,74 @@
+# camels_cmd_illustristng_lh_mstar_map_f32
+
+- Date: 2026-12-20
+- Status: blocked
+- Candidate dataset: CAMELS Multifield Dataset (CMD), IllustrisTNG Latin-hypercube set, projected stellar-mass surface-density maps (field `Mstar`, z=0), one 256x256 native float32 map per simulation (1,000 maps).
+- Source:
+  - Data: https://users.flatironinstitute.org/~fvillaescusa/priv/DEPnzxoWlaTQ6CjrXqsm0vYi8L7Jy/CMD/2D_maps/data/IllustrisTNG/Maps_Mstar_IllustrisTNG_LH_z=0.00.npy (content-length 3,932,160,128, ETag `"66548650-ea600080"`), plus `params_LH_IllustrisTNG.txt`.
+  - Docs: https://camels-multifield-dataset.readthedocs.io/en/latest/ (pages license.html, access.html, data.html, citation.html).
+  - Docs source repository: https://github.com/franciscovillaescusa/CMD.
+- Why it looked promising:
+  - It is a new source: there is no cosmological-hydro map family in the local or downstream corpus.
+  - The width is honest: native `'<f4'` written unchanged.
+  - The source offers 1,000 independent simulations.
+  - Strict v2 rates it STRONG: nearest family is open_meteo precipitation f32 at fdist 0.435 and d_bf 1.33, best_bf 96.07 (`zl.sparse_num`), gap -0.03%.
+- Failure class: rights (no explicit license for the exact data objects).
+- What happened:
+  - The builder produced a clean recipe:
+    - gate.py passes.
+    - The driver's and my own verify.sh runs pass: 1,000 samples, 262,144,000 bytes, aggregate sha256 `0f3fefbe…e2af`.
+  - The recipe fails acceptance on rights, which the builder had flagged itself.
+  - The only license text is on the CMD docs License page. Its source is `docs/source/license.rst` in `franciscovillaescusa/CMD`.
+    - It is the standard MIT grant for "this software and associated documentation files (the "Software")".
+    - It reads "Copyright (c) 2019", which predates the dataset: the RTD project was created 2021-07-17 and the CMD paper is arXiv 2109.10915.
+  - That repository contains documentation only:
+    - The README is one link to the docs.
+    - It has no root LICENSE (`LICENSE`, `LICENSE.md`, `LICENSE.txt` return 404 on master and main).
+    - It does not hold the data.
+  - The `.npy` objects are hosted separately at Flatiron. The `CMD/` and `CMD/2D_maps/` listings contain only data directories and no license file.
+  - No other source names a data license:
+    - access.html gives download routes only.
+    - citation.html only asks users to cite.
+    - The CMD index says only "publicly available".
+    - The parent CAMELS docs (camels.readthedocs.io) have no License page.
+    - The CMD paper says "We release all CMD data".
+    - The CAMELS data-release paper (arXiv 2201.01300) says "We release all the data".
+  - Both precedents apply: kubric_movi_optical_flow_u16 and deepmind_learning_to_simulate_particles_f32 (separately hosted data cannot inherit a code or documentation license by inference; public reachability is not a grant).
+  - Every accepted MIT recipe instead has an explicit dataset-level statement or a LICENSE in the same tree as the data:
+    - HF card `license:` fields
+    - DIODE's "The DIODE dataset … is released using the MIT license"
+    - the WMP, SkillCorner and nf-core repository trees
+- Evidence (judge checks, recorded so a retry need not redo them):
+  - **Mechanics:** gate PASS. The integral-value warning is a magnitude artifact:
+    - Every non-zero value is >= 5.79e7, above 2^24.
+    - In 29 maps (26,220 non-zero values), exponents span 2^27..2^46.
+    - The low mantissa bit is set in 13,109 values and clear in 13,111.
+    - All 256 low-byte patterns occur, with 24,483 distinct values.
+  - **Conversion:** each sample is an exact byte range `128 + 15k*262144` (length 262,144).
+    - Pins: header SHA-256 `588ca269…`, descr `<f4`, C order, shape (15000,256,256).
+    - The docs' `params[map_number//15]` confirms map 15k belongs to LH sim k.
+    - The params file is auxiliary only.
+  - **Content:**
+    - Heavy-tailed positive values: median 2.9e9, max 2.03e14.
+    - Spatially coherent: 53-81% of non-zero pixels have a non-zero neighbour.
+    - Sims are independent: random-pair overlap of non-zero pixels has median 0.012 and max 0.25. One outlier, LH_0/LH_1, reaches 0.447 (distinct hashes and parameters).
+  - **Fill:** the fill warning (0.0 = 99.04%) is physical (pixels with no star particles). The real content is thin, though:
+    - Non-zero pixels per map are 46 min, 671 median, 4,599 max.
+    - That is 811,201 in total, about 3.2 MB of floats.
+  - **Novelty:**
+    - `--terms` hits only the candidate and the unrelated rejected flatiron_fire2 ledger entry.
+    - `--type`/`--instrument`/`--archive` give 0/0/0.
+    - `--url` crashes on a urllib "Invalid IPv6 URL" tool bug.
+  - **Safety:** no credentials (the `/priv/<token>/` path is the URL linked from the docs) and no personal data.
+- Logs:
+  - `.data/logs/camels_cmd_illustristng_lh_mstar_map_f32/download.latest.log`
+  - `.data/logs/camels_cmd_illustristng_lh_mstar_map_f32/build.latest.log`
+  - `.data/logs/camels_cmd_illustristng_lh_mstar_map_f32/verify.latest.log`
+  - Judge scratch: `/tmp/autocollect/camels_cmd_illustristng_lh_mstar_map_f32/`
+- Decision: blocked. Rights fail positive evidence for the exact data objects. The technical recipe is otherwise acceptable.
+- Retry conditions:
+  - Retry only if one of these happens:
+    - The CAMELS/CMD maintainers publish an explicit license or terms statement naming the CMD data products. Examples: a sentence licensing the maps and grids, a LICENSE in the Flatiron CMD tree, or a DOI/registry record with a data-license field.
+    - A maintainer policy note rules that a dataset-documentation License page covers separately hosted data.
+  - Do not infer rights from the software-worded MIT text or from "publicly available".
+  - On retry, the recipe can be re-judged unchanged. The judge should still weigh its extreme sparsity: median 671 non-zero pixels per map.

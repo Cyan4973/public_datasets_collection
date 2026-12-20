@@ -1,0 +1,93 @@
+manifest_version = 1
+dataset_id = "pudl_epamats_hourly_unit_mercury_mass_lbs_f64"
+name = "US EPA MATS hourly emissions via Catalyst Cooperative PUDL: per-unit hourly stack mercury mass (hg_mass_lbs, lb), measured hours only, one emissions-unit-year per sample, native float64"
+description = "Native Parquet DOUBLE hg_mass_lbs (pounds of mercury emitted per operating hour, from 40 CFR 63 Subpart UUUUU Hg CEMS / sorbent-trap monitoring) of every hour whose hg_mass_measurement_code is 'Measured', grouped by EPA emissions unit (plant_id_epa + emissions_unit_id_epa) and reporting year and ordered by operating_datetime_utc, decoded from six ranged column chunks per row group of the pinned PUDL v2026.12.0 core_epamats__hourly_emissions.parquet (2015-2026)."
+homepage = "https://docs.catalyst.coop/pudl/en/latest/data_sources/epamats.html"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Catalyst Cooperative, The Public Utility Data Liberation Project (PUDL), data release v2026.12.0 (pudl 2026.11.1.dev38, created 2026-12-09), table core_epamats__hourly_emissions, https://catalyst.coop/pudl/ ; underlying data: US EPA Clean Air Markets Program Data (CAMPD), Mercury and Air Toxics Standards (MATS) hourly emissions."
+notes = "The pinned v2026.12.0/pudl_parquet_datapackage.json declares at package level and on the core_epamats__hourly_emissions resource: \"licenses\": [{\"name\": \"CC-BY-4.0\", \"title\": \"Creative Commons Attribution 4.0\", \"path\": \"https://creativecommons.org/licenses/by/4.0\"}]. The PUDL README states: \"The PUDL data and documentation are published under the Creative Commons Attribution License v4.0 (CC-BY-4.0).\" The underlying EPA CAMPD MATS data are US federal government works. download.sh fetches the datapackage (SHA-256 pinned) and re-checks the license entries and the schema of the six used fields on every run. Attribution: cite Catalyst Cooperative / PUDL and US EPA CAMPD."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Catalyst Cooperative public S3 bucket (pudl.catalyst.coop, us-west-2, anonymous HTTPS, not requester-pays), versioned release prefix v2026.12.0. Only six columns are fetched (plant_id_epa, emissions_unit_id_epa, year, operating_datetime_utc, hg_mass_lbs, hg_mass_measurement_code)."
+usage_notes = "Facility-level regulatory emissions reports of power plants; plant and unit identifiers appear only in sample file names and the index. No personal data."
+
+[[origins]]
+id = "pudl_s3"
+name = "Catalyst Cooperative PUDL data bucket (versioned release v2026.12.0)"
+url = "https://s3.us-west-2.amazonaws.com/pudl.catalyst.coop/v2026.12.0/"
+type = "bucket"
+notes = "Versioned PUDL nightly/stable release prefix. The stable/ alias held a byte-identical object (same size and ETag) when pinned on 2026-12-20; the recipe uses the versioned key."
+
+[[resources]]
+id = "pudl_parquet_datapackage"
+origin = "pudl_s3"
+url = "https://s3.us-west-2.amazonaws.com/pudl.catalyst.coop/v2026.12.0/pudl_parquet_datapackage.json"
+type = "file"
+version = "PUDL v2026.12.0 (pudl 2026.11.1.dev38, created 2026-12-09T22:34:18Z; ETag 09a2196001f0ec42ae2ddc22dfacb7b9 when pinned 2026-12-20)"
+access = "Public anonymous; SHA-256 pinned and validated by content (package and core_epamats__hourly_emissions CC-BY-4.0 license entries, resource path, primary key, field names and types)."
+size_bytes = 3363235
+sha256 = "cc7f821b6e6d306e35f1b6d988ee088787c824933732eb7803f4690c7ca804ed"
+local_path = "downloads/pudl_epamats_hourly_unit_mercury_mass_lbs_f64/license/pudl_parquet_datapackage.json"
+notes = "License evidence and schema documentation."
+
+[[resources]]
+id = "epamats_hourly_column_chunks"
+origin = "pudl_s3"
+url = "https://s3.us-west-2.amazonaws.com/pudl.catalyst.coop/v2026.12.0/core_epamats__hourly_emissions.parquet"
+type = "other"
+version = "v2026.12.0/core_epamats__hourly_emissions.parquet: 545,809,769 B, multipart ETag 09bb6ea51a8c1b2b53bcbbc6490f53ca-11, Last-Modified 2026-12-09, written by Polars 2.2.0, ZSTD; footer 1,161,444 B (SHA-256 43ccc153...5a22), 39,778,440 rows, 398 row groups (resources.tsv, resolved 2026-12-20 by discover.sh)"
+access = "Anonymous HTTPS range GETs: the footer (last footer_len+8 bytes) and, per row group, six column chunks [start, start+total_compressed_size) taken from the footer (2,388 ranges). Every response must carry the pinned ETag and Content-Range object size; the footer must match its pinned SHA-256; each chunk length must equal total_compressed_size; all chunks are decoded and validated before the download is marked complete."
+size_bytes = 187443217
+sha256 = ""
+local_path = "downloads/pudl_epamats_hourly_unit_mercury_mass_lbs_f64/chunks/{footer.bin,rgNNN.<column>.bin}"
+notes = "size_bytes = 186,281,765 column-chunk bytes (hg_mass_lbs 174,309,925; operating_datetime_utc 11,058,870; hg_mass_measurement_code 686,369; plant_id_epa 95,549; emissions_unit_id_epa 92,316; year 38,736) + 1,161,452 footer bytes. The 546 MB object is never fetched whole. The S3 ETag is a multipart MD5 ETag; the footer SHA-256 pins the exact column-chunk layout and every page is checked against the footer's sizes and value counts."
+
+[local_paths]
+downloads = "downloads/pudl_epamats_hourly_unit_mercury_mass_lbs_f64/"
+filtered = "filtered/pudl_epamats_hourly_unit_mercury_mass_lbs_f64/"
+index = "index/pudl_epamats_hourly_unit_mercury_mass_lbs_f64/"
+samples = "samples/pudl_epamats_hourly_unit_mercury_mass_lbs_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/pudl_epamats_hourly_unit_mercury_mass_lbs_f64/samples.jsonl"
+summary = "Range-fetch the footer and six column chunks per row group of the pinned PUDL v2026.12.0 core_epamats__hourly_emissions Parquet file, decode them with a pure-stdlib Parquet/ZSTD reader, keep hours whose hg_mass_measurement_code is 'Measured' with a non-null hg_mass_lbs, group them by emissions unit and reporting year, order by operating_datetime_utc, and emit one little-endian float64 sample per emissions-unit-year."
+deterministic_notes = "Pins: object key (versioned prefix v2026.12.0), size, ETag, footer length, footer SHA-256, row count, row-group count and needed column-chunk byte total (resources.tsv); datapackage SHA-256. Record: (plant_id_epa, emissions_unit_id_epa, year) where year is PUDL's reporting-year column (the first few UTC hours of 1 January belong to the previous local reporting year). The file is ordered by reporting quarter then plant, so a unit-year spans about four row groups; rows of a unit-year are collected in file order and ordered by operating_datetime_utc (stable sort only if needed); a duplicate timestamp within a unit-year is fatal (it is the table's primary key). Different units are never concatenated. Policy: keep only rows with hg_mass_measurement_code == b'Measured' (exact bytes) and a non-null finite hg_mass_lbs; drop unit-years with < 1,000 kept hours, a constant value, or one value covering >= 50% of the kept hours (counts and the dominant-value list in ingest_stats.json). Null primary-key values are fatal. File name <year>_p<plant_id_epa>_u<unit>.f64 with non-[A-Za-z0-9-] bytes of the unit id written as ~XX hex. Validation: every page must decode and consume its chunk exactly (total_compressed_size, total_uncompressed_size, num_values); decoded rows must equal the pinned num_rows; verify re-derives every unit-year with an independent counting-sort grouping and per-unit time argsort and compares bytes and all index fields. Index min/max are computed from the stored float64 values."
+
+[[series]]
+id = "hg_mass_lbs"
+description = "Hourly mass of mercury emitted at the stack (pounds) of one US coal- or oil-fired electric generating unit over one reporting year, measured hours only, in time order."
+semantic_meaning = "hg_mass_lbs: 'Mercury (Hg) emissions in pounds.' (PUDL field definition), the hourly Hg mass reported under the EPA Mercury and Air Toxics Standards (40 CFR 63 Subpart UUUUU) from Hg CEMS or sorbent-trap monitoring systems combined with stack flow. Values are tiny positives (probe row groups: 0 to 0.39 lb/h, typical 1e-4 to 1e-2), smooth within an operating run, with level steps at sorbent-trap pair boundaries; exact zeros are rare (median 0% per unit-year in the probe, max 21%)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source column is a native Parquet DOUBLE (IEEE-754 binary64) written by PUDL/Polars; values are copied bit-exactly to little-endian float64. Nonzero values are generally not float32-exact (decimal values with 5-10 significant digits such as 0.001223494 and 0.0015059154), so float64 is the native, non-widened width."
+source_resources = ["epamats_hourly_column_chunks"]
+source_format = "Apache Parquet (Polars 2.2.0 writer, ZSTD; hg_mass_lbs as one PLAIN DATA_PAGE v1 per row group with RLE definition levels; key columns as PLAIN dictionary + RLE_DICTIONARY v1 pages), PUDL core_epamats__hourly_emissions"
+source_field = "hg_mass_lbs (optional DOUBLE)"
+filtered_input_path = "filtered/pudl_epamats_hourly_unit_mercury_mass_lbs_f64/ingest_stats.json"
+filtering = "Keep rows with hg_mass_measurement_code == 'Measured'; group by (plant_id_epa, emissions_unit_id_epa, year); keep unit-years with >= 1,000 kept hours that are non-constant and where no single value covers >= 50% of hours. No value clipping, deduplication or outlier removal. Excluded columns: hg_input_rate_lb_per_tbtu / hg_output_rate_lb_per_gwh (derived ratios mixing 2-decimal reported and long computed values), gross_load_mw (overlaps epa_campd_hourly_unit_gross_load_mw_u16), heat_content_mmbtu, and the sparse HCl columns."
+missing_value_policy = "Hours with a null hg_mass_lbs (code 'Unavailable', null code, or the few 'Measured'/'Startup or Shutdown' rows with null values) are skipped; hours with a non-null value but a code other than 'Measured' ('Startup or Shutdown' 369,345, 'Manually Calculated' 181,500, null code 464,629 rows in the full file) are excluded as a different reporting regime; non-finite values would be skipped (none expected). The time axis therefore has gaps; per sample the index records unit_year_rows, null_hg_rows_dropped and non_measured_rows_dropped, and ingest_stats.json counts rows by (code, null/non-null). Genuine zero values are kept."
+conversion = "Range-fetched Parquet column chunks -> pure-stdlib ZSTD (compression.zstd) + Thrift compact + PLAIN/RLE_DICTIONARY INT64, DOUBLE and BYTE_ARRAY page decoding with definition levels (scripts/matspq.py) -> per-row filter -> per-unit-year arrays ordered by operating_datetime_utc -> little-endian float64, one file per emissions-unit-year."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "variable_length_hourly_time_series_with_gaps"
+sample_rank = 1
+sample_axes = ["measured_operating_hour_in_time_order"]
+natural_record_kind = "epa_mats_emissions_unit_reporting_year_hourly_hg_mass"
+sample_count = 4460
+total_size_bytes = 193184776
+output_path = "samples/pudl_epamats_hourly_unit_mercury_mass_lbs_f64/hg_mass_lbs/"
+measurement_type = "stack_mercury_emission_monitoring"
+instrument_line = "EPA 40 CFR 63 Subpart UUUUU (MATS) Hg CEMS / sorbent-trap stack monitoring at US coal- and oil-fired EGUs"
+archive_collection = "pudl_catalyst_coop_s3"

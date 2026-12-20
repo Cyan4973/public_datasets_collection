@@ -1,0 +1,123 @@
+manifest_version = 1
+dataset_id = "pudl_ferc_eqr_energy_transaction_price_quantity_f64"
+name = "FERC Electric Quarterly Report (EQR) via Catalyst Cooperative PUDL: per-transaction ENERGY price ($/MWh) and transaction quantity (MWh), one seller-quarter filing per sample, native float64"
+description = "Native Parquet DOUBLE price and transaction_quantity of every FERC Form 920 EQR transaction row with product_name 'ENERGY' and rate_units '$/MWH', in 2013Q3 and 2013Q4, grouped by selling company (seller_company_id_ferc) within each quarter in file order, decoded from five ranged column chunks per row group of the PUDL ferceqr core_ferceqr__transactions quarterly Parquet files. Two paired primary series with identical sample boundaries."
+homepage = "https://docs.catalyst.coop/pudl/en/latest/data_sources/ferceqr.html"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Catalyst Cooperative, The Public Utility Data Liberation Project (PUDL) FERC EQR Data (ferceqr, version 2026.11.1.dev32, created 2026-12-04), https://catalyst.coop/pudl/ ; underlying data: FERC Form 920 Electric Quarterly Reports, Federal Energy Regulatory Commission."
+notes = "The PUDL ferceqr datapackage.json declares at package level and on the core_ferceqr__transactions resource: \"licenses\": [{\"name\": \"CC-BY-4.0\", \"title\": \"Creative Commons Attribution 4.0\", \"path\": \"https://creativecommons.org/licenses/by/4.0\"}]. The PUDL documentation footer reads \"Copyright 2016-2026, Catalyst Cooperative, CC-BY-4.0\". The underlying EQR filings are public records collected by a US federal agency (FERC). download.sh re-fetches datapackage.json and re-checks the license statements and the transactions schema on every run. Attribution: cite Catalyst Cooperative / PUDL and FERC."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Catalyst Cooperative public S3 bucket (pudl.catalyst.coop, us-west-2, anonymous HTTPS, not requester-pays). Only five columns are fetched (seller_company_id_ferc, product_name, rate_units, price, transaction_quantity); no company or customer names, contract IDs or locations are downloaded or emitted."
+usage_notes = "Sellers are companies authorized by FERC to sell wholesale power; their FERC company identifier (CID, e.g. C001123) appears only in sample file names and the index. Values are public regulatory filings."
+
+[[origins]]
+id = "pudl_s3"
+name = "Catalyst Cooperative PUDL data bucket (ferceqr)"
+url = "https://s3.us-west-2.amazonaws.com/pudl.catalyst.coop/ferceqr/"
+type = "bucket"
+notes = "Quarterly Parquet files core_ferceqr__transactions/<YYYY>q<N>.parquet (2013q3..2026q3), written by parquet-cpp-arrow 24.0.0, ZSTD, 28 columns. The ferceqr/ prefix is republished in place without versioning (Last-Modified 2026-12-04 for all objects when pinned)."
+
+[[resources]]
+id = "ferceqr_datapackage"
+origin = "pudl_s3"
+url = "https://s3.us-west-2.amazonaws.com/pudl.catalyst.coop/ferceqr/datapackage.json"
+type = "file"
+version = "PUDL ferceqr 2026.11.1.dev32 (created 2026-12-04T00:38:41Z; ETag bf2801bd9b52926e757b22fc2151c677 when pinned 2026-12-19)"
+access = "Public anonymous; validated by content (package and transactions-resource CC-BY-4.0 license entries, transactions field names and types)."
+size_bytes = 122929
+sha256 = "67132d4e6c5d46efe8d5fe903b444f10e60a9398e67891abc79ab1c791fd879b"
+local_path = "downloads/pudl_ferc_eqr_energy_transaction_price_quantity_f64/license/datapackage.json"
+notes = "License evidence and schema documentation. size/sha256 as fetched 2026-12-19; validated by content rather than checksum because PUDL regenerates it on republication."
+
+[[resources]]
+id = "eqr_transactions_column_chunks"
+origin = "pudl_s3"
+url = "https://s3.us-west-2.amazonaws.com/pudl.catalyst.coop/ferceqr/core_ferceqr__transactions/"
+type = "other"
+version = "2013q3.parquet (323,635,430 B, ETag d682008dd1c8ee51145d2f66e0bd3d8b) and 2013q4.parquet (314,982,044 B, ETag 716a2f308788771a2869478d5739877b); footer length/SHA-256, rows, row groups and needed chunk bytes pinned in resources.tsv (resolved 2026-12-19 by discover.sh)"
+access = "Anonymous HTTPS range GETs: per quarter the footer (last footer_len+8 bytes) and, per row group, the five needed column chunks [start, start+total_compressed_size) from the footer. Every response must carry the pinned ETag and Content-Range object size; each footer must match its pinned SHA-256; each chunk length must equal total_compressed_size; each quarter is fully decoded and validated before it is marked complete."
+size_bytes = 169494949
+sha256 = ""
+local_path = "downloads/pudl_ferc_eqr_energy_transaction_price_quantity_f64/<quarter>/{footer.bin,rgNNN.<column>.bin}"
+notes = "size_bytes = 168,557,420 column-chunk bytes (2013q3 85,974,847 + 2013q4 82,582,573) + 937,529 footer bytes. The 638 MB source objects are never fetched whole. S3 ETags are MD5/multipart ETags of the object; the footer SHA-256 pins the exact column-chunk layout."
+
+[local_paths]
+downloads = "downloads/pudl_ferc_eqr_energy_transaction_price_quantity_f64/"
+filtered = "filtered/pudl_ferc_eqr_energy_transaction_price_quantity_f64/"
+index = "index/pudl_ferc_eqr_energy_transaction_price_quantity_f64/"
+samples = "samples/pudl_ferc_eqr_energy_transaction_price_quantity_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/pudl_ferc_eqr_energy_transaction_price_quantity_f64/samples.jsonl"
+summary = "Range-fetch the footer and five column chunks per row group of two pinned PUDL FERC EQR quarterly transaction Parquet files, decode them with a pure-stdlib Parquet/ZSTD reader, keep ENERGY rows priced in $/MWH, group by selling company within each quarter in file order, and emit price and transaction_quantity as paired little-endian float64 samples, one per seller-quarter filing."
+deterministic_notes = "Quarters: 2013q3, 2013q4 (the two earliest PUDL ferceqr quarters, one reporting era). Pins: object key, size, ETag, footer length, footer SHA-256, row count, row-group count and needed column-chunk byte total per quarter (resources.tsv). Filter: product_name == b'ENERGY' and rate_units == b'$/MWH' (exact byte comparison; ENERGY rows in FLAT RATE, $/KWH, CENTS/KWH or $/MW-MO and all other products are excluded). Grouping: rows are grouped by seller_company_id_ferc within a quarter, preserving file order; the PUDL files are almost entirely contiguous per seller (in 2013q3, 4 of 581 kept sellers, all D-prefixed CIDs, appear in 2-7 separate runs; their runs are joined in file order, never across sellers; per-quarter lists in ingest_stats.json). Filing policy: filings with < 1,000 kept rows are dropped (not merged); filings whose price or quantity is constant are dropped as degenerate (5 in 2013q3, listed in ingest_stats.json). Samples are written in seller-id order per quarter; file name <quarter>_<CID>.f64. Validation: every page must decode and consume its chunk exactly (total_compressed_size, total_uncompressed_size, num_values); decoded row counts must equal the pinned num_rows; verify re-derives every filing with an independent counting-sort grouping and compares bytes. Index min/max are computed from the stored float64 values; per-sample SHA-256 recorded and re-checked."
+
+[[series]]
+id = "price"
+description = "Per-transaction price of wholesale ENERGY sales reported in FERC EQR, in $/MWh, one sample per seller-quarter filing."
+semantic_meaning = "price: 'Actual price charged for the product per unit. The price reported cannot be averaged or otherwise aggregated.' (PUDL/FERC EQR field definition), restricted to product ENERGY with rate_units $/MWH. Bilateral marketers report round 2-decimal contract prices (30.00, 47.25, 0.00); ISO/RTO-market sellers report hourly or 5-minute nodal prices with up to 6 decimals, including negative prices. 2013q3 kept rows: 0.1%/50%/99.9% quantiles -40.88 / 33.69 / 516.11 $/MWh; ~1.18M distinct values over 10.87M rows. As-reported outliers are kept: 544 rows in 21 filings exceed |10,000| $/MWh and 9 rows in one filing exceed 1e6 (apparent filer misreports, e.g. totals entered as price); counts per quarter in ingest_stats.json."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source column is a native Parquet DOUBLE (IEEE-754 binary64) written by PUDL; values are copied bit-exactly to little-endian float64. Only ~3% of values are float32-exact (6-decimal prices), so float64 is the native, non-widened width."
+source_resources = ["eqr_transactions_column_chunks"]
+source_format = "Apache Parquet (parquet-cpp-arrow 24.0.0, ZSTD, dictionary pages + RLE_DICTIONARY data pages v1; no PLAIN-fallback or v2 pages occur in the two pinned quarters, though the decoder supports them), PUDL ferceqr core_ferceqr__transactions quarterly file"
+source_field = "price (optional DOUBLE)"
+filtered_input_path = "filtered/pudl_ferc_eqr_energy_transaction_price_quantity_f64/ingest_stats.json"
+filtering = "Keep rows with product_name == 'ENERGY' and rate_units == '$/MWH'; group by seller_company_id_ferc within each quarter; keep filings with >= 1,000 such rows whose price and quantity are both non-constant. No value-based clipping, deduplication or outlier removal."
+missing_value_policy = "Rows with a null seller_company_id_ferc are dropped (39,626 ENERGY/$/MWH rows in 2013q3 and 68,066 in 2013q4; they cannot be attributed to a filing). Rows with a null or non-finite price or transaction_quantity are dropped from both series together (0 in both quarters). Exact per-quarter counts in ingest_stats.json. Genuine zero and negative prices are kept."
+conversion = "Range-fetched Parquet column chunks -> pure-stdlib ZSTD (compression.zstd) + Thrift compact + PLAIN/RLE_DICTIONARY DOUBLE and BYTE_ARRAY page decoding with definition levels (scripts/eqrpq.py) -> per-row filter -> per-seller arrays in file order -> little-endian float64, one file per seller-quarter filing."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "variable_length_filing_transaction_sequence"
+sample_rank = 1
+sample_axes = ["transaction_in_filing_order"]
+natural_record_kind = "ferc_eqr_seller_quarter_energy_transaction_filing"
+sample_count = 1142
+total_size_bytes = 173068544
+output_path = "samples/pudl_ferc_eqr_energy_transaction_price_quantity_f64/price/"
+measurement_type = "electricity_wholesale_transaction_record"
+instrument_line = "FERC Form 920 Electric Quarterly Report seller filings (market-based-rate wholesale ENERGY sales)"
+archive_collection = "pudl_catalyst_coop_s3_ferceqr"
+
+[[series]]
+id = "transaction_quantity"
+description = "Per-transaction quantity of wholesale ENERGY sales reported in FERC EQR, in MWh, one sample per seller-quarter filing (same rows and boundaries as price)."
+semantic_meaning = "transaction_quantity: 'The quantity of the product in this transaction record.' (PUDL/FERC EQR field definition), in MWh for ENERGY rows priced in $/MWH. Bilateral sales are round MW blocks (1, 25, 50, 100 MWh per hour); ISO-market sales are metered fractional quantities with up to 4 decimals, some negative (net sales / adjustments as reported). 2013q3 kept rows: 0.1%/50%/99.9% quantiles -313 / 4 / 3,965 MWh; ~492K distinct values; ~40% of values integral."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native Parquet DOUBLE copied bit-exactly to little-endian float64. The quantity is a different physical quantity (energy) from price (currency per energy): paired, not sibling clones."
+source_resources = ["eqr_transactions_column_chunks"]
+source_format = "Apache Parquet (parquet-cpp-arrow 24.0.0, ZSTD, dictionary pages + RLE_DICTIONARY data pages v1; no PLAIN-fallback or v2 pages occur in the two pinned quarters, though the decoder supports them), PUDL ferceqr core_ferceqr__transactions quarterly file"
+source_field = "transaction_quantity (optional DOUBLE)"
+filtered_input_path = "filtered/pudl_ferc_eqr_energy_transaction_price_quantity_f64/ingest_stats.json"
+filtering = "Same rows as the price series: product_name == 'ENERGY' and rate_units == '$/MWH', grouped by seller_company_id_ferc per quarter, filings with >= 1,000 rows and non-constant price and quantity."
+missing_value_policy = "Same as price: rows with a null seller, or a null or non-finite price or quantity, are dropped from both series together; counts in ingest_stats.json."
+conversion = "As for price; the quantity sample of a filing has exactly the same row set, order and length as its price sample."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "variable_length_filing_transaction_sequence"
+sample_rank = 1
+sample_axes = ["transaction_in_filing_order"]
+natural_record_kind = "ferc_eqr_seller_quarter_energy_transaction_filing"
+sample_count = 1142
+total_size_bytes = 173068544
+output_path = "samples/pudl_ferc_eqr_energy_transaction_price_quantity_f64/transaction_quantity/"
+measurement_type = "electricity_wholesale_transaction_record"
+instrument_line = "FERC Form 920 Electric Quarterly Report seller filings (market-based-rate wholesale ENERGY sales)"
+archive_collection = "pudl_catalyst_coop_s3_ferceqr"

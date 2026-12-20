@@ -1,0 +1,26 @@
+# Acme Trace (Shanghai AI Lab LLM-Development Datacenter, NSDI'24; Hugging Face Qinghao/AcmeTrace, CC BY 4.0): Kalos Cluster Per-GPU NVIDIA DCGM GPU Utilization (integer percent 0-100) at 15-s Prometheus Cadence, 2023-08-15 to 2023-08-31, One GPU Timeline per Sample, UInt8
+
+- Candidate id: `hf_acmetrace_kalos_dcgm_gpu_util_percent_u8`
+- Width: uint8
+- Quantity: DCGM GPU utilization (DCGM_FI_DEV_GPU_UTIL, integer percent of time one or more kernels were executing over the sample period) per physical GPU, every 15 s, Kalos production LLM-training cluster
+- Source: https://huggingface.co/datasets/Qinghao/AcmeTrace
+- Resources: https://huggingface.co/datasets/Qinghao/AcmeTrace/resolve/main/data/utilization/kalos/GPU_UTIL.csv, https://huggingface.co/datasets/Qinghao/AcmeTrace/resolve/main/LICENSE.txt, https://huggingface.co/datasets/Qinghao/AcmeTrace/resolve/main/README.md
+- License: CC-BY-4.0
+- License evidence: https://huggingface.co/datasets/Qinghao/AcmeTrace/resolve/main/LICENSE.txt
+- License quote: LICENSE.txt at the dataset root is the full Creative Commons legal code. It begins 'Attribution 4.0 International' and 'Creative Commons Corporation ("Creative Commons") is not a law firm...'. The README adds only an encouragement, not a restriction: 'We encourage anyone to use the traces for academic purposes'.
+- Natural record: One physical GPU (CSV column '<node-ip>-<gpu-index>', for example '172.31.15.112-0'). Its full DCGM utilization timeline over the published Kalos window, in time order. 2,344 GPU columns sit in one wide-format CSV (rows = 15-s timestamps).
+- Estimated samples: 2,344
+- Estimated primary values: 190,000,000
+- Estimated download bytes: 843,403,137
+- Estimated primary bytes: 190,000,000
+- Decode path: curl the single 843,403,137-byte CSV (resumable). Stream it with csv.reader: row[0] is the timestamp, row[1:] are the GPU columns. For each non-empty cell, parse float(text), assert it is integer-valued and in 0..100, and append int to that column's list. Missing-value policy: blank cell means the GPU was not reporting; drop it, and record per-GPU gap counts as auxiliary. Write one uint8 file per column.
+- Novelty kind: new_quantity
+- Measurement type: gpu_utilization_telemetry
+- Instrument line: NVIDIA DCGM exporter (DCGM_FI_DEV_GPU_UTIL) scraped by Prometheus every 15 s
+- Archive collection: hf_qinghao_acmetrace
+- Novelty evidence: novelty.py (/tmp wrapper) with the AcmeTrace URL and terms acmetrace, dcgm, 'gpu utilization' gives no matches in recipes, registry, ledger, downstream or downstream_registry. HF hits are host-level only. --type gpu_utilization_telemetry and --archive hf_qinghao_acmetrace both return 0. The nearest vocabulary type is vm_telemetry (azure_vm2019_cpu_utilization_readings_f64 at 64-bit) and serverless/LLM token traces. No utilization-percent telemetry exists at 8 bits, and no accelerator/GPU telemetry at any width.
+- Homogeneity: One cluster (Kalos), one DCGM field, one 15-s scrape interval, one integer 0..100 lattice, one contiguous 15.7-day window. The Seren cluster (separate 5.1 GB GPU_UTIL.csv, different hardware and workload mix) is deliberately excluded. So are the other DCGM metrics in sibling files (SM_ACTIVE, GPU_TEMP, ...): different quantities, and taking them would be same-archive column slicing.
+- Risks: (1) Distribution: in the probed rows, 0 and 97-100 dominate with a spread of mid values. That is bimodal and run-heavy (idle versus training plateaus, with dips at checkpoints and evaluation). Strict v2 could still pair it with an existing bimodal u8 family, but the 0/100 saturation with burst transitions looks unlike the smooth u8 percent series (RH, FPAR, coherence). (2) The whole 843 MB wide file is needed, since every sample is a column. That is fine under the 5 GB cap, and the kept bytes (about 190 MB) are large. (3) The first ~hour of rows is mostly blank (trace warm-up). After that 2,335 of 2,344 GPUs report (verified at the file tail). Dropping blanks loses wall-clock alignment; the judge may prefer splitting at gaps into contiguous segments. (4) Values are stored as '99.0' text, but all 48,975 probed non-blank cells were integer-valued and at most 100, so the u8 representation is native, not a remap. (5) The HF card has no license tag. The rights evidence is LICENSE.txt in the repo root, and the README's 'academic purposes' line is an encouragement only. (6) Column names are private 172.31.x.x node IPs, not personal data.
+- Probe evidence: HF tree API lists data/utilization/kalos/GPU_UTIL.csv at 843,403,137 bytes. HEAD returned HTTP/2 200 with matching content-length. A head range GET (600 KB) showed 2,345 columns (Time + 2,344 GPUs), 15-s rows from 2023-08-15 15:30:15+08:00, and 48,975 non-blank cells, all integer-valued, max 100.0. Top values: 0.0:12323, 100.0:11760, 99.0:10936, 98.0:6860, 97.0:2478. A tail range GET showed the last rows at 2023-08-31 08:00:00+08:00 with 2,335 of 2,344 GPUs reporting. That gives about 90.4k timestamps x about 2,100 average reporting GPUs, roughly 1.9e8 values. LICENSE.txt was fetched (CC BY 4.0 legal code).
+
+Proposed by the autocollect scout on 2026-12-20 (transcript `.data/pipeline/logs/scout_8bit/scout.20261220_003816_845543.jsonl`).

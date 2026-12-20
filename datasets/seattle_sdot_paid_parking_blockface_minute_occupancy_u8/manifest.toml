@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "seattle_sdot_paid_parking_blockface_minute_occupancy_u8"
+name = "City of Seattle SDOT 2024 Paid Parking Occupancy: Per-Blockface Minute-by-Minute Paid Occupancy (count of active paid sessions), One Blockface Calendar Year per Sample, UInt8"
+description = "PaidOccupancy, the City of Seattle (SDOT) published count of on-street parking spaces with an active paid session (pay stations and PayByPhone) on one blockface in each paid minute, for 630 paid-parking blockfaces over calendar year 2024 (data.seattle.gov view snbb-v8b9, Public Domain). One sample per blockface: all of its 2024 rows in occupancydatetime order (paid days in calendar order, paid minutes ascending; typically 08:00-17:59, 08:00-19:59 or 08:00-21:59 local, Monday-Saturday), concatenated without padding, as little-endian uint8. Selection: Paid Parking blockfaces with at least 150,000 rows in 2024, sorted by sourceelementkey, every second one (630 of 1,259)."
+homepage = "https://data.seattle.gov/d/snbb-v8b9"
+
+[license]
+name = "Public Domain"
+spdx = "LicenseRef-Public-Domain"
+url = "https://data.seattle.gov/api/views/snbb-v8b9.json"
+citation = "City of Seattle, Seattle Department of Transportation. 2024 Paid Parking Occupancy (data.seattle.gov, dataset snbb-v8b9)."
+notes = "Socrata view metadata https://data.seattle.gov/api/views/snbb-v8b9.json (fetched 2026-12-20; re-fetched and checked by download.sh) declares \"licenseId\": \"PUBLIC_DOMAIN\", \"license\": {\"name\": \"Public Domain\"}, attribution \"Seattle Department of Transportation\". Description: \"The City of Seattle has created an on-street paid parking occupancy data set and is providing access to this data set for public use for research and entrepreneurial purposes under the City's Open Data Program. This data set contains all records for 2024.\""
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official City of Seattle open data portal (Socrata SODA API), anonymous HTTPS. Aggregate per-blockface counts of paid sessions; no plates, payment identities, transactions or personal attributes are published or used."
+usage_notes = "Public-domain municipal open data."
+
+[[origins]]
+id = "data_seattle_gov"
+name = "City of Seattle Open Data Portal (Socrata), view snbb-v8b9 '2024 Paid Parking Occupancy'"
+url = "https://data.seattle.gov/d/snbb-v8b9"
+type = "api"
+notes = "Table rowsUpdatedAt 1772312435 (2026-02-28T16:30:35Z), X-SODA2-Truth-Last-Modified Sat, 28 Feb 2026 16:30:27 GMT. Columns used: sourceelementkey (blockface id), occupancydatetime (floating local timestamp, whole minutes), paidoccupancy (number), parkingcategory (filter). Sibling yearly tables (2018-2023) are not used."
+
+[[resources]]
+id = "view_metadata"
+origin = "data_seattle_gov"
+url = "https://data.seattle.gov/api/views/snbb-v8b9.json"
+type = "file"
+version = "rowsUpdatedAt 1772312435"
+access = "Anonymous HTTPS GET."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/seattle_sdot_paid_parking_blockface_minute_occupancy_u8/view_metadata.json"
+notes = "Licence evidence and version pin. download.sh requires licenseId PUBLIC_DOMAIN, rowsUpdatedAt == 1772312435 and the column types; not hash-pinned because Socrata rewrites view statistics."
+
+[[resources]]
+id = "daily_soql_csv"
+origin = "data_seattle_gov"
+url = "https://data.seattle.gov/resource/snbb-v8b9.csv?$select=sourceelementkey,occupancydatetime,paidoccupancy&$where=occupancydatetime between '<D>T00:00:00' and '<D>T23:59:59' AND parkingcategory='Paid Parking' AND sourceelementkey in (<630 pinned keys>)&$order=sourceelementkey,occupancydatetime&$limit=1000000"
+type = "api_query_result"
+version = "rowsUpdatedAt 1772312435; one request per date D in 2024-01-01..2024-12-31 (366)"
+access = "Anonymous SODA 2 CSV endpoint, gzip transfer encoding kept on disk; 4 requests in parallel, about 30 s server time each."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/seattle_sdot_paid_parking_blockface_minute_occupancy_u8/days/"
+notes = "Files days/2024-MM-DD.csv.gz (header-only on Sundays/holidays). Expected about 450 MB in total. Per-file sizes and SHA-256 are recorded in download_summary.json. Validation per file: exact header, every key in the pinned set, timestamps whole minutes of that date, paidoccupancy a decimal integer 0..255, strictly increasing (key, time), row count below $limit. Over all files, per-blockface row count, sum and max of paidoccupancy must equal the pinned group-query values in scripts/selected_blockfaces.tsv (131,030,663 rows)."
+
+[local_paths]
+downloads = "downloads/seattle_sdot_paid_parking_blockface_minute_occupancy_u8/"
+filtered = "filtered/seattle_sdot_paid_parking_blockface_minute_occupancy_u8/"
+index = "index/seattle_sdot_paid_parking_blockface_minute_occupancy_u8/"
+samples = "samples/seattle_sdot_paid_parking_blockface_minute_occupancy_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/seattle_sdot_paid_parking_blockface_minute_occupancy_u8/samples.jsonl"
+summary = "Fetch 366 one-day SoQL CSV responses restricted to 630 pinned paid-parking blockfaces; per blockface, concatenate its paidoccupancy values over the year in occupancydatetime order; write one uint8 sample per blockface."
+deterministic_notes = "Blockface selection pinned in scripts/selected_blockfaces.tsv by scripts/select_blockfaces.py from the group query in discover.sh (Paid Parking, >= 150,000 rows in 2024, sorted by sourceelementkey, every second key: 630 keys, 131,030,663 rows), together with each key's pinned row count, sum and max of paidoccupancy. Day files are ordered server-side by (sourceelementkey, occupancydatetime); build processes dates in calendar order. Samples are named blockface_<sourceelementkey:06d>.bin, index sorted by path. Drop rule (fixed): a blockface with fewer than 1,000 nonzero minutes or fewer than 3 distinct values in the year is dropped and listed in build_stats.json. verify.sh re-derives every sample with a separate decoder (zlib streaming, byte-level split) and requires identical SHA-256, the pinned totals, manifest counts, no constant or duplicate samples."
+
+[[series]]
+id = "paid_occupancy_u8"
+description = "One Seattle paid-parking blockface for calendar year 2024: its published paidoccupancy value for every paid minute, in time order."
+semantic_meaning = "paidoccupancy: number of parking spaces on the blockface with an active paid session (pay station or PayByPhone) during that minute, as computed and published by SDOT from transactions. Integer count; changes by small steps when sessions start or expire, with long plateaus and a daily cycle. It can exceed parkingspacecount (overlapping sessions after early departures; 1,287 of 1,409 paid blockfaces have a 2024 maximum above their space count), so it is kept as published."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The published integer column is written unchanged as uint8 (2024 column range 0..96, so it fits uint8; it is a small count, so 8 bits is its native width). No rescaling to percent of capacity, no smoothing, no gap filling, no resampling to a fixed grid."
+source_resources = ["daily_soql_csv"]
+source_format = "Socrata SODA 2 CSV (data.seattle.gov view snbb-v8b9), columns sourceelementkey, occupancydatetime, paidoccupancy"
+source_field = "paidoccupancy"
+filtered_input_path = "filtered/seattle_sdot_paid_parking_blockface_minute_occupancy_u8/build_stats.json"
+filtering = "Rows with parkingcategory = 'Paid Parking' (excludes Restricted Parking Zone and Carpool Parking keys) and sourceelementkey in the 630 pinned keys, occupancydatetime within 2024. Blockfaces with fewer than 1,000 nonzero minutes or fewer than 3 distinct values would be dropped (fixed rule; expected none). Day boundaries and timestamps are kept only as metadata: filtered/<id>/day_runs.jsonl lists, per blockface, runs [date, start_minute, length] of consecutive minutes, which reconstruct every timestamp."
+missing_value_policy = "The source has one row per blockface per paid minute and no rows outside paid hours (nights, Sundays, holidays, unpaid or out-of-service periods); absent minutes produce no values (no padding, no sentinels). paidoccupancy is never null in the table (column stats: 0 nulls); a non-integer, negative or >255 value, a duplicate or out-of-order timestamp, or a per-blockface total that differs from the pinned group-query count/sum/max is fatal in download, build and verify."
+conversion = "Per day file, parse rows with csv; per blockface append int(paidoccupancy) as one byte; after all 366 dates (calendar order), write the bytearray as blockface_<key:06d>.bin (uint8, endianness irrelevant, recorded as little). Sample length = the blockface's 2024 row count (151,200..251,160 values in the pinned selection). Index min/max computed from the stored bytes."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw uint8 array"
+sample_geometry = "blockface_year_paid_minute_sequence"
+sample_rank = 1
+sample_axes = ["paid_minute"]
+natural_record_kind = "sdot_blockface_paid_occupancy_year"
+sample_count = 630
+total_size_bytes = 131030663
+output_path = "samples/seattle_sdot_paid_parking_blockface_minute_occupancy_u8/paid_occupancy_u8/"

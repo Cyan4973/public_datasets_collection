@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "tfl_santander_cycles_journey_duration_ms_u32"
+name = "TfL Santander Cycles Journey Durations (ms), 2023-2025, UInt32"
+description = "Per-journey hire duration in native integer milliseconds ('Total duration (ms)') from the 85 TfL Santander Cycles JourneyDataExtract CSVs covering 2023-01-02 to 2025-12-31, one little-endian uint32 sample per publisher extract file in file row order."
+homepage = "https://cycling.data.tfl.gov.uk/"
+
+[license]
+name = "TfL Transport Data Service licence (based on Open Government Licence v2.0)"
+spdx = "LicenseRef-TfL-Transport-Data-Service-OGL-2.0-based"
+url = "https://tfl.gov.uk/corporate/terms-and-conditions/transport-data-service"
+citation = "Powered by TfL Open Data. Transport for London, Santander Cycles journey data extracts, https://cycling.data.tfl.gov.uk/usage-stats/."
+notes = "The licence 'is based on version 2.0 of the Open Government Licence' and states 'You are free to: Copy, publish, distribute and transmit the Information; Adapt the Information; Exploit the Information commercially and non-commercially', requiring the attribution 'Powered by TfL Open Data'. TfL's open-data page (https://tfl.gov.uk/info-for/open-data-users/our-open-data) lists 'Cycle Hire trip data' at cycling.data.tfl.gov.uk. The licence's anti-scraping exemption concerns the Oyster, Congestion Charging and Santander Cycles customer websites, not this published open-data bucket. The licence text mentions 'date of registration' for API feeds; these CSVs are served anonymously from a public S3 bucket without registration. Station names in the source carry OS/Geomni attribution; no station names are emitted."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official TfL open-data bucket (cycling.data.tfl.gov.uk, S3 eu-west-1), anonymous HTTPS. Journey rows carry journey number, start/end time and station, bike number and model, and duration; no customer identifiers. Only the duration column is emitted."
+usage_notes = "Primary payload is the published integer millisecond duration; station names, station numbers, bike numbers, journey numbers and timestamps are not emitted."
+
+[[origins]]
+id = "tfl_cycling_data_s3"
+name = "TfL cycling open data bucket"
+url = "https://cycling.data.tfl.gov.uk/"
+type = "bucket"
+notes = "Public S3 bucket cycling.data.tfl.gov.uk; anonymous ListObjectsV2 at https://s3-eu-west-1.amazonaws.com/cycling.data.tfl.gov.uk?list-type=2&prefix=usage-stats/ (482 keys, not truncated, 2026-12-19)."
+
+[[resources]]
+id = "journey_extracts_2023_2025"
+origin = "tfl_cycling_data_s3"
+url = "https://cycling.data.tfl.gov.uk/usage-stats/"
+type = "file"
+version = "85 JourneyDataExtract CSVs numbered 351..434 (378 appears twice), periods 2023-01-02..2025-12-31, listed 2026-12-19"
+access = "Direct anonymous HTTPS GET of each key in sources.tsv; resumable curl."
+size_bytes = 4348435514
+sha256 = ""
+local_path = "downloads/tfl_santander_cycles_journey_duration_ms_u32/csv/"
+notes = "sources.tsv pins key, size, S3 ETag and multipart part size (17,179,870 bytes, from HEAD ?partNumber=1) per file. download.sh recomputes the ETag locally and records each file's SHA-256 in downloads/<id>/download_plan.tsv. Files are weekly (351..374) then half-monthly (375..434)."
+
+[local_paths]
+downloads = "downloads/tfl_santander_cycles_journey_duration_ms_u32/"
+filtered = "filtered/tfl_santander_cycles_journey_duration_ms_u32/"
+index = "index/tfl_santander_cycles_journey_duration_ms_u32/"
+samples = "samples/tfl_santander_cycles_journey_duration_ms_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/tfl_santander_cycles_journey_duration_ms_u32/samples.jsonl"
+summary = "Download 85 pinned extract CSVs, validate size/ETag/header, parse each with csv.reader, and write its 'Total duration (ms)' column as one little-endian uint32 sample in file row order."
+deterministic_notes = "Selection is the contiguous calendar window 2023-2025 (extract numbers 351..434; 350 straddles 2022/2023 and is excluded, 435+ are 2026). Every file must have the 11 new-schema columns (column order differs between files, e.g. 434, so columns are located by name). Rows keep publisher order (latest start first within a file). Durations >= 2^32 ms (> 49.7 days, lost/unreturned bikes) and blank durations are dropped and counted; more than 0.1% dropped rows per file is fatal. Each kept value is cross-checked against the 'Total duration' text (e.g. '1h 27m 29s') to within 1 s; mismatches are counted in filtered/<id>/ingest_stats.json and more than 0.1% per file is fatal. verify.sh re-derives every sample with an independent csv.DictReader path, compares bytes, checks index min/max/sha256, rejects constant or < 1000-distinct samples and duplicate samples, and checks manifest sample_count/total_size_bytes."
+
+[[series]]
+id = "journey_duration_ms_u32"
+description = "Santander Cycles per-journey hire duration in milliseconds."
+semantic_meaning = "Elapsed time between undocking and docking for one Santander Cycles hire, as published by TfL in integer milliseconds; one value per journey, in extract-file row order."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Published decimal integer milliseconds stored unchanged as uint32."
+source_resources = ["journey_extracts_2023_2025"]
+source_format = "TfL JourneyDataExtract CSV (11-column schema since Sep 2022)"
+source_field = "Total duration (ms)"
+filtered_input_path = "filtered/tfl_santander_cycles_journey_duration_ms_u32/ingest_stats.json"
+filtering = "All journeys of all 85 files, CLASSIC and PBSC_EBIKE bike models together (one hire system, one unit). Station, bike and journey number columns are ignored."
+missing_value_policy = "Blank durations and durations >= 2^32 ms are dropped and counted per file (fatal above 0.1% of rows). Non-integer durations, ragged rows or an unexpected header are fatal. Text/ms disagreements beyond 1 s are counted, not dropped (fatal above 0.1%). Zero values would be kept and counted."
+conversion = "csv.reader, column located by header name, int(field) checked 0 <= v < 2^32, array('I') written little-endian; one .bin per extract file named after the source file stem."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "journey_record_attribute_1d"
+sample_rank = 1
+sample_axes = ["journey_row_in_extract_file"]
+natural_record_kind = "tfl_cycle_hire_journey_data_extract_file"
+sample_count = 85
+total_size_bytes = 105309664
+output_path = "samples/tfl_santander_cycles_journey_duration_ms_u32/journey_duration_ms_u32/"

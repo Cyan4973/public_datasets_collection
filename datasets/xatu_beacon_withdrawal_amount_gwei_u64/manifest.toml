@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "xatu_beacon_withdrawal_amount_gwei_u64"
+name = "ethPandaOps Xatu Canonical Beacon Block Withdrawals: Ethereum Mainnet Consensus-Layer Withdrawal Amounts (gwei, uint64) in Sweep Order, One UTC Day per Sample, Calendar 2024"
+description = "The amount (gwei) of every consensus-layer withdrawal processed in a canonical Ethereum mainnet beacon block during calendar 2024 (UTC, slot start time), as exported by ethPandaOps Xatu (table canonical_beacon_block_withdrawal, CC BY 4.0). One sample per UTC day (366 samples, 110,736 to 114,912 withdrawals each), values in withdrawal_index order (the protocol's validator sweep order: up to 16 withdrawals per block, block after block), as little-endian uint64. Most values are automatic partial withdrawals (skims of the balance above 32 ETH, about 1.6e7 to 6e7 gwei, 24-26 bits); full exits (about 3.2e10 gwei, 35-36 bits) and other odd amounts are interleaved where the sweep reaches exited validators. The window is the post-Capella-backlog, pre-Pectra steady state: late Capella (2024-01-01 .. 2024-03-13) and Deneb, which share the EIP-4895 withdrawal rules."
+homepage = "https://github.com/ethpandaops/xatu-data"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://github.com/ethpandaops/xatu-data/blob/master/README.md#license"
+citation = "ethPandaOps, Xatu data (mainnet canonical_beacon_block_withdrawal), https://github.com/ethpandaops/xatu-data, CC BY 4.0."
+notes = "The xatu-data README states 'This work is licensed under CC BY 4.0' and, in its License section, 'Code: MIT; Data: CC BY (https://creativecommons.org/licenses/by/4.0/deed.en)' (re-read 2026-12-19). The schema page schema/canonical_beacon_.md documents the exact data.ethpandaops.io/xatu/NETWORK/databases/default/canonical_beacon_block_withdrawal/YYYY/MM/DD.parquet objects (partitioned daily on slot_start_date_time). Same host and license as the accepted xatu_beacon_validator_balances_gwei_u64, xatu_execution_block_base_fee_per_gas_wei_u64 and xatu_mev_relay_builder_bid_value_wei_u64 recipes (different tables and quantities)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ethPandaOps public parquet bucket (Cloudflare, anonymous). Only the slot, withdrawal_index and withdrawal_amount column chunks are range-fetched; withdrawal_address, withdrawal_validator_index, block_root and the (redacted) Xatu client metadata columns are never fetched or emitted."
+usage_notes = "Public blockchain protocol data (amounts transferred by the consensus layer's automatic withdrawal sweep). Only amounts are emitted, with no addresses or validator identifiers."
+
+[[origins]]
+id = "ethpandaops_xatu"
+name = "ethPandaOps Xatu public parquet exports"
+url = "https://github.com/ethpandaops/xatu-data/blob/master/schema/canonical_beacon_.md#canonical_beacon_block_withdrawal"
+type = "bucket"
+notes = "Parquet exports of the Xatu ClickHouse table default.canonical_beacon_block_withdrawal, one file per UTC day of slot_start_date_time (mainnet 2023-04-12 .. 2026-12-18 at probe time). The 2024 files are written by parquet-cpp 1.5.1 (ClickHouse) with ZSTD, one row group each, 34 top-level columns; slot and withdrawal_index are REQUIRED INT32 (unsigned 32-bit logical type), withdrawal_amount is REQUIRED FIXED_LEN_BYTE_ARRAY(16) (ClickHouse UInt128, little-endian). Rows are shuffled inside each slot."
+
+[[resources]]
+id = "canonical_beacon_block_withdrawal_2024_daily"
+origin = "ethpandaops_xatu"
+url = "https://data.ethpandaops.io/xatu/mainnet/databases/default/canonical_beacon_block_withdrawal/2024/<M>/<D>.parquet"
+type = "shard"
+version = "366 daily objects 2024/1/1 .. 2024/12/31 (non-zero-padded month/day; zero-padded paths return 404); objects last modified between 2024-09-11 and 2025-01-01; size, ETag and footer facts pinned per day in days.tsv (probed 2026-12-19)"
+access = "Public anonymous HTTPS range GETs: the exact parquet footer (pinned length) of each day, then only the slot, withdrawal_index and withdrawal_amount column chunks named by that footer (about 1.1 MB of each ~2.2 MB object)."
+size_bytes = 401172511
+sha256 = ""
+local_path = "downloads/xatu_beacon_withdrawal_amount_gwei_u64/days/"
+notes = "size_bytes is the total of the fetched byte ranges (1,778,565 footer bytes + 12,345,537 slot + 201,378,928 withdrawal_index + 185,669,481 withdrawal_amount chunk bytes); the 366 whole objects total 817,686,519 bytes. Integrity: every range response must carry the pinned ETag (the object's MD5) and Content-Range total (object size), so all fetched ranges of a day come from the pinned object; the realized sha256 of every chunk is written to downloads/<id>/days_realized.tsv and re-checked by verify.sh. Spot pin: 2024/6/1.parquet 2,111,849 B, ETag/MD5 1f88cc655220d30addfce3803456fb49 (MD5 of the full object confirmed in the author phase)."
+
+[local_paths]
+downloads = "downloads/xatu_beacon_withdrawal_amount_gwei_u64/"
+extracted = "extracted/xatu_beacon_withdrawal_amount_gwei_u64/"
+filtered = "filtered/xatu_beacon_withdrawal_amount_gwei_u64/"
+index = "index/xatu_beacon_withdrawal_amount_gwei_u64/"
+samples = "samples/xatu_beacon_withdrawal_amount_gwei_u64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/xatu_beacon_withdrawal_amount_gwei_u64/samples.jsonl"
+summary = "Range-fetch the pinned footer of each 2024 daily canonical_beacon_block_withdrawal parquet file, then only its slot, withdrawal_index and withdrawal_amount column chunks; decode them with a pure-stdlib parquet reader (Thrift compact, ZSTD via compression.zstd, dictionary + RLE/bit-packed + PLAIN pages), convert each UInt128 amount to uint64 (high 8 bytes must be zero), sort the day's rows by withdrawal_index (the sweep order; slot is non-decreasing along it) and write each UTC day's amounts as little-endian uint64."
+deterministic_notes = "Pinned window: the 366 UTC days of 2024 (Xatu partitions by slot_start_date_time; each day holds slots [ceil((t_day - 1606824023)/12), +7200)). days.tsv pins, per day, object size, ETag, Last-Modified, footer length, num_rows, row-group count and the footer min/max of slot and withdrawal_index; in the author phase every day had withdrawal_index max - min + 1 == num_rows and each day started at the previous day's max + 1. download.sh and build.sh require: response ETag/size equal to the pins, footer facts equal to the pins, complete decodes with exact value counts, decoded withdrawal_amount bytes equal to the footer FLBA min/max statistics, zero UInt128 high bytes, amounts > 0, every slot inside the day's slot range, withdrawal_index strictly increasing along (slot, index) order, at most 16 withdrawals per block. Exact duplicate rows would be dropped and counted, conflicting ones are fatal (none were seen). build.sh records per-day blocks, full-16 blocks, slots without withdrawals (missed slots), index gaps, values >= 2^32 and bit-length histograms in filtered/<id>/ingest_stats.json. verify.sh re-checks every chunk's sha256, re-derives each day by grouping on slot and sorting each block by withdrawal_index, compares bytes, index fields, ingest stats and manifest totals, requires the year's withdrawal_index to be one contiguous run (no gap, no duplicate, no day-boundary jump), at least 100,000 values and 1,000 distinct values per day, no value filling >= 80% of a day, and at least one value >= 2^32."
+
+[[series]]
+id = "withdrawal_amount_gwei_u64"
+description = "Amount (gwei) of every consensus-layer withdrawal in the canonical Ethereum mainnet beacon blocks of one UTC day of 2024, in withdrawal_index (sweep) order."
+semantic_meaning = "canonical_beacon_block_withdrawal.withdrawal_amount: the Withdrawal.amount (spec type Gwei = uint64) of each withdrawal in an execution payload. The consensus layer's automatic sweep visits validators in index order and emits up to 16 withdrawals per block: a partial withdrawal of balance - 32 ETH for a validator with 0x01 credentials and balance above 32 ETH (the bulk: about 0.016-0.06 ETH of accumulated rewards, 24-26 bits), or a full withdrawal of the whole balance of an exited, withdrawable validator (about 32 ETH = 3.2e10 gwei, 35-36 bits; 66 to 11,049 per day across 2024, 459,497 in total). Rarer amounts (small residual balances, slashed validators, top-ups) fall in between."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The protocol type is uint64 gwei; Xatu stores it as ClickHouse UInt128 (parquet FIXED_LEN_BYTE_ARRAY(16), little-endian). Every value's high 8 bytes are checked to be zero and the low 8 bytes are written unchanged as uint64. uint64 is the native and the narrowest lossless width: full exits (about 3.2e10 gwei) exceed 2^32 every day (1.10% of all values; 0.06% to 9.7% per day), while the skims occupy only the low 4 bytes, so the upper bytes are mostly zero by nature; the exact share above 2^32 and the bit-length histogram are reported by build and verify."
+source_resources = ["canonical_beacon_block_withdrawal_2024_daily"]
+source_format = "Apache Parquet (parquet-cpp 1.5.1 / ClickHouse, ZSTD), Xatu table default.canonical_beacon_block_withdrawal"
+source_field = "withdrawal_amount"
+filtered_input_path = "filtered/xatu_beacon_withdrawal_amount_gwei_u64/"
+filtering = "All withdrawals of all canonical blocks with slot start time in 2024 UTC, no sub-sampling. 2023 (including the April-May 2023 Capella launch backlog of mass partial and exit withdrawals) and 2025+ (Pectra, 2025-05-07: EIP-7251 0x02 compounding credentials and EL-triggered EIP-7002 partial withdrawals change the amount distribution) are outside the window. slot and withdrawal_index are decoded only to order and validate the rows and are not emitted; validator index and address are not fetched."
+missing_value_policy = "All three columns are REQUIRED (no nulls possible). Missed slots simply carry no withdrawals and are reported, not filled. A UInt128 with a non-zero high byte, an amount of 0, a slot outside the day, a non-increasing withdrawal_index along slot order, a block with more than 16 withdrawals, conflicting duplicate rows or any decode error is fatal; verify additionally fails on any gap in the year's withdrawal_index sequence. No values are imputed or dropped."
+conversion = "Thrift compact footer and page headers decoded; ZSTD pages decompressed with Python's compression.zstd; PLAIN dictionary page, RLE_DICTIONARY data pages and PLAIN fallback pages decoded. slot and withdrawal_index INT32 values are masked to unsigned 32-bit; each 16-byte withdrawal_amount is read little-endian with high 8 bytes required zero. Rows sorted by withdrawal_index (equivalently by slot, then index), amounts packed with array('Q') little-endian. One file per UTC day: samples/<id>/withdrawal_amount_gwei_u64/day_<YYYY-MM-DD>.bin."
+numeric_kind = "uint"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous numeric array"
+sample_geometry = "daily_withdrawal_sweep_sequence"
+sample_rank = 1
+sample_axes = ["withdrawal (withdrawal_index order: block slot, then sweep position within the block)"]
+natural_record_kind = "utc_day_partition_of_canonical_beacon_block_withdrawals"
+sample_count = 366
+total_size_bytes = 334975400
+output_path = "samples/xatu_beacon_withdrawal_amount_gwei_u64/withdrawal_amount_gwei_u64/"

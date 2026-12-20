@@ -1,0 +1,26 @@
+# City of Austin Bluetooth Travel Sensors - Individual Traffic Match Files (ITMF, Public Domain): Per-Vehicle Travel Times Between Consecutive Bluetooth Readers (integer seconds), One Origin-Destination Road Segment x Month per Sample, Jan/Apr/Jul/Oct 2016-2017, UInt16
+
+- Candidate id: `austin_bluetooth_itmf_vehicle_travel_time_u16`
+- Width: uint16
+- Quantity: Individual-vehicle travel time in integer seconds from the origin reader to the destination reader, one value per anonymized Bluetooth device match, in start-time order along one road segment.
+- Source: https://data.austintexas.gov/Transportation-and-Mobility/Bluetooth-Travel-Sensors-Individual-Traffic-Match-/x44q-icha
+- Resources: https://data.austintexas.gov/resource/x44q-icha.csv, https://data.austintexas.gov/api/views/x44q-icha.json, https://github.com/cityofaustin/hack-the-traffic/tree/master/docs
+- License: Public Domain
+- License evidence: https://data.austintexas.gov/api/catalog/v1?q=traffic%20match&limit=10
+- License quote: Socrata catalog entry: "x44q-icha Bluetooth Travel Sensors - Individual Traffic Match Files (ITMF)" license "Public Domain" (the view metadata at /api/views/x44q-icha.json also reports license name 'Public Domain').
+- Natural record: One directed origin-destination Bluetooth reader pair (a road segment) over one calendar month: all individual device-match travel times in start_time order. Only segment-months with >= 1,000 matches are kept.
+- Estimated samples: 2,100
+- Estimated primary values: 18,000,000
+- Estimated download bytes: 200,000,000
+- Estimated primary bytes: 36,000,000
+- Decode path: curl pages through SoQL CSV, one request series per segment-month: /resource/x44q-icha.csv?$select=travel_time_seconds[,match_validity]&$where=origin_reader_identifier='A' AND destination_reader_identifier='B' AND starts_with(start_time,'YYYY-MM')&$order=start_time,record_id&$limit=50000&$offset=k. Segment lists come from a $group/$having n>=1000 query. Python csv parses the integers and writes little-endian uint16 via array('H'). Months without a DST change (Jan, Apr, Jul, Oct) avoid offset-suffix ordering issues in the text start_time.
+- Novelty kind: new_quantity
+- Measurement type: road_vehicle_travel_time
+- Instrument line: City of Austin Bluetooth MAC-address travel-time readers (ITMF device matches)
+- Archive collection: data.austintexas.gov (City of Austin Socrata open data)
+- Novelty evidence: There is no data.austintexas.gov URL in datasets/ or staging/. Registry and ledger hits for 'austin' are only the AU930 Digisonde ionosonde (unrelated), and 'travel time' only matches EM304 multibeam two-way travel time (f32, acoustic). novelty.py --type road_vehicle_travel_time --archive austin_open_data shows 0 same-type and 0 same-archive entries. The vocabulary has no individual vehicle travel-time quantity. The traffic families are counts/occupancy/speed aggregates (traffic_counts, traffic_loop_occupancy, road_traffic_mean_speed u8).
+- Homogeneity: One quantity (integer seconds) and one sensor network (Austin Transportation Bluetooth readers, one vendor pipeline, filter_identifier mostly 125). Each sample is a single segment, so segment length sets the per-sample baseline, much as station elevation does in gage-height families. The values are a heavy-tailed positive process with diurnal congestion bursts. In the March 2019 probe, 14% of all matches exceed 255 s, 0.12% exceed 3,600 s, none exceed 65,535 and none are <= 0.
+- Risks: (1) Strict v2 could find it close to other heavy-tailed interval families at 16 bits (physionet_tappy hold times, RR intervals). Those sit on different lattices and scales, but this is unverified. (2) Width honesty: on short segments most values are <256 (one segment had p50 44 s, p99 184 s, max 367). Overall 14% of values exceed 255, so u16 is needed but the high byte is often 0. (3) About 17% of matches are vendor-flagged 'invalid' (outlier filter). The builder must pick a policy: all matches as raw measurements, or valid-only. It must not mix policies, and should document the choice. An optional u8 auxiliary validity series is possible. (4) The bulk rows.csv export returns HTTP 410, so the download relies on SoQL paging. It is ordered by start_time,record_id for determinism, and the realized counts should be checked against $select=count(*) per segment-month. (5) Device addresses are anonymized hashes and are not collected, so there is no personal-data issue in the emitted series. (6) The primary output is modest (~36 MB) but well above the floors. More months can be added.
+- Probe evidence: SoQL count(*) on x44q-icha: 103,326,732 rows, start_time 2015-12-31 to 2021-12-21. Monthly counts: 2016-03 2.21M, 2016-09 2.74M, 2017-03 2.38M, 2017-09 2.28M, 2018-03 2.00M, 2019-09 1.49M, 2021-03 0.97M. Segments with >=1,000 matches: 271 in 2017-03 (total 2.37M, median 7,847) and 182 in 2019-03 (median 5,857). Segment lamar_24th->lamar_mlk, 2019-03: 11,336 matches (9,396 valid / 1,940 invalid), min 22, max 367, 237 distinct values, zlib on u16 1.95. CSV endpoint with $select/$where/$order returned HTTP 200 with rows. The month-wide >255 share was 151,718 of 1,101,631.
+
+Proposed by the autocollect scout on 2026-12-19 (transcript `.data/pipeline/logs/scout_16bit/scout.20261219_170319_475163.jsonl`).

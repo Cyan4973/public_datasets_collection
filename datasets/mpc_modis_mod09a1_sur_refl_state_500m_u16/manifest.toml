@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "mpc_modis_mod09a1_sur_refl_state_500m_u16"
+name = "Terra MODIS MOD09A1 v061 8-Day 500 m Surface Reflectance State QA Word (sur_refl_state_500m) UInt16 Tiles"
+description = "Complete source-native uint16 per-pixel surface-reflectance state QA words (packed bit field: cloud state, cloud shadow, land/water class, aerosol quantity, cirrus, internal cloud/fire/snow, MOD35 snow/ice, cloud adjacency, salt pan) from the Terra MODIS MOD09A1 Collection 6.1 8-day 500 m surface reflectance composite. 48 tile-composites: 21 land-dominant sinusoidal tiles on six continents x 2023 composites starting DOY 017/113/209/289, chosen before download by a primary-tile modal-share filter. Fill 65535 is kept in place."
+homepage = "https://planetarycomputer.microsoft.com/dataset/modis-09A1-061"
+
+[license]
+name = "Creative Commons Zero 1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-guidance"
+citation = "Vermote, E. (2021). MODIS/Terra Surface Reflectance 8-Day L3 Global 500m SIN Grid V061. NASA EOSDIS Land Processes Distributed Active Archive Center. https://doi.org/10.5067/MODIS/MOD09A1.061"
+notes = "NASA Earthdata 'Data Use Guidance': 'Unless the content is marked with a use restriction or license, data provided from a NASA-led mission are licensed as Creative Commons Zero (CC0). While there are no restrictions on the use of these data, data users are very strongly urged to cite the data used in their work products.' MOD09A1 is a NASA Terra mission product, produced by MODAPS and distributed by LP DAAC. Each COG embeds identifier_product_doi 10.5067/MODIS/MOD09A1.061 and no use restriction. The Planetary Computer STAC collection modis-09A1-061 names NASA LP DAAC and Microsoft as providers. Its 'license' field reads 'proprietary' with no license link (the same as every MPC MODIS collection). The same NASA/LP DAAC evidence chain backs the accepted mpc_modis_mod13a1_ndvi_i16, mpc_modis_mod11a2_lst_day_u16, mpc_modis_mod16a3gf_annual_et_u16 and mpc_modis_mod21a2_tes_emissivity_u8. Preserve the DOI, NASA/LP DAAC attribution, collection version, and item IDs."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Public NASA Earth-observation surface reflectance QA rasters, produced by MODAPS, distributed by LP DAAC and mirrored as COGs by Microsoft Planetary Computer; no personal or sensitive data."
+usage_notes = "CC0 NASA mission data suitable for model training; cite the MOD09A1.061 DOI."
+
+[[origins]]
+id = "planetary_computer_modis"
+name = "Microsoft Planetary Computer MODIS Collection 6.1 mirror"
+url = "https://planetarycomputer.microsoft.com/api/stac/v1/collections/modis-09A1-061"
+type = "api"
+notes = "The STAC collection modis-09A1-061 holds both Terra MOD09A1 and Aqua MYD09A1. scripts/probe.py runs one POST /search per tile over 2023. It keeps only ids with the 'MOD09A1.' prefix and platform 'terra' whose sur_refl_state_500m href names the item id. Aqua is never mixed in. Planetary Computer has no Terra MOD09A1.A2023001 item, so the winter slot uses DOY 017. scripts/probe_candidates_2023.tsv lists all 96 candidates (24 tiles x 4 composites) with header and primary-tile statistics."
+
+[[resources]]
+id = "mod09a1_061_sur_refl_state_500m_cogs"
+origin = "planetary_computer_modis"
+url = "https://modiseuwest.blob.core.windows.net/modis-061-cogs/MOD09A1/"
+type = "file"
+version = "MOD09A1 Collection 6.1 (VERSIONID 61, PGE 6.1.4); 48 exact 2023 item IDs with processing timestamps pinned in sources.tsv"
+access = "Public container read with an anonymous short-lived SAS signature (no account or key). download.sh fetches it from https://planetarycomputer.microsoft.com/api/sas/v1/token/modiseuwest/modis-061-cogs, refreshes it every 20 minutes, and falls back to the per-href /api/sas/v1/sign endpoint. Signed URLs are never pinned or logged."
+size_bytes = 156456755
+sha256 = ""
+local_path = "downloads/mpc_modis_mod09a1_sur_refl_state_500m_u16/rasters/"
+notes = "48 single-band sur_refl_state_500m COGs, 1.5-5.0 MB each. sources.tsv pins each file's byte size and Azure x-ms-blob-content-md5. download.sh rejects size or MD5 mismatches and validates the TIFF structure: 2400x2400 uint16, Compression 8, Predictor 1, SampleFormat 1, 512x512 tiles, nodata 65535, three overviews. It also checks the embedded HDF-EOS/SDS metadata: SHORTNAME MOD09A1, VERSIONID 61, platform Terra, granule ID, tile numbers, range dates, long_name Surface_reflectance_500m_state_flags, units 'bit field', _FillValue 65535, valid_range 0..57343, and the embedded 'QA bitmap index'. SHA-256 receipts are written at download time. The reflectance bands, QC, angle and day-of-year layers, the HDF, and all Aqua MYD09A1 items are never fetched."
+
+[local_paths]
+downloads = "downloads/mpc_modis_mod09a1_sur_refl_state_500m_u16/"
+filtered = "filtered/mpc_modis_mod09a1_sur_refl_state_500m_u16/"
+index = "index/mpc_modis_mod09a1_sur_refl_state_500m_u16/"
+samples = "samples/mpc_modis_mod09a1_sur_refl_state_500m_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/mpc_modis_mod09a1_sur_refl_state_500m_u16/samples.jsonl"
+summary = "Download 48 pinned MOD09A1.061 Terra 2023 sur_refl_state_500m COGs. Decode each primary 2400x2400 uint16 grid (25 Deflate tiles, edge padding cropped) and emit it unchanged as one raw little-endian uint16 sample per tile-composite, with the packed state word kept whole."
+deterministic_notes = "Fixed scope: Terra only (MOD09A1, never MYD09A1), Collection 6.1, layer sur_refl_state_500m only, 2023 composites starting DOY 017/113/209/289. Candidate pool: 24 land-dominant tiles (h09v05 h10v04 h10v05 h11v03 h11v04 h11v09 h12v10 h12v11 h13v10 h18v07 h19v04 h19v08 h20v03 h20v09 h20v11 h21v05 h21v08 h23v05 h25v04 h25v05 h25v06 h27v06 h29v11 h30v11). Selection was made before download from 96 header plus primary-tile probes (scripts/probe_candidates_2023.tsv). A candidate is kept when PERCENTLAND >= 75, QAPERCENTMISSINGDATA <= 5, overview fill <= 0.05, and the modal-value share of five full interior primary tiles (indices 6, 8, 12, 16, 18) is <= 0.70. On nine fully decoded candidates this estimate was within -0.005..+0.14 of the exact modal share. 48 candidates on 21 tiles pass, all kept, ordered by (tile, doy). Tiles h10v05, h29v11 and h30v11 drop out entirely because clear-land low-aerosol (72) dominates every composite. h11v04 keeps only DOY 209, since its other composites report PERCENTLAND 74. The rule biases the selection toward cloudier, more flag-diverse composites. The 300x300 overview is recorded but not used for selection, because GDAL averaged the bitfield into it. Overview IFDs are ignored in the build. Index statistics are computed from the stored uint16 values."
+
+[[series]]
+id = "modis_mod09a1_sur_refl_state_500m_u16"
+description = "MOD09A1.061 8-day composite 500 m surface-reflectance state QA words, 2023, one complete 2400x2400 sinusoidal tile-composite per sample."
+semantic_meaning = "Per-pixel 16-bit packed state flags for the observation that MOD09A1 selected for each 463 m cell over an 8-day window (Terra, ~10:30 local solar time), on the MODIS sinusoidal grid. Bit layout, as embedded in the file's 'QA bitmap index' and in the MOD09 C6.1 user guide (bit 0 = LSB): bits 0-1 cloud state (00 clear, 01 cloudy, 10 mixed, 11 not set/assumed clear); bit 2 cloud shadow; bits 3-5 land/water (000 shallow ocean, 001 land, 010 ocean coastline/lake shoreline, 011 shallow inland water, 100 ephemeral water, 101 deep inland water, 110 continental/moderate ocean, 111 deep ocean); bits 6-7 aerosol quantity (00 climatology, 01 low, 10 average, 11 high); bits 8-9 cirrus (00 none, 01 small, 10 average, 11 high); bit 10 internal cloud algorithm; bit 11 internal fire algorithm; bit 12 MOD35 snow/ice; bit 13 pixel adjacent to cloud; bit 14 salt pan; bit 15 internal snow algorithm. Typical words: 72 = clear land with low aerosol; 136 = clear land with average aerosol; 1033 = cloudy land with internal cloud; 36872 = land with MOD35 and internal snow; 8264 = clear land adjacent to cloud. 65535 is the SDS _FillValue."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "sur_refl_state_500m is a native uint16 SDS in the source HDF4-EOS granule (units 'bit field', valid_range 0..57343, _FillValue 65535). The Planetary Computer COG carries the same uint16 plane plus the HDF-EOS metadata. The recipe only removes TIFF tiling and Deflate compression. The packed word is deliberately not unpacked into per-flag series, because that would be a local derived remap. The machine-facing object is the 16-bit QA word as distributed, in which bit fields of different widths share one integer."
+source_resources = ["mod09a1_061_sur_refl_state_500m_cogs"]
+source_format = "cloud_optimized_geotiff"
+source_field = "sur_refl_state_500m"
+filtered_input_path = "filtered/mpc_modis_mod09a1_sur_refl_state_500m_u16/ingest_stats.json"
+filtering = "Keep all 5,760,000 primary-resolution pixels of each of the 48 pinned tile-composites, which were pre-selected as land-dominant and not dominated by one state word. Build and verify both require fill (65535) share <= 0.10, at most 0.1% of non-fill words above the documented valid_range max 57343, at least 50 distinct non-fill words, no single value covering >= 80% of a sample, and no duplicate grids. Realized statistics are recorded in README.md after build."
+missing_value_policy = "The source-native _FillValue 65535 is preserved in place. Water pixels are real state words carrying a water class in bits 3-5, not missing values, and are kept. Non-fill words above valid_range max 57343 are kept unchanged and counted in the index (out_of_valid_range_count). More than 0.1% of them in a sample is fatal, as are fill share > 0.10, missing or truncated files, size or MD5 mismatches, unexpected TIFF structure or HDF-EOS metadata, corrupt Deflate streams, and degenerate grids. No masking is applied: sur_refl_state_500m is collected exactly as published."
+conversion = "Parse the classic little-endian TIFF IFD0: 2400x2400, BitsPerSample 16, SampleFormat 1, Compression 8, Predictor 1 (Predictor 2 is implemented and self-tested but rejected for the pinned files, and any other predictor is fatal), 512x512 tiles, GDAL nodata 65535. Inflate its 25 tiles with exact-length checks and crop the TIFF edge padding of the last tile row and column (2400 = 4x512 + 352). Write the uint16 grid row-major (y, x), little-endian, with no bit unpacking, remapping, resampling or concatenation."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 packed MOD09A1 500 m surface-reflectance state QA word (65535 = fill)"
+sample_geometry = "2400x2400_modis_sinusoidal_tile"
+sample_rank = 2
+sample_axes = ["y", "x"]
+natural_record_kind = "complete_mod09a1_8day_sur_refl_state_500m_tile"
+sample_count = 48
+total_size_bytes = 552960000
+output_path = "samples/mpc_modis_mod09a1_sur_refl_state_500m_u16/modis_mod09a1_sur_refl_state_500m_u16/"

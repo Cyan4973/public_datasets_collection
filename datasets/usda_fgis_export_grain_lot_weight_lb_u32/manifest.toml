@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "usda_fgis_export_grain_lot_weight_lb_u32"
+name = "USDA AMS FGIS Export Grain Inspection Lot Weight (Pounds) UInt32, CY1983-CY2025"
+description = "Official export weight in whole pounds of every US export grain lot certificate inspected by the USDA AMS Federal Grain Inspection Service (vessel, barge, rail, truck and container lots), from the FGIS yearly export grain inspection files, one calendar-year file per sample, 1983-2025."
+homepage = "https://fgisonline.ams.usda.gov/ExportGrainReport/"
+
+[license]
+name = "US Government work, public domain (17 U.S.C. 105)"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.ams.usda.gov/resources/fgis-data-and-statistics"
+citation = "USDA Agricultural Marketing Service, Federal Grain Inspection Service, Yearly Export Grain Totals (Export Grain Inspection CYyyyy), https://fgisonline.ams.usda.gov/ExportGrainReport/"
+notes = "The files are published by a US federal agency (USDA AMS FGIS) as open anonymous downloads linked from the AMS 'FGIS Data and Statistics' page. Works of the US federal government carry no copyright under 17 U.S.C. 105. FGIS does not publish a separate license sentence for these files; the rights basis is the statute, as for the accepted BOEM OGOR-A and FHWA HPMS recipes. The usda.gov policies page could not be fetched from this environment (HTTP 403)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official FGIS downloads fetched directly from fgisonline.ams.usda.gov. Rows identify export certificates, carriers (vessel names, rail/truck IDs), ports and destination countries: business and logistics records, not people. Only the Pounds column is emitted."
+usage_notes = "FGIS republishes past years from time to time (CY2022, CY2024 and CY2025 were rewritten in 2025-2026). The recipe pins byte size, HTTP Last-Modified and SHA-256 for every file and fails on drift. CY2026, which is still being updated weekly, is excluded."
+
+[[origins]]
+id = "fgis_export_grain_report"
+name = "USDA AMS FGIS Yearly Export Grain Totals"
+url = "https://fgisonline.ams.usda.gov/ExportGrainReport/"
+type = "data_portal"
+notes = "Listing page links CY1983.csv .. CY2026.csv with 'last updated' stamps. Linked from https://www.ams.usda.gov/resources/fgis-data-and-statistics ('Export Grain Totals (Yearly)')."
+
+[[resources]]
+id = "fgis_export_grain_cy1983_2025"
+origin = "fgis_export_grain_report"
+url = "https://fgisonline.ams.usda.gov/ExportGrainReport/CY{1983..2025}.csv"
+type = "file"
+version = "FGIS publication as of 2026-12-20 (Last-Modified per file in resources.tsv; most years 2021-01-04/05, CY2017-2019 2021-08-09, CY2020 2022-09-06, CY2021 2022-09-19, CY2022 2025-08-04, CY2023 2024-01-29, CY2024 2026-06-15, CY2025 2026-06-08)"
+access = "Direct public anonymous HTTPS download of 43 CSV files. The server ignores Range, so files are fetched whole. Exact names, byte sizes and Last-Modified stamps are pinned in resources.tsv, SHA-256 digests in checksums.sha256."
+size_bytes = 319851694
+sha256 = "see checksums.sha256 (one digest per file)"
+local_path = "downloads/usda_fgis_export_grain_lot_weight_lb_u32/"
+notes = "Each file is a CRLF CSV with one header row and one row per inspection certificate. All years share the same 112-column header (verified on 1983, 1995, 2005, 2015, 2023 and 2025, and checked for every file by download.sh). Some header names carry a trailing space after the closing quote, e.g. '\"HT\" ,'."
+
+[local_paths]
+downloads = "downloads/usda_fgis_export_grain_lot_weight_lb_u32/"
+filtered = "filtered/usda_fgis_export_grain_lot_weight_lb_u32/"
+index = "index/usda_fgis_export_grain_lot_weight_lb_u32/"
+samples = "samples/usda_fgis_export_grain_lot_weight_lb_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/usda_fgis_export_grain_lot_weight_lb_u32/samples.jsonl"
+summary = "Download the 43 pinned FGIS yearly export inspection CSVs (CY1983-CY2025). Locate the Pounds column by header name and keep every certificate row with a positive digit-only weight, in native file order. Emit one little-endian uint32 sample per calendar-year file."
+deterministic_notes = "Pinned file list, sizes, Last-Modified stamps and SHA-256 digests. download.sh rejects drift, HTML payloads, unexpected headers, inconsistent field counts, Cert Date outside the file's year, and non-digit Pounds. build.sh (csv.reader) and verify.sh (an independent regex field tokenizer) apply the same policy. Blank or zero Pounds are excluded and counted. Non-digit or over-uint32 Pounds are fatal. A year is dropped if more than 5% of its Pounds are missing, if it keeps fewer than 1,000 rows, or if the FGIS 'Metric Ton' column disagrees with Pounds/2204.6226 by more than 1 t on more than 1% of rows (possible rescale). Per-year statistics (blanks, zeros, duplicate serials, carrier mix, min/median/max, distinct values, fraction above 2^16 and 2^24) are recorded in filtered/<id>/ingest_stats.json. verify.sh compares bytes, sha256, min, max and distinct counts. It rejects samples with fewer than 100 distinct values, with fewer than half the values above 65535, with any zero, or with one value covering 50% or more of the sample. It also checks the manifest totals and the repository floors."
+
+[[series]]
+id = "usda_fgis_export_grain_lot_weight_lb_u32"
+description = "Official FGIS export weight (whole pounds) of each inspected export grain lot certificate, one calendar year per sample."
+semantic_meaning = "Pounds: the officially inspected and weighed quantity of grain (wheat, corn, soybeans, sorghum, barley and other graded commodities) covered by one FGIS export inspection certificate. One row is one certificate: Serial No. has no duplicates within a year, and Subl/Carrs is the number of sublots or carriers that the certificate covers (for example a unit train or a set of containers), not a separate row. Lots range from about 27,000 lb (a single truck or container) to over 2e8 lb (an ocean vessel load)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native non-negative integer weights in whole pounds, stored unchanged as uint32. The derived columns '1000 Bushels' and 'Metric Ton' are FGIS conversions of Pounds (Metric Ton = round(Pounds/2204.6226)) and are not emitted. Grade-factor decimals (test weight, moisture, protein and so on) are a different material and are not emitted. 95-100% of values exceed 65535 and 16-50% exceed 2^24 (CY2023 and CY1983 probes), so the high-order range of uint32 is genuinely used."
+source_resources = ["fgis_export_grain_cy1983_2025"]
+source_format = "FGIS export grain inspection CSV (quoted, CRLF, 112-column header)"
+source_field = "Pounds"
+filtered_input_path = "filtered/usda_fgis_export_grain_lot_weight_lb_u32/ingest_stats.json"
+filtering = "All certificate rows of each pinned calendar-year file are considered: every grain, every carrier type, bulk (BU) and sacked (SA) shipments, and every service type. Rows with blank or zero Pounds are excluded and counted. Years failing the drop rules (more than 5% missing, fewer than 1,000 rows, or a Metric Ton unit mismatch on more than 1% of rows) are excluded entirely and listed in ingest_stats.json. CY2026 is not downloaded."
+missing_value_policy = "Blank Pounds (after stripping spaces) is missing: the row is excluded and counted per year. All-zero Pounds is treated as 'no recorded weight' and excluded and counted per year. A non-digit Pounds value, a value above 2^32-1, or a row whose field count differs from the header is fatal. No sentinel values appear in the output. Realized build: 0 blank Pounds in any year; 8 zero rows excluded in total (CY2017 1, CY2018 1, CY2024 1, CY2025 5); no year dropped."
+conversion = "Decode the file as latin-1 (the Pounds column is ASCII digits). Locate 'Pounds' by stripped header name, strip the field, parse it as a decimal integer, assert 1 <= v <= 2^32-1, and append it as little-endian uint32 in native file order (week-ending date order, then FGIS row order). One sample per calendar-year file, named CYyyyy.u32le.bin. Years are never concatenated."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "inspection_certificate_records_in_native_file_order"
+sample_rank = 1
+sample_axes = ["inspection_certificate"]
+natural_record_kind = "fgis_export_inspection_calendar_year_file"
+sample_count = 43
+total_size_bytes = 2310388
+output_path = "samples/usda_fgis_export_grain_lot_weight_lb_u32/usda_fgis_export_grain_lot_weight_lb_u32/"

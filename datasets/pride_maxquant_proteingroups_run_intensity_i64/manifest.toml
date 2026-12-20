@@ -1,0 +1,108 @@
+manifest_version = 1
+dataset_id = "pride_maxquant_proteingroups_run_intensity_i64"
+name = "PRIDE MaxQuant proteinGroups.txt per-experiment raw protein-group intensities, modern Thermo Orbitrap label-free projects (int64)"
+description = "Raw (non-normalized) MaxQuant protein-group MS1 intensities, the 'Intensity <experiment>' columns of proteinGroups.txt, as native little-endian int64. One sample per CC0 PRIDE project published 2025-01-01..2026-12-20 that deposited a plain proteinGroups.txt (<= 15 MB) from a label-free design on a modern quadrupole Orbitrap (Q Exactive / Exploris / Fusion / Eclipse / Ascend). Each sample is that table's kept protein groups, column-major across experiments."
+homepage = "https://www.ebi.ac.uk/pride/archive"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "PRIDE Archive (Perez-Riverol et al., Nucleic Acids Res. 2025); per-project accessions are listed in scripts/projects.tsv, e.g. https://www.ebi.ac.uk/pride/archive/projects/PXD087114"
+notes = "Each PRIDE v3 project record carries \"license\" : \"Creative Commons Public Domain (CC0)\". download.sh re-fetches every selected project record and fails unless that exact value is present; discovery found no non-CC0 record among the 434 candidates."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official EMBL-EBI PRIDE Archive REST API v3 and public FTP tree (anonymous HTTPS, HTTP fallback). Only author-deposited MaxQuant result tables are read."
+usage_notes = "Only protein-group intensity numbers are emitted. Protein IDs, gene names, FASTA headers and experiment names are dropped. Some projects analyse human samples, but proteinGroups.txt holds aggregate protein-level quantities, not per-person records or genotypes."
+
+[[origins]]
+id = "pride_api"
+name = "PRIDE Archive REST API v3"
+url = "https://www.ebi.ac.uk/pride/ws/archive/v3/"
+type = "api"
+notes = "Keyword search (discovery), per-project records (license, instruments, quantification methods) and per-project file listings (fileSizeBytes, compress flag, FTP location). No checksums are published (checksum field empty)."
+
+[[origins]]
+id = "pride_ftp"
+name = "PRIDE Archive public FTP tree over HTTPS/HTTP"
+url = "https://ftp.pride.ebi.ac.uk/pride/data/archive/"
+type = "repository"
+notes = "Anonymous, byte-range capable. The proxy has intermittently answered 503 to HTTPS CONNECT, so download.sh falls back to http:// for the same path."
+
+[[resources]]
+id = "project_records"
+origin = "pride_api"
+url = "https://www.ebi.ac.uk/pride/ws/archive/v3/projects/{accession}"
+type = "api_query_result"
+version = "probed 2026-12-20"
+access = "Public JSON. Re-fetched for each of the 170 pinned projects on every run; license, instruments and quantification methods are gated, not hash-pinned (metadata may be revised)."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/pride_maxquant_proteingroups_run_intensity_i64/{accession}/project.json"
+notes = "License and homogeneity gate."
+
+[[resources]]
+id = "file_listings"
+origin = "pride_api"
+url = "https://www.ebi.ac.uk/pride/ws/archive/v3/projects/{accession}/files?pageSize=100&page={n}"
+type = "api_query_result"
+version = "probed 2026-12-20"
+access = "Public JSON, paged until a page has fewer than 100 entries. Exactly one uncompressed file named proteinGroups.txt must exist, with fileSizeBytes and FTP path equal to the pin."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/pride_maxquant_proteingroups_run_intensity_i64/{accession}/files_{n}.json"
+notes = "Size/path pin source."
+
+[[resources]]
+id = "proteingroups_tables"
+origin = "pride_ftp"
+url = "https://ftp.pride.ebi.ac.uk/pride/data/archive/{yyyy}/{mm}/{accession}/proteinGroups.txt"
+type = "exact_file_selection"
+version = "170 projects pinned in scripts/projects.tsv (accession, fileSizeBytes, archive path, number of Intensity columns), resolved 2026-12-20 by discover.sh"
+access = "Resumable curl (-C -, stall-based --speed-limit/--speed-time); size pin enforced, then a full parse before acceptance."
+size_bytes = 652658815
+sha256 = ""
+local_path = "downloads/pride_maxquant_proteingroups_run_intensity_i64/{accession}/proteinGroups.txt"
+notes = "PRIDE publishes no checksums; download.sh writes checksums.sha256 and every index row records source_sha256."
+
+[local_paths]
+downloads = "downloads/pride_maxquant_proteingroups_run_intensity_i64/"
+filtered = "filtered/pride_maxquant_proteingroups_run_intensity_i64/"
+index = "index/pride_maxquant_proteingroups_run_intensity_i64/"
+samples = "samples/pride_maxquant_proteingroups_run_intensity_i64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/pride_maxquant_proteingroups_run_intensity_i64/samples.jsonl"
+summary = "Re-check license, instrument, quantification and file pins for each project. Fetch the 170 pinned proteinGroups.txt tables, drop reverse, contaminant and site-only protein groups, and emit the 'Intensity <experiment>' columns column-major as one little-endian int64 sample per project."
+deterministic_notes = "Selection (discover.sh, 2026-12-20): PRIDE v3 keyword search 'proteinGroups' (paged twice, default and accession order, union = 2,987 projects). Keep projects that list proteinGroups.txt, were published 2025-01-01..2026-12-20, have instruments all in the modern Orbitrap set, and declare no labeled quantification method (434 candidates). The project record must say CC0; the listing must hold exactly one uncompressed proteinGroups.txt of at most 15,000,000 bytes (337). A 256 KiB range probe must show a MaxQuant header (Protein IDs, Majority protein IDs, Reverse, contaminant column), no 'Reporter intensity', 'Ratio X/Y' or 'Intensity L|M|H' column, no Perseus '#!' row, at least 5 kept rows, integer-only Intensity cells and a non-constant block (170). Build: projects in accession order; a table whose full parse finds any kept Intensity cell that is not exact integer text is excluded as a whole and logged (never rounded). A project whose int64 block is byte-identical (MD5) to an earlier one is skipped as a duplicate. At least 50 projects must remain. verify.sh re-parses with an independent csv-module parser, re-derives the exclusion and duplicate sets, and compares sample bytes, index rows and manifest totals."
+
+[[series]]
+id = "proteingroup_run_intensity_i64"
+description = "MaxQuant raw protein-group intensity per experiment (int64), one sample per PRIDE project table."
+semantic_meaning = "For each protein group and each MaxQuant experiment (usually one LC-MS/MS run or a fractionated sample), the summed MS1 precursor ion intensity of all peptides assigned to that group, in raw Orbitrap intensity units, as printed by MaxQuant in the 'Intensity <experiment>' column. MaxQuant prints mostly 5-significant-digit integers (trailing decimal zeros; e.g. 176560000). Zero means the protein group was not quantified in that experiment. In the 256 KiB probes of the 170 pinned tables (190,700 cells), 41% are 0, 2.2% are at least 2^31, 1.3% are at least 2^32 and the largest is 5,533,800,000,000."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source is integer text that exceeds 2^32 in a minority of cells (up to about 5.5e12 in the probes), so int64 is the smallest native integer container. float32's 24-bit significand cannot represent many of these 4-5 significant-digit integers exactly (for example 99999e5 needs 29 significand bits), and float64 would widen an integer. The upper bytes are mostly zero by nature. Values are stored exactly as printed. No log transform, normalization, imputation or rescaling is applied."
+source_resources = ["proteingroups_tables"]
+source_format = "MaxQuant proteinGroups.txt (tab-separated text table, header row), author-deposited in PRIDE"
+source_field = "'Intensity <experiment>' columns (every header matching ^Intensity .+, in header order); the lone 'Intensity' column (sum over experiments) is used only when no per-experiment column exists. 'LFQ intensity', 'iBAQ', 'Intensity L/M/H', 'Reporter intensity' and ratio columns are never used."
+filtered_input_path = "filtered/pride_maxquant_proteingroups_run_intensity_i64/project_stats.json"
+filtering = "Projects are selected by the rule in processing.deterministic_notes and pinned in scripts/projects.tsv. Within a table, rows with '+' in Reverse, Potential contaminant (legacy: Contaminant) or Only identified by site are dropped. All other rows are kept in file order."
+missing_value_policy = "MaxQuant writes 0 for 'not quantified'. Zeros are kept verbatim, with no imputation. Every kept Intensity cell must be exact integer text matching ^[0-9]+$ and fit int64. A table with any other kept cell (decimal text such as MaxQuant 2.x double round-trip output '1618199999.9999998', exponent notation, blank, NaN or negative) is excluded as a whole project, never rounded or partly kept. Ragged rows, missing MaxQuant columns, labeled-design columns, an all-zero or constant block, or an empty filtered table are fatal for a pinned project."
+conversion = "Split each line on tabs (bytes), select columns by header name, parse each kept cell as a base-10 integer, and lay the values out column-major: experiment 1's protein-group vector in file row order, then experiment 2's, and so on. Pack with struct '<q' as one .bin per project, named <accession>.bin. Index rows record the accession, instruments, publication date, experiment and row counts, min, max, zero_count, count_ge_2p32, sample sha256 and source_sha256."
+numeric_kind = "int"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous little-endian int64 array, column-major (experiments x protein groups)"
+sample_geometry = "experiment_major_protein_group_intensity_table"
+sample_rank = 1
+sample_axes = ["experiment_then_protein_group"]
+natural_record_kind = "pride_project_maxquant_proteingroups_table"
+sample_count = 150
+total_size_bytes = 25313600
+output_path = "samples/pride_maxquant_proteingroups_run_intensity_i64/proteingroup_run_intensity_i64/"

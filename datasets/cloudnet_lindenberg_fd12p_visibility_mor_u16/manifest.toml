@@ -1,0 +1,92 @@
+manifest_version = 1
+dataset_id = "cloudnet_lindenberg_fd12p_visibility_mor_u16"
+name = "ACTRIS Cloudnet Lindenberg (DWD) Vaisala FD12P Present-Weather Sensor 1-Minute Meteorological Optical Range, One Daily PW*.DAT File per Sample, 2004-2014, Native Integer Metres as UInt16"
+description = "1-minute meteorological optical range (MOR, forward-scatter horizontal visibility, integer metres, instrument ceiling 50,000 m) of the single DWD Vaisala FD12P present-weather sensor at the Lindenberg Meteorological Observatory (MOL-RAO), as written by the station logger into daily raw ASCII files PWyymmdd.DAT archived by ACTRIS Cloudnet. Each sample is one UTC day: the valid 1-minute MOR values of that day's file in time order (at most one per minute stamp), stored as little-endian uint16. Days with fewer than 1,000 valid minutes, with one value (in practice the 50,000 m cap) holding >= 80% of the day, or that are re-dated copies of other days are excluded."
+homepage = "https://cloudnet.fmi.fi/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "ACTRIS Cloudnet raw instrument data from Lindenberg (MOL-RAO, German Meteorological Service DWD), Vaisala FD12P present weather sensor 'DWD FD12P', instrument PID https://hdl.handle.net/21.12132/3.fcb1c89ab4434692, retrieved from the ACTRIS Cloud remote sensing data centre unit (CLU), https://cloudnet.fmi.fi/."
+notes = "docs.cloudnet.fmi.fi, section 'License': 'Cloudnet data is licensed under a Creative Commons Attribution 4.0 international licence.' The statement is portal-wide; no separate terms are published for the raw-files API, whose files are served anonymously next to the products. Same licence basis as the accepted cloudnet_lindenberg_ld40_spf_backscatter_u16 and cloudnet_lindenberg_chm15k_beta_raw_f32. Changes made: the 1-minute MOR ASCII integers are re-encoded as binary uint16, values unchanged; invalid/missing lines, duplicated minute stamps and ineligible days are dropped; all other fields are not emitted."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ACTRIS Cloudnet data portal (cloudnet.fmi.fi, operated by FMI) raw-files API and download endpoint; anonymous HTTPS. Automatic weather-sensor visibility readings at a meteorological observatory; no personal content."
+usage_notes = "Public CC BY 4.0 meteorological measurements suitable for training with attribution retained."
+
+[[origins]]
+id = "cloudnet_portal"
+name = "ACTRIS Cloudnet data portal (FMI)"
+url = "https://cloudnet.fmi.fi/"
+type = "api"
+notes = "Raw-files API https://cloudnet.fmi.fi/api/raw-files (documented at https://docs.cloudnet.fmi.fi/api/data-portal.html): uuid, filename, measurementDate, size, MD5 checksum, status, instrument and downloadUrl for every uploaded instrument file."
+
+[[resources]]
+id = "raw_files_listing"
+origin = "cloudnet_portal"
+url = "https://cloudnet.fmi.fi/api/raw-files?instrument=fd12"
+type = "api_query_result"
+version = "Listing as of 2026-12-20 (3,926 records, single instrument fcb1c89a-b443-4692-a1c9-7e17c168629d 'DWD FD12P', site lindenberg, 2004-01-01..2014-11-17)"
+access = "One anonymous GET of about 4.0 MB JSON, re-fetched on every download.sh run."
+size_bytes = 4012290
+sha256 = ""
+local_path = "downloads/cloudnet_lindenberg_fd12p_visibility_mor_u16/raw_files_fd12.json"
+notes = "Not pinned by hash (record timestamps may change); instead every one of the 3,904 pinned sources.tsv rows (uuid, filename, measurementDate, size, md5) must be present unchanged, with instrument uuid/pid, instrumentId fd12, site lindenberg and the expected downloadUrl. discover.sh documents how sources.tsv (sha256 d533dc4f...) was derived; the hash is pinned in scripts/fd12.py."
+
+[[resources]]
+id = "fd12p_pw_dat_files"
+origin = "cloudnet_portal"
+url = "https://cloudnet.fmi.fi/api/download/raw/{uuid}/PW{yymmdd}.DAT"
+type = "file"
+version = "Raw FD12P daily files as uploaded to Cloudnet, 2004-01-01 .. 2014-11-16 (3,904 of the 3,926 listed files)"
+access = "3,904 anonymous HTTPS GETs fetched whole (endpoint ignores HTTP Range); each validated by size and MD5, then all decoded."
+size_bytes = 470091054
+sha256 = ""
+local_path = "downloads/cloudnet_lindenberg_fd12p_visibility_mor_u16/dat/"
+notes = "Per-file uuid, filename, size and MD5 pinned in sources.tsv. Excluded at discovery: the 22 listed files smaller than 60,000 bytes, which cannot hold the 1,000 valid minutes required per day (partial days and one corrupted 1,142-byte file, PW060819.DAT)."
+
+[local_paths]
+downloads = "downloads/cloudnet_lindenberg_fd12p_visibility_mor_u16/"
+filtered = "filtered/cloudnet_lindenberg_fd12p_visibility_mor_u16/"
+index = "index/cloudnet_lindenberg_fd12p_visibility_mor_u16/"
+samples = "samples/cloudnet_lindenberg_fd12p_visibility_mor_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/cloudnet_lindenberg_fd12p_visibility_mor_u16/samples.jsonl"
+summary = "Check the 3,904 pinned records against the live Cloudnet raw-files listing, fetch the PWyymmdd.DAT files whole with size + MD5 validation, decode every line, keep the valid 1-minute MOR values (first per minute stamp, time order) and emit one raw little-endian uint16 array per eligible UTC day."
+deterministic_notes = "sources.tsv (date, uuid, filename, size, md5; sorted by date) comes from discover.sh run on the 2026-12-20 listing and is pinned by SHA-256 and row count in scripts/fd12.py. Line layouts seen: 2004-2006 'dd.mm.yyyy   HH:MM:SS   FD   100   <MOR1>   <MOR10>   <weather fields...>   <extra>' (seconds in the stamp, extra trailing fields), 2007-2014 'dd.mm.yyyy   HH:MM   FD   100   <MOR1>   <MOR10>   ...', and one file (PW070101.DAT) with a 'G' token between all fields. Line rules (identical in both decoders): printable ASCII only (one trailing CR tolerated); token 0 = file date, token 1 = valid HH:MM[:SS], token 2 = 'FD' (the field is located by the tag); status token '100' or '102' (both carry valid MOR in the probes; '101' marks no-data lines of '/////'); 1-minute MOR token = 1-5 digits with value 0..50,000; the 10-minute mean token (after an optional lone 'G') must be 1-5 digits or '/' run and be followed by at least one more token (structure check; never emitted); minute of day must exceed the last kept minute (first of duplicated minute stamps wins, time order kept; duplicates are logger stamp jitter, a repeated stamp next to a skipped one, so the dropped reading is a genuine neighbouring minute: 0-4 per day in the probes). Per-day rules: >= 1,000 kept values, most frequent value share < 0.80, >= 50 distinct values; otherwise the day is excluded and listed with its reason in filtered/.../ingest_stats.json. Cross-day copy rule, applied to the days that pass the per-day rules: the source holds re-dated copies (May 2011: PW110508 and PW110509 have identical MOR content, as do PW110511 and PW110523, and 05-08/09 repeat long runs of 05-07 and 05-10). Every day that shares any run of 60 consecutive kept values holding >= 10 distinct values with another day is excluded, together with all other members of its group (6 days: 2011-05-07/08/09/10/11/23); build and verify implement this independently (hash of the uint16 window bytes vs blake2b of the decimal text, each hit confirmed by direct comparison). Build decodes with whitespace tokens; verify decodes independently with one anchored regular expression per line, re-applies the rules and compares bytes. A synthetic self-test (4 valid layouts, 19 invalid lines each dropped by both decoders, duplicate/backwards stamps, eligibility edge cases at 999 values and 79.9%/80% mode share, LE round trip) runs in download, build and verify. Samples are sorted by date. sample_count and total_size_bytes below are filled from the realized build."
+
+[[series]]
+id = "lindenberg_fd12p_mor_1min_u16"
+description = "Daily sequences of 1-minute meteorological optical range from the DWD Vaisala FD12P present-weather sensor at Lindenberg, integer metres."
+semantic_meaning = "Meteorological optical range (MOR, horizontal visibility, metres) measured by forward scattering of an infrared beam by the Vaisala FD12P at the Lindenberg observatory (52.208 N, 14.118 E, 104 m), the instrument's 1-minute value. The instrument reports integers from about 10 m up to its 50,000 m ceiling; the cap value 50,000 is a genuine saturated reading in clear air (9.4% of kept values overall, up to 76% on kept clear days; days with >= 80% at one value are excluded). Fog days reach a few tens to hundreds of metres."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source value is an ASCII decimal integer in metres; it is parsed and stored unchanged as uint16 (range 0..50,000 fits). No scaling, offset, clipping, interpolation or gap filling. The 10-minute running mean, status token, present-weather codes and precipitation fields are not emitted."
+source_resources = ["raw_files_listing", "fd12p_pw_dat_files"]
+source_format = "DWD logger ASCII daily file PWyymmdd.DAT of Vaisala FD12P messages, one line per minute: 'dd.mm.yyyy HH:MM[:SS] FD <status> <MOR 1 min> <MOR 10 min> <present weather...>'"
+source_field = "1-minute meteorological optical range in metres: the second token after the 'FD' tag (first numeric field after the status token)"
+filtered_input_path = "filtered/cloudnet_lindenberg_fd12p_visibility_mor_u16/ingest_stats.json"
+filtering = "All 3,904 pinned files are decoded; a line contributes its 1-minute MOR only if it passes the line rules in processing.deterministic_notes; a day is emitted only if it keeps >= 1,000 values, its modal value share is < 0.80, it has >= 50 distinct values and it shares no 60-value run (>= 10 distinct values) with another day (re-dated copies, May 2011). Excluded days (e.g. the June 2010 all-'/////' days, partial days, cap-saturated clear days) are listed in ingest_stats.json with their reason."
+missing_value_policy = "Missing readings ('/////', status 101), corrupted lines (non-ASCII bytes, mangled tag/status/time/value), out-of-range values (> 50,000), lines of another date and repeated or backwards minute stamps are dropped, never clipped, repaired or filled. Samples therefore hold only valid readings in time order; a missing minute shortens the day rather than inserting a sentinel. Per-sample drop counts by reason are recorded in the index ('dropped_lines'). Build and verify apply the same rules; verify rejects constant samples, duplicate samples, mismatching bytes, extra files and unmet floors."
+conversion = "For each eligible day, pack the kept 1-minute MOR integers in file (time) order into a raw little-endian uint16 array, one file samples/.../<yyyy-mm-dd>.u16 per day (at most 1,440 values, 2,880 bytes)."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 time series"
+sample_geometry = "one_utc_day_of_1min_values"
+sample_rank = 1
+sample_axes = ["time"]
+natural_record_kind = "fd12p_daily_pw_dat_file_1min_mor_series"
+sample_count = 3859
+total_size_bytes = 11080766
+output_path = "samples/cloudnet_lindenberg_fd12p_visibility_mor_u16/lindenberg_fd12p_mor_1min_u16/"
+measurement_type = "meteorological_optical_range"
+instrument_line = "vaisala_fd12p_present_weather_sensor"
+archive_collection = "cloudnet.fmi.fi"

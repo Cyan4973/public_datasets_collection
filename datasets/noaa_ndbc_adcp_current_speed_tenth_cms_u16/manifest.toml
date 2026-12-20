@@ -1,0 +1,96 @@
+manifest_version = 1
+dataset_id = "noaa_ndbc_adcp_current_speed_tenth_cms_u16"
+name = "NOAA NDBC Historical ADCP Current Profiles (Fine-Bin Shelf and Great Lakes Profilers): Per-Bin Horizontal Current Speed (0.1 cm/s) UInt16"
+description = "Horizontal ocean current speed per ADCP depth bin from the NDBC historical adcp/ archive, restricted to ADCP profile rows (2 or more bins) on the 0.1 cm/s lattice from fine-bin profilers (median adjacent-bin spacing 0.5-4 m: Atlantic and Gulf shelf buoys, Great Lakes buoys and a few coastal stations; 213 station-years from 38 stations, 2002-2025), stored as the native integer number of tenths of cm/s in little-endian uint16, one sample per station-year in time-major, bin-minor order. Long-range coarse-bin ADCPs (8-48 m bins, 90 deep-water station-years) are excluded as a separate regime, and 9 station-years whose speeds are all computed from integer cm/s velocity components are excluded as a different lattice."
+homepage = "https://www.ndbc.noaa.gov/data/historical/adcp/"
+
+[license]
+name = "U.S. Government Public Domain"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.weather.gov/disclaimer"
+citation = "NOAA National Data Buoy Center, historical ADCP current data, https://www.ndbc.noaa.gov/data/historical/adcp/"
+notes = "NOAA/NDBC data are U.S. federal works (17 U.S.C. 105). NWS disclaimer (linked from https://www.ndbc.noaa.gov/disclaimer.shtml, which redirects to the NWS page that is blocked from the probing network): 'The information on National Weather Service (NWS) Web pages are in the public domain, unless specifically noted otherwise, and may be used without charge for any lawful purpose so long as you do not: 1) claim it is your own ...'. Same basis as the accepted noaa_ndbc_stdmet_historical, noaa_ndbc_wave_spectral_density_f64 and noaa_ndbc_swdir_wave_direction_alpha1_u16 recipes. Do not imply NOAA endorsement."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA NDBC historical archive (post-processed, archive-bound data); no mirrors."
+usage_notes = "Public-domain ocean current profiles from moored buoys and offshore platforms; no personal data."
+
+[[origins]]
+id = "noaa_ndbc_adcp"
+name = "NOAA NDBC Historical ADCP Current Data"
+url = "https://www.ndbc.noaa.gov/data/historical/adcp/"
+type = "archive"
+notes = "Apache directory listing of gzip-compressed station-year text files <station>a<year>.txt.gz; each row is one profile 'YYYY MM DD hh [mm]' followed by DEPnn DIRnn SPDnn triplets (m, degT, cm/s). Format reference: https://www.ndbc.noaa.gov/faq/measdes.shtml (Ocean Current Data). The sibling folder adcp2/ (13 files, per-bin rows with QC columns, a different format) is not used."
+
+[[resources]]
+id = "ndbc_adcp_all_station_years"
+origin = "noaa_ndbc_adcp"
+url = "https://www.ndbc.noaa.gov/data/historical/adcp/"
+type = "archive_subset"
+version = "all 771 <station>a<year>.txt.gz files listed on 2026-12-20 (years 1994-2025, 167 stations); 213 fine-bin profile station-years from 38 stations are emitted"
+access = "Direct public HTTPS download of each pinned file; names, exact byte sizes (HTTP HEAD Content-Length) and server Last-Modified times are pinned in scripts/pinned_files_adcp.tsv; sha256 is pinned for the 17 files fetched during probing and recorded for all files in downloads/<id>/SHA256SUMS. Size or pinned-sha256 mismatches are fatal."
+size_bytes = 299090182
+sha256 = ""
+local_path = "downloads/noaa_ndbc_adcp_current_speed_tenth_cms_u16/"
+notes = "The full historical adcp/ population, no subsetting. download.sh rejects gzip failures and payloads whose first line is neither an NDBC DEP01/DIR01/SPD01 header nor an NDBC data row (e.g. HTML error pages); header-less files and off-year first rows are logged as WARN and later excluded or counted by build.sh. Realized: 213 of 771 files emitted (38 stations); 558 excluded (413 point_meter, 90 coarse_bins, 16 coarse_lattice, 15 speed_token, 9 component_lattice, 8 header, 5 short_record, 2 triplet). 15,792 single-triplet point-meter rows inside the emitted files were dropped."
+
+[local_paths]
+downloads = "downloads/noaa_ndbc_adcp_current_speed_tenth_cms_u16/"
+filtered = "filtered/noaa_ndbc_adcp_current_speed_tenth_cms_u16/"
+index = "index/noaa_ndbc_adcp_current_speed_tenth_cms_u16/"
+samples = "samples/noaa_ndbc_adcp_current_speed_tenth_cms_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/noaa_ndbc_adcp_current_speed_tenth_cms_u16/samples.jsonl"
+summary = "Download every NDBC historical adcp/ station-year file, parse the DEP/DIR/SPD triplets in pure Python with the bin count taken from each row's length, drop single-triplet point-meter rows and missing speeds, exclude station-years with no profile rows, only whole-cm/s speeds, or only speeds derived from integer cm/s components, exclude long-range profilers whose median adjacent-bin depth step exceeds 6 m, and emit one uint16 speed sample (tenths of cm/s) per station-year plus an aligned auxiliary bin-depth series."
+deterministic_notes = "Pinned file list with exact sizes. Header must be YY|YYYY MM DD hh|HH [mm] then DEPnn DIRnn SPDnn triplets in order (else excluded: header). Bins per row = (tokens - time columns) / 3, never the header count (headers often list 20 bins while rows hold 1..70). Rows not made of whole triplets exclude the file (row_shape). Rows with exactly one triplet are point current-meter records and are dropped whole before any token check (counted as point_rows_dropped, not as missing); a file with no rows of 2+ triplets is excluded (point_meter). In the kept profile rows, DIR outside 0..360/999/MM or non-decimal DEP (triplet), or SPD tokens that are not N / N.d or exceed 6553.5 (speed_token) exclude the file whole. SPD 999, 999.0 and MM are dropped per value. Then, in order: files with < 1000 valid speeds (short_record), files whose kept speeds are all multiples of 10 i.e. whole cm/s only (coarse_lattice), files in which every kept speed v (tenths) equals floor(10*sqrt(a^2+b^2) + 0.5) for some integers a, b >= 0, i.e. speed computed from integer cm/s velocity components (component_lattice; exact integer test: v = 0 qualifies, v >= 1 qualifies iff some n in [ceil((2v-1)^2/400), ceil((2v+1)^2/400) - 1] is a sum of two squares; no ties since (2v+1)^2 is odd; build searches a in 0..isqrt(n), verify uses Fermat's prime-factorisation criterion), or < 16 distinct speeds (degenerate) are excluded. Bin spacing = lower median over profile rows of |round(DEP_{b+1}*10) - round(DEP_b*10)| for adjacent bins with both DEP present and different; spacing > 60 dm excludes the file (coarse_bins; realized spacings are 5-40 dm kept and 80-480 dm excluded, no file between; a file without any step would be excluded as bin_spacing, none realized). Samples are written in sorted file order; reasons go to filtered/<id>/ingest_stats.json. verify.sh re-derives every sample and exclusion with an independent parser and checks bytes, index fields and manifest totals."
+
+[[series]]
+id = "adcp_current_speed_fine_bins_tenth_cms_u16"
+description = "NDBC ADCP horizontal current speed per depth bin from high-resolution profilers (median adjacent-bin spacing 0.5-4 m), one sample per station-year, integer tenths of cm/s."
+semantic_meaning = "Magnitude of the horizontal current (cm/s, 0.1 cm/s resolution) in each depth bin of each profile from fine-bin ADCPs on shelf buoys (41xxx, 42xxx West Florida / Gulf shelf, 44xxx), Great Lakes buoys (45xxx) and a few coastal stations; bins 0.5-4 m apart, profiles reach at most ~100 m. Values run time-major (profiles in file order) and bin-minor in the order listed in the row (shallow-to-deep in most files, deep-to-shallow in some 2023-2024 files); missing bins are skipped. Realized: 213 station-years, 38 stations, 2002-2025."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "NDBC publishes SPD with exactly one decimal; the stored value is the exact integer count of tenths, int(N)*10 + d, so the published lattice is preserved without float rounding. Station-years published only in whole cm/s are excluded (coarse_lattice), and station-years whose every speed equals round(10*sqrt(a^2+b^2)) for integer cm/s components a, b are excluded (component_lattice: 42013a2008-2013 and 42021a2008-2010; raw 42013a2011 rows read 'DIR 90 SPD 7.0' = (7,0) and 'DIR 101 SPD 5.1' = (5,-1)). Every emitted sample is on the native 0.1 cm/s lattice and none is derived from integer velocity components. Values exceed 255 in a sizable fraction of words, so uint8 cannot hold them."
+source_resources = ["ndbc_adcp_all_station_years"]
+source_format = "NDBC historical ADCP text (gzip-compressed whitespace-delimited DEP/DIR/SPD triplet rows)"
+source_field = "SPDnn (current speed, cm/s) of every DEP/DIR/SPD triplet in each profile row (rows with 2 or more triplets)"
+filtered_input_path = "filtered/noaa_ndbc_adcp_current_speed_tenth_cms_u16/ingest_stats.json"
+filtering = "All 771 pinned files are parsed. Scope is ADCP profile rows (2 or more bins): rows with exactly one DEP/DIR/SPD triplet (single-depth point current meters) are dropped whole. Whole-file exclusions: header, row_shape, triplet, speed_token, point_meter (no profile rows), short_record (< 1000 valid speeds), coarse_lattice (all kept speeds whole cm/s), component_lattice (all kept speeds equal round(10*sqrt(a^2+b^2)) for integer cm/s components a, b), degenerate (< 16 distinct speeds), bin_spacing (no adjacent-bin depth step), coarse_bins (median adjacent-bin spacing > 6 m: long-range ADCPs). Realized: 413 point_meter, 90 coarse_bins, 16 coarse_lattice, 15 speed_token, 9 component_lattice, 8 header, 5 short_record, 2 triplet, 0 degenerate, 0 bin_spacing."
+missing_value_policy = "Single-triplet point-meter rows are dropped whole and are not counted as missing. In profile rows, SPD tokens 999, 999.0 and MM are the NDBC missing forms and are dropped per value (not imputed, not stored; 1,184,575 slots); 99.0 is a real speed and kept. The auxiliary depth series records the bin of each kept value. build.sh and verify.sh apply the identical policy."
+conversion = "gzip-decompress, read the header to get the 4 or 5 date/time columns, split each data row into (len - ntime)/3 DEP/DIR/SPD triplets, drop rows with one triplet, convert each non-missing SPD token to integer tenths and write the station-year sequence as little-endian uint16. Index min/max are from stored values."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 sequence"
+sample_geometry = "ragged_profile_sequence"
+sample_rank = 1
+sample_axes = ["profile_bin"]
+natural_record_kind = "station_year_adcp_profile_file"
+sample_count = 213
+total_size_bytes = 81210130
+output_path = "samples/noaa_ndbc_adcp_current_speed_tenth_cms_u16/adcp_current_speed_fine_bins_tenth_cms_u16/"
+
+[[series]]
+id = "adcp_bin_depth_dm_u16"
+description = "Depth of the ADCP bin of each emitted speed value, decimetres (alignment helper)."
+semantic_meaning = "DEPnn of the triplet each primary speed came from, in decimetres below the surface, aligned 1:1 with the primary sample of the same station-year; a jump back to the first-listed depth marks a new profile."
+role = "auxiliary"
+representation_class = "native_numeric"
+source_resources = ["ndbc_adcp_all_station_years"]
+source_format = "NDBC historical ADCP text"
+source_field = "DEPnn (bin depth, m)"
+missing_value_policy = "DEP 999, 999.0 or MM, or a depth >= 6553.5 m, is stored as 65535."
+conversion = "round(DEP * 10) as little-endian uint16, one value per emitted speed."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 sequence"
+sample_count = 213
+total_size_bytes = 81210130
+output_path = "samples/noaa_ndbc_adcp_current_speed_tenth_cms_u16/adcp_bin_depth_dm_u16/"

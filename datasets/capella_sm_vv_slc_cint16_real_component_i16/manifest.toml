@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "capella_sm_vv_slc_cint16_real_component_i16"
+name = "Capella Space Open Data X-band Stripmap VV Single-Look Complex GeoTIFFs: Real (In-Phase) Component of the Native CInt16 Pixels, One Whole SLC Image per Sample"
+description = "The real (I) part of every focused single-look-complex pixel of 18 whole Capella Space X-band Stripmap (SM) VV SLC images (satellites C09, C10, C13, C14, C15; collects 2024-09-22 to 2024-12-09; Capella SAR Processor 2.61.0-2.64.3), decoded from the CInt16 tiled-Deflate GeoTIFFs of the Capella Open Data bucket and emitted as native little-endian int16, row-major over the whole image. The imaginary (Q) component is the statistically symmetric sibling and is not emitted."
+homepage = "https://registry.opendata.aws/capella_opendata/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Capella Space, Capella Space Synthetic Aperture Radar (SAR) Open Dataset, https://registry.opendata.aws/capella_opendata/ (s3://capella-open-data/data/), CC BY 4.0. Preserve the collect name (e.g. CAPELLA_C13_SM_SLC_VV_20240924045643_20240924045645) when redistributing."
+notes = "AWS Open Data registry entry https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/capella_opendata.yaml (fetched 2026-12-20): 'License: | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)', resource 'ARN: arn:aws:s3:::capella-open-data/data/', 'RequesterPays: False'. The same bucket and licence evidence back the accepted recipe capella_cphd_pvp_arp_state_vectors_f64. Caveat: each product's embedded JSON carries a generic 'license': 'https://www.capellaspace.com/data-licensing/' and 'Copyright 2024 Capella Space. All Rights Reserved.' boilerplate; the open-data registry entry for this bucket states CC BY 4.0."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Capella Space Open Data objects served anonymously from the AWS Open Data bucket capella-open-data (us-west-2, not requester-pays). No mirrors."
+usage_notes = "Satellite radar imagery of the Earth's surface at about 1 m resolution (open-data demonstration scenes). No personal data."
+
+[[origins]]
+id = "capella_open_data_s3"
+name = "Capella Space Open Data (AWS Open Data bucket capella-open-data)"
+url = "https://capella-open-data.s3.amazonaws.com/data/"
+type = "bucket"
+notes = "Anonymous S3 ListObjectsV2 (discover.sh) and anonymous HTTPS GETs of whole .tif objects."
+
+[[resources]]
+id = "capella_sm_vv_slc_geotiffs"
+origin = "capella_open_data_s3"
+url = "https://capella-open-data.s3.amazonaws.com/data/"
+type = "file"
+version = "18 whole SLC .tif objects pinned in sources.tsv (collects 2024-09-22 .. 2024-12-09, processor 2.61.0-2.64.3)"
+access = "Direct anonymous HTTPS download, resumable (curl -C -, stall detection, no --max-time)."
+size_bytes = 1484903935
+sha256 = "dc2a2a57123ff2dab8c2b8419c4b700b4a422a4ed14a09d5d549033d5c538d77"
+local_path = "downloads/capella_sm_vv_slc_cint16_real_component_i16/"
+notes = "The sha256 identifies the tracked source plan sources.tsv (produced by discover.sh from metadata only). Per object it pins name, satellite, byte size, S3 multipart ETag (8 MiB parts; download.sh recomputes it from the local bytes), IFD offset, width, height, processor version, Capella scale_factor, I-plane bytes and URL. discovery_probes.tsv records all 118 SM VV SLC objects in the bucket and why each was excluded or not selected."
+
+[local_paths]
+downloads = "downloads/capella_sm_vv_slc_cint16_real_component_i16/"
+filtered = "filtered/capella_sm_vv_slc_cint16_real_component_i16/"
+index = "index/capella_sm_vv_slc_cint16_real_component_i16/"
+samples = "samples/capella_sm_vv_slc_cint16_real_component_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/capella_sm_vv_slc_cint16_real_component_i16/samples.jsonl"
+summary = "Download 18 pinned Capella SM VV SLC GeoTIFFs, validate size, multipart ETag, TIFF layout and Capella JSON regime, inflate every 512x512 Deflate tile, keep the real int16 word of each CInt16 pixel, crop edge-tile padding and write one row-major little-endian int16 image per collect."
+deterministic_notes = "Selection (discover.sh, scripts/discover.py): from the 118 keys data/YYYY/M/D/<name>/<name>.tif with name CAPELLA_Cnn_SM_SLC_VV_<start>_<stop> in the bucket listing (2026-12-20), keep files whose single IFD is at the file tail with BitsPerSample 32, SampleFormat 5 (complex int), SamplesPerPixel 1, Compression 8 (Deflate), Predictor 1, chunky, 512x512 tiles, and whose ImageDescription JSON says product_type SLC, collect.mode stripmap, transmit/receive polarisation V/V, image.data_type CInt16, image.rows/columns equal to the TIFF height/width and software_version 2.61.x-2.64.x. 96 qualify (22 excluded: 21 products from processors 2.41.0-2.60.3, 19 of them with the IFD at the file head, and 1 from processor 2.65.0). Order by I-plane bytes (width*height*2) ascending and take whole images while the cumulative I-plane bytes stay <= 985,000,000: 18 files. download.sh checks exact size and recomputes the S3 multipart ETag, then re-checks the layout and JSON regime against sources.tsv. Build and verify decode every tile; verify uses an independent TIFF reader and byte-compares (sha256) the re-derived I plane with each sample. Output order: sources.tsv ordinal (collect name)."
+
+[[series]]
+id = "capella_sm_vv_slc_real_i16"
+description = "Real (in-phase) component of every focused single-look-complex pixel of one whole Capella X-band Stripmap VV SLC image, native int16, row-major."
+semantic_meaning = "Capella SLC products store the focused complex radar reflectivity of each slant-plane pixel as a CInt16 pair (I, Q) whose amplitude, multiplied by the per-image JSON collect.image.scale_factor, gives calibrated beta-nought amplitude. This series is the I word only: a zero-mean, speckle-dominated signed integer field (near-Laplacian/Gaussian-mixture histogram, per-image std from about 120 to 3100 counts, median about 260, with bright point targets reaching the int16 extremes). Per-image scaling differs (scale_factor 2.2e-5 to 1.6e-2) and is not undone."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The int16 real word is exactly the value stored in the source pixel; the recipe only de-interleaves I from (I, Q), drops TIFF tile padding and writes rows in image order. Q is the symmetric sibling component (same distribution, same processing) and is intentionally omitted to keep one representative homogeneous scalar stream; the per-image scale_factor, dimensions and processor version are kept as auxiliary metadata in filtered/.../image_metadata.jsonl and in the index, not as a series."
+source_resources = ["capella_sm_vv_slc_geotiffs"]
+source_format = "Capella SLC GeoTIFF (CInt16)"
+source_field = "complex pixel real component"
+filtered_input_path = "filtered/capella_sm_vv_slc_cint16_real_component_i16/image_metadata.jsonl"
+filtering = "All pixels of all 18 pinned images; no cropping, tiling, resampling or masking. Only the real component of each CInt16 pixel is kept."
+missing_value_policy = "Capella SLC has no declared no-data value; pixels outside the imaged swath or below the quantisation floor are stored as 0 and are preserved as 0 (exact-zero I fraction per image is reported in the index, 0.01-1.5% in the realized build). Every pixel is kept. A sample is rejected (fatal) if its I plane is constant, if more than 25% of its I values are exactly 0, or if any tile fails to inflate to 512*512*4 bytes."
+conversion = "For each 512x512 tile (TileOffsets/TileByteCounts order, row-major tile grid): zlib-inflate to 1,048,576 bytes = 262,144 little-endian (int16 I, int16 Q) pairs, take the I words, crop columns beyond the image width and rows beyond the image height, and write image rows top to bottom. One sample = one collect = height*width int16 values; no scaling, offset, sign change or byte swap (the TIFF is little-endian)."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous int16 array, row-major [tiff_row][tiff_column]"
+sample_geometry = "slc_image_raster"
+sample_rank = 2
+sample_axes = ["tiff_row", "tiff_column"]
+natural_record_kind = "capella_stripmap_slc_collect_image"
+sample_count = 18
+total_size_bytes = 982266746
+output_path = "samples/capella_sm_vv_slc_cint16_real_component_i16/capella_sm_vv_slc_real_i16/"

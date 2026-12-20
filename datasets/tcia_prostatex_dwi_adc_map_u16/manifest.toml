@@ -1,0 +1,93 @@
+manifest_version = 1
+dataset_id = "tcia_prostatex_dwi_adc_map_u16"
+name = "TCIA PROSTATEx Siemens Skyra Scanner-Computed Prostate DWI ADC Maps UInt16"
+description = "288 complete scanner-computed apparent diffusion coefficient (ADC) map volumes of the prostate, one per distinct PROSTATEx patient, from a single Siemens MAGNETOM Skyra 3T ep2d_diff_tra (b = 50/400/800 s/mm^2) protocol, stored as native 12-bit-in-uint16 DICOM pixel values (10^-6 mm^2/s)."
+homepage = "https://doi.org/10.7937/K9TCIA.2017.MURS5CL"
+
+[license]
+name = "Creative Commons Attribution 3.0 Unported"
+spdx = "CC-BY-3.0"
+url = "https://creativecommons.org/licenses/by/3.0/"
+citation = "Litjens, G., Debats, O., Barentsz, J., Karssemeijer, N., & Huisman, H. (2017). SPIE-AAPM PROSTATEx Challenge Data (Version 2) [dataset]. The Cancer Imaging Archive. https://doi.org/10.7937/K9TCIA.2017.MURS5CL ; publication: Litjens, G., Debats, O., Barentsz, J., Karssemeijer, N., & Huisman, H. (2014). Computer-Aided Detection of Prostate Cancer in MRI. IEEE Transactions on Medical Imaging, 33(5), 1083-1092. https://doi.org/10.1109/TMI.2014.2303821 ; TCIA: Clark, K. et al. (2013). The Cancer Imaging Archive (TCIA): Maintaining and Operating a Public Information Repository. Journal of Digital Imaging, 26(6), 1045-1057. https://doi.org/10.1007/s10278-013-9622-7"
+notes = "The TCIA PROSTATEx collection page lists the MR images under CC BY 3.0 (Version 2, updated 2022/07/05) and requires the data citation with its DOI; the Litjens et al. 2014 paper is the recommended publication. Every live NBIA getSeries row for the pinned series reports LicenseName 'Creative Commons Attribution 3.0 Unported License' and LicenseURI http://creativecommons.org/licenses/by/3.0/ (download.sh re-checks this per series), and the LICENSE member inside every getImage zip states 'The PROSTATEx collection is distributed under the CC BY 3.0' (validated per zip). TCIA's data usage policy (no re-identification attempts) applies. Per-sample attribution (PatientID, SeriesInstanceUID) is kept in the sample index."
+
+[safety]
+contains_sensitive_data = true
+contains_personal_data = false
+provenance_notes = "Public de-identified human clinical prostate MRI released by TCIA (PatientIdentityRemoved YES, DIAG-ANON per DICOM PS3.15 Annex E). Source DICOM headers carry pseudonymous IDs, age, weight and study dates; none of that is emitted. ADC maps are 2 mm in-plane quantitative diffusion maps of the pelvis with no burned-in text."
+usage_notes = "Samples contain only ADC Pixel Data values. The pin file and index list TCIA's public pseudonymous PatientID and UIDs for attribution and provenance only. Do not attempt re-identification or linkage; follow the TCIA data usage policy."
+
+[[origins]]
+id = "tcia_prostatex"
+name = "The Cancer Imaging Archive: SPIE-AAPM PROSTATEx Challenge Data (PROSTATEx)"
+url = "https://www.cancerimagingarchive.net/collection/prostatex/"
+type = "data_portal"
+version = "Version 2 (2022/07/05); MR images DateReleased 2017-03-29"
+notes = "Accessed through the public anonymous NBIA REST API v1 at https://services.cancerimagingarchive.net/nbia-api/services/v1."
+
+[[resources]]
+id = "nbia_prostatex_series_listing"
+origin = "tcia_prostatex"
+url = "https://services.cancerimagingarchive.net/nbia-api/services/v1/getSeries?Collection=PROSTATEx"
+type = "api_query_result"
+version = "18,485 series / 346 patients as of 2026-12-20"
+access = "Public anonymous JSON API."
+size_bytes = 17010673
+sha256 = ""
+local_path = "downloads/tcia_prostatex_dwi_adc_map_u16/metadata/getSeries_PROSTATEx.json"
+notes = "Used by discover.py to select the pinned series and by download.sh to re-validate license, collection DOI, scanner, protocol, description, SeriesNumber, ImageCount and FileSize of every pinned row. Not size/hash-pinned because each row carries a server TimeStamp and the listing may grow; the per-series fields that matter are checked exactly."
+
+[[resources]]
+id = "pinned_adc_series_zips"
+origin = "tcia_prostatex"
+url = "https://services.cancerimagingarchive.net/nbia-api/services/v1/getImage?SeriesInstanceUID=<pinned series_instance_uid>"
+type = "archive"
+version = "288 pinned SeriesInstanceUIDs (pinned_series.tsv, SHA-256 e24490876f9fc7b09e2e55f7df19602fb7122ded6b5f494c22b5aa9bb30c467d)"
+access = "Public anonymous API; the server ignores Range and streams a zip built on the fly (chunked, no Content-Length), so each zip is fetched whole."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/tcia_prostatex_dwi_adc_map_u16/images/"
+notes = "One zip per series (deflated uncompressed-DICOM slices + LICENSE text; realized 61,029,082 bytes of zips in the 2026-12-20 download). The zip container bytes differ per request (member timestamps), so integrity is pinned on content: the pin file fixes ImageCount and FileSize (= total DICOM member bytes, 146,553,020 over 5,581 slices) per series, and download.sh records per-member SHA-256 in download_inventory.json on first fetch, which build.sh and verify.sh enforce."
+
+[local_paths]
+downloads = "downloads/tcia_prostatex_dwi_adc_map_u16/"
+filtered = "filtered/tcia_prostatex_dwi_adc_map_u16/"
+index = "index/tcia_prostatex_dwi_adc_map_u16/"
+samples = "samples/tcia_prostatex_dwi_adc_map_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/tcia_prostatex_dwi_adc_map_u16/samples.jsonl"
+summary = "Fetch 288 pinned PROSTATEx ADC series zips from the NBIA API, walk every slice's Explicit VR Little Endian header with a stdlib parser, assert one Siemens Skyra ep2d_diff_tra ADC regime and 12-bit unsigned pixel schema, stack slices by InstanceNumber (cross-checked against ImagePositionPatient), and emit each complete ADC volume as one little-endian uint16 sample."
+deterministic_notes = "Selection (discover.py over the getSeries listing, reproducible via discover.sh): PROSTATEx MR series with Manufacturer SIEMENS, model Skyra, SoftwareVersions 'syngo MR D11', ProtocolName ep2d_diff_tra, SeriesDescription exactly 'ep2d_diff_tra_DYNDIST_ADC' (234 eligible, 230 pinned after dropping the 4 same-patient duplicates) or 'ep2d_diff_tra_DYNDIST_MIX_ADC' (58), CC BY 3.0 license row = 292 series from 288 patients; one per patient = lowest SeriesNumber, tie-break smallest SeriesInstanceUID (4 same-patient duplicates dropped: ProstateX-0025, -0031, -0190, -0318); patients ordered by PatientID. Excluded ADC-named series (64): 32 'diff tra b 50 500 800 WIP511b alle spoelen_ADC' + 23 'diffusie-3Scan-4bval_fs_ADC' + 4 other TrioTim protocols (ADC_high bvalue, 3Scan-4bval spair, MDDW-12dir, b1400), and 5 Skyra one-offs (3 Noise0 DYNDIST variants, ADC_S3_1, ADC_S3_2). DWI b-images, calculated-b images, T2, PD and Ktrans are not ADC series and are never fetched. Per slice the parser asserts transfer syntax 1.2.840.10008.1.2.1, MR Image Storage, ImageType DERIVED\\PRIMARY\\DIFFUSION\\ADC\\DIS2D, SequenceName *ep_b50_800, MONOCHROME2, SamplesPerPixel 1, BitsAllocated 16, BitsStored 12, HighBit 11, PixelRepresentation 0, no non-identity rescale, native OW Pixel Data of Rows*Columns*2 bytes as the final element and max <= 4095; per series identical Rows/Columns/PixelSpacing/orientation, unique InstanceNumbers, and slice positions along the orientation normal advancing monotonically by one uniform spacing (= the series' SpacingBetweenSlices: 3 mm for 272 series, 3.3-5.0 mm for 16) per InstanceNumber step (an archived missing instance appears as an exact multiple and is recorded in the index; ProstateX-0038 lacks instance 17). Every sample exceeds the 1,000-value median floor (>= 193,536 values); verify.sh rejects constant, low-cardinality (<64 distinct), >= 95% zero, >12-bit or duplicate volumes."
+
+[[series]]
+id = "prostatex_skyra_adc_map_u16"
+description = "Complete scanner-computed prostate ADC map volumes, one per distinct PROSTATEx patient."
+semantic_meaning = "Apparent diffusion coefficient per voxel in units of 10^-6 mm^2/s, as computed by the Siemens syngo MR D11 scanner software from a 3-b-value (50/400/800 s/mm^2) single-shot EPI diffusion acquisition (ep2d_diff_tra with dynamic distortion correction, DYNDIST) of the prostate on MAGNETOM Skyra 3T. 0 is the scanner's below-threshold background mask; tissue values span roughly 300-3000; the 12-bit maximum 4095 appears as clipping in 102 of 288 volumes (996 voxels total). In-plane 2 x 2 mm, transverse, contiguous slices (SliceThickness = SpacingBetweenSlices) of 3 mm in 272 volumes and 3.3-5.0 mm in 16; per-sample slice_spacing_mm is recorded in the index."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Each DICOM slice declares BitsAllocated 16, BitsStored 12, HighBit 11, PixelRepresentation 0, MONOCHROME2, no Rescale Slope/Intercept, native (unencapsulated) OW Pixel Data in Explicit VR Little Endian, so each emitted uint16 equals the stored 12-bit ADC value."
+source_resources = ["pinned_adc_series_zips", "nbia_prostatex_series_listing"]
+source_format = "DICOM MR Image Storage (1.2.840.10008.5.1.4.1.1.4), Explicit VR Little Endian (1.2.840.10008.1.2.1), one file per slice in NBIA getImage zips"
+source_field = "Pixel Data (7FE0,0010) of every slice of the ADC series"
+filtered_input_path = "filtered/tcia_prostatex_dwi_adc_map_u16/ingest_stats.json"
+filtering = "Keep the 288 pinned ADC series (one per patient) and only their slices' Pixel Data. LICENSE and any other non-DICOM zip members, DICOM metadata and private Siemens CSA headers are not emitted."
+missing_value_policy = "No voxels are dropped, cropped, masked, filled or imputed: the scanner's zero background (realized 41.8-81.7% of a volume, median 57.7%, 58.2% overall; 2 volumes, ProstateX-0091 and -0306, exceed 80%) and any 4095 clipping are kept as stored, and whole native volumes are emitted. Missing, truncated, recompressed, rescaled, signed, >12-bit, wrong-protocol, inconsistent-matrix or geometrically inconsistent series fail the recipe; a series archived with a missing InstanceNumber is kept as archived (consistent with its slice positions) and the gap is recorded in the index."
+conversion = "Walk each slice's explicit-VR header (skipping defined- and undefined-length sequences) to Pixel Data, sort the slices by InstanceNumber, and concatenate their Pixel Data byte-for-byte (source row-major, Rows x Columns per slice) as little-endian uint16. No windowing, rescaling, resampling, reorientation or normalization. Sample shape [slices, 128, 84] for 273 volumes and [slices, 128, 120] for 15 (realized; build records the shape per sample in the index)."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian unsigned-int16 ADC volume (12 bits stored)"
+sample_geometry = "complete_adc_series_volume"
+sample_rank = 3
+sample_axes = ["slice", "image_row", "image_column"]
+natural_record_kind = "complete_dicom_mr_adc_series_volume"
+sample_count = 288
+total_size_bytes = 122640384
+output_path = "samples/tcia_prostatex_dwi_adc_map_u16/prostatex_skyra_adc_map_u16/"
+measurement_type = "mri_diffusion_adc_map"
+instrument_line = "siemens_skyra_3t_ep2d_diff_scanner_adc"
+archive_collection = "services.cancerimagingarchive.net/nbia-api/PROSTATEx"

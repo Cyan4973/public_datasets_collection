@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "swisstopo_smr25_national_map_palette_index_u8"
+name = "swisstopo Swiss Map Raster 25 (National Map 1:25,000) Colour-Combination Palette Indices (uint8)"
+description = "Native 8-bit colour-table indices of the official Swiss National Map 1:25,000 as published in the Swiss Map Raster 25 'komb' (colour combination) GeoTIFFs: 6 complete latest-edition interior map sheets (14000 x 9600 pixels at 1.25 m each), one sample per sheet, full-resolution image only, colour map not applied."
+homepage = "https://www.swisstopo.admin.ch/en/national-map-1-25000"
+
+[license]
+name = "swisstopo Open Government Data terms (Opendata BY: open use, source attribution mandatory)"
+spdx = "LicenseRef-swisstopo-OGD-BY"
+url = "https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices"
+citation = "©swisstopo (Federal Office of Topography swisstopo), National Map 1:25,000 / Swiss Map Raster 25, data.geo.admin.ch."
+notes = "The STAC collection links rel=license to https://www.swisstopo.admin.ch/ogd-conditions ('Terms of use for free geodata and geoservices (OGD) from swisstopo'). The geocat.ch ISO metadata record of the Landeskarte 1:25'000 | LK25 (uuid 2987a492-a097-46f3-b162-abc1b3115f85, linked from the collection as rel=describedby) states 'Opendata BY: Open use. Must provide the source.' The terms page (fetched 2026-12-20) says: 'The free geodata and geoservices of swisstopo may be used, distributed and made accessible. Furthermore, they may be enriched and processed and also used commercially. A reference to the source is mandatory.' and lists '©swisstopo' among the accepted source references. The STAC collection field license='proprietary' is the generic STAC placeholder for a non-SPDX licence; these are the terms above."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official swisstopo federal geodata infrastructure (data.geo.admin.ch STAC asset hrefs), anonymous HTTPS, files pinned by size and the STAC checksum:multihash SHA-256."
+usage_notes = "Published cartographic product (topographic map). Only the palette-index raster of the full-resolution image is emitted; the colour map, overviews, GeoTIFF georeferencing and other variants (kgrs, krel) are not collected."
+
+[[origins]]
+id = "swisstopo_stac"
+name = "swisstopo STAC API (data.geo.admin.ch)"
+url = "https://data.geo.admin.ch/api/stac/v0.9/collections/ch.swisstopo.pixelkarte-farbe-pk25.noscale"
+type = "api"
+notes = "STAC 0.9 collection ch.swisstopo.pixelkarte-farbe-pk25.noscale ('National Map 1:25'000'): 703 items (swiss-map-raster25_<edition-year>_<sheet>), 260 sheets, editions 1984-2024, each item with kgrs/komb/krel cloud-optimized GeoTIFF assets carrying checksum:multihash."
+
+[[resources]]
+id = "smr25_komb_sheets"
+origin = "swisstopo_stac"
+url = "https://data.geo.admin.ch/ch.swisstopo.pixelkarte-farbe-pk25.noscale/"
+type = "file"
+version = "Latest edition per sheet (2022-2024); STAC asset metadata as of 2026-12-20"
+access = "Anonymous direct HTTPS download of the 6 pinned <item>/<item>_komb_1.25_2056.tif assets listed in sources.tsv."
+size_bytes = 101201854
+sha256 = "per-file in sources.tsv (from STAC checksum:multihash, prefix 1220 = sha2-256)"
+local_path = "downloads/swisstopo_smr25_national_map_palette_index_u8/"
+notes = "Sheets 1089 (2024), 1135 (2022), 1185 (2023), 1216 (2022), 1251 (2023), 1290 (2023), 13.5-18.8 MB each. sources.tsv pins href, byte size, SHA-256, raster size, the shared IFD0 colour-map SHA-256 and the probe-time sampled mode share. scripts/discover.py documents and re-derives the selection."
+
+[local_paths]
+downloads = "downloads/swisstopo_smr25_national_map_palette_index_u8/"
+extracted = "extracted/swisstopo_smr25_national_map_palette_index_u8/"
+filtered = "filtered/swisstopo_smr25_national_map_palette_index_u8/"
+index = "index/swisstopo_smr25_national_map_palette_index_u8/"
+samples = "samples/swisstopo_smr25_national_map_palette_index_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/swisstopo_smr25_national_map_palette_index_u8/samples.jsonl"
+summary = "Fetch 6 pinned komb GeoTIFFs, check size, SHA-256, TIFF profile and shared colour table; decode the full-resolution IFD0 (LZW, 512x512 tiles) in pure Python, crop the right/bottom tile padding, and write one raw uint8 palette-index raster per sheet."
+deterministic_notes = "Selection (scripts/discover.py, probed 2026-12-20): regular sheets 1000-1999, latest edition per sheet by the STAC id year, 1.25 m komb asset required (253 sheets); interior sheets with all 8 grid neighbours (166); positions floor(step*j+step/2), j=0..5, step=166/6, in sheet-number order; fill guard: sampled mode share (every third tile row) <= 0.75, else next interior sheet (no replacement was needed). Decoding: classic LE TIFF only (BigTIFF fails), IFD0 only (overview IFDs skipped), profile NewSubfileType 0, BitsPerSample 8, SamplesPerPixel 1, Compression 5, Photometric 3, Predictor 1, PlanarConfig 1, SampleFormat 1, 768-entry ColorMap; TIFF 6.0 LZW (MSB-first, 9-12 bit, early change, Clear/EOI), every tile must decode to exactly 262144 bytes; tiles assembled row-major and cropped to 14000x9600. Sample order = sources.tsv order. verify.sh re-decodes with an independent TIFF/LZW implementation and compares byte for byte. Floors: 806,400,000 primary values, median sample 134,400,000 values."
+
+[[series]]
+id = "palette_index_u8"
+description = "Per-pixel colour-table index of one complete National Map 1:25,000 sheet (Swiss Map Raster 25, colour combination 'komb')."
+semantic_meaning = "For one map sheet, the 8-bit index into the komb colour table of every pixel of the 1.25 m full-resolution raster, row-major from the north-west corner. The indices are swisstopo's cartographic colour/layer codes: 1 = white background, 3 = light green forest fill, 7 = green, 11 = brown contours, 22 = light blue water, several near-black indices (30, 33, 34, 36, 37) for separate black layers such as lettering, linework and rock drawing, and so on; about 25-32 indices occur per sheet. The values are categorical codes, not magnitudes."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The bytes are the stored 8-bit palette indices of the published GeoTIFF after LZW decompression, unchanged: no colour-map application, no remap, no resampling. Only tile padding beyond the 14000x9600 image (encoded as zero blocks) is cropped. All sheets share one colour table (pinned SHA-256 of the 768-entry ColorMap)."
+source_resources = ["smr25_komb_sheets"]
+source_format = "Cloud-optimized GeoTIFF (classic little-endian TIFF, IFD0 full resolution + 5 overview IFDs), Photometric=Palette, 8-bit, LZW, Predictor 1, 512x512 tiles"
+source_field = "IFD0 (full-resolution) palette-index raster band of the komb colour-combination GeoTIFF"
+filtered_input_path = "filtered/swisstopo_smr25_national_map_palette_index_u8/build_stats.json"
+filtering = "Only the 'komb' variant at 1.25 m of the latest edition of the 6 selected interior sheets. kgrs (different index numbering), krel (RGB relief), 2.5 m assets, older editions, the other map scales (pk50/pk100/pk200) and overview IFDs are not used."
+missing_value_policy = "No missing values: the GeoTIFFs carry no NoData tag and every pixel is a valid colour-table index; all pixels are emitted. Sparse (zero-length) tiles, tiles that do not decode to exactly 512x512 bytes, profile deviations, BigTIFF and colour-table changes are fatal errors. Rasters with fewer than 8 distinct indices or one index >= 95% are rejected; mode shares >= 0.80 are logged as fill warnings."
+conversion = "Parse IFD0 with struct, LZW-decode each 512x512 tile (pure Python), place tiles row-major into a 9600x14000 uint8 raster cropping the right (14000 = 27 tiles + 176 columns) and bottom (9600 = 18 tiles + 384 rows) padding, write raw uint8 to samples/<id>/palette_index_u8/<item_id>.bin."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array"
+sample_geometry = "raster_2d_row_major"
+sample_rank = 2
+sample_axes = ["y", "x"]
+natural_record_kind = "national_map_sheet_komb_raster"
+sample_count = 6
+total_size_bytes = 806400000
+output_path = "samples/swisstopo_smr25_national_map_palette_index_u8/palette_index_u8/"

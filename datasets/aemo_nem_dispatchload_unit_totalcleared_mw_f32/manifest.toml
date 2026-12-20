@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "aemo_nem_dispatchload_unit_totalcleared_mw_f32"
+name = "AEMO NEM DISPATCHLOAD Unit 5-Minute Dispatch Targets (DISPATCH.UNIT_SOLUTION.TOTALCLEARED, MW) Float32"
+description = "Australian National Electricity Market NEMDE 5-minute dispatch targets (TOTALCLEARED, MW) for every dispatchable unit (DUID), one sample per DUID per calendar month, 2025-12 to 2026-11, from the AEMO MMSDM monthly DISPATCHLOAD archive."
+homepage = "https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/"
+
+[license]
+name = "AEMO Copyright Permissions (general permission for any purpose with attribution)"
+spdx = "LicenseRef-AEMO-Copyright-Permissions"
+url = "https://www.aemo.com.au/privacy-and-legal-notices/copyright-permissions"
+citation = "Australian Energy Market Operator (AEMO), MMS Data Model monthly archive (MMSDM), table DISPATCHLOAD (DISPATCH.UNIT_SOLUTION), https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/"
+notes = "AEMO page text (same licence basis as the accepted aemo_nem_dispatch_regional_rrp_f64 and aemo_nem_fpp_bess_4s_measured_mw_f32 recipes; aemo.com.au answers 403 to scripted clients, text as recorded from the Wayback snapshot 20251228101817): 'In addition to the uses permitted under copyright laws, AEMO confirms its general permission for anyone to use AEMO Material for any purpose, but only with accurate and appropriate attribution of the relevant AEMO Material and AEMO as its author. You do not need to obtain specific permission to use AEMO Material in this way.' Attribute AEMO as author of the MMSDM DISPATCHLOAD data."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official AEMO public market data archive on nemweb.com.au; anonymous HTTPS download, no mirrors."
+usage_notes = "Public wholesale market dispatch targets per registered generating/storage/load unit, published by AEMO as public MMS data; no personal data."
+
+[[origins]]
+id = "aemo_nemweb_mmsdm"
+name = "AEMO NEMweb MMSDM monthly data archive"
+url = "https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/"
+type = "data_portal"
+notes = "Per-month directories MMSDM_YYYY_MM/MMSDM_Historical_Data_SQLLoader/DATA/. DISPATCHLOAD is published as PUBLIC_DVD_DISPATCHLOAD_YYYYMM010000.zip before 2024-08 and as PUBLIC_ARCHIVE#DISPATCHLOAD#FILEnn#YYYYMM010000.zip from 2024-08 (the chosen window is entirely in the second era, one FILE01 part per month)."
+
+[[resources]]
+id = "mmsdm_dispatchload_monthly_2025_12_2026_11"
+origin = "aemo_nemweb_mmsdm"
+url = "https://nemweb.com.au/Data_Archive/Wholesale_Electricity/MMSDM/"
+type = "file"
+version = "MMSDM monthly archives 2025-12 .. 2026-11 as listed on 2026-12-19"
+access = "Direct public download of 12 monthly zips (one FILE01 part per month); exact names, URLs ('#' encoded as %23) and listed byte sizes pinned in scripts/resources.tsv (resolved by discover.sh from each month's DATA/ listing)."
+size_bytes = 1500587814
+sha256 = ""
+local_path = "downloads/aemo_nem_dispatchload_unit_totalcleared_mw_f32/"
+notes = "nemweb publishes no checksums; download.sh enforces pinned sizes, zip CRCs and CSV semantics (report header, UNIT_SOLUTION header columns, >= 1,000,000 in-month rows, >= 300 DUIDs, END OF REPORT footer), writes SHA256SUMS, and enforces the optional sha256 column of resources.tsv when filled. Each zip holds one ~1.1-1.2 GB CSV."
+
+[local_paths]
+downloads = "downloads/aemo_nem_dispatchload_unit_totalcleared_mw_f32/"
+filtered = "filtered/aemo_nem_dispatchload_unit_totalcleared_mw_f32/"
+index = "index/aemo_nem_dispatchload_unit_totalcleared_mw_f32/"
+samples = "samples/aemo_nem_dispatchload_unit_totalcleared_mw_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/aemo_nem_dispatchload_unit_totalcleared_mw_f32/samples.jsonl"
+summary = "Stream each monthly DISPATCHLOAD CSV, key columns on the I,DISPATCH,UNIT_SOLUTION header, keep INTERVENTION=0 rows, dedupe per (SETTLEMENTDATE, DUID), order by time, and emit one little-endian float32 TOTALCLEARED series per DUID per month; exactly-constant DUID-months are dropped and counted."
+deterministic_notes = "Pinned URLs and sizes in scripts/resources.tsv; header-keyed columns (schema version 6 observed in 2026; all FILEnn parts of a month are merged); month window (month_start, next_month_start] on interval-ending SETTLEMENTDATE; dedup keeps the greatest (LASTCHANGED, RUNNO), later file row on exact ties; blank TOTALCLEARED and absent intervals are missing (counted per sample, never filled); DUID-months whose stored float32 values are all identical are dropped and counted per month in filtered/<id>/ingest_stats.json (no other selection, no zero-fraction filter). verify.sh re-derives every DUID-month with an independent byte-split parser and append-then-sort dedup, byte-compares every sample, checks that the emitted set equals the re-derived non-constant set, index fields, finiteness, the [-3000, 3000] MW sanity domain, strictly increasing time, dropped counts, and manifest totals."
+
+[[series]]
+id = "aemo_nem_dispatch_unit_totalcleared_mw_f32"
+description = "NEMDE 5-minute dispatch target (TOTALCLEARED, MW) for one dispatchable unit (DUID) over one calendar month."
+semantic_meaning = "TOTALCLEARED from DISPATCH.UNIT_SOLUTION: the MW target the NEM dispatch engine sets for a scheduled, semi-scheduled or bidirectional unit to reach at the end of each 5-minute dispatch interval (negative for bidirectional/storage units when charging). It is the market's operating instruction, not measured output: zero for offline units, ramp-rate-limited trajectories for thermal units, capped forecast-following values (up to 5 decimals) for semi-scheduled wind/solar."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "AEMO stores TOTALCLEARED as Oracle NUMBER(15,5) and publishes decimal text in the CSV; the sample stores float(text) rounded to IEEE-754 binary32. Width honesty: binary32 has a 24-bit significand, so a 5-decimal value only round-trips exactly (printed back to 5 decimals) while |v| is below roughly 64-128 MW. In a 2026-11 one-week probe (780,083 kept values in 359 non-constant DUID-weeks) 1.38% of kept values did not reproduce their 5-decimal source text from the stored float32 (max absolute error is half a float32 ulp: <= 3.1e-5 MW at 855 MW, <= 6.1e-5 MW at the realized 1800 MW maximum); the other 98.6% (zeros, integers, and short decimals) are exact. Full build: 626,579 of 42,696,000 stored values (1.47%, in 1,838 of 4,878 samples) do not round-trip. The realized per-sample count is recorded in the index as f32_nonroundtrip_5dp and in ingest_stats.json. This matches the 32-bit precision of the accepted FPP MW recipe; see README for the float64 alternative that was not taken."
+source_resources = ["mmsdm_dispatchload_monthly_2025_12_2026_11"]
+source_format = "AEMO MMS Data Model CSV (C/I/D row format) inside monthly zip, report DVD_DISPATCHLOAD"
+source_field = "DISPATCH.UNIT_SOLUTION column TOTALCLEARED"
+filtered_input_path = "filtered/aemo_nem_dispatchload_unit_totalcleared_mw_f32/ingest_stats.json"
+filtering = "Rows 'D,DISPATCH,UNIT_SOLUTION' with INTERVENTION=0 (intervention re-runs dropped), SETTLEMENTDATE within the file's month window; all DUIDs present (generators, semi-scheduled wind/solar, bidirectional storage, scheduled loads). DUID-months whose stored values are all identical (e.g. all zero for an offline unit) are dropped and counted. No other column (INITIALMW, FCAS enablement, availability, UIGF) is emitted."
+missing_value_policy = "Malformed or non-finite TOTALCLEARED text is fatal. Blank TOTALCLEARED and absent 5-minute intervals (e.g. units registered or retired mid-month) are not filled or interpolated; they are reported per sample (missing_intervals, blank_totalcleared, first_/last_settlementdate). Identical duplicates collapse; conflicting duplicates keep the row with the greatest (LASTCHANGED, RUNNO) and are counted."
+conversion = "float(TOTALCLEARED text) packed as '<f' (array('f') on a little-endian host), ordered by SETTLEMENTDATE; one file per (month, DUID) named YYYYMM_<DUID>.bin with characters outside [A-Za-z0-9_-] mapped to '_' (e.g. TARONG#1 -> TARONG_1; collisions fatal); the raw DUID is kept in the index. Index min/max computed from the stored float32 values."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 time series"
+sample_geometry = "regular_5_minute_time_series"
+sample_rank = 1
+sample_axes = ["dispatch_interval"]
+natural_record_kind = "nem_duid_calendar_month_dispatch_target_series"
+sample_count = 4878
+total_size_bytes = 170784000
+output_path = "samples/aemo_nem_dispatchload_unit_totalcleared_mw_f32/aemo_nem_dispatch_unit_totalcleared_mw_f32/"

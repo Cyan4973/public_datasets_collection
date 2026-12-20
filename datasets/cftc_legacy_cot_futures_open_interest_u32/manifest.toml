@@ -1,0 +1,129 @@
+manifest_version = 1
+dataset_id = "cftc_legacy_cot_futures_open_interest_u32"
+name = "CFTC Legacy Commitments of Traders (Futures Only) Open Interest and Position Columns, UInt32"
+description = "Per-market per-report-date open interest and reportable noncommercial long and spreading position counts (futures contracts) from the 28 complete annual CFTC legacy futures-only Commitments of Traders history files, 1998-2025 (the first year grain positions are reported in contracts rather than bushels), one sample per published column per annual file, stored as little-endian uint32."
+homepage = "https://www.cftc.gov/MarketReports/CommitmentsofTraders/HistoricalCompressed/index.htm"
+
+[license]
+name = "US Government work, public domain"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.cftc.gov/WebPolicy/index.htm"
+citation = "U.S. Commodity Futures Trading Commission, Commitments of Traders, Historical Compressed Legacy Reports (Futures Only), https://www.cftc.gov/MarketReports/CommitmentsofTraders/HistoricalCompressed/index.htm"
+notes = "CFTC Web Policy: 'Government information at the CFTC website is in the public domain. Public domain information may be freely distributed and copied, but it is requested that in any subsequent use the CFTC be given appropriate acknowledgement.' Acknowledge the CFTC as source."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official CFTC bulk history files fetched directly from cftc.gov. Data are market-level aggregates; no individual trader is identifiable (CFTC publishes only aggregated category totals)."
+usage_notes = "Only three published contract-count columns of the '(All)' group are emitted. Market names, codes, dates, percentages, trader counts, concentration ratios, change columns and Old/Other crop-year splits are not emitted."
+
+[[origins]]
+id = "cftc_historical_compressed"
+name = "CFTC Commitments of Traders Historical Compressed reports"
+url = "https://www.cftc.gov/MarketReports/CommitmentsofTraders/HistoricalCompressed/index.htm"
+type = "website"
+notes = "Index page lists deacot1986.zip ... deacot2026.zip (Legacy, Futures Only, one file per year) plus deacot1986_2016.zip (overlapping bundle, excluded). Probed 2026-12-20."
+
+[[resources]]
+id = "deacot_annual_1998_2025"
+origin = "cftc_historical_compressed"
+url = "https://www.cftc.gov/files/dea/history/deacot{YYYY}.zip"
+type = "archive"
+version = "28 annual files 1998-2025 as served 2026-12-20 (Last-Modified per file in sources.tsv; HTTP Last-Modified was touched on 2026-01-15 for 2022-2024 and on 2026-12-18 for 2025, but the content is byte-identical to Wayback captures: 2023 since 2024-12, 2024 since 2025-01, 2025 since 2026-04)"
+access = "Direct public anonymous HTTPS download; exact per-file URL, byte size, Last-Modified and SHA-256 pinned in sources.tsv (all 28 hashes observed 2026-12-20)."
+size_bytes = 36399593
+sha256 = ""
+local_path = "downloads/cftc_legacy_cot_futures_open_interest_u32/"
+notes = "Per-file pins live in sources.tsv. Each zip holds exactly one member (Annual.TXT 1998-2002, annual_2007.txt in 2007, annual.txt otherwise): a 129-column comma-separated table with a header row. deacot2026.zip is excluded because it is still published weekly; deacot1986_2016.zip is excluded because it duplicates the annual files. deacot1986.zip-deacot1997.zip are excluded because CFTC states 'Beginning in 1998, Commitments of Traders grain data has been reported in contracts rather than bushels': 3,257 rows of 5,000-bushel CBT/KCBT/MGE grain markets in 1986-1997 are in thousand bushels (5x the contract count), and pre-September-1992 data are semi-monthly with publisher-flagged mid-month errors. download.sh records observed SHA-256 for every file in downloads/<id>/observed_sha256.tsv."
+
+[local_paths]
+downloads = "downloads/cftc_legacy_cot_futures_open_interest_u32/"
+filtered = "filtered/cftc_legacy_cot_futures_open_interest_u32/"
+index = "index/cftc_legacy_cot_futures_open_interest_u32/"
+samples = "samples/cftc_legacy_cot_futures_open_interest_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/cftc_legacy_cot_futures_open_interest_u32/samples.jsonl"
+summary = "Validate 28 pinned annual (1998-2025) CFTC legacy futures-only COT zips, parse the single annual.txt CSV member, locate three '(All)' contract-count columns by stripped case-insensitive header name, reject any row labelled in thousand bushels unless it is an allowlisted 1,000-bushel contract, and write each column of each annual file as one little-endian uint32 sample in native file row order."
+deterministic_notes = "Years 1998-2025 exactly (1986-1997 excluded for the bushel-to-contract unit change). Native file row order is kept (CFTC orders rows in contract-market blocks, report dates descending within each block). Header must have 129 columns and each required column exactly once; every data row must have 129 fields; every emitted cell must be a non-negative ASCII decimal integer <= 4294967295; report dates must fall inside the file's year; >= 1000 rows per file; any row whose Contract Units contain 'THOUSAND BUSHELS' must be one of the 1,000-bushel contracts CORN - MIDAMERICA COMMODITY EXCHANGE, SOYBEANS - MIDAMERICA COMMODITY EXCHANGE, MINI SOYBEANS - CHICAGO BOARD OF TRADE (322 rows in 1998-2010; thousand bushels = contracts), per-year counts recorded in build_stats.json. Any violation is fatal (no rows dropped or imputed). verify.sh re-parses the zips independently, re-applies the thousand-bushel unit guard, and compares every value, checks index/manifest counts and sizes, rejects constant, low-cardinality (<50 distinct) or duplicate samples, and requires median >= 1000 values per series."
+
+[[series]]
+id = "cot_open_interest_all_u32"
+description = "CFTC legacy futures-only COT 'Open Interest (All)' per market per report date, one sample per annual file."
+semantic_meaning = "Open Interest (All): total open futures contracts in the market (all crop years), equal to the sum of long positions across all trader categories, in futures contracts (1,000-bushel MidAm and CBOT mini-soybean contracts are labelled thousand bushels by CFTC, which equals the contract count), for each reporting contract market on each report date of one calendar year."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Published integer contract counts stored exactly as uint32; no scaling or transformation."
+source_resources = ["deacot_annual_1998_2025"]
+source_format = "CFTC legacy COT annual comma-separated text (annual.txt inside deacotYYYY.zip, 129 columns, header row)"
+source_field = "Open Interest (All)"
+filtered_input_path = "filtered/cftc_legacy_cot_futures_open_interest_u32/build_stats.json"
+filtering = "All data rows of each annual file are kept; only the 'Open Interest (All)' column is emitted for this series."
+missing_value_policy = "Blank, non-integer, negative or out-of-range cells, short/long rows, out-of-year report dates, or missing header columns are fatal; nothing is dropped, filled or imputed."
+conversion = "Strip whitespace padding, parse as base-10 integer, pack as little-endian uint32 in native file row order (market blocks, dates descending). One sample file per annual file: samples/<id>/cot_open_interest_all_u32/deacotYYYY.bin."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "market_block_report_date_table_column_1d"
+sample_rank = 1
+sample_axes = ["annual_file_row (contract market block, report date descending)"]
+natural_record_kind = "cftc_legacy_cot_futures_only_annual_history_file_column"
+sample_count = 28
+total_size_bytes = 993680
+output_path = "samples/cftc_legacy_cot_futures_open_interest_u32/cot_open_interest_all_u32/"
+
+[[series]]
+id = "cot_noncommercial_long_all_u32"
+description = "CFTC legacy futures-only COT 'Noncommercial Positions-Long (All)' per market per report date, one sample per annual file."
+semantic_meaning = "Noncommercial Positions-Long (All): outright long futures contracts held by reportable noncommercial (speculative) traders, in futures contracts (1,000-bushel MidAm and CBOT mini-soybean contracts are labelled thousand bushels by CFTC, which equals the contract count), for each reporting contract market on each report date of one calendar year."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Published integer contract counts stored exactly as uint32; no scaling or transformation."
+source_resources = ["deacot_annual_1998_2025"]
+source_format = "CFTC legacy COT annual comma-separated text (annual.txt inside deacotYYYY.zip, 129 columns, header row)"
+source_field = "Noncommercial Positions-Long (All)"
+filtered_input_path = "filtered/cftc_legacy_cot_futures_open_interest_u32/build_stats.json"
+filtering = "All data rows of each annual file are kept; only the 'Noncommercial Positions-Long (All)' column is emitted for this series."
+missing_value_policy = "Blank, non-integer, negative or out-of-range cells, short/long rows, out-of-year report dates, or missing header columns are fatal; nothing is dropped, filled or imputed."
+conversion = "Strip whitespace padding, parse as base-10 integer, pack as little-endian uint32 in native file row order (market blocks, dates descending). One sample file per annual file: samples/<id>/cot_noncommercial_long_all_u32/deacotYYYY.bin."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "market_block_report_date_table_column_1d"
+sample_rank = 1
+sample_axes = ["annual_file_row (contract market block, report date descending)"]
+natural_record_kind = "cftc_legacy_cot_futures_only_annual_history_file_column"
+sample_count = 28
+total_size_bytes = 993680
+output_path = "samples/cftc_legacy_cot_futures_open_interest_u32/cot_noncommercial_long_all_u32/"
+
+[[series]]
+id = "cot_noncommercial_spreading_all_u32"
+description = "CFTC legacy futures-only COT 'Noncommercial Positions-Spreading (All)' per market per report date, one sample per annual file."
+semantic_meaning = "Noncommercial Positions-Spreading (All): futures contracts held by reportable noncommercial traders as offsetting long/short spreads (counted once per side), in futures contracts (1,000-bushel MidAm and CBOT mini-soybean contracts are labelled thousand bushels by CFTC, which equals the contract count), for each reporting contract market on each report date of one calendar year."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Published integer contract counts stored exactly as uint32; no scaling or transformation."
+source_resources = ["deacot_annual_1998_2025"]
+source_format = "CFTC legacy COT annual comma-separated text (annual.txt inside deacotYYYY.zip, 129 columns, header row)"
+source_field = "Noncommercial Positions-Spreading (All)"
+filtered_input_path = "filtered/cftc_legacy_cot_futures_open_interest_u32/build_stats.json"
+filtering = "All data rows of each annual file are kept; only the 'Noncommercial Positions-Spreading (All)' column is emitted for this series."
+missing_value_policy = "Blank, non-integer, negative or out-of-range cells, short/long rows, out-of-year report dates, or missing header columns are fatal; nothing is dropped, filled or imputed."
+conversion = "Strip whitespace padding, parse as base-10 integer, pack as little-endian uint32 in native file row order (market blocks, dates descending). One sample file per annual file: samples/<id>/cot_noncommercial_spreading_all_u32/deacotYYYY.bin."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "market_block_report_date_table_column_1d"
+sample_rank = 1
+sample_axes = ["annual_file_row (contract market block, report date descending)"]
+natural_record_kind = "cftc_legacy_cot_futures_only_annual_history_file_column"
+sample_count = 28
+total_size_bytes = 993680
+output_path = "samples/cftc_legacy_cot_futures_open_interest_u32/cot_noncommercial_spreading_all_u32/"

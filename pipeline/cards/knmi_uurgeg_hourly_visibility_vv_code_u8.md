@@ -1,0 +1,26 @@
+# KNMI Climatology Hourly Station Data (uurgegevens, CC0): Horizontal Visibility at Observation Time as the Native KNMI/WMO VV Code (0-49 = 100 m steps, 50 = 5-6 km, 56-79 = 6-30 km in 1 km steps, 80-89 = 30->70 km in 5 km steps), One Station-Decade Hourly Series per Sample, 1951-2020 Complete Decades, UInt8
+
+- Candidate id: `knmi_uurgeg_hourly_visibility_vv_code_u8`
+- Width: uint8
+- Quantity: Horizontal visibility (VV column) at each hourly observation, as the native 2-digit KNMI/WMO visibility code. The code is piecewise-linear and monotone in distance: 0=<100 m, 1..49 = 100 m bins, 50 = 5-6 km, 56..79 = 6..30 km in 1 km bins, 80..89 = 30-35 ... >70 km. Codes 51-55 are unused.
+- Source: https://www.knmi.nl/nederland-nu/klimatologie/uurgegevens
+- Resources: https://cdn.knmi.nl/knmi/map/page/klimatologie/gegevens/uurgegevens/uurgeg_260_2011-2020.zip, https://cdn.knmi.nl/knmi/map/page/klimatologie/gegevens/uurgegevens/uurgeg_240_1971-1980.zip, https://www.knmi.nl/nederland-nu/klimatologie/uurgegevens
+- License: CC0-1.0 (KNMI website content, including the linked climatology data files)
+- License evidence: https://www.knmi.nl/copyright
+- License quote: Tenzij anders vermeld is op de inhoud van deze website de Creative Commons zero verklaring (CC0) van toepassing. Dit houdt in dat hergebruik van de inhoud van deze site is toegestaan ... (bron: KNMI)
+- Natural record: One KNMI station-decade hourly file (uurgeg_<STN>_<decade>.zip containing one CSV-like text table). This is the archive's issued unit: one station's continuous hourly time series for a decade, up to 87,672 hours. The sample is the VV column of that file in time order.
+- Estimated samples: 225
+- Estimated primary values: 18,000,000
+- Estimated download bytes: 300,000,000
+- Estimated primary bytes: 18,000,000
+- Decode path: download.sh: curl each listed zip. The landing page lists 280 hrefs of the form //cdn.knmi.nl/.../uurgeg_<STN>_<YYYY-YYYY>.zip; take the complete decades 1951-1960 through 2011-2020, about 230 files. Exclude 2021-2030, which is regenerated daily (last-modified = today). Pin sizes and sha256. build.py (stdlib): zipfile -> decode latin-1 -> find the '# STN,YYYYMMDD,HH,...' header line -> split data lines on ',' -> strip the VV field -> int. Values must be 0-50 or 56-89, else reject. Blank VV (~0.2-0.6% of hours at sampled stations) must be handled by one documented policy: either a 255 sentinel (outside the code range) or dropping the hour, with verify.sh checking the same policy. Drop station-decades whose VV is entirely blank. Emit uint8, one file per station-decade.
+- Novelty kind: new_quantity
+- Measurement type: horizontal_visibility
+- Instrument line: knmi_synoptic_station_visibility_observation
+- Archive collection: cdn.knmi.nl/knmi/map/page/klimatologie/gegevens/uurgegevens
+- Novelty evidence: novelty.py --vocabulary has no visibility measurement type; the only 'visibility' term matches are interferometric visibilities (EHT, VLTI) and 32/64-bit appl_visibility. No KNMI recipe or registry row exists: grep of datasets/*/manifest.toml finds only aloft_uva_vpts (KNMI radar, unrelated), and attempts/ and pipeline/ have no knmi rows. The 8-bit met_station_obs members are ASOS wind speed, ASOS temperature and dew point, USCRN RH, SNOTEL snow depth, DWD ww/okta/sunshine and ISD-lite (no visibility field). novelty.py --url crashes on a malformed corpus URL (Invalid IPv6 URL in normalize_url), so I checked by manual grep plus --terms and --type.
+- Homogeneity: One quantity, one code table and one hourly cadence across all KNMI stations and decades. Since about 2002 the observations come from automatic visibility sensors; before that they were human. Both are encoded on the same VV code lattice. KNMI warns that the series are inhomogeneous across station moves, but the unit and code are unchanged. One series, with no symmetric siblings: other columns of the same files (DD, N, WW, U, ...) are deliberately not proposed.
+- Risks: (1) Strict v2: it is an hourly low-cardinality station code, so it could sit near dwd_cdc okta or present-weather u8. Mitigation: VV has about 85 ordered levels, strong persistence with fog episodes, and a piecewise lattice with heavy mass at 56-83, so its statistics differ from okta (0-8) and categorical ww. The sampled 260/2021+ file has H0 around 5.5 bits with long runs at 65/70/75/83. (2) The download-to-kept ratio is about 16:1 (zipped multi-column text), with about 18 MB kept. (3) The blank-value policy must be consistent between build and verify. (4) The 2021-2030 files change daily, so exclude them to keep pins stable.
+- Probe evidence: HEAD uurgeg_260_2021-2030.zip -> 200, content-length 1,028,191. One-byte range GET of uurgeg_260_1951-1960.zip -> 206. The landing page lists 280 zip hrefs over 52 stations (15 files for 1951-60, up to 50 for 2001-10 and 2011-20). Parsed 5 sample files (~1.0-1.7 MB each): 52,296-87,672 hourly rows each. VV blanks: 0 (240/1971-80), 155 (251/2011-20), 247 (249/2011-20), 347 (215/2011-20). 80-85 distinct codes per file. Top codes in 260/2021+: 70, 83, 75, 80, 65, 82, 81. Header text defines VV exactly as above.
+
+Proposed by the autocollect scout on 2026-12-20 (transcript `.data/pipeline/logs/scout_8bit/scout.20261220_021618_602018.jsonl`).

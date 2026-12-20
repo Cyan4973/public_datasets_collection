@@ -1713,11 +1713,13 @@ def cmd_init(args) -> int:
     return 0
 
 
-def cmd_status(args) -> int:  # noqa: ARG001
+def cmd_status(args) -> int:
     baseline = load_baseline()
     target = per_width_goal()
     new = progress()
     ledger = load_ledger()
+    all_time = bool(getattr(args, "all_time", False))
+    since = None if all_time else baseline.get("created")
     beat = json.loads(HEARTBEAT_PATH.read_text()) if HEARTBEAT_PATH.exists() else {"inflight": []}
     # The ledger holds resting statuses only; the heartbeat says what is running now.
     live: dict[str, str] = {}
@@ -1731,18 +1733,32 @@ def cmd_status(args) -> int:  # noqa: ARG001
         "screened_out": "screened_out", PAUSED: "paused", **{status: "not_accepted" for status in REGISTRY_TERMINALS},
     }
     groups = ["proposed", "waiting", "authoring", "building", "judging", "accepted", "screened_out", "not_accepted", "paused"]
-    print(f"baseline {baseline['created']}, " + (f"target +{target} accepted families per width\n" if target else "no per-width goal\n"))
-    weak = {width: sum(1 for row in ledger if row["width"] == str(width) and row["status"] == "accepted"
+    scope_note = "all-time" if all_time else "since baseline"
+    print(f"baseline {baseline['created']}, " + (f"target +{target} accepted families per width ({scope_note})\n" if target else f"no per-width goal ({scope_note})\n"))
+
+    def in_scope(row: dict) -> bool:
+        if since is None:
+            return True
+        # Active and paused rows are always shown; terminal counters reset at baseline["created"].
+        if row["status"] not in TERMINAL_STATUSES:
+            return True
+        return (row.get("updated") or "") >= since
+
+    scoped = [row for row in ledger if in_scope(row)]
+    weak = {width: sum(1 for row in scoped if row["width"] == str(width) and row["status"] == "accepted"
                        and (row.get("breadth") or "").upper() not in COUNTED_VERDICTS) for width in WIDTHS}
     print(f"{'width':>5} {'base':>5} {'counted':>8} {'weak':>5}  " + " ".join(f"{name:>12}" for name in groups))
     for width in WIDTHS:
-        rows = [row for row in ledger if row["width"] == str(width)]
+        rows = [row for row in scoped if row["width"] == str(width)]
         stage = [live.get(row["candidate_id"]) or resting.get(row["status"], row["status"]) for row in rows]
         print(f"{width:>5} {baseline['accepted_per_width'][str(width)]:>5} {f"{len(new[width])}/{target}" if target else len(new[width]):>8} {weak[width]:>5}  " + " ".join(f"{stage.count(name):>12}" for name in groups))
     print("\ncounted = new families since the baseline with a STRONG or OK breadth verdict; weak = accepted but same measurement type")
     print("waiting = screened and queued for a free builder slot; authoring = builder writing the recipe now;")
     print("building = download, build/verify, driver rebuild check, or repair; judging = with the judge or next in line")
-    print(f"\ntotal agent cost: ${total_cost():.2f}")
+    if since is not None:
+        print(f"\ncampaign agent cost: ${total_cost(since):.2f}  (all-time: ${total_cost():.2f})")
+    else:
+        print(f"\ntotal agent cost: ${total_cost():.2f}")
     if PAUSE_PATH.exists():
         print(f"GLOBAL PAUSE: {json.loads(PAUSE_PATH.read_text())['reason']}  (inspect, then `driver.py unpause`)")
     if beat.get("at"):
@@ -2069,7 +2085,8 @@ def main() -> int:
     init = sub.add_parser("init", help="snapshot the baseline and create the ledger")
     init.add_argument("--target", type=int, default=None, help="new families wanted per width (default: no goal)")
     init.add_argument("--force", action="store_true")
-    sub.add_parser("status", help="progress per width and pipeline state")
+    status_p = sub.add_parser("status", help="progress per width and pipeline state")
+    status_p.add_argument("--all-time", action="store_true", help="show cumulative historical counts instead of since baseline")
     activity = sub.add_parser("activity", help="latest steps of recent agent sessions")
     activity.add_argument("--minutes", type=int, default=120, help="transcripts updated within this window")
     activity.add_argument("--lines", type=int, default=8, help="steps shown per session")

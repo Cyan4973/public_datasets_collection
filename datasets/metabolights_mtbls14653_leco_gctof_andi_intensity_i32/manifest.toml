@@ -1,0 +1,118 @@
+# Staged recipe (autocollect). sample_count / total_size_bytes come from the pinned
+# headers (numrecs x 4 bytes per run) and are re-checked by verify.sh against the build.
+manifest_version = 1
+dataset_id = "metabolights_mtbls14653_leco_gctof_andi_intensity_i32"
+name = "MetaboLights MTBLS14653 LECO Pegasus IV GC-TOFMS EI Centroided Ion Intensities (ANDI-MS 'Long', int32)"
+description = "Per-point centroided electron-impact ion intensities (ANDI-MS intensity_values, NC_INT, raw_data_intensity_format 'Long') of 48 complete LECO Pegasus IV GC-TOFMS runs (experimental lettuce-phyllosphere samples, 12 from each of the 4 sample batches; pooled-QC injections excluded) from MetaboLights study MTBLS14653, one little-endian int32 sample per run."
+homepage = "https://www.ebi.ac.uk/metabolights/MTBLS14653"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "MetaboLights MTBLS14653 (EMBL-EBI). https://www.ebi.ac.uk/metabolights/MTBLS14653"
+notes = "The study's i_Investigation.txt carries 'Comment[License]<TAB>CC0 1.0 Universal'; download.sh re-fetches it and fails unless that exact single line is present."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official EMBL-EBI MetaboLights public study directory over anonymous HTTPS. Material is lettuce (Lactuca sativa) leaf / leaf-surface extracts; no human subjects."
+usage_notes = "Only instrument ion intensities are emitted."
+
+[[origins]]
+id = "metabolights_ftp"
+name = "EMBL-EBI MetaboLights public study FTP (HTTPS)"
+url = "https://ftp.ebi.ac.uk/pub/databases/metabolights/studies/public/MTBLS14653/"
+type = "repository"
+notes = "Public anonymous HTTPS directory (Apache listing, byte ranges). Intermittent 'HTTP 503' from the proxy path is handled by retries and resumable transfers."
+
+[[resources]]
+id = "investigation_license"
+origin = "metabolights_ftp"
+url = "https://ftp.ebi.ac.uk/pub/databases/metabolights/studies/public/MTBLS14653/i_Investigation.txt"
+type = "file"
+version = "as served 2026-12-20"
+access = "Direct public download; license and study identifier lines checked, not hash-pinned (MetaboLights may revise metadata)."
+size_bytes = 20529
+sha256 = ""
+local_path = "downloads/metabolights_mtbls14653_leco_gctof_andi_intensity_i32/metadata/i_Investigation.txt"
+notes = "License gate."
+
+[[resources]]
+id = "sample_and_assay_tables"
+origin = "metabolights_ftp"
+url = "https://ftp.ebi.ac.uk/pub/databases/metabolights/studies/public/MTBLS14653/s_MTBLS14653.txt"
+type = "file"
+version = "as served 2026-12-20"
+access = "Direct public download of s_MTBLS14653.txt and a_MTBLS14653_GC-MS___metabolite_profiling.txt."
+size_bytes = 276234
+sha256 = ""
+local_path = "downloads/metabolights_mtbls14653_leco_gctof_andi_intensity_i32/metadata/"
+notes = "download.sh requires every pinned run to be 'experimental sample' in the sample sheet (the 17 'study reference material' pooled-QC injections are excluded) and to map to FILES/DERIVED_FILES/<run>.cdf with Chromatography Instrument 'Pegasus IV' in the GC-MS assay table."
+
+[[resources]]
+id = "upstream_hashes"
+origin = "metabolights_ftp"
+url = "https://ftp.ebi.ac.uk/pub/databases/metabolights/studies/public/MTBLS14653/HASHES/data_sha256.json"
+type = "file"
+version = "as served 2026-12-20"
+access = "Direct public download."
+size_bytes = 106788
+sha256 = ""
+local_path = "downloads/metabolights_mtbls14653_leco_gctof_andi_intensity_i32/metadata/data_sha256.json"
+notes = "Upstream per-file SHA-256 list; every pinned run's sha256 in runs.tsv must equal the upstream value."
+
+[[resources]]
+id = "andi_cdf_runs"
+origin = "metabolights_ftp"
+url = "https://ftp.ebi.ac.uk/pub/databases/metabolights/studies/public/MTBLS14653/FILES/DERIVED_FILES/"
+type = "exact_file_selection"
+version = "48 pinned <run>.cdf files (Last-Modified 2026-06-02), sizes and SHA-256 in runs.tsv"
+access = "Whole-file resumable HTTPS GET per run (curl -C - into .part, stall-based abort, retries on 503)."
+size_bytes = 1523201448
+sha256 = ""
+local_path = "downloads/metabolights_mtbls14653_leco_gctof_andi_intensity_i32/cdf/"
+notes = "Selection rule (discover.sh): of the 185 GC-MS runs, keep the 168 'experimental sample' runs, group by acquisition batch prefix (220425cmgsa 50, 220426cmgsa 46, 220721cKCsa 37, 220722cKCsa 35; batch 220427cmgsa is all pooled QC), and take 12 evenly spaced runs per batch (index floor((k+0.5)*n/12), k=0..11, in run-name order). Per-file SHA-256 pinned (equal to upstream HASHES/data_sha256.json)."
+
+[local_paths]
+downloads = "downloads/metabolights_mtbls14653_leco_gctof_andi_intensity_i32/"
+filtered = "filtered/metabolights_mtbls14653_leco_gctof_andi_intensity_i32/"
+index = "index/metabolights_mtbls14653_leco_gctof_andi_intensity_i32/"
+samples = "samples/metabolights_mtbls14653_leco_gctof_andi_intensity_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/metabolights_mtbls14653_leco_gctof_andi_intensity_i32/samples.jsonl"
+summary = "Fetch 48 pinned ANDI-MS netCDF exports, parse the netCDF classic header of each, strictly validate the ANDI-MS structure, and emit the complete intensity_values record variable of each run (big-endian NC_INT, byte-swapped) as one little-endian int32 sample per run."
+deterministic_notes = "Fixed 48-run selection in runs.tsv (run-name order). Per file: exact size and SHA-256; netCDF classic header parsed per file (no hard-coded offsets): globals experiment_type 'Centroided Mass Spectrum', raw_data_mass_format 'Short', raw_data_intensity_format 'Long', test_ionization_mode 'Electron Impact'; point_number is the single unlimited dimension; record variables exactly mass_values (NC_SHORT, vsize 4 = 2 bytes + 2 pad bytes) and intensity_values (NC_INT, vsize 4), recsize = sum of vsizes = 8, begins contiguous; file size = record start + numrecs * recsize; sum(point_count) == numrecs and scan_index cumulative; scan_acquisition_time strictly increasing; the pad pair after every mass short is one file-wide constant, 0x0000 or NC_FILL_SHORT 0x8001 (LECO writes 0x8001); nominal m/z strictly ascending within 85..500 inside every scan; every intensity >= 1; every scan's total_intensity equals the exact sum of its point intensities. verify.sh re-derives everything with its own header walker and struct.iter_unpack per scan, compares every sample value, SHA-256 and index row, checks manifest totals, and rejects samples with < 1000 values, < 256 distinct values, one value above 50% share, or a maximum that fits in 16 bits."
+
+[[series]]
+id = "intensity_i32"
+description = "Centroided EI ion intensity of every (scan, nominal m/z) point of one GC-TOFMS run (ANDI-MS intensity_values, int32)."
+semantic_meaning = "Detector ion abundance (Arbitrary Intensity Units, LECO Pegasus IV TOF with electron multiplier, ChromaTOF centroided export) of each reported nominal-mass point of each mass spectrum of one GC-TOFMS injection. Points in file order: scans in chromatographic time order (~14.7k scans per run), within a scan nominal m/z ascending over 85..500 with zero-intensity masses omitted by the exporter. Values span 1 to 26,252,562 (realized per-run maxima 7.4e6-2.6e7; 0.907% of all values exceed 65535, 0.12-2.64% per run)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "intensity_values is stored by the vendor export as big-endian NC_INT (declared raw_data_intensity_format 'Long'); it is emitted bit-exact, only byte-swapped to little-endian. The files sit in MetaboLights FILES/DERIVED_FILES because they are ChromaTOF-to-ANDI exports (the standard ASTM E2077 interchange format), not a local derivation. The companion mass_values (16-bit nominal m/z sawtooth) and per-scan arrays are not emitted."
+source_resources = ["andi_cdf_runs"]
+source_format = "ANDI-MS (ASTM E2077) netCDF classic CDF-1, LECO ChromaTOF export"
+source_field = "intensity_values (NC_INT record variable over point_number)"
+filtered_input_path = "filtered/metabolights_mtbls14653_leco_gctof_andi_intensity_i32/run_stats.json"
+filtering = "All points of all scans of each of the 48 pinned experimental-sample runs. Pooled-QC (study reference material) injections and other runs are not downloaded."
+missing_value_policy = "No missing values exist: every stored point is emitted. Any structural inconsistency (globals, record layout, size, point_count/scan_index, pad bytes, m/z order or range, intensity < 1, total_intensity mismatch, size/SHA-256 mismatch) is fatal in download, build and verify."
+conversion = "Read the header, locate intensity_values at (record start + its offset within the 8-byte record), take the big-endian int32 of every record, write as little-endian int32, one <run>.bin per run."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian int32 array"
+sample_geometry = "concatenated_scan_point_intensities_of_one_run"
+sample_rank = 1
+sample_axes = ["scan_point"]
+natural_record_kind = "gc_tofms_acquisition_run"
+sample_count = 48
+total_size_bytes = 726869988
+output_path = "samples/metabolights_mtbls14653_leco_gctof_andi_intensity_i32/intensity_i32/"
+measurement_type = "mass_spectrum_ion_abundance"
+instrument_line = "LECO Pegasus IV GC-TOFMS, electron ionization, ChromaTOF centroided ANDI-MS export"
+archive_collection = "ebi_metabolights"

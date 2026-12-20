@@ -1,0 +1,101 @@
+manifest_version = 1
+dataset_id = "github_esta_csgo_lan_player_health_timeline_u8"
+name = "ESTA CS:GO LAN Matches: Per-Player Health Point Timelines UInt8"
+description = "Server-side player health points (integer 0..100) at every 2 Hz awpy game frame of every round, one timeline per player per professional CS:GO LAN match map, from the 680-demo LAN subset of the ESTA dataset."
+homepage = "https://github.com/pnxenopoulos/esta"
+
+[license]
+name = "Creative Commons Attribution-ShareAlike 4.0 International"
+spdx = "CC-BY-SA-4.0"
+url = "https://creativecommons.org/licenses/by-sa/4.0/"
+citation = "Peter Xenopoulos and Claudio Silva. ESTA: An Esports Trajectory and Action Dataset. arXiv:2209.09861 (2022). Data: https://github.com/pnxenopoulos/esta (commit 0e81f74d480689a83f6e1e90835c1eb6f7aa0de2)."
+notes = "The repository LICENSE file (which covers the data/ directory) is the full CC BY-SA 4.0 legal code, beginning 'Attribution-ShareAlike 4.0 International'; the README badge links to https://creativecommons.org/licenses/by-sa/4.0/. Attribution to Xenopoulos & Silva (ESTA) is required and derived samples must be shared under CC BY-SA 4.0. The parsed demos come from public HLTV-listed professional tournaments (README: 'all participants are known to the public. These are not private demos')."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ESTA GitHub repository, files pinned at a fixed commit by git blob SHA-1 and size. The source JSON contains professional players' public handles and steamIDs; those are used only transiently as the grouping key and never emitted. Only integer hp values are written."
+usage_notes = "Carry CC BY-SA 4.0 attribution to Xenopoulos & Silva (ESTA). Do not use to derive player statistics (ESTA is non-exhaustive, per its README)."
+
+[[origins]]
+id = "esta_github"
+name = "ESTA: Esports Trajectories & Actions (GitHub pnxenopoulos/esta)"
+url = "https://github.com/pnxenopoulos/esta"
+type = "repository"
+notes = "Pinned to commit 0e81f74d480689a83f6e1e90835c1eb6f7aa0de2 (main, 2025-02-22). Files fetched from raw.githubusercontent.com at that commit; no git-LFS indirection."
+
+[[resources]]
+id = "esta_lan_demos"
+origin = "esta_github"
+url = "https://raw.githubusercontent.com/pnxenopoulos/esta/0e81f74d480689a83f6e1e90835c1eb6f7aa0de2/data/lan/"
+type = "file"
+version = "commit 0e81f74d480689a83f6e1e90835c1eb6f7aa0de2"
+access = "Direct public download of 680 files data/lan/<uuid>.json.xz listed in lan_files.tsv (name, size, git blob SHA-1; lan_files.tsv itself pinned by SHA-256 in download.sh)."
+size_bytes = 1793468716
+sha256 = ""
+local_path = "downloads/github_esta_csgo_lan_player_health_timeline_u8/lan/"
+notes = "Per-file integrity is the git blob SHA-1 from the pinned commit tree (sha1 of 'blob <size>\\0' + content), plus size, xz magic, full xz stream decode (CRC) and a JSON object containing gameRounds. download.sh writes a local SHA256SUMS that build.sh/verify.sh re-check. Discovery documented in discover.sh."
+
+[[resources]]
+id = "esta_license"
+origin = "esta_github"
+url = "https://raw.githubusercontent.com/pnxenopoulos/esta/0e81f74d480689a83f6e1e90835c1eb6f7aa0de2/LICENSE"
+type = "file"
+version = "commit 0e81f74d480689a83f6e1e90835c1eb6f7aa0de2"
+access = "Direct public download."
+size_bytes = 40274
+sha256 = "3dc5334601333bb95011d3543f8aeb817b9b815489d349d840e4fd77bac2c041"
+local_path = "downloads/github_esta_csgo_lan_player_health_timeline_u8/LICENSE"
+notes = "CC BY-SA 4.0 legal code."
+
+[[resources]]
+id = "esta_readme"
+origin = "esta_github"
+url = "https://raw.githubusercontent.com/pnxenopoulos/esta/0e81f74d480689a83f6e1e90835c1eb6f7aa0de2/README.md"
+type = "file"
+version = "commit 0e81f74d480689a83f6e1e90835c1eb6f7aa0de2"
+access = "Direct public download."
+size_bytes = 8993
+sha256 = "b89007d60a3d17cd5acf7e590337b79ca6145f18142c6dd33d149ad29840f932"
+local_path = "downloads/github_esta_csgo_lan_player_health_timeline_u8/README.md"
+notes = "Describes the LAN subset (680 demos, July 2021 - May 2022, 2 Hz frames, awpy parser) and the license badge."
+
+[local_paths]
+downloads = "downloads/github_esta_csgo_lan_player_health_timeline_u8/"
+filtered = "filtered/github_esta_csgo_lan_player_health_timeline_u8/"
+index = "index/github_esta_csgo_lan_player_health_timeline_u8/"
+samples = "samples/github_esta_csgo_lan_player_health_timeline_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/github_esta_csgo_lan_player_health_timeline_u8/samples.jsonl"
+summary = "Download the 680 pinned ESTA LAN parsed demos, decode each .json.xz with lzma + json, and emit one uint8 hp timeline per (demo, steamID) over all frames of all rounds in frame order."
+deterministic_notes = "Demos processed in sorted file-name order; players numbered p00.. by first appearance; frames walked in round then frame order, side t then ct. Kept timelines have >= 1000 frames, >= 50% of the demo's longest timeline, and >= 2 distinct values. Index rows carry sha256, min, max, source_file, map_name. filtered/.../ingest_stats.json records the histogram, hp=100/hp=0 fill shares, policy counters and an aggregate hash. verify.sh re-derives every timeline with independent code and compares bytes, index, stats and manifest totals."
+
+[[series]]
+id = "player_hp_u8"
+description = "Per-player health points at the 2 Hz awpy game-frame cadence over a whole professional CS:GO LAN match map."
+semantic_meaning = "Server-side health of one player (0 = dead, 100 = full), sampled at every parsed game frame (parseRate 64 ticks on ~128-tick GOTV demos, about 2 frames per in-game second) across all rounds of one map, in frame order. Each round resets to 100, damage events step it down, and death holds it at 0 until the next round."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "hp is a native integer field of every player object in every awpy frame; values are stored unchanged as uint8."
+source_resources = ["esta_lan_demos"]
+source_format = "xz-compressed awpy 1.x parsed-demo JSON"
+source_field = "gameRounds[*].frames[*].{t,ct}.players[*].hp, grouped by players[*].steamID"
+filtered_input_path = "filtered/github_esta_csgo_lan_player_health_timeline_u8/ingest_stats.json"
+filtering = "LAN subset only (data/lan, 680 demos); data/online is excluded as a different server/network regime. Rounds with isWarmup = true are skipped (none observed). Player entries without a positive integer steamID are skipped (none observed). A player timeline is kept iff it has >= 1000 frames, >= 50% of the longest timeline in the same demo (drops substitutes and short presences), and at least two distinct values. steamID, name, ping and all other fields are never emitted."
+missing_value_policy = "Dead players remain listed in frames with hp 0 and isAlive false; those zeros are genuine source values and are kept. Frames in which a player is absent (brief disconnects) contribute nothing to that player's timeline; no imputation. hp that is not a JSON integer in 0..100, or a steamID repeated within one frame, is fatal in both build and verify."
+conversion = "lzma.open + json.load per demo; for each frame append int(hp) to the list of its steamID; write each kept list as raw uint8 bytes, one file per (demo, player): samples/<id>/player_hp_u8/<demo_uuid>__pNN.bin."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array"
+sample_geometry = "player_frame_timeline"
+sample_rank = 1
+sample_axes = ["game_frame"]
+natural_record_kind = "player_match_map_health_timeline"
+sample_count = 6760
+total_size_bytes = 34397601
+output_path = "samples/github_esta_csgo_lan_player_health_timeline_u8/player_hp_u8/"

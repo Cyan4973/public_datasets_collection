@@ -1,0 +1,26 @@
+# SuiteSparse Matrix Collection VDOL Group (Rao & Senses, UF Vehicle Dynamics & Optimization Lab; CC BY 4.0): GPOPS Direct-Collocation Optimal-Control KKT Matrices (free-flying robot, spacecraft reorientation, space-station attitude, shuttle entry, low-thrust orbit transfer, dynamic soaring, hang glider, Goddard rocket, batch reactor, tumor anti-angiogenesis), Stored Lower-Triangle Entries per Matrix, Native 16-17-Digit Float64
+
+- Candidate id: `suitesparse_vdol_gpops_optimal_control_kkt_values_f64`
+- Width: float64
+- Quantity: Numerical values of the stored entries of symmetric indefinite KKT (Lagrangian Hessian plus constraint Jacobian) matrices that GPOPS assembles while solving the NLP of an optimal-control problem by Legendre-Gauss-Radau collocation. Each problem gives a sequence of matrices, one per mesh-refinement iteration.
+- Source: https://sparse.tamu.edu/VDOL
+- Resources: https://sparse.tamu.edu/MM/VDOL/freeFlyingRobot_8.tar.gz, https://sparse.tamu.edu/MM/VDOL/lowThrust_13.tar.gz, https://sparse.tamu.edu/files/ssstats.csv, https://sparse.tamu.edu/about
+- License: CC-BY-4.0
+- License evidence: https://sparse.tamu.edu/about
+- License quote: This website software (except for ssget) is under the MIT License. The matrices themselves are under the CC-BY 4.0 License.
+- Natural record: One matrix: the A matrix of one VDOL/<problem>_<k> Matrix Market file, with values in stored coordinate order. These are symmetric matrices, so only the lower triangle is stored. The b, mapping and rowname aux files are not primary.
+- Estimated samples: 91
+- Estimated primary values: 2,200,000
+- Estimated download bytes: 35,000,000
+- Estimated primary bytes: 17,800,000
+- Decode path: curl -L each https://sparse.tamu.edu/MM/VDOL/<name>.tar.gz; it 301-redirects to the r2.dev mirror. Matrix names come from ssstats.csv rows with group VDOL (91 real non-binary matrices). Open with stdlib tarfile+gzip and read <name>/<name>.mtx. Skip the % comment lines, then the 'nrows ncols nentries' header. Each line holds 'i j value'; float(value) gives exact float64 from the 16-17 digit decimal. Pack '<d' little-endian in file order. Check entry count == header nentries and the 'coordinate real symmetric' banner.
+- Novelty kind: new_quantity
+- Measurement type: optimal_control_collocation_kkt_matrix
+- Instrument line: GPOPS (UF VDOL) Legendre-Gauss-Radau direct-collocation NLP solver
+- Archive collection: suitesparse_matrix_collection
+- Novelty evidence: novelty.py --terms VDOL / gpops / 'optimal control' / freeFlyingRobot: no matches in recipes, registry, ledger or downstream, and grep -i vdol across datasets/, staging/, attempts/dataset_status.tsv and pipeline/candidates.tsv finds nothing. The SuiteSparse groups already in the corpus are PARSEC, Sandia, TSOPF and the chemical-process kind (accepted); economic was rejected and Schenk semiconductor blocked. None is an optimal-control or collocation KKT kind. The NIST Matrix Market family predates VDOL (2015). novelty.py --type/--archive shows no same_measurement_type entry.
+- Homogeneity: One generator (the GPOPS LGR-collocation NLP solver, VDOL lab), one matrix class (symmetric indefinite KKT), one kind label for all 91 matrices. Probes of 5 matrices across 4 problems: freeFlyingRobot_7/8 (f32-exact 9.0-9.6%, integer share 6.5-7%, distinct 27%, zlib 3.5x, xz 4.2-4.3x, repeated constants 50, -0.5, ±10, -3.333333333333333); lowThrust_5 (f32-exact 0%, distinct 67%, zlib 1.56x, LGR constants such as -0.8773404943804185 repeated 525 times each); kineticBatchReactor_3 (f32-exact 1.6%, distinct 76%, zlib 1.47x); spaceShuttleEntry_3 (f32-exact 0.5%, distinct 60%, zlib 1.66x). Common motif: full-precision float64 with exactly repeated Radau-collocation constants mixed with problem-specific dynamics derivatives.
+- Risks: (1) Sequence near-duplication. Each problem gives 2-16 matrices from successive mesh refinements. These are different meshes, not nested truncations, but the builder should check value-multiset containment between consecutive members (as was done for the economic rejection) and drop any member more than about 0.95 contained in another. (2) Modest volume, about 17.8 MB primary for the whole group. The floor is well cleared and this is the complete natural population. (3) Per-problem compressibility spreads from 1.5x to 4.3x, all from one generator. (4) A few tiny matrices (spaceStation_1, tumorAntiAngiogenesis_1) are near the 1,000-value level. They do not move the median (about 14k).
+- Probe evidence: 2026-12-20: sparse.tamu.edu/VDOL group page lists 91 matrices with no restriction text (regex for licen/research purposes/copyright found nothing). The about page gives CC BY 4.0 for the matrices. One-byte range GET with -L on MM/VDOL/lowThrust_13.tar.gz returned 301 to pub-1f9bd583e51348959c3322c3e515483d.r2.dev, then 206 Content-Range bytes 0-0/1484797. Downloaded and parsed 5 small tarballs (1.98 MB total): banner '%%MatrixMarket matrix coordinate real symmetric', header '4398 4398 18797' for freeFlyingRobot_8, values like '1210937.3456585896', '-.13083990235170717'. ssstats.csv: VDOL total nnz 4,622,592, median 28,757.
+
+Proposed by the autocollect scout on 2026-12-20 (transcript `.data/pipeline/logs/scout_64bit/scout.20261220_015812_590883.jsonl`).

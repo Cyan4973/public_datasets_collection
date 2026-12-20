@@ -1,0 +1,97 @@
+manifest_version = 1
+dataset_id = "idc_pancancer_nuclei_seg_ann_polygon_x_f32"
+name = "IDC Pan-Cancer-Nuclei-Seg DICOM ANN Nucleus Polygon Vertex x (float32)"
+description = "Native float32 column (x) coordinates of every vertex of every automatically segmented nucleus contour on 36 TCGA H&E diagnostic whole-slide images, decoded from the PointCoordinatesData of the NCI Imaging Data Commons Pan-Cancer-Nuclei-Seg-DICOM Microscopy Bulk Simple Annotation objects, de-interleaved, one slide per sample."
+homepage = "https://doi.org/10.5281/zenodo.11099004"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Bridge, C., Herrmann, M., Clunie, D., & Fedorov, A. (2024). Pan-Cancer-Nuclei-Seg-DICOM: DICOM converted Dataset of Segmented Nuclei in Hematoxylin and Eosin Stained Histopathology Images [Data set]. Zenodo. https://doi.org/10.5281/zenodo.11099004. Original segmentations: Hou, L. et al., Pan-Cancer-Nuclei-Seg, The Cancer Imaging Archive, https://doi.org/10.7937/TCIA.2019.4A4DKP9U."
+notes = "IDC analysis_results_index.parquet (idc-index-data release 26.0.0, sha256 e940008f...3e7e), row analysis_result_id = pan_cancer_nuclei_seg_dicom: license_short_name 'CC BY 4.0', license_url https://creativecommons.org/licenses/by/4.0/. idc_index.parquet of the same release lists license_short_name 'CC BY 4.0' for all 6,065 tcga_* ANN series. Attribute the DICOM conversion and the original Pan-Cancer-Nuclei-Seg authors."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NCI Imaging Data Commons public AWS Open Data bucket (idc-open-data), anonymous HTTPS; TCGA slides are de-identified public research data."
+usage_notes = "Only polygon vertex column coordinates (slide pixel units) are emitted. Patient/specimen identifiers present in the DICOM headers are used only to check object identity and are not part of the samples beyond the public TCGA slide barcode used as file name."
+
+[[origins]]
+id = "idc_open_data"
+name = "NCI Imaging Data Commons, AWS Open Data bucket idc-open-data"
+url = "https://idc-open-data.s3.amazonaws.com/"
+type = "bucket"
+notes = "One .dcm object per ANN series under s3://idc-open-data/<crdc_series_uuid>/; the object key, size, S3 ETag (plain MD5) and S3 full-object SHA-256 of each pinned object are recorded in slides.tsv."
+
+[[origins]]
+id = "idc_index_data_26"
+name = "ImagingDataCommons/idc-index-data release 26.0.0"
+url = "https://github.com/ImagingDataCommons/idc-index-data/releases/tag/26.0.0"
+type = "repository"
+notes = "Used once at authoring time (idc_index.parquet, sm_index.parquet) to discover ANN series, sizes and referenced slide geometry; only the small analysis_results_index.parquet license evidence is fetched by download.sh."
+
+[[resources]]
+id = "pancancer_nuclei_seg_ann_objects"
+origin = "idc_open_data"
+url = "https://idc-open-data.s3.amazonaws.com/<object_key from slides.tsv>"
+type = "file"
+version = "IDC data release v26 (idc-index-data 26.0.0); objects last modified 2024-08"
+access = "Anonymous HTTPS GET, resumable (curl -C -), size and SHA-256 checked, then fully decoded and validated."
+size_bytes = 573230652
+sha256 = "per-object, see slides.tsv"
+local_path = "downloads/idc_pancancer_nuclei_seg_ann_polygon_x_f32/<slide_id>.dcm"
+notes = "36 DICOM Microscopy Bulk Simple Annotations objects (SOP class 1.2.840.10008.5.1.4.1.1.91.1), 3.4-24.7 MB each, from 11 TCGA collections; every coordinate of every object verified to be an integer pixel. The 40 probe-passing candidates that held any off-lattice coordinate are listed in excluded_slides.tsv and are not fetched."
+
+[[resources]]
+id = "idc_analysis_results_index"
+origin = "idc_index_data_26"
+url = "https://github.com/ImagingDataCommons/idc-index-data/releases/download/26.0.0/analysis_results_index.parquet"
+type = "file"
+version = "26.0.0"
+access = "Direct public download."
+size_bytes = 29538
+sha256 = "e940008f2063537f93e1f3ca81b2a078601f210e4347d128123503bbd2443e7e"
+local_path = "downloads/idc_pancancer_nuclei_seg_ann_polygon_x_f32/analysis_results_index.parquet"
+notes = "License evidence only; not decoded by build.sh."
+
+[local_paths]
+downloads = "downloads/idc_pancancer_nuclei_seg_ann_polygon_x_f32/"
+filtered = "filtered/idc_pancancer_nuclei_seg_ann_polygon_x_f32/"
+index = "index/idc_pancancer_nuclei_seg_ann_polygon_x_f32/"
+samples = "samples/idc_pancancer_nuclei_seg_ann_polygon_x_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/idc_pancancer_nuclei_seg_ann_polygon_x_f32/samples.jsonl"
+summary = "Fetch 36 pinned Pan-Cancer-Nuclei-Seg DICOM ANN objects, walk each explicit-VR-LE dataset, validate identity and annotation-group semantics, decode PointCoordinatesData as float32 (x, y) pairs and emit the x half unchanged, one sample per slide."
+deterministic_notes = "Slides were selected once at authoring time from idc_index.parquet (26.0.0): tcga_* ANN series of 3-25 MB, whose sampled coordinates lay on the integer pixel lattice (5 x 6,144-pair probes per object) and whose referenced slide (sm_index) has a 0.23 or 0.25 um minimum pixel spacing; per collection, the first 6 by crdc_series_uuid order (51 objects), later widened to all 76 probe-passing objects; each complete object was then decoded and the 40 holding any non-integer coordinate (rescaled segmentation tiles) were excluded as whole objects (excluded_slides.tsv), leaving 36. slides.tsv pins key, size, SHA-256, S3 ETag, referenced slide series UID and pixel-matrix size. download.sh and build.sh reject any object off the integer lattice, out of matrix range, non-finite, with DoublePointCoordinatesData, more than one annotation group, a non-POLYGON graphic type, a different algorithm, or inconsistent LongPrimitivePointIndexList offsets. verify.sh re-derives every sample with an independent element walker and byte-compares."
+
+[[series]]
+id = "pancancer_nuclei_polygon_vertex_x_f32"
+description = "Column (x) coordinate of each nucleus-contour vertex on one TCGA H&E whole-slide image, in total-pixel-matrix pixels."
+semantic_meaning = "x (column) position, in base-level slide pixels (about 0.23-0.25 um), of every vertex of every Pan-Cancer-Nuclei-Seg CNN nucleus polygon on one slide, in the stored polygon order (segmentation tile order, then vertex order around each closed contour, about 30-40 vertices per nucleus)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "DICOM PointCoordinatesData (0066,0016) has VR OF: IEEE float32 little endian. The even-index floats are copied bit-exactly. Values in the selected objects are integer pixel positions; float32 is the only DICOM encoding for 2D ANN coordinates (the alternative is float64 OD), so no re-encoding to an integer type is done. Values reach 187,999 px (up to 18 significant bits)."
+source_resources = ["pancancer_nuclei_seg_ann_objects"]
+source_format = "DICOM Part-10 Microscopy Bulk Simple Annotations (explicit VR little endian), AnnotationGroupSequence item with GraphicType POLYGON"
+source_field = "AnnotationGroupSequence[0].PointCoordinatesData (0066,0016) OF, even-index (x / column) components"
+filtered_input_path = "filtered/idc_pancancer_nuclei_seg_ann_polygon_x_f32/ingest_stats.json"
+filtering = "All vertices of all polygons of each of the 36 pinned slides are kept; y components, LongPrimitivePointIndexList offsets and the Area measurements are dropped (offsets are only cross-checked)."
+missing_value_policy = "No missing values exist in PointCoordinatesData. Any non-finite value, non-integer value, value outside [0, TotalPixelMatrixColumns] (x) or [0, TotalPixelMatrixRows] (y), or inconsistent polygon offsets is fatal; nothing is dropped or imputed."
+conversion = "Walk the DICOM dataset element by element (defined and undefined-length sequences/items), take the single annotation group's OF value as little-endian float32 [x0,y0,x1,y1,...], keep the even-index floats in source order, and write them as raw little-endian float32, one file per slide."
+numeric_kind = "float"
+float_format = "ieee754"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 array"
+sample_geometry = "polygon_vertex_sequence"
+sample_rank = 1
+sample_axes = ["vertex"]
+natural_record_kind = "one_dicom_ann_instance_per_tcga_whole_slide_image"
+sample_count = 36
+total_size_bytes = 278827496
+output_path = "samples/idc_pancancer_nuclei_seg_ann_polygon_x_f32/pancancer_nuclei_polygon_vertex_x_f32/"

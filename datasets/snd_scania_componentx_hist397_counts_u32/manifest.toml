@@ -1,0 +1,104 @@
+manifest_version = 1
+dataset_id = "snd_scania_componentx_hist397_counts_u32"
+name = "SCANIA Component X Predictive-Maintenance Dataset (SND 2024-34 v3, CC BY 4.0): Heavy-Truck ECU Operational Readouts, 36-Bin Histogram Variable 397 Counters per Vehicle, UInt32"
+description = "Onboard operational-data histogram counters from a fleet of Scania heavy trucks, published by Scania CV AB through the Swedish National Data Service (researchdata.se 2024-34, version 3). Variable 397 is the dataset's widest anonymized histogram, with 36 bins (397_0..397_35). Each truck's ECU accumulates it over the vehicle's life and reports it at irregular readouts (time_step). One little-endian uint32 sample per vehicle holds the vehicle's readouts in time_step order, 36 bin counts per readout. The values are the published lifetime-cumulative integer counts, kept raw."
+homepage = "https://researchdata.se/en/catalogue/dataset/2024-34/3"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Lindgren T., Steinert O., Andersson Reyna O., Kharazian Z., Magnusson S. (2025). SCANIA Component X Dataset: A Real-World Multivariate Time Series Dataset for Predictive Maintenance (Version 3). Scania CV AB / Swedish National Data Service. https://doi.org/10.5878/bnh5-ka77. Data descriptor: Kharazian et al., Scientific Data (2025), https://doi.org/10.1038/s41597-025-04802-6."
+notes = "The landing page https://researchdata.se/en/catalogue/dataset/2024-34/3 (retrieved 2026-12-20) states 'License: Creative Commons Attribution 4.0 International (CC BY 4.0)', 'Data contains personal data: No' and 'Access level: Data are openly accessible'. Its schema.org JSON-LD carries license https://creativecommons.org/licenses/by/4.0/, publisher Scania CV AB, version 3, dataset-status COMPLETED. Version 2 is marked DEPRECATED and version 1 is superseded. The three operational-readout CSVs have the same sha256 in v2 and v3. Attribute Scania CV AB and the creators."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official SND/researchdata.se download API (api.researchdata.se, which redirects to scania.open.care.snd.se), anonymous HTTPS. Scania anonymized the data: vehicle ids are sequential integers, and variable names, units and the component identity are obfuscated."
+usage_notes = "Public CC BY 4.0 industrial telemetry with no personal data; attribute Scania CV AB / SND."
+
+[[origins]]
+id = "snd_researchdata"
+name = "Swedish National Data Service (researchdata.se), dataset 2024-34 version 3"
+url = "https://researchdata.se/en/catalogue/dataset/2024-34/3"
+type = "data_portal"
+notes = "Version 3 was published 2025-04-09 and its status is COMPLETED. The landing page's schema.org DataDownload records give the exact byte size and sha256 of every file. sources.tsv pins them."
+
+[[resources]]
+id = "train_operational_readouts"
+origin = "snd_researchdata"
+url = "https://api.researchdata.se/dataset/2024-34/3/file/data/train_operational_readouts.csv"
+type = "file"
+version = "2024-34 v3 (2025-04-09)"
+access = "Anonymous HTTPS GET; 302 to scania.open.care.snd.se; byte ranges supported (resumable)."
+size_bytes = 1219209878
+sha256 = "e01cb0bd87dfab4c9dbad215d51d81282fc0d413be96d6f819ea872fb7a3c715"
+local_path = "downloads/snd_scania_componentx_hist397_counts_u32/train_operational_readouts.csv"
+notes = "Train split. Complete per-vehicle readout histories, 107 columns (vehicle_id, time_step, 105 anonymized counter and histogram bin columns)."
+
+[[resources]]
+id = "validation_operational_readouts"
+origin = "snd_researchdata"
+url = "https://api.researchdata.se/dataset/2024-34/3/file/data/validation_operational_readouts.csv"
+type = "file"
+version = "2024-34 v3 (2025-04-09)"
+access = "Anonymous HTTPS GET; 302 to scania.open.care.snd.se; byte ranges supported."
+size_bytes = 215593159
+sha256 = "1e1597eec866588c2ad95eb923555ad719c64b3697d9140f9cec6809349809af"
+local_path = "downloads/snd_scania_componentx_hist397_counts_u32/validation_operational_readouts.csv"
+notes = "Validation split. Different vehicles, with readout histories truncated at a random point (the challenge design). Same 107-column schema."
+
+[[resources]]
+id = "test_operational_readouts"
+origin = "snd_researchdata"
+url = "https://api.researchdata.se/dataset/2024-34/3/file/data/test_operational_readouts.csv"
+type = "file"
+version = "2024-34 v3 (2025-04-09)"
+access = "Anonymous HTTPS GET; 302 to scania.open.care.snd.se; byte ranges supported."
+size_bytes = 214897259
+sha256 = "81f2709cd339e0ff561f5fd3188d7f431680e32400bd788814880d7759615ba1"
+local_path = "downloads/snd_scania_componentx_hist397_counts_u32/test_operational_readouts.csv"
+notes = "Test split. Different vehicles, with truncated readout histories. Same 107-column schema."
+
+[local_paths]
+downloads = "downloads/snd_scania_componentx_hist397_counts_u32/"
+filtered = "filtered/snd_scania_componentx_hist397_counts_u32/"
+index = "index/snd_scania_componentx_hist397_counts_u32/"
+samples = "samples/snd_scania_componentx_hist397_counts_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/snd_scania_componentx_hist397_counts_u32/samples.jsonl"
+summary = "Fetch the three pinned operational-readout CSVs, locate the columns 397_0..397_35 by header name, and write each vehicle's readouts (in time_step order, 36 bins per readout) as one raw little-endian uint32 sample."
+deterministic_notes = "Pins: sources.tsv holds the exact size and sha256 of each CSV. download.sh rejects a file on any size or sha256 mismatch, on a header that is not the 107-column schema with exactly 36 columns 397_0..397_35, or on a missing final newline. Build (scripts/scania_build.py, csv + float) parses every row, requires exactly 107 fields, a digit vehicle_id and a finite time_step, and drops a readout row whole when any of its 36 cells is empty (counted per split). Any other cell must parse as a finite, non-negative, integer-valued number, or the build aborts. A vehicle with any integer count >= 2^32 is excluded whole (no clamping or wrapping): this applies to train vehicle 613 (44 rows, max 34,225,874,055) and test vehicle 32904 (3 rows, max 13,653,107,252), and is recorded in build_summary.json. Readouts are grouped per vehicle. Contiguity of vehicle blocks and strictly increasing time_step are checked; a vehicle that violates the order is stable-sorted by time_step (counts recorded). Vehicles with no kept rows or with a constant payload are excluded (counted). Split decision: if the pooled median sample size over train+validation+test is at least 1,000 values (about 28 readouts), all three splits are emitted; otherwise only train is emitted. Samples are written as samples/<id>/scania_hist397_counts_u32/<split>_v<vehicle_id:06d>.bin, and index rows are ordered train, validation, test, then by ascending vehicle_id. The index also records split, vehicle_id, readout_count, first and last time_step, min, max and sha256 per sample. filtered/<id>/build_summary.json records dropped rows, order repairs, exclusions, the split decision, the max value, the fractions >= 2^16 and >= 2^24, cumulative-monotonicity counts and vehicle-id overlap between splits. verify.sh re-hashes the sources, re-derives every sample independently (line split + decimal.Decimal), applies the same policy and split decision, byte-compares every sample, and checks index fields, manifest totals, no stray files, no constant or duplicate samples, median >= 1,000 values, max >= 2^24 and >= 10 % of values >= 2^16."
+
+[[series]]
+id = "scania_hist397_counts_u32"
+description = "Scania truck ECU operational histogram variable 397 (36 bins), lifetime-cumulative integer counts, one vehicle's full readout history per sample."
+semantic_meaning = "Each readout is a snapshot of an onboard histogram counter that the truck's ECU keeps over the vehicle's life. Each of the 36 bins counts how often or how long the vehicle operated in one bin of an anonymized operating-signal histogram. The dataset describes its variables only as anonymized histograms and counters. Scania does not disclose the signals, the bin edges or the unit, and it does not publish the internal bin geometry. Empirically the 36 bins behave as a flattened 6x6 joint histogram: on the last readout of 3,000 samples, bin columns 0-2 hold most of the mass in every 6-bin row, and zlsim reports an advisory lag-6 periodicity (ratio 0.303). Every bin is the same kind of quantity (an occupancy count), so this is one homogeneous count field on a 2-D grid, not interleaved components. The bin order is kept exactly as published. Within a vehicle, the bins only grow from readout to readout, because they are lifetime totals. Readouts come at irregular time_step intervals (anonymized time units). Across vehicles the counts span 0 to more than 10^8."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The CSV prints the integer counts as decimals with a trailing '.0' (e.g. '7413813.0'). Each value is checked to be exactly integral and inside [0, 2^32) and is stored unchanged as uint32. No delta, de-cumulation, normalization or reordering of bins is applied. Readouts stay in their published time_step order (the source order, which the build checks). The cumulative structure is a property of the source, and decoding it is left to downstream use."
+source_resources = ["train_operational_readouts", "validation_operational_readouts", "test_operational_readouts"]
+source_format = "SND researchdata.se CSV (comma-separated, header row, one row per vehicle readout, 107 columns)"
+source_field = "397_0 .. 397_35 (the 36 bins of anonymized histogram variable 397)"
+filtered_input_path = "filtered/snd_scania_componentx_hist397_counts_u32/build_summary.json"
+filtering = "Only variable 397's 36 bins are kept. The sibling histograms 167, 272, 291 and 158 (10-11 bins), the non-integer histogram 459, and the scalar counters 171, 666, 427, 837, 309, 835, 370 and 100 are deliberately left out: they are different quantities and regimes, or sibling clones. All vehicles of the three splits are kept (subject to the pooled-median split decision and the exclusions above). Validation and test vehicles are different trucks from train, with histories truncated by the dataset design."
+missing_value_policy = "A readout row with any empty 397 cell is dropped whole: no fill, interpolation or sentinel is used. The number of dropped rows is recorded per split in build_summary.json and re-checked by verify. A probe of the test tail found 1 such row in 827, with all 36 cells empty. Realized: 610 / 110 / 115 dropped rows in train / validation / test. Every one had all 36 cells empty. Any non-empty cell that is non-numeric, non-integral or negative aborts the build and fails verify. A vehicle with any integer value >= 2^32 is excluded whole rather than clamped: train vehicle 613 and test vehicle 32904, 47 rows in total, are outliers up to 3.4e10. No other vehicle in any split exceeds 1.45e9. Vehicles left with no rows, or with a constant payload, are excluded and counted (none in practice)."
+conversion = "Find the 36 columns named 397_0..397_35 by header name. For each kept row in time_step order, append the 36 values float(cell) -> int (exactness and range checked) to the vehicle's array('I'). Write it little-endian (asserted host order), one file per vehicle: samples/snd_scania_componentx_hist397_counts_u32/scania_hist397_counts_u32/<split>_v<vehicle_id:06d>.bin. Layout: readout-major, bin-minor (readout 1 bins 0..35, readout 2 bins 0..35, ...)."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "readout_by_histogram_bin_2d"
+sample_rank = 2
+sample_axes = ["readout (irregular time_step order)", "histogram bin (397_0..397_35)"]
+natural_record_kind = "scania_vehicle_operational_readout_history"
+measurement_type = "vehicle_operational_histogram_counters"
+instrument_line = "Scania heavy-truck ECU onboard operational-data logging (anonymized Component X fleet study), variable 397: 36-bin histogram counters"
+archive_collection = "snd_researchdata_se"
+sample_count = 33639
+total_size_bytes = 218272464
+output_path = "samples/snd_scania_componentx_hist397_counts_u32/scania_hist397_counts_u32/"

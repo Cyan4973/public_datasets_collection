@@ -1,0 +1,115 @@
+manifest_version = 1
+dataset_id = "sec_formd_offering_amount_sold_usd_i64"
+name = "SEC Form D Offering Total Amount Sold and Total Offering Amount (Whole USD) Int64"
+description = "OFFERING.tsv TOTALAMOUNTSOLD and TOTALOFFERINGAMOUNT columns of every quarterly SEC DERA Form D data set (2014q1 .. 2026q3): issuer-reported capital sold and capital sought, in whole US dollars, in Regulation D / Section 4(a) exempt private offerings, one int64 sample per quarterly data set per column, rows in SEC file order (one row per Form D or D/A filing)."
+homepage = "https://www.sec.gov/data-research/sec-markets-data/form-d-data-sets"
+
+[license]
+name = "US federal government work; SEC website public information"
+spdx = "LicenseRef-US-Government-Public-Information"
+url = "https://www.sec.gov/privacy"
+citation = "U.S. Securities and Exchange Commission, Form D Data Sets, https://www.sec.gov/data-research/sec-markets-data/form-d-data-sets"
+notes = "sec.gov policy (Website Dissemination): 'Information presented on sec.gov is considered public information and may be copied or further distributed by users of the web site without the SEC's permission. Please consider appropriate citation to the SEC as the source.' download.sh re-fetches the policy page and fails if the statement disappears. Data sets compiled by SEC staff (DERA / Data Standards and Innovation) from public EDGAR Form D filings."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official SEC download links from the Form D Data Sets page; no mirrors. Form D notices are public EDGAR filings by issuers (companies and funds). Only two dollar-amount columns of OFFERING.tsv are emitted; RELATEDPERSONS.tsv (names/addresses of executive officers and promoters), SIGNATURES.tsv, ISSUERS.tsv contact details and all text columns are never emitted."
+usage_notes = "Cite the SEC as the source. Values are as filed by issuers (self-reported, not audited) and include obvious placeholder magnitudes such as 999,999,750,000; they are kept unchanged."
+
+[[origins]]
+id = "sec_formd"
+name = "SEC Form D Data Sets (DERA structured data)"
+url = "https://www.sec.gov/data-research/sec-markets-data/form-d-data-sets"
+type = "data_portal"
+notes = "Listing page links 53 zips: legacy 2008q1 and 2012q1 bundles (different coverage periods, excluded), then one zip per calendar quarter 2014q1 .. 2026q3. 2026q2 and 2026q3 live under /files/datastandardsinnovation/ instead of /files/structureddata/; exact URLs are pinned per quarter (discover.sh documents the resolution)."
+
+[[resources]]
+id = "formd_quarterly_zips"
+origin = "sec_formd"
+url = "https://www.sec.gov/files/structureddata/data/form-d-data-sets/"
+type = "archive"
+version = "51 quarterly data sets 2014q1 .. 2026q3, as listed 2026-12-20"
+access = "Direct public HTTPS download with a declared User-Agent (SEC fair-access policy), sequential, about 1 request/s. Exact URL, Content-Length, Last-Modified, OFFERING.tsv member path, member CRC-32, compressed and uncompressed sizes are pinned in resources.tsv (no ETags served); download.sh writes SHA256SUMS of the fetched zips."
+size_bytes = 158174118
+sha256 = ""
+local_path = "downloads/sec_formd_offering_amount_sold_usd_i64/"
+notes = "Each zip (<YYYY>Q<N>_d/ folder) holds OFFERING.tsv, ISSUERS.tsv, FORMDSUBMISSION.tsv, RELATEDPERSONS.tsv, SIGNATURES.tsv, RECIPIENTS.tsv, FormD_metadata.json and FormD_readme.html. Only OFFERING.tsv (ACCESSIONNUMBER, TOTALAMOUNTSOLD, TOTALOFFERINGAMOUNT) and FORMDSUBMISSION.tsv (filing dates and D vs D/A submission types, for checks and diagnostics) are read. All 2014q1 .. 2025 zips carry Last-Modified dates of the 2020-12-19 regeneration or later; the OFFERING header (41 columns) is identical in the probed 2014q1 and 2026q3 zips and is keyed by name anyway."
+
+[[resources]]
+id = "sec_policy_page"
+origin = "sec_formd"
+url = "https://www.sec.gov/privacy"
+type = "file"
+version = "fetched at download time"
+access = "Direct public download; checked for the Website Dissemination statement."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/sec_formd_offering_amount_sold_usd_i64/meta/sec_privacy.html"
+notes = "License evidence only; not a numeric source."
+
+[local_paths]
+downloads = "downloads/sec_formd_offering_amount_sold_usd_i64/"
+filtered = "filtered/sec_formd_offering_amount_sold_usd_i64/"
+index = "index/sec_formd_offering_amount_sold_usd_i64/"
+samples = "samples/sec_formd_offering_amount_sold_usd_i64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/sec_formd_offering_amount_sold_usd_i64/samples.jsonl"
+summary = "Download the 51 pinned quarterly Form D data set zips, stream each OFFERING.tsv (found by basename), take the TOTALAMOUNTSOLD and TOTALOFFERINGAMOUNT columns (located by header name) in file order, and emit one little-endian int64 sample per quarter per column."
+deterministic_notes = "resources.tsv pins exactly the 51 contiguous calendar quarters 2014q1..2026q3 (legacy 2008q1/2012q1 bundles excluded by construction). download.sh checks zip size, the OFFERING.tsv member path, central-directory CRC-32 and sizes, re-inflates the member, requires OFFERING columns ACCESSIONNUMBER/ISAMENDMENT/TOTALOFFERINGAMOUNT/TOTALAMOUNTSOLD and FORMDSUBMISSION/ISSUERS members, and requires >= 99% of FORMDSUBMISSION filing dates inside the zip's calendar quarter. build.sh splits on tab only, requires the header field count, and fails if field-count rejects exceed 0.05%, empty+decimal+malformed tokens of either column exceed 1%, or rows whose accession is absent from FORMDSUBMISSION.tsv exceed 0.1% of a quarter's rows; any 'Indefinite' in TOTALAMOUNTSOLD is fatal. verify.sh re-derives every sample with a second (text-mode) parser, runs zip testzip, and compares bytes, row/reject/exclusion counts (empty, Indefinite, decimal, malformed), sha256, min/max/median/distinct, negative/zero/>=2^32 counts and manifest sample_count/total_size_bytes; it rejects samples with < 1000 values, < 500 distinct values, one value filling > 50%, and a series with no value >= 2^32."
+
+[[series]]
+id = "formd_total_amount_sold_usd_i64"
+description = "Form D Item 13 'Total Amount Sold' of one filing, whole US dollars."
+semantic_meaning = "For one Form D or Form D/A filing (one row of OFFERING.tsv), the issuer-reported total amount of securities already sold in the exempt offering as of the filing date (Form D Item 13(b)), in US dollars. SEC metadata: TOTALAMOUNTSOLD 'Total amount sold.', datatype decimal, maxLength 12. Zero-inflated (new offerings with no sales yet) and dominated by round amounts (100,000, 125,000, 1,000,000, ...), with a heavy upper tail up to ~1e12 including filer placeholders."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Published as decimal integer text; parsed exactly and stored unchanged as signed int64 (signed because the field has no published sign constraint; negatives, if any, are kept and counted). About 0.5-1% of values per quarter are >= 2^32 (max observed in probes 7.2e11), so 32-bit storage would be lossy; int64 is the minimal native signed integer width."
+source_resources = ["formd_quarterly_zips"]
+source_format = "ZIP-compressed UTF-8 tab-separated table (SEC DERA Form D data set OFFERING.tsv; 41-column header ACCESSIONNUMBER, INDUSTRYGROUPTYPE, ..., TOTALOFFERINGAMOUNT, TOTALAMOUNTSOLD, TOTALREMAINING, ...)"
+source_field = "TOTALAMOUNTSOLD"
+filtered_input_path = "filtered/sec_formd_offering_amount_sold_usd_i64/ingest_stats.json"
+filtering = "All 51 quarterly data sets 2014q1..2026q3, every OFFERING row (Form D and D/A amendments as published, not deduplicated), TOTALAMOUNTSOLD column only."
+missing_value_policy = "A row whose tab-split field count differs from the header is rejected and counted (fieldcount_rejects). An empty token is a missing observation: dropped and counted (missing_rows). 'Indefinite' is fatal for this column (never observed). Decimal forms (e.g. '125000.00') are dropped and counted (decimal_rows); any other non-integer token is dropped and counted (malformed_rows). Zero, negative and placeholder values (e.g. 999999750000) are kept as published. Per quarter, rejects > 0.05% or empty+decimal+malformed > 1% of rows is fatal. No imputation, no cleaning. verify.sh applies the same policy with an independent parser and checks the counts match."
+conversion = "Python zipfile streams OFFERING.tsv as bytes, split on b'\\n' (trailing \\r stripped) and b'\\t' only; column located by header name; int() of the token; packed with array('q') in explicit little-endian order. One sample per quarterly data set, rows kept in published file order; quarters are neither re-sorted nor concatenated."
+numeric_kind = "int"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous little-endian int64 vector"
+sample_geometry = "quarterly_data_set_offering_rows"
+sample_rank = 1
+sample_axes = ["form_d_filing"]
+natural_record_kind = "sec_formd_quarterly_data_set_offering_table"
+sample_count = 51
+total_size_bytes = 5053360
+output_path = "samples/sec_formd_offering_amount_sold_usd_i64/formd_total_amount_sold_usd_i64/"
+
+[[series]]
+id = "formd_total_offering_amount_usd_i64"
+description = "Form D Item 13 'Total Offering Amount' of one filing, whole US dollars (filings answering 'Indefinite' excluded)."
+semantic_meaning = "For one Form D or Form D/A filing (one row of OFFERING.tsv), the issuer-declared total size of the exempt offering (Form D Item 13(a)), in US dollars. Issuers may instead check 'Indefinite' (typical of pooled investment funds); those rows carry no amount and are excluded. SEC metadata: TOTALOFFERINGAMOUNT 'Total offering amount.', datatype string, maxLength 12. Concentrated on round targets (1e6, 2e6, 5e6, 1e7, 1e8 ...)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Published as decimal integer text (or the word 'Indefinite'); integer tokens parsed exactly and stored unchanged as signed int64. Values >= 2^32 occur in most quarters (probe: 16 per quarter, max 1e11), so int64 is the minimal native integer width. Kept as a separate series from TOTALAMOUNTSOLD (different Form D item, different generation: a declared target vs realized sales) and never interleaved."
+source_resources = ["formd_quarterly_zips"]
+source_format = "ZIP-compressed UTF-8 tab-separated table (SEC DERA Form D data set OFFERING.tsv; 41-column header ACCESSIONNUMBER, INDUSTRYGROUPTYPE, ..., TOTALOFFERINGAMOUNT, TOTALAMOUNTSOLD, TOTALREMAINING, ...)"
+source_field = "TOTALOFFERINGAMOUNT"
+filtered_input_path = "filtered/sec_formd_offering_amount_sold_usd_i64/ingest_stats.json"
+filtering = "All 51 quarterly data sets 2014q1..2026q3, every OFFERING row with an integer TOTALOFFERINGAMOUNT (Form D and D/A amendments as published, not deduplicated), TOTALOFFERINGAMOUNT column only."
+missing_value_policy = "Field-count rejects as for TOTALAMOUNTSOLD. 'Indefinite' is a declared absence of an amount: dropped and counted (indefinite_rows, ~45-50% of rows). Empty tokens dropped and counted (missing_rows); decimal forms dropped and counted (decimal_rows); other non-integer tokens dropped and counted (malformed_rows). Per quarter, empty+decimal+malformed > 1% of rows is fatal. Zero and placeholder values kept as published. No imputation. verify.sh recomputes the same counts with an independent parser."
+conversion = "Same parser pass as TOTALAMOUNTSOLD: column located by header name, int() of integer tokens, array('q') little-endian. One sample per quarterly data set, kept rows in published file order."
+numeric_kind = "int"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous little-endian int64 vector"
+sample_geometry = "quarterly_data_set_offering_rows"
+sample_rank = 1
+sample_axes = ["form_d_filing"]
+natural_record_kind = "sec_formd_quarterly_data_set_offering_table"
+sample_count = 51
+total_size_bytes = 2894648
+output_path = "samples/sec_formd_offering_amount_sold_usd_i64/formd_total_offering_amount_usd_i64/"

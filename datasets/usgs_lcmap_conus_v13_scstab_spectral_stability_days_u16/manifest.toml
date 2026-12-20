@@ -1,0 +1,80 @@
+manifest_version = 1
+dataset_id = "usgs_lcmap_conus_v13_scstab_spectral_stability_days_u16"
+name = "USGS LCMAP CONUS Collection 1.3 Spectral Stability Period (SCSTAB) 2021, Complete 5000x5000 ARD Tiles, Native UInt16 Days"
+description = "Complete source-native uint16 SCSTAB rasters of the USGS LCMAP CONUS Collection 1.3 for product year 2021: per 30 m pixel, the number of days the pixel has been in its current CCDC spectral state as of 2021-07-01. 18 complete 5000x5000 Landsat ARD tiles (150 km x 150 km), all fully inside the CONUS footprint, spread over eleven land-use regions (Corn Belt, central Plains, southern Plains/Texas, Great Basin rangeland, northern Rockies forest, Pacific Northwest forest, Southwest, eastern forest, Southeast pine, Mississippi Delta, California Central Valley)."
+homepage = "https://planetarycomputer.microsoft.com/dataset/usgs-lcmap-conus-v13"
+
+[license]
+name = "Public domain (US Government work, USGS EROS)"
+spdx = "LicenseRef-Public-Domain-USGov"
+url = "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits"
+citation = "U.S. Geological Survey, 2022, Land Change Monitoring, Assessment, and Projection (LCMAP) Collection 1.3 Science Products for the Conterminous United States: U.S. Geological Survey data release, https://doi.org/10.5066/P9C46NG0"
+notes = "Each SCSTAB GeoTIFF ships next to a per-product FGDC metadata XML (e.g. https://landcoverdata.blob.core.windows.net/lcmap/CU/V13/032003/2021/LCMAP_CU_032003_2021_20220721_V13_CCDC/LCMAP_CU_032003_2021_20220628_V13_SCSTAB.xml, fetched 2026-12-20) declaring <accconst>none</accconst> and <useconst>none</useconst>. The data are a USGS (US Government) work; USGS-authored information is in the public domain (USGS copyrights-and-credits policy). The Planetary Computer STAC collection usgs-lcmap-conus-v13 lists the United States Geological Survey as producer, processor and licensor; its generic STAC 'license' field reads 'proprietary' and carries no license link, so the grant relied on is the per-product FGDC constraints plus USGS public-domain status. The collection cites DOI 10.5066/P9C46NG0, the same DOI as the FGDC onlink. Credit USGS LCMAP."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official USGS EROS LCMAP CONUS v1.3 science products, mirrored by Microsoft Planetary Computer as COGs (one file per tile, product and year); per the collection description the COGs were re-encoded only to add overviews, nodata tags where appropriate (none on SCSTAB) and an updated projection definition. Derived from Landsat surface reflectance at 30 m; no personal or sensitive data."
+usage_notes = "Public-domain US Government geospatial product suitable for model training; cite USGS LCMAP Collection 1.3."
+
+[[origins]]
+id = "planetary_computer_usgs_lcmap_conus_v13"
+name = "Microsoft Planetary Computer usgs-lcmap-conus-v13 collection"
+url = "https://planetarycomputer.microsoft.com/api/stac/v1/collections/usgs-lcmap-conus-v13"
+type = "api"
+notes = "STAC /search with collections=usgs-lcmap-conus-v13 and datetime 2021-01-01/2021-12-31 returned 422 items (one per ARD tile, LCMAP_CU_<hhhvvv>_2021_V13_CCDC), 306 of which have a full square footprint (5-vertex polygon = tile entirely inside the CONUS processing area). 38 of those were screened by scripts/probe.py on three full-resolution 512x512 TIFF tiles each (results in scripts/probe_screen_20261220.tsv); the pinned set is sources.tsv."
+
+[[resources]]
+id = "lcmap_v13_scstab_2021_cogs"
+origin = "planetary_computer_usgs_lcmap_conus_v13"
+url = "https://landcoverdata.blob.core.windows.net/lcmap/CU/V13/"
+type = "file"
+version = "LCMAP CONUS Collection 1.3, product year 2021, SCSTAB asset; blobs last modified 2023-01-12; 18 exact hrefs (processing-date path segments differ per tile) with Content-Length and Content-MD5 (x-ms-blob-content-md5) pinned in sources.tsv"
+access = "Public container read with the anonymous short-lived SAS signature from https://planetarycomputer.microsoft.com/api/sas/v1/token/landcoverdata/lcmap (no account or key). Unsigned hrefs are pinned; the signature is requested by download.sh at run time."
+size_bytes = 573596643
+sha256 = ""
+local_path = "downloads/usgs_lcmap_conus_v13_scstab_spectral_stability_days_u16/rasters/"
+notes = "18 single-band SCSTAB COGs (18.1-40.5 MB each). download.sh rejects size/MD5 mismatches, checks TIFF structure (5000x5000 uint16, Deflate, predictor 1, 512x512 tiles, 100 tile entries, overview chain, 'AEA WGS84' citation, 30 m pixel scale) and that the GeoTIFF tie point matches the ARD tile origin; SHA-256 receipts are written at download time. Sibling SCLAST/SCTIME/SCMAG/SCMQA and land-cover assets of the same items are never fetched."
+
+[local_paths]
+downloads = "downloads/usgs_lcmap_conus_v13_scstab_spectral_stability_days_u16/"
+filtered = "filtered/usgs_lcmap_conus_v13_scstab_spectral_stability_days_u16/"
+index = "index/usgs_lcmap_conus_v13_scstab_spectral_stability_days_u16/"
+samples = "samples/usgs_lcmap_conus_v13_scstab_spectral_stability_days_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/usgs_lcmap_conus_v13_scstab_spectral_stability_days_u16/samples.jsonl"
+summary = "Download 18 pinned LCMAP CONUS v1.3 SCSTAB 2021 COGs, decode each primary 5000x5000 uint16 grid (Deflate tiles, 10x10 tile grid, 5120-pixel tile overhang cropped), and emit it unchanged as one raw little-endian uint16 sample per ARD tile."
+deterministic_notes = "Fixed scope: collection CONUS v1.3, product year 2021 only, 'scstab' asset only. Candidate tiles: full square STAC footprint (fully inside CONUS). 38 candidates spread over eleven land-use regions were screened on full-resolution TIFF tiles 23, 55 and 76 (the COG overviews are average-resampled and unusable for plateau shares); tiles with screen mode share > 0.55 (020008, 016006, 019013) were excluded, and 18 were pinned to cover every region (see README). Overview IFDs are ignored. Samples follow sources.tsv order. Index statistics are computed from the stored uint16 values. Accepted floors: >= 10,000 primary values, median sample >= 1,000 values (here 25,000,000 per sample)."
+
+[[series]]
+id = "lcmap_conus_v13_scstab_2021_days_u16"
+description = "LCMAP CONUS v1.3 Spectral Stability Period (SCSTAB) for product year 2021, one complete 5000x5000 30 m ARD tile (150 km x 150 km, CONUS ARD Albers / WGS84) per sample."
+semantic_meaning = "Per-pixel 'amount of time in days that a pixel has been in its current spectral state as of July 1st' (STAC asset description; FGDC attrdef 'Spectral Stability Period', unit Days). Computed from the LCMAP CCDC (Continuous Change Detection and Classification) time-series segmentation of all clear Landsat 4-9 ARD observations 1982-2021: days from the start of the pixel's current model segment (or non-model period) to 2021-07-01. Segment starts fall on Landsat clear-observation dates, so values form a lattice of acquisition dates with large plateaus: undisturbed pixels saturate near the full record (about 13,400-14,110 days), recently changed pixels (crop rotation in irrigated/dryland agriculture, harvest, fire, development) take short values (tens to a few thousand days)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "SCSTAB is a native uint16 USGS product layer; the COG carries the published uint16 plane. The recipe only removes TIFF tiling and Deflate compression and crops the TIFF tile overhang (5000 = 9x512 + 392); no rescaling, remapping, resampling or masking."
+source_resources = ["lcmap_v13_scstab_2021_cogs"]
+source_format = "cloud_optimized_geotiff"
+source_field = "scstab"
+filtered_input_path = "filtered/usgs_lcmap_conus_v13_scstab_spectral_stability_days_u16/ingest_stats.json"
+filtering = "Keep all 25,000,000 primary-resolution pixels of each of the 18 pinned complete tiles. Build and verify require per tile: share of value 0 <= 0.01, every value <= 14,426 (days from 1982-01-01, the start of the CCDC input record, to 2021-07-01), largest single-value share <= 0.80, at least 500 distinct values, and no duplicate grids. Pre-download screen (3 full-resolution 512x512 tiles each): zero share 0-0.0004, mode share 0.044-0.43, 1,232-2,218 distinct values, max 14,110. Realized full tiles (build 2026-12-20): zero share 0-0.00013, mode share 0.052-0.507, 1,762-3,415 distinct values, range 0-14,426 (101 pixels exactly on the 14,426 bound across 4 tiles)."
+missing_value_policy = "The COGs carry no GDAL nodata tag and all pinned tiles lie fully inside the CONUS processing area, so there is no outside-area fill. Value 0 is below the FGDC-declared range (rdommin 1, rdommax 65535) and its meaning is not documented (most likely a pixel with no CCDC segment covering 2021-07-01); it is rare (screen share <= 0.0004), preserved in place and counted per sample (zero_count). A tile whose zero share exceeds 0.01 is fatal. Values above 14,426, missing or truncated files, size/MD5 mismatches, unexpected TIFF structure or georeferencing, corrupt Deflate streams, or degenerate grids are fatal."
+conversion = "Parse the classic little-endian TIFF IFD0 (5000x5000, BitsPerSample 16, SamplesPerPixel 1, SampleFormat 1, Compression 8 Deflate, Predictor 1, 512x512 tiles, 100 tile entries), inflate every tile with exact-length checks (512*512 uint16 values), crop the overhang of the last tile row/column, and write the grid row-major (y north->south, x west->east) as little-endian uint16 (the TIFF is little-endian, so inflated values need no byte swap), without rescaling, resampling, remapping, or concatenation."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 per-pixel spectral stability period in days (as of 2021-07-01)"
+sample_geometry = "5000x5000_conus_ard_albers_30m_tile"
+sample_rank = 2
+sample_axes = ["y", "x"]
+natural_record_kind = "complete_lcmap_ard_tile_scstab_2021_raster"
+sample_count = 18
+total_size_bytes = 900000000
+output_path = "samples/usgs_lcmap_conus_v13_scstab_spectral_stability_days_u16/lcmap_conus_v13_scstab_2021_days_u16/"
+measurement_type = "land_change_time_since_change"
+instrument_line = "USGS LCMAP CCDC (Landsat 4-9 TM/ETM+/OLI ARD time series)"
+archive_collection = "planetarycomputer.microsoft.com/usgs-lcmap-conus-v13"

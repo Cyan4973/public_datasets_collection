@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "cvut_tless_kinect2_tof_depth_frames_u16"
+name = "T-LESS v2 Kinect v2 Time-of-Flight Depth Frames (test scenes, UInt16, 0.1 mm)"
+description = "280 native uint16 depth frames (720x540, registered to the Kinect v2 RGB frame, 0.1 mm units) from the Microsoft Kinect v2 continuous-wave time-of-flight sensor of the T-LESS v2 dataset: 14 evenly spaced views from each of the 20 cluttered tabletop test scenes of texture-less industrial objects."
+homepage = "http://cmp.felk.cvut.cz/t-less/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "T. Hodan, P. Haluza, S. Obdrzalek, J. Matas, M. Lourakis, X. Zabulis. T-LESS: An RGB-D Dataset for 6D Pose Estimation of Texture-less Objects. IEEE Winter Conference on Applications of Computer Vision (WACV), 2017."
+notes = "Project page http://cmp.felk.cvut.cz/t-less/ (fetched 2026-12-19): 'Please cite the following paper if you use the dataset. This work is licensed under Creative Commons Attribution 4.0 International.' (linked to creativecommons.org/licenses/by/4.0/). The same data is redistributed by the BOP benchmark (Hugging Face card bop-benchmark/tless: license cc-by-4.0). Attribution required."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official CTU Prague (CMP) dataset server ptak.felk.cvut.cz, linked from the project page; anonymous plain-HTTP access with byte-range support. Scenes show tabletop arrangements of industrial plastic objects; no people."
+usage_notes = "Depth only. RGB images, ground-truth poses, Primesense and Canon data, and the train_kinect split are not collected."
+
+[[origins]]
+id = "cmp_tless"
+name = "T-LESS v2 dataset server (Center for Machine Perception, CTU Prague)"
+url = "http://ptak.felk.cvut.cz/darwin/t-less/v2/"
+type = "website"
+notes = "Apache directory listing of per-scene zips (2017-12-13). Each t-less_v2_test_kinect_NN.zip holds NN/rgb/0000-0503.png, NN/depth/0000-0503.png, NN/info.yml, NN/gt.yml."
+
+[[resources]]
+id = "test_kinect_members"
+origin = "cmp_tless"
+url = "http://ptak.felk.cvut.cz/darwin/t-less/v2/t-less_v2_test_kinect_{01..20}.zip"
+type = "file"
+version = "v2 zips dated 2017-12-13; per-scene Content-Length and ETag pinned in scripts/members.tsv (e.g. scene 01: 292,421,748 bytes, ETag 116e0074-56037e693abbb)"
+access = "HTTP byte-range GET of 300 individual zip members only (20 NN/info.yml + 280 NN/depth/VVVV.png). download.sh requires HTTP 206, an exact Content-Range whose total equals the pinned zip size, and the pinned ETag; it re-reads each local file header (name, method 8, sizes; local extra length re-read), inflates raw deflate, and checks uncompressed size and CRC32 against the pinned central-directory entry."
+size_bytes = 31912082
+sha256 = ""
+local_path = "downloads/cvut_tless_kinect2_tof_depth_frames_u16/"
+notes = "31,912,082 bytes of member ranges are transferred (the full 20 zips total 6,842,094,810 bytes). Integrity is pinned by CRC32 + sizes from each zip's central directory (scripts/members.tsv, re-derivable with discover.sh, which range-fetches only the last 80,000 bytes of each zip), not by SHA-256. Stored locally as the original member files <scene>/depth/VVVV.png and <scene>/info.yml."
+
+[local_paths]
+downloads = "downloads/cvut_tless_kinect2_tof_depth_frames_u16/"
+filtered = "filtered/cvut_tless_kinect2_tof_depth_frames_u16/"
+index = "index/cvut_tless_kinect2_tof_depth_frames_u16/"
+samples = "samples/cvut_tless_kinect2_tof_depth_frames_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/cvut_tless_kinect2_tof_depth_frames_u16/samples.jsonl"
+summary = "Range-fetch 14 evenly spaced Kinect v2 depth PNG members and the info.yml of each of the 20 T-LESS v2 test_kinect scene zips, strictly decode each 16-bit grayscale PNG with a pure-stdlib decoder, and emit one raw little-endian uint16 720x540 frame per view."
+deterministic_notes = "Selection: scenes 01..20 (all test scenes), views 0,36,72,...,468 of the 504 per scene (504 = 7 elevation rings x 72 azimuths, so each ring contributes two opposite azimuths); 280 frames. Consecutive views are near-duplicates, so even spacing is preferred to density. info.yml must list views 0..503 and give depth_scale 0.1 and mode 0 for every selected view; every PNG must be 720x540, bit depth 16, colour type 0, compression/filter method 0, non-interlaced, with valid chunk CRCs, contiguous IDAT, a complete zlib stream and filter types 0-4 only. Per-frame gates in build.sh and verify.sh: non-constant, zero fraction <= 0.8, >= 64 distinct values, nonzero values in 3000..65535, and >= 80% of gaps between consecutive distinct nonzero values equal to 10 or 11 with mean small-gap step in 10.1..10.45 (the ~10.27-code level lattice of this sensor/processing chain). Frames are written in table order (scene, view); output file names encode scene, view and shape. Floors: 280 samples x 388,800 values (median 388,800 >= 1,000)."
+
+[[series]]
+id = "kinect2_tof_depth_u16"
+description = "Kinect v2 time-of-flight depth frame of a cluttered tabletop scene, registered to the 720x540 RGB crop."
+semantic_meaning = "Per-pixel depth (distance along the optical axis) measured by a Microsoft Kinect v2 continuous-wave time-of-flight sensor and registered to the Kinect v2 RGB image grid, in units of 0.1 mm (info.yml depth_scale 0.1: millimetres = value x 0.1). Realized nonzero values are 4,864-30,202 (0.49-3.0 m) except one native 9-pixel (3x3) far-range block in each of three frames (31,834 in 09/0432, 32,666 in 10/0432, 62,048 in 16/0000), kept as stored. 0 = no measurement (invalid, occluded or unregistered pixel)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source PNG natively stores these uint16 values; decoding reverses only zlib, PNG row filters and big-endian byte order. Values are not divisible by 10 (~10% are); instead the distinct levels form a uniform quasi-lattice with step ~10.27 codes (consecutive levels differ by 10 or 11), consistent with integer-millimetre ToF depth rescaled by ~1.027 by the dataset's calibration/registration and stored at 0.1 mm. This is the dataset's own stored representation, not a local remap."
+source_resources = ["test_kinect_members"]
+source_format = "PNG, bit depth 16, colour type 0 (grayscale), non-interlaced, member <scene>/depth/<view>.png of t-less_v2_test_kinect_<scene>.zip"
+source_field = "Decoded 16-bit grayscale sample plane of the Kinect v2 depth image (depth in 0.1 mm per info.yml depth_scale)"
+filtered_input_path = "filtered/cvut_tless_kinect2_tof_depth_frames_u16/ingest_stats.json"
+filtering = "test_kinect split only, all 20 scenes, views 0,36,...,468 (14 per scene). All pixels of each selected frame are kept. RGB, gt.yml, Primesense, Canon, train_kinect and the other 490 views per scene are not taken."
+missing_value_policy = "No-measurement pixels are the native 0 value and are preserved in place (zero fraction is recorded per frame in samples.jsonl and ingest_stats.json). Any range/ETag/CRC/size mismatch, malformed or non-conforming PNG, depth_scale other than 0.1, constant frame, zero fraction > 0.8, implausible value range, or off-regime level lattice is fatal in build.sh and verify.sh; nothing is dropped or imputed."
+conversion = "Inflate concatenated IDAT, reverse per-row PNG filters (None/Sub/Up/Average/Paeth, bpp 2), swap 16-bit big-endian samples to little-endian, and write the 540x720 raster row-major as raw uint16 LE; one file per frame named scene<NN>_view<VVVV>_h540_w720_u16le.bin."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 depth raster"
+sample_geometry = "2d_raster"
+sample_rank = 2
+sample_axes = ["y", "x"]
+natural_record_kind = "tof_depth_camera_frame"
+sample_count = 280
+total_size_bytes = 217728000
+output_path = "samples/cvut_tless_kinect2_tof_depth_frames_u16/kinect2_tof_depth_u16/"

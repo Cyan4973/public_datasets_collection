@@ -1,0 +1,26 @@
+# Tor Project CollecTor Relay Extra-Info Descriptors (CC0): Per-Relay Daily Bandwidth-History Byte Totals (write-history, dirreq-write-history, ipv6-write-history; 86400 s intervals, 1024-byte multiples), UInt64
+
+- Candidate id: `tor_collector_relay_extrainfo_byte_history_u64`
+- Width: uint64
+- Quantity: Bytes a Tor relay reported writing in each 24-hour interval, as an unsigned 64-bit count. Three series, one per history line: write-history (all relayed traffic), dirreq-write-history (directory-request traffic) and ipv6-write-history. Values are exact multiples of 1024 and range from about 1e6 to 1.1e13 bytes per day.
+- Source: https://collector.torproject.org/archive/relay-descriptors/extra-infos/
+- Resources: https://collector.torproject.org/archive/relay-descriptors/extra-infos/extra-infos-2026-10.tar.xz, https://collector.torproject.org/archive/relay-descriptors/extra-infos/extra-infos-2026-11.tar.xz, https://collector.torproject.org/archive/relay-descriptors/extra-infos/extra-infos-2019-06.tar.xz, https://metrics.torproject.org/about.html
+- License: CC0 1.0 (Tor Metrics data)
+- License evidence: https://metrics.torproject.org/about.html
+- License quote: Data on this site is freely available under a CC0 no copyright declaration: To the extent possible under law, the Tor Project has waived all copyright and related or neighboring rights in the data. Graphs are licensed under a Creative Commons Attribution 3.0 United States License.
+- Natural record: One monthly CollecTor archive, extra-infos-YYYY-MM.tar.xz: all relay extra-info descriptors published that month, about 200 MB xz. A sample is one month. Each series is that month's de-duplicated per-relay daily values, relays in fingerprint order, chronological within each relay.
+- Estimated samples: 16
+- Estimated primary values: 11,000,000
+- Estimated download bytes: 3,300,000,000
+- Estimated primary bytes: 88,000,000
+- Decode path: download.sh: curl -fL -C - --retry 10 --speed-limit 1024 --speed-time 120 of about 16 monthly tar.xz archives (for example every 4th month, 2021-07 to 2026-07), pinned by size. Python stdlib: stream tarfile mode 'r|xz'; never extract to disk. Parse lines like 'write-history YYYY-MM-DD HH:MM:SS (86400 s) v1,...,vn' and keep only '(86400 s)' lines. The relay fingerprint comes from the 'extra-info <nick> <FP>' line; value i of n gets slot end time = end - (n-1-i)*86400. De-duplicate on (FP, slot end), since successive descriptors repeat about 4 of their 5 values. Emit little-endian uint64. Validate that every value is a multiple of 1024 and below 2^63.
+- Novelty kind: new_source
+- Measurement type: network_relay_traffic_volume
+- Instrument line: tor_relay_rephist_bandwidth_accounting
+- Archive collection: collector.torproject.org/archive/relay-descriptors
+- Novelty evidence: novelty.py --url collector.torproject.org/... --terms torproject extra-info 'relay bandwidth': no recipe, registry or downstream matches. The only Tor attempt is tor_sbws_relay_measured_bandwidth_u32, rejected as a clone of CMS photons. That was a different quantity: scanner-measured mean throughput in bytes/s at 32 bits, not relay-reported daily byte totals. The nearest 64-bit family is cesnet_ts24_institution_traffic_bytes_u64 (traffic_counts, 10-minute per-institution time series). Tor values differ structurally: an exact 1024-byte lattice with the low 10 bits always zero, cross-relay daily totals over 7 orders of magnitude, and relay-contiguous ordering.
+- Homogeneity: One unit (bytes per 86400 s interval), one reporting process (tor rep_hist accounting) and one population (public relays). Older archives mix 900 s and 14400 s interval lines: 2016-06 showed 14400 s (722) and 900 s (414) lines, and 2018-06 showed 86400 s (708), 14400 s (214) and 900 s (40). Those intervals must be dropped and only '(86400 s)' lines kept. Prefer 2020 and later archives; 2026-10 was entirely 86400 s in the probe. read-history is deliberately excluded as a near-duplicate sibling of write-history. Bridge descriptors are excluded (a different population).
+- Risks: (1) Download-heavy: about 200 MB xz per month for about 5.5 MB kept. No leaner per-relay source exists (Onionoo histories are normalized), and about 88 MB of kept signal is adequate. Stay within the 5 GB cap and stream rather than extract. (2) Strict v2 may still pair write-history with CESNET bytes, though the 1024 lattice and cross-sectional ordering should separate them. (3) dirreq-write and ipv6-write may be flagged as siblings of write; drop them if so. (4) Skipping de-duplication would inflate compressibility artificially through the repeated overlapping values. (5) Relay fingerprints and nicknames are public relay identifiers and are not emitted.
+- Probe evidence: 2026-12-19: the directory listing is live (extra-infos-2026-10.tar.xz 196M, 2026-11 201M, 2026-12 89M partial; 2019-06 184M). A 2 MB range prefix of 2026-10 decompressed with stdlib lzma to 8.99 MB, holding 9,446 history lines, all '(86400 s)'. write-history: n=13,237, max 11,066,197,056,512, median 3.1e11, 90.2% above 2^32, 100% multiples of 1024. 2019-06 prefix: n=20,666, max 5.74e12, 34% above 2^32, 100% multiples of 1024.
+
+Proposed by the autocollect scout on 2026-12-19 (transcript `.data/pipeline/logs/scout_64bit/scout.20261219_174545_191840.jsonl`).

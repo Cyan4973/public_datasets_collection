@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "xatu_execution_erc20_usdc_transfer_value_u64"
+name = "ethPandaOps Xatu Canonical Execution ERC-20 Transfers: Ethereum Mainnet USDC Transfer Amounts (1e-6 USDC base units, uint64), One 1000-Block Partition per Sample, 2020-2026"
+description = "The amount of every ERC-20 Transfer event emitted by the Circle USDC token contract (FiatTokenProxy 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48) on Ethereum mainnet, in token base units (USDC has 6 decimals, so 1 = 0.000001 USDC), from the ethPandaOps Xatu public parquet export of table canonical_execution_erc20_transfers (CC BY 4.0). One sample per upstream 1000-block partition file (about 3.3-3.7 hours of chain time): the USDC transfer amounts of those blocks in on-chain (block_number, log_index) order, as little-endian uint64. 302 partitions, one every 50,000 blocks from block 11,000,000 (2020-10) to 26,400,000 (2026-11), fetched by footer-driven HTTP range projection of only the updated_date_time, block_number, log_index, erc20 and value column chunks. Other tokens are excluded by design (one contract, one unit lattice)."
+homepage = "https://github.com/ethpandaops/xatu-data"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://github.com/ethpandaops/xatu-data/blob/master/README.md#license"
+citation = "ethPandaOps, Xatu data (mainnet canonical_execution_erc20_transfers), https://github.com/ethpandaops/xatu-data, CC BY 4.0."
+notes = "The xatu-data README states 'This work is licensed under CC BY 4.0' and, in its License section, 'Code: MIT; Data: CC BY (https://creativecommons.org/licenses/by/4.0/deed.en)' (re-read 2026-12-20). The schema page schema/canonical_execution_.md documents the exact data.ethpandaops.io/xatu/NETWORK/databases/default/canonical_execution_erc20_transfers/1000/CHUNK_NUMBER.parquet objects fetched here. Same host, publisher and license as the accepted xatu_beacon_validator_balances_gwei_u64, xatu_beacon_withdrawal_amount_gwei_u64, xatu_execution_block_base_fee_per_gas_wei_u64, xatu_execution_tx_gas_used_u32 and xatu_mev_relay_builder_bid_value_wei_u64 recipes (different tables and quantities). CC BY 4.0 permits redistribution and derivative use with attribution."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ethPandaOps public parquet bucket (Cloudflare, anonymous, Range-capable). Only the updated_date_time, block_number, log_index, erc20 (token contract address) and value column chunks are fetched; from/to addresses and transaction hashes are never downloaded. Only the amounts are emitted."
+usage_notes = "Public blockchain event data (token amounts of public ERC-20 Transfer logs). No addresses, hashes or identifiers are emitted."
+
+[[origins]]
+id = "ethpandaops_xatu"
+name = "ethPandaOps Xatu public parquet exports"
+url = "https://github.com/ethpandaops/xatu-data/blob/master/schema/canonical_execution_.md#canonical_execution_erc20_transfers"
+type = "bucket"
+notes = "Exports of the Xatu ClickHouse table default.canonical_execution_erc20_transfers (a ReplacingMergeTree; the schema says to query it with FINAL) for mainnet, partitioned in chunks of 1000 blocks (availability listed as 0 to 26,660,000 on 2026-12-20). Files are 4-22 MB with one row group and ZSTD. Two export generations: ClickHouse v24.2 (updated_date_time UInt32 seconds, erc20 plain BYTE_ARRAY) and ClickHouse v25.3 re-exports (seen from chunk 22,200,000 on: updated_date_time TIMESTAMP(MILLIS), erc20 STRING). value is FIXED_LEN_BYTE_ARRAY(32) (UInt256, little-endian) in both. Upstream gaps of empty (383-byte) or partial exports were seen at 20,800,000-20,832,999, 23,100,000-23,125,999 and about 23,280,000-23,667,999 (about 2024-09, 2025-08 and 2025-09..10)."
+
+[[resources]]
+id = "canonical_execution_erc20_transfers_projection"
+origin = "ethpandaops_xatu"
+url = "https://data.ethpandaops.io/xatu/mainnet/databases/default/canonical_execution_erc20_transfers/1000/<CHUNK>.parquet"
+type = "other"
+version = "302 partitions pinned in partitions.tsv by content-length, ETag and Last-Modified (discover.sh, 2026-12-20)"
+access = "Public anonymous HTTPS with Range support. download.sh checks the HEAD size and ETag against the pins, then range-GETs the 8-byte trailer, the footer, and the updated_date_time, block_number, log_index, erc20 and value column chunks of every row group; whole files are never fetched."
+size_bytes = 499677704
+sha256 = ""
+local_path = "downloads/xatu_execution_erc20_usdc_transfer_value_u64/<CHUNK>/{tail8,footer,rg<k>.<column>}.bin"
+notes = "size_bytes is the planned projection from the pinned footers (partitions_footer.tsv: column chunks + footers + 8-byte trailers); the 302 remote objects total about 3.3 GB. Multipart ETags are not MD5s of the body, so integrity is size+ETag pin per object plus exact-length 206 responses plus full decode and semantic checks. Example pins: 11000000.parquet 7,700,640 B ETag 95817029bc41ef501f3978cf7e2eadb8; 26400000.parquet 21,033,220 B ETag b5e1b59af06e441fe6864a3727c03cb8-3."
+
+[local_paths]
+downloads = "downloads/xatu_execution_erc20_usdc_transfer_value_u64/"
+extracted = "extracted/xatu_execution_erc20_usdc_transfer_value_u64/"
+filtered = "filtered/xatu_execution_erc20_usdc_transfer_value_u64/"
+index = "index/xatu_execution_erc20_usdc_transfer_value_u64/"
+samples = "samples/xatu_execution_erc20_usdc_transfer_value_u64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/xatu_execution_erc20_usdc_transfer_value_u64/samples.jsonl"
+summary = "Check each pinned partition (size + ETag), range-fetch its parquet footer and the updated_date_time, block_number, log_index, erc20 and value column chunks, decode them with a pure-stdlib parquet reader (Thrift compact, ZSTD via compression.zstd, dictionary/PLAIN pages), de-duplicate rows on (block_number, log_index) keeping the newest updated_date_time, keep rows whose erc20 equals the exact lowercase USDC address, narrow each UInt256 value to uint64 (high 24 bytes must be zero), sort by (block_number, log_index) and write one little-endian uint64 file per partition."
+deterministic_notes = "Pinned: partitions.tsv (302 chunks). Selection rule in discover.sh: targets T_k = 11,000,000 + 50,000*k for k = 0..308; per target the first chunk C >= T_k whose export has a valid footer, >= 10,000 rows and block_number statistics spanning exactly C..C+999; a target with no such chunk within T_k..T_k+39,000 is skipped (7 targets, 23,300,000..23,600,000, fall in an upstream gap of empty exports); 5 targets moved by 1,000-33,000 blocks (11,750,000, 12,850,000, 14,500,000, 20,800,000, 23,100,000) and 23,650,000 moved to 23,668,000. Order: ascending (block_number, log_index), the on-chain log order. Duplicates: all rows (any token) are grouped on (block_number, log_index); the newest updated_date_time wins, duplicates with equal time must be identical (else fatal); dropped rows are counted per partition in the build log and filtered/<id>/ingest_stats.json (0 duplicate keys in all 302 realized partitions). USDC match is exact on the stored string (lowercase, 0x-prefixed, 42 chars); a case-variant match is fatal. A USDC value >= 2^64 is fatal (no clipping). A partition with fewer than 1,000 USDC transfers would be dropped and recorded (none dropped; realized minimum 3,986 at 17,150,000). Completeness proxies: footer block_number stats span C..C+999 and >= 900 of the 1000 blocks carry ERC-20 rows; author-phase cross-check against eth_getLogs (public RPC eth.drpc.org) matched every USDC Transfer (log_index and amount) of blocks 11,000,500, 16,000,777, 21,000,000, 22,150,500, 22,200,500, 23,950,123 and 26,400,500 exactly. verify.sh re-derives every sample with an independent single-pass newest-wins dictionary, per-block log_index walk and full 256-bit integer conversion, compares bytes, sha256 and index fields, manifest totals and ingest stats, and rejects samples with < 200 distinct values, any value filling >= 80% of a sample, < 10,000 distinct values overall, or below-floor output."
+
+[[series]]
+id = "usdc_transfer_value_u64"
+description = "Amount (USDC base units, 1e-6 USDC) of every USDC ERC-20 Transfer log in one 1000-block mainnet partition, in (block_number, log_index) order."
+semantic_meaning = "canonical_execution_erc20_transfers.value for erc20 = 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48: the uint256 amount field of the Transfer(from, to, value) event, in USDC's 6-decimal base unit. Includes payments, exchange deposits/withdrawals, DEX swap legs (multi-hop routes repeat identical or near-identical amounts in adjacent logs), mints/burns (transfers from/to the zero address) and zero-amount transfers (mostly address-poisoning spam: 7.5% of all values, arriving in waves; 35 partitions exceed 10% zeros and the worst, 22,300,000, has 64.3%). About 24.5% of amounts are whole-dollar multiples (1,000,000 units); per-partition maxima reach 42-50 bits (up to $780M) and 16.5% of all values exceed 2^32."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The on-chain type is uint256; 2^64 base units would be 18.4 trillion USDC, far above USDC's total supply (tens of billions), so uint64 is lossless for every real transfer (and any value >= 2^64 aborts the build). Xatu stores ClickHouse UInt256 as FIXED_LEN_BYTE_ARRAY(32) little-endian (confirmed on-chain, see deterministic_notes); the high 24 bytes are checked to be zero and the low 8 bytes are written unchanged as uint64. uint64 is the narrowest standard width: 16.5% of all realized values exceed 2^32 (maximum 50 bits)."
+source_resources = ["canonical_execution_erc20_transfers_projection"]
+source_format = "Apache Parquet (ClickHouse v24.2 / v25.3, ZSTD), Xatu table default.canonical_execution_erc20_transfers"
+source_field = "value"
+filtered_input_path = "filtered/xatu_execution_erc20_usdc_transfer_value_u64/"
+filtering = "302 pinned 1000-block partitions (11,000,000..26,400,999 with the gaps described in deterministic_notes); within each, all rows with erc20 == the USDC proxy address after de-duplication; nothing filtered by value (zero amounts kept). USDT, WETH and all other tokens are dropped: they are different unit lattices (USDT is a sibling 6-decimal stablecoin; 18-decimal tokens overflow uint64; spam tokens dominate counts)."
+missing_value_policy = "All five columns are REQUIRED (no nulls possible). Duplicate (block_number, log_index) rows are resolved by newest updated_date_time and counted; conflicting duplicates with equal time, a USDC value >= 2^64, a case-variant USDC address, a row outside the chunk, an incomplete-looking partition (< 900 blocks with ERC-20 rows, or footer block range not exactly C..C+999) or any decode error is fatal. A partition with < 1,000 USDC transfers is dropped as a whole and recorded. No values are imputed or clipped."
+conversion = "Thrift compact footer and page headers decoded; ZSTD pages decompressed with Python's compression.zstd; PLAIN dictionary page plus RLE_DICTIONARY data pages and PLAIN fallback pages (FLBA values are PLAIN). updated_date_time normalized to milliseconds (UInt32 seconds x 1000 in v24.2 exports, TIMESTAMP(MILLIS) in v25.3). Each 32-byte value read little-endian, high 24 bytes required zero. Rows sorted by (block_number, log_index) and packed as '<Q'. One file per partition: samples/<id>/usdc_transfer_value_u64/blocks_<CHUNK>.bin."
+numeric_kind = "uint"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous numeric array"
+sample_geometry = "per_partition_token_transfer_sequence"
+sample_rank = 1
+sample_axes = ["USDC Transfer log (block_number, log_index order)"]
+natural_record_kind = "xatu_1000_block_partition_file"
+sample_count = 302
+total_size_bytes = 61627176
+output_path = "samples/xatu_execution_erc20_usdc_transfer_value_u64/usdc_transfer_value_u64/"

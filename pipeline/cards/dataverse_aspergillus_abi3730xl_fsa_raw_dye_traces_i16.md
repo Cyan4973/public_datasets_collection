@@ -1,0 +1,26 @@
+# Harvard Dataverse 'Aspergillus Ethiopia Genetic Fingerprinting' (doi:10.7910/DVN/CXX0TG, CC0): ABI 3730xl Capillary-Electrophoresis Fragment-Analysis Raw Dye-Channel Traces (.fsa ABIF DATA1-DATA4, GS500(-250)ROX size standard) of 184 Aspergillus section Flavi isolates x 24 InDel markers, Native Big-Endian Int16, One .fsa Run per Sample
+
+- Candidate id: `dataverse_aspergillus_abi3730xl_fsa_raw_dye_traces_i16`
+- Width: int16
+- Quantity: Raw per-scan fluorescence intensity of capillary-electrophoresis fragment-analysis dye channels (ABIF tags DATA1..DATA4; DATA1 = labelled-amplicon sample dye, DATA4 = ROX GS500 size-standard ladder), ~6,700-7,200 scans per run. Recommended primaries: DATA1 (sample dye) and DATA4 (ladder) as two separate homogeneous series; DATA2/DATA3 are mostly spectral cross-talk (optional/omit). DATA5-8 (~460-535 values, run voltage/current/temperature/power telemetry) are auxiliary at most.
+- Source: https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/CXX0TG
+- Resources: https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/CXX0TG, https://dataverse.harvard.edu/api/access/datafile/4734772, https://dataverse.harvard.edu/api/access/datafile/4733364, https://dataverse.harvard.edu/api/access/datafile/4732166
+- License: CC0-1.0
+- License evidence: https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/CXX0TG
+- License quote: latestVersion.license = {"name": "CC0 1.0", "uri": "http://creativecommons.org/publicdomain/zero/1.0", "rightsIdentifier": "CC0-1.0"}; all 4,416 .fsa files restricted=false
+- Natural record: One ABIF .fsa file = one capillary injection of one isolate x one marker (one well of a 384 plate) on an ABI 3730xl (MODL '3730', HCFG 3730xl, run module GM50_2kv_10sec), 4 raw dye channels of equal length (Scan tag 6,711-7,211)
+- Estimated samples: 4,416
+- Estimated primary values: 61,000,000
+- Estimated download bytes: 286,405,798
+- Estimated primary bytes: 122,000,000
+- Decode path: curl each file via /api/access/datafile/{id} (ids, filenames and MD5s pinned from the dataset JSON). Pure-stdlib ABIF parse: check magic 'ABIF', read root dir entry at bytes 6..34 (struct '>4sihhiiii'), iterate 28-byte directory entries; for tag ('DATA',n) elemtype 4 (short) read count big-endian int16 at dataoffset; emit DATA1 and DATA4 as little-endian int16 per file. Verified on 3 files: DATA1..4 n=6711/6712/7211, DATA4 max 32767 (ladder saturation), StdF 'GS500(-250)ROX', DySN 'Any4Dye-HDR'.
+- Novelty kind: new_quantity
+- Measurement type: capillary_electrophoresis_fragment_trace
+- Instrument line: Applied Biosystems 3730xl DNA Analyzer (96-capillary, GM50_2kv_10sec run module), 4-dye fragment analysis with GS500(-250)ROX size standard
+- Archive collection: harvard_dataverse
+- Novelty evidence: novelty.py --terms aspergillus CXX0TG 3730xl: no matches in recipes, registry, ledger or downstream; --type capillary_electrophoresis_fragment_trace: 0 same-type families. The nearest local family is zenodo_sanger_abif_i16 (Sanger *processed* basecalling traces DATA9-12, dense regular peaks every ~12 scans). This material is raw (DATA1-4) fragment-sizing traces: long near-zero baseline with sparse allele/stutter peaks, primer-front, and a fixed 16-peak ROX ladder. Different statistics and different assay. Harvard Dataverse URL matches are only the generic /api/access/datafile path shared by other dataverse recipes.
+- Homogeneity: One instrument (ABI 3730xl, one serial MOJO2-1526-004 in probe), one run module, one size standard (GS500(-250)ROX), one dye set, one lab and project. Keep one series per dye channel (sample dye vs ladder are distinct regimes); never interleave channels. Probe files: DATA1 zlib 2.2-2.3x, delta entropy 4.7-4.9 bits, baseline offset -35..0 with peaks to 6.8k-20k; DATA4 zlib ~2.3x, saturating ladder peaks at 32767.
+- Risks: (1) Strict v2 might find DATA1 close to the Sanger processed-trace family or another spiky int16 family; the sparse-peak flat-baseline regime argues against it, but it is untested. (2) The DATA4 ladder is nearly the same motif in every run, which compresses well; the judge may question it as a near-duplicate series. Keep it only if the gate rates it distinct, otherwise DATA1 alone (~30M values, ~61 MB) suffices. (3) 4,416 separate HTTP requests to Harvard Dataverse (each redirects to a signed S3 URL); needs retry/backoff and MD5 checks from the dataset JSON. (4) Filenames have one 'Afc' vs 'AfC' case variant (184 files); harmless. (5) Some runs may be failed or empty injections (all-baseline DATA1); keep them verbatim as natural records unless degenerate.
+- Probe evidence: 2026-12-20: dataset JSON API 200 (CC0 1.0, version 1, 4,417 files = 4,416 .fsa + 1 .tab, 286,405,798 bytes, .fsa sizes 63,802-68,756 B, median 63,902). Range GET works on /api/access/datafile (206 via S3 redirect). Fetched 3 .fsa files (68,550 / ~64 KB each): ABIF magic OK, MODL 3730, Scan 7211/6711/6712, StdF GS500(-250)ROX, per-channel stats computed with a pure-stdlib parser (/tmp/autocollect/abif.py).
+
+Proposed by the autocollect scout on 2026-12-20 (transcript `.data/pipeline/logs/scout_16bit/scout.20261220_005453_406340.jsonl`).

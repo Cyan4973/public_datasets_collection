@@ -1,0 +1,26 @@
+# OSTM/Jason-2 Poseidon-3 Final GDR (Version d, NOAA NCEI): 20 Hz Ku-Band Corrected Altimeter Range per Pass (range_20hz_ku, 1e-4 m Fixed-Point with 1,300 km Offset), Native Int32
+
+- Candidate id: `ncei_jason2_gdr_d_ku_20hz_altimeter_range_i32`
+- Width: int32
+- Quantity: Ku-band corrected altimeter range in 20 Hz measurements, satellite to surface (m). Stored as native netCDF int32 counts of 0.1 mm above a 1,300,000 m add_offset, with _FillValue 2147483647 over land, ice and other invalid measurements.
+- Source: https://www.ncei.noaa.gov/archive/accession/OSTM-Jason2-xGDR
+- Resources: https://www.ncei.noaa.gov/data/oceans/jason2/gdr/gdr/, https://www.ncei.noaa.gov/data/oceans/jason2/gdr/gdr/cycle100/JA2_GPN_2PdP100_050_20110322_144839_20110322_154452.nc, https://www.ncei.noaa.gov/data/oceans/jason2/README, https://www.ncei.noaa.gov/metadata/geoportal/rest/metadata/item/gov.noaa.nodc:OSTM-Jason2-xGDR/xml
+- License: LicenseRef-NOAA-NCEI-Public-Access (accessLevel: public, no use constraints, citation requested; same terms as the accepted ncei_jason3_sgdr_ku_power_waveform_i32)
+- License evidence: https://www.ncei.noaa.gov/metadata/geoportal/rest/metadata/item/gov.noaa.nodc:OSTM-Jason2-xGDR/xml
+- License quote: accessLevel: public ... Cite as: NOAA/NESDIS Office of Satellite and Product Operations; NOAA/NESDIS Office of Satellite Data Processing and Distribution (2008). OSTM/Jason-2 Level-2 Geophysical Data Records (GDR), 2008 to 2019. (Other constraints contain only the use and distribution liability disclaimers.)
+- Natural record: One GDR pass file (JA2_GPN_2PdP<cycle>_<pass>_*.nc, one half orbit of about 56 min): the whole range_20hz_ku variable [time x meas_ind=20], about 3,272 x 20 = 65,440 int32 values, in native C order.
+- Estimated samples: 1,016
+- Estimated primary values: 66,500,000
+- Estimated download bytes: 470,000,000
+- Estimated primary bytes: 266,000,000
+- Decode path: The files are netCDF-3 classic (magic 'CDF\x01', verified). range_20hz_ku is a non-record variable stored as a contiguous big-endian int32 block whose begin offset and vsize come from the header. Per pass: (1) range GET the header (first ~200 KB; parse it with a ~60-line stdlib netCDF-3 header parser, written and tested in /tmp during probing); (2) range GET exactly [begin, begin+vsize) and assert the length; (3) struct-unpack '>i' and write little-endian int32 unchanged, keeping _FillValue 2147483647 as documented. Pin size, Last-Modified and SHA-256 per file. Alternative: whole-file GETs of ~6.4 MB each for fewer passes.
+- Novelty kind: new_quantity
+- Measurement type: radar_altimeter_range
+- Instrument line: jason2_poseidon3_altimeter
+- Archive collection: ncei_oceans_jason2_gdr
+- Novelty evidence: novelty.py --url www.ncei.noaa.gov/data/oceans/jason2/gdr/gdr/ gave same_path matches only to other NCEI ocean products: ncei_jason3_sgdr_ku_power_waveform_i32 (a different mission, product and quantity: 104-gate waveform power) and a GHRSST recipe. The terms jason2/altimeter_range/range_20hz_ku had no matches in recipes, registry, ledger or downstream. --type radar_altimeter_range returned no members. The vocabulary has radar_altimeter_waveform but no altimeter-range type.
+- Homogeneity: One mission (Jason-2), one product version (Final GDR 'd' under gdr/gdr/; do not mix the gdr_c or gdr_f directories), one variable, one fixed-point lattice (scale 1e-4 m, offset 1.3e6 m). Suggested: 4 complete cycles spread over the mission (e.g. 020, 100, 180, 260; 254 passes each), all from the GDR-D directory.
+- Risks: (1) Same-archive objection: the accepted Jason-3 S-GDR waveform recipe also comes from NCEI ocean altimetry. Rebuttal: different satellite, different product (GDR vs S-GDR), different files and a different quantity. (2) Fill fraction is about 30% on the probed pass (land and ice), in long runs. That is within limits but the judge may want fills documented or dropped: keep the native sentinel and record its fraction, or drop fill-only rows consistently. (3) Strict v2: this is a smooth orbit-driven series spanning ~4e8 counts within one pass (all 4 bytes vary), plus 20 Hz ocean noise of thousands of counts and land retracker jumps. It differs from offset-inflated station series because the upper bytes change within every sample. Untested. (4) NCEI pages warn of migration outages, so keep a transient-retry policy.
+- Probe evidence: 2026-12-20: The listing of https://www.ncei.noaa.gov/data/oceans/jason2/gdr/gdr/ shows cycle000/ through later cycles. HEAD on cycle100 pass 050 returned 200 with Content-Length 6,355,540. A 200 KB head range GET starts with magic 'CDF\x01'. The parsed header gives dims time=3272, meas_ind=20; range_20hz_ku has type int, add_offset 1300000.0, scale_factor 0.0001, _FillValue 2147483647, vsize 261,760, begin 1,784,556. A range GET of exactly those 261,760 bytes decoded to 65,440 values: 19,856 fill, valid min 395,135,399 and max 559,021,513, median |delta| 5,788, 45,571 distinct. The ISO record gov.noaa.nodc:OSTM-Jason2-xGDR gives accessLevel public plus citation and liability text only.
+
+Proposed by the autocollect scout on 2026-12-20 (transcript `.data/pipeline/logs/scout_32bit/scout.20261219_234939_887941.jsonl`).

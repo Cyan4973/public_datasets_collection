@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "nasa_firms_modis_c61_country_fire_radiative_power_f32"
+name = "NASA FIRMS MODIS Active-Fire Detections: Per-Detection Fire Radiative Power Float32 (Country-Year, 2001-2017)"
+description = "Per-detection MODIS (Terra+Aqua) active-fire Fire Radiative Power in MW, taken from the NASA FIRMS standard-processing country yearly summary archives for the 17 complete years 2001-2017 that all carry the single FIRMS version string 6.2. One sample is the complete frp column of one country-year CSV in file order, for every country-year with at least 5,000 detections."
+homepage = "https://firms.modaps.eosdis.nasa.gov/country/"
+
+[license]
+name = "Creative Commons Zero 1.0 Universal (NASA Earth science data, no use restriction marked)"
+spdx = "CC0-1.0"
+url = "https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-guidance"
+citation = "We acknowledge the use of data and/or imagery from NASA's Fire Information for Resource Management System (FIRMS) (https://earthdata.nasa.gov/firms), part of NASA's Land, Atmosphere Near real-time Capability for Earth observations (LANCE) (https://earthdata.nasa.gov/lance) and NASA's Earth Science Data and Information System (ESDIS). Underlying product: MODIS Collection 6/6.1 MCD14ML standard monthly fire location product, MODIS Fire Team, University of Maryland (Giglio et al., MODIS Active Fire User Guide)."
+notes = "License chain, fetched 2026-12-19 with a browser user agent (earthdata.nasa.gov returns 403 to non-browser agents): (1) NASA Earthdata Data Use Guidance: 'Unless the content is marked with a use restriction or license, data provided from a NASA-led mission are licensed as Creative Commons Zero (CC0). While there are no restrictions on the use of these data, data users are very strongly urged to cite the data used in their work products.' (2) The FIRMS AttributesReadme.txt shipped with the country archive (https://firms.modaps.eosdis.nasa.gov/data/country/AttributesReadme.txt) says 'NASA promotes the full and open sharing of all data with the research and applications communities, private industry, academia, and the general public' and requests that redistributors follow the FIRMS citation guidelines and replicate or link the disclaimer; it marks no use restriction or license. (3) The FIRMS tool page (https://www.earthdata.nasa.gov/data/tools/firms) says 'NASA supports full and open sharing of data. We ask that if you provide FIRMS data to a third party, you follow the guidelines below' and gives the acknowledgment text reproduced in `citation`. MODIS on Terra/Aqua is a NASA-led mission. The same CC0 chain is used by the accepted modis_active_fire_mask_u8 and mpc_modis_mod13a1_ndvi_i16 recipes. Disclaimer: data are provided 'as is' by NASA/GSFC ESDIS (full text in AttributesReadme.txt)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NASA FIRMS server (firms.modaps.eosdis.nasa.gov), anonymous HTTPS; satellite thermal-anomaly detections, no personal data."
+usage_notes = "CC0 NASA mission data; keep the FIRMS acknowledgment and disclaimer link when redistributing."
+
+[[origins]]
+id = "nasa_firms_country"
+name = "NASA LANCE FIRMS Country Yearly Summary archive (MODIS, standard processing)"
+url = "https://firms.modaps.eosdis.nasa.gov/country/"
+type = "data_portal"
+notes = "The page states 'Dataset is based on Standard Processing (SP)'. The machine-readable listing https://firms.modaps.eosdis.nasa.gov/data/country/yearly_summary_files.txt enumerates every per-country CSV and per-year zip with byte sizes; the data directory itself has no HTML index."
+
+[[resources]]
+id = "firms_modis_yearly_country_zips_2001_2017"
+origin = "nasa_firms_country"
+url = "https://firms.modaps.eosdis.nasa.gov/data/country/zips/modis_{2001..2017}_all_countries.zip"
+type = "archive"
+version = "FIRMS MODIS country yearly summaries, objects last-modified 2025-06-23; per-row version string '6.2' (standard processing, no NRT/RT/URT suffix) for every year 2001-2017"
+access = "Direct anonymous HTTPS download, 17 zips."
+size_bytes = 1345324020
+sha256 = ""
+local_path = "downloads/nasa_firms_modis_c61_country_fire_radiative_power_f32/"
+notes = "Per-year exact byte size, MD5, central-directory entry count, CSV member count and CSV uncompressed total are pinned in scripts/resources.tsv. The MD5 values are the server ETags; on 2026-12-19 the ETag of modis_2001_Canada.csv (861d5f5d049c34cad6b1ee526d66e81b) was confirmed equal to the MD5 of the downloaded object, so download.sh checks md5sum against them. Local SHA-256 digests are written to downloads/<id>/SHA256SUMS.local by download.sh. 2000 is excluded (partial year, Terra only from November); 2018-2022 carry version '6.03' and 2023+ '61.03' and are excluded to keep one processing version. Within 2001-2017 a few small members carry '6.03' on every row (in 2001: Morocco 101 rows, Somalia 222 rows); those whole members are excluded and only members whose rows are all '6.2' are emitted. VIIRS archives in the same directory are not fetched."
+
+[local_paths]
+downloads = "downloads/nasa_firms_modis_c61_country_fire_radiative_power_f32/"
+filtered = "filtered/nasa_firms_modis_c61_country_fire_radiative_power_f32/"
+index = "index/nasa_firms_modis_c61_country_fire_radiative_power_f32/"
+samples = "samples/nasa_firms_modis_c61_country_fire_radiative_power_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nasa_firms_modis_c61_country_fire_radiative_power_f32/samples.jsonl"
+summary = "Download 17 pinned FIRMS MODIS yearly all-countries zips, stream every country CSV member from the zip, validate every row (one version per member, only '6.2' members emitted, MODIS, Terra/Aqua, in-year date, type 0-3, frp on the 0.1 decimal lattice), and emit the frp column of each country-year with at least 5,000 detections as one raw little-endian float32 sample in file order."
+deterministic_notes = "Scope fixed to years 2001-2017 and the row floor ROW_FLOOR = 5000 detections per country-year CSV (fixed in build_frp.py and verify_frp.py; below-floor members are listed per year in filtered/<id>/ingest_stats.json). Member names come from the zip central directory and are processed in central-directory order; sample files are named after the member (modis_<yyyy>_<Country>.bin). Any row violating the validity rules in any member of any pinned zip (including below-floor members) aborts the build. verify.sh re-derives every sample with an independent line-split, integer-tenths parser and requires byte equality, the exact qualifying member set, finite 0.1-lattice stored values, per-sample negative_count, non-constant series, unique payloads, the repository floors, and the manifest counts."
+
+[[series]]
+id = "modis_fire_radiative_power_mw_f32"
+description = "MODIS active-fire pixel Fire Radiative Power (MW), one country-year of detections per sample."
+semantic_meaning = "Pixel-integrated fire radiative power in megawatts of each MODIS ~1 km active-fire detection (Terra and Aqua, MCD14ML standard monthly fire location product as redistributed by FIRMS), for all detections FIRMS assigns to one country in one calendar year, in the archive's row order (acquisition-date order). Heavy-tailed, almost entirely non-negative (4 of 74,696,618 emitted values are negative source values, retrieval artifacts kept verbatim), reported with at most one decimal (0.1 MW lattice)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source stores FRP as decimal text with at most one fractional digit; float32 is the narrowest IEEE format that represents its dynamic range (0 to several thousand MW) at 0.1 MW resolution (binary16 round-trips only about 20% of values). No scaling, sorting or filtering of rows."
+source_resources = ["firms_modis_yearly_country_zips_2001_2017"]
+source_format = "zip_of_csv"
+source_field = "modis/<yyyy>/modis_<yyyy>_<Country>.csv column frp"
+filtered_input_path = "filtered/nasa_firms_modis_c61_country_fire_radiative_power_f32/ingest_stats.json"
+filtering = "All CSV members of the 17 pinned zips are parsed and validated; members with fewer than 5,000 data rows are not emitted (logged in ingest_stats.json). All rows of a qualifying member are kept, including every hotspot type (0 vegetation fire, 1 volcano, 2 other static land source, 3 offshore) and both satellites, in file order. brightness, confidence, bright_t31 and the other columns are not emitted."
+missing_value_policy = "No missing values are expected. A blank, non-decimal, negative-zero or more-than-one-decimal frp, a row with other than 15 fields, a member whose rows do not all share one version string, an instrument other than MODIS, a satellite other than Terra/Aqua, an acq_date outside the zip year, or a type code outside 0-3 is fatal for the whole build and for verify. Negative frp values are not missing values: the source contains exactly 4 in the emitted members (Brazil 2007 -21, Russian_Federation 2012 -21.8, Australia 2013 -0.9, United_States 2013 -59.2; MODIS FRP is background-subtracted, so rare negative retrievals occur). They are kept verbatim, counted per sample as negative_count in the index, listed in ingest_stats.json, and verify recomputes the count and fails if more than 100 appear."
+conversion = "Python csv reader over the zip member (ASCII); frp text -> float() (correctly rounded binary64) -> C float via array('f') (round-to-nearest binary32); written as raw little-endian float32 in source row order, one file per country-year member. verify.sh recomputes each value as struct.pack('<f', tenths/10) from an integer-tenths parse and requires byte equality."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 array"
+sample_geometry = "country_year_detection_sequence"
+sample_rank = 1
+sample_axes = ["detection"]
+natural_record_kind = "firms_modis_country_year_detection_csv"
+sample_count = 1109
+total_size_bytes = 298786472
+output_path = "samples/nasa_firms_modis_c61_country_fire_radiative_power_f32/modis_fire_radiative_power_mw_f32/"

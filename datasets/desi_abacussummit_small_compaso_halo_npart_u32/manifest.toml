@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "desi_abacussummit_small_compaso_halo_npart_u32"
+name = "AbacusSummit Small-Box CompaSO L1 Halo Particle Counts at z=0.5 (UInt32)"
+description = "Native little-endian uint32 CompaSO L1 halo particle counts (halo_info column N; halo mass in units of the 2.109e9 Msun/h particle mass, minimum 35) of 30 AbacusSummit_small_c000 Planck2018 500 Mpc/h simulation boxes (independent phases ph3000..ph4999) at z=0.500, decoded from the abacusutils blosc/zstd ASDF block, one sample per box."
+homepage = "https://abacussummit.readthedocs.io/en/latest/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://data.desi.lbl.gov/doc/acknowledgments/"
+citation = "Maksimova et al. (2021), MNRAS 508, 4017, 'AbacusSummit: a massive set of high-accuracy, high-resolution N-body simulations'; Garrison et al. (2021), MNRAS 508, 575, 'The abacus cosmological N-body code'; Hadzhiyska et al. (2022), MNRAS 509, 501, 'CompaSO: A new halo finder for competitive assignment to spherical overdensities'. Include the DESI acknowledgment text from https://data.desi.lbl.gov/doc/acknowledgments/."
+notes = "The files are served by the DESI public data portal (data.desi.lbl.gov/public/cosmosim/AbacusSummit/), whose license page states: 'The Dark Energy Spectroscopic Instrument (DESI) data are licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0) ... Users are free to share, copy, redistribute, adapt, transform, and build upon the DESI data available through this website for any purpose, including commercially'. This is the portal's site-wide grant; the AbacusSummit documentation itself only asks for the citations above and the OLCF Constellation DOI page (10.13139/OLCF/1811689) states no separate license. Changes made here: the ASDF/blosc/zstd compressed column is decoded to raw little-endian uint32; values unchanged. download.sh re-checks the license statement."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official AbacusSummit data products on the DESI public portal at NERSC (data.desi.lbl.gov), anonymous HTTPS byte ranges of the pinned halo_info_000.asdf files only."
+usage_notes = "Cosmological N-body simulation halo catalogs; no personal data."
+
+[[origins]]
+id = "desi_cosmosim_abacussummit_small"
+name = "AbacusSummit 'small' simulation boxes on the DESI public cosmosim portal"
+url = "https://data.desi.lbl.gov/public/cosmosim/AbacusSummit/small/"
+type = "data_portal"
+version = "AbacusSummit small boxes, halo_info files dated 2020-09; listing of 1,883 boxes ph3000..ph4999 on 2026-12-20"
+notes = "Each AbacusSummit_small_c000_phNNNN is an independent random-phase realisation of the c000 (Planck2018) cosmology: 500 Mpc/h box, 1728^3 particles, particle mass 2.109e9 Msun/h. Some boxes lack outputs at some redshifts (e.g. ph4515, ph4583, ph4722 have no z0.500 halos) and are skipped by discover.sh."
+
+[[resources]]
+id = "abacussummit_small_z0500_halo_info_n_blocks"
+origin = "desi_cosmosim_abacussummit_small"
+url = "https://data.desi.lbl.gov/public/cosmosim/AbacusSummit/small/<box>/halos/z0.500/halo_info/halo_info_000.asdf"
+type = "shard"
+version = "files last modified 2020-09-14/15 (pinned per box in sources.tsv)"
+access = "Anonymous HTTPS byte-range GETs (HTTP 206). Per box: the ASDF YAML tree [0, tree_bytes+4), the '#ASDF BLOCK INDEX' tail, and the complete ASDF block of data.N (source 7: 54-byte block header + blsc payload, ~7.0 MB). File size, Last-Modified, tree SHA-256, index SHA-256, N block offset/length/used/data_size and the ASDF block MD5 are pinned in sources.tsv."
+size_bytes = 210932198
+sha256 = ""
+local_path = "downloads/desi_abacussummit_small_compaso_halo_npart_u32/"
+notes = "Whole files are ~1.21 GB each; only ~7.03 MB per box is fetched. The per-directory checksums.crc32 (whole-file CRC32, recorded in sources.tsv for reference) cannot check byte ranges; instead the N block is decoded at download time and the MD5 of the decoded uint32 array must equal the ASDF block-header checksum (verified empirically: the ASDF checksum covers the decoded bytes, not the compressed payload). Range bytes = 30 x (tree + 4 + index + N block) = 210,932,198."
+
+[[resources]]
+id = "desi_license_page"
+origin = "desi_cosmosim_abacussummit_small"
+url = "https://data.desi.lbl.gov/doc/acknowledgments/"
+type = "file"
+version = "fetched at download time"
+access = "Direct public download; must contain the CC BY 4.0 statement."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/desi_abacussummit_small_compaso_halo_npart_u32/acknowledgments.html"
+notes = "License evidence only; live HTML, content not pinned."
+
+[local_paths]
+downloads = "downloads/desi_abacussummit_small_compaso_halo_npart_u32/"
+filtered = "filtered/desi_abacussummit_small_compaso_halo_npart_u32/"
+index = "index/desi_abacussummit_small_compaso_halo_npart_u32/"
+samples = "samples/desi_abacussummit_small_compaso_halo_npart_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/desi_abacussummit_small_compaso_halo_npart_u32/samples.jsonl"
+summary = "Range-fetch the data.N ASDF block of halo_info_000.asdf at z0.500 for 30 evenly spaced AbacusSummit small boxes, decode the abacusutils blosc1/zstd/byte-shuffle framing with pure stdlib Python (compression.zstd), validate against the ASDF block MD5, and emit each box's full N column as one raw little-endian uint32 sample."
+deterministic_notes = "sources.tsv (made by discover.sh, metadata-only) fixes 30 boxes taken evenly over the sorted list of 1,883 small boxes (index k*1882/29, skipping boxes without a single halo_info_000.asdf at z0.500), with per-box file size, Last-Modified, tree/index SHA-256, N source (7), n_halos, block offset/length, used/data size and ASDF block MD5. Every box has exactly one halo_info file at z0.500, so a sample is the whole box. Halo order is the file order (CompaSO slab/cell order); no halo is dropped. build.sh and verify.sh read only local files. verify.sh re-derives every blosc stream from the stored samples by forward byte-shuffle and compares with the zstd-decompressed stream, checks MD5(sample) == ASDF checksum, min >= 35, max > 65535, >= 1000 distinct values, top value share < 80%, index fields and manifest totals. Realized: 30 samples, 186,948,271 values, 747,793,084 bytes, median 6,232,191.5 values per sample (upper-middle 6,232,743) (range 6,216,293-6,243,760)."
+
+[[series]]
+id = "compaso_l1_halo_npart_u32"
+description = "Number of simulation particles in each CompaSO L1 halo of one AbacusSummit small box at z=0.5, i.e. the halo mass in units of the fixed particle mass 2.109e9 Msun/h."
+semantic_meaning = "Per-halo particle count N of the CompaSO L1 (SO-like, density threshold ~258x mean at z=0.5) halos with at least MinL1HaloNP = 35 particles; a steep power-law halo mass function from 35 to a few times 1e5 particles. One cosmology (c000 Planck2018), one box size and resolution (500 Mpc/h, 1728^3), one redshift; samples differ only by the random phase of the initial conditions."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The ASDF ndarray is declared datatype uint32, byteorder little, shape [n_halos]. The stored bytes are exactly the decoded ASDF array (MD5 equal to the ASDF block checksum); only the blosc/zstd compression is removed."
+source_resources = ["abacussummit_small_z0500_halo_info_n_blocks"]
+source_format = "ASDF 1.0.0 ndarray block with abacusutils 'blsc' compression (u32 BE framed blosc1 chunks, zstd codec, byte shuffle typesize 4) in halo_info_000.asdf"
+source_field = "data.N (uint32 CompaSO L1 halo particle count, ASDF block source 7)"
+filtered_input_path = "filtered/desi_abacussummit_small_compaso_halo_npart_u32/ingest_stats.json"
+filtering = "All halos of each pinned box are kept in file order. Sibling columns (L0_N, L2_N, npoutA/B, ntaggedA/B, npstartA/B, id, float halo properties) are not fetched. Only z0.500 and only AbacusSummit_small_c000 boxes; base/high/huge boxes, other cosmologies and other redshifts are excluded."
+missing_value_policy = "The source has no missing values: every halo has N >= 35. A box with any value < 35 (including zero), a count different from the ASDF shape, an MD5 mismatch, a maximum <= 65535, fewer than 1000 distinct values or one value covering >= 80% of the sample is fatal in both build and verify."
+conversion = "Read the ASDF block header (magic, header_size 48, compression 'blsc', used/data size), then iterate frames [u32 BE length][blosc1 chunk]; per chunk parse the 16-byte header (flags 0x91: zstd, byte shuffle, no split), the u32 LE block-start table and per-block [i32 LE csize][zstd frame] streams (raw copy when csize equals the block size; memcpy flag and short final block handled), zstd-decompress, inverse byte-shuffle with typesize 4, concatenate, check length == 4*n_halos and MD5 == ASDF checksum, and write the bytes unchanged as one little-endian uint32 file per box."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 vector, one value per halo"
+sample_geometry = "halo_catalog_column_1d"
+sample_rank = 1
+sample_axes = ["halo"]
+natural_record_kind = "abacussummit_simulation_box_halo_catalog_at_one_redshift"
+sample_count = 30
+total_size_bytes = 747793084
+output_path = "samples/desi_abacussummit_small_compaso_halo_npart_u32/compaso_l1_halo_npart_u32/"

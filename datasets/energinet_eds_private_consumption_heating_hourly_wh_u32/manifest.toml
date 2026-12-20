@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "energinet_eds_private_consumption_heating_hourly_wh_u32"
+name = "Energinet Energi Data Service PrivateConsumptionHeatingHour: Danish Private-Household Hourly Electricity Consumption per Municipality x Housing x Heating Category (Integer Wh), UInt32"
+description = "DataHub smart-meter hourly electricity consumption of Danish private households aggregated per municipality x BBR housing category x BBR heating category (about 635-653 cells per hour), published by Energinet on Energi Data Service in kWh to exactly 0.001 kWh and stored as exact integer watt-hours. One uint32 sample per UTC calendar month, 2021-01 through 2024-12 (48 months), rows in the published time-major order."
+homepage = "https://www.energidataservice.dk/tso-electricity/PrivateConsumptionHeatingHour"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://www.energidataservice.dk/terms-and-conditions"
+citation = "Energinet, Energi Data Service, dataset PrivateConsumptionHeatingHour (Private Consumption per Housing and Heating Categories by Municipality and Hour), https://www.energidataservice.dk/tso-electricity/PrivateConsumptionHeatingHour, retrieved 2026-12."
+notes = "Energi Data Service terms and conditions: 'Data published on Energi Data Service is subject to the conditions of Creative Commons CC-BY 4.0. Users may copy, change and distribute data freely, even for commercial purposes.' The listed exceptions (Day-Ahead Prices, Elspot Prices, Imbalance Price, Gas Daily Balancing Price, Gas Monthly Neutral Price) do not include this dataset. Attribute Energinet / Energi Data Service."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Energinet public API (api.energidataservice.dk), anonymous. The publisher anonymises the aggregation (at least 20 meters per cell and a 60 % dominance rule, merging categories/municipalities otherwise), so no household-level data is present."
+usage_notes = "Public CC BY 4.0 aggregate statistics; attribute Energinet."
+
+[[origins]]
+id = "energi_data_service"
+name = "Energinet Energi Data Service API"
+url = "https://api.energidataservice.dk/"
+type = "api"
+notes = "Dataset metadata at https://api.energidataservice.dk/meta/dataset/PrivateConsumptionHeatingHour (datasetId 131, organisation dso-electricity, resolution PT1H, dataFrom 2021-01-01). The dataset was migrated to DataHub 3.0 on 2025-10-07; data may be revised up to 6 months back, so only months ending before 2025 are collected (final for more than 18 months at authoring)."
+
+[[resources]]
+id = "eds_private_consumption_heating_hour_monthly_csv"
+origin = "energi_data_service"
+url = "https://api.energidataservice.dk/dataset/PrivateConsumptionHeatingHour/download?format=csv&start=<YYYY-MM>-01T00:00&end=<next month>-01T00:00&timezone=UTC&columns=TimeUTC,MunicipalityCode,HousingCategory,HeatingCategory,ConsumptionkWh&sort=TimeUTC%20asc,MunicipalityCode%20asc,HousingCategory%20asc,HeatingCategory%20asc"
+type = "api_query_result"
+version = "48 UTC calendar months 2021-01 .. 2024-12 as served on 2026-12 (post DataHub 3.0 migration); list in months.tsv"
+access = "Anonymous HTTPS GET, one request per month; the API ignores Range and has no gzip, so each month (about 30 MB) is fetched whole."
+size_bytes = 1418533752
+sha256 = ""
+local_path = "downloads/energinet_eds_private_consumption_heating_hourly_wh_u32/<YYYY-MM>.csv"
+notes = "Per-month sha256 pins for all 48 months live in months.tsv (2021-01 = 3f7fafe3...a601 observed while probing 2026-12-20; the other 47 recorded from the driver download of 2026-12-20). size_bytes is the total of the 48 CSVs (1,418,533,752 bytes); there is no single-file sha256."
+
+[local_paths]
+downloads = "downloads/energinet_eds_private_consumption_heating_hourly_wh_u32/"
+filtered = "filtered/energinet_eds_private_consumption_heating_hourly_wh_u32/"
+index = "index/energinet_eds_private_consumption_heating_hourly_wh_u32/"
+samples = "samples/energinet_eds_private_consumption_heating_hourly_wh_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/energinet_eds_private_consumption_heating_hourly_wh_u32/samples.jsonl"
+summary = "Fetch one explicitly sorted, column-projected CSV per UTC month, validate it, and emit the ConsumptionkWh column in file order as exact integer Wh, little-endian uint32, one sample per month."
+deterministic_notes = "Request parameters are fixed: timezone=UTC (start/end are otherwise read as Danish local time), columns TimeUTC,MunicipalityCode,HousingCategory,HeatingCategory,ConsumptionkWh, sort TimeUTC asc, MunicipalityCode asc, HousingCategory asc, HeatingCategory asc. The published time-major row order (all ~640 cells of an hour, then the next hour) is kept, never re-sorted. Validation shared by download and build (scripts/eds_month.py): UTF-8 BOM and exact header; 5 fields per row; TimeUTC inside the month; MunicipalityCode 101..999; (TimeUTC, MunicipalityCode) non-decreasing and full 4-column key unique; every UTC hour of the month present; the last hour of the month has at least max(500, 0.95 x median) rows (truncation guard); earlier hours below that floor are published reduced-cell hours (e.g. 2021-09-07 22:00..2021-09-08 21:00 UTC has 306 coarser cells per hour, identical on repeated fetches) and are kept, but each needs >= 250 rows and at most 25 % of a month's hours may be reduced; ConsumptionkWh '^[0-9]+(,[0-9]+)?$' with zeros beyond the 3rd decimal and 0 <= Wh < 2^32 (exact published zeros, e.g. one cell-hour in 2021-05, are kept). Any violation rejects the month (no rows are dropped or imputed). verify.sh re-derives every sample with an independent csv/Decimal parser, byte-compares, checks pinned source sha256 values, index fields, manifest totals, >= 1000 distinct values per sample, >= 10 % of values above 65535 Wh, and pairwise-distinct sample hashes."
+
+[[series]]
+id = "eds_private_household_consumption_wh_u32"
+description = "Hourly metered electricity consumption of Danish private households, one municipality x housing category x heating category cell per value, integer Wh."
+semantic_meaning = "Sum of DataHub smart-meter hourly consumption of the private-household meters in one (municipality, BBR housing category, BBR heating category) cell for one UTC hour; values within a sample run over all cells of hour 1, then hour 2, ... of the month."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source publishes kWh with six decimal digits of which only the first three are ever non-zero (0.001 kWh = 1 Wh lattice, checked on every value); the integer Wh is the exact published value, not a rescaling choice."
+source_resources = ["eds_private_consumption_heating_hour_monthly_csv"]
+source_format = "Energi Data Service CSV export (semicolon-separated, UTF-8 BOM, decimal comma)"
+source_field = "ConsumptionkWh"
+filtered_input_path = "filtered/energinet_eds_private_consumption_heating_hourly_wh_u32/build_summary.json"
+filtering = "All rows of each of the 48 UTC months 2021-01 .. 2024-12, including anonymisation-merged cells (e.g. HeatingCategory '-'), which are the same quantity over a coarser cell."
+missing_value_policy = "None allowed: an empty, malformed, negative, off-lattice or out-of-range value, a missing hour, a last hour with fewer than max(500, 0.95 x median) rows, any hour with fewer than 250 rows, or more than 25 % reduced hours rejects the whole month in download, build and verify."
+conversion = "Strip BOM, split on ';', split ConsumptionkWh at the decimal comma, Wh = int(whole)*1000 + int(first 3 decimals); array('I') little-endian, file order."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "hour_major_cell_cross_section_series"
+sample_rank = 1
+sample_axes = ["utc_hour x (municipality, housing_category, heating_category) cell"]
+natural_record_kind = "eds_private_consumption_utc_calendar_month"
+sample_count = 48
+total_size_bytes = 90496776
+output_path = "samples/energinet_eds_private_consumption_heating_hourly_wh_u32/eds_private_household_consumption_wh_u32/"

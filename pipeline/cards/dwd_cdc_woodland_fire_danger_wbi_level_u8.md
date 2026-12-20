@@ -1,0 +1,26 @@
+# DWD Climate Data Center Woodland Fire Danger Index (WBI, Waldbrandgefahrenindex), Recomputed v2-3--0 (CC BY 4.0): Daily Five-Level Forest-Fire Danger Class (1 very low .. 5 very high; daily maximum of the hourly forest-stand-model WBI driven by DWD and partner station weather), One Complete Station Record (up to 1961-01-01..2024-12-31) per Sample, UInt8
+
+- Candidate id: `dwd_cdc_woodland_fire_danger_wbi_level_u8`
+- Width: uint8
+- Quantity: Daily woodland fire danger level, an ordinal integer 1-5 published natively as an integer in the DWD CSV. It comes from a forest-stand microclimate and litter/soil water-balance model run on hourly weather, keeping the daily maximum over daylight hours.
+- Source: https://opendata.dwd.de/climate_environment/CDC/derived_germany/fire_danger_index/woodland/recomputed/historical/
+- Resources: https://opendata.dwd.de/climate_environment/CDC/derived_germany/fire_danger_index/woodland/recomputed/historical/, https://opendata.dwd.de/climate_environment/CDC/derived_germany/fire_danger_index/woodland/recomputed/historical/derived_germany_fire_danger_index_woodland_recomputed_historical_v2-3--0_stations_list.txt, https://opendata.dwd.de/climate_environment/CDC/derived_germany/fire_danger_index/woodland/recomputed/DESCRIPTION_fire_danger_index_woodland_recomputed.pdf, https://opendata.dwd.de/climate_environment/CDC/Terms_of_use.txt
+- License: CC-BY-4.0
+- License evidence: https://opendata.dwd.de/climate_environment/CDC/Terms_of_use.txt
+- License quote: The Creative Commons BY 4.0 - Licence "CC BY 4.0" apply. For detailed information see https://www.dwd.de/copyright (Status: May 2024). This is the same CDC terms file cited by the accepted dwd_cdc_hourly_* u8 recipes.
+- Natural record: One weather station's complete daily WBI record, one file per station: derived_germany_fire_danger_index_woodland_recomputed_historical_<station>_v2-3--0.csv.gz with columns Stationsindex;Datum;WBI. One sample is one station's full daily sequence in date order.
+- Estimated samples: 470
+- Estimated primary values: 7,600,000
+- Estimated download bytes: 18,771,489
+- Estimated primary bytes: 7,600,000
+- Decode path: Use curl to fetch each pinned station .csv.gz from the historical/ listing (482 files, version v2-3--0 in the filename). In Python, decompress with gzip, split lines on ';' and skip the header. Check the station id and strictly increasing yyyymmdd dates, check WBI is an integer in 1..5, and write uint8. Document any missing-value marker found, and optionally drop stations with fewer than 1,000 days. The rolling recent/ directory is excluded.
+- Novelty kind: new_quantity
+- Measurement type: fire_danger_index_level
+- Instrument line: dwd_wbi_forest_stand_model_on_station_network
+- Archive collection: dwd_cdc_derived_germany_fire_danger_index
+- Novelty evidence: novelty.py (patched copy) with --terms 'fire danger' woodland WBI finds no recipe, registry, ledger or downstream match. --type fire_danger_index_level and --archive dwd_cdc_derived_germany_fire_danger_index both return 0. The vocabulary has no fire-danger or burning-index type; the nearest, active_fire_radiative_power and burned_area_raster, are different quantities. The DWD host is shared with the accepted okta (OK), sunshine (OK) and present-weather ww (STRONG) u8 families, all from observations_germany. derived_germany/fire_danger_index is a new subtree and a new model-output quantity.
+- Homogeneity: One series: a single model version (v2-3--0, recomputed over the whole period) and the same 5-level ordinal scale and daily-max cadence at every station. The grassland fire index (GLFI) sibling has the same 5-level structure and is deliberately left out rather than bundled as a redundant symmetric series. The model has three regional parameter sets, but output units and lattice are identical.
+- Risks: (1) Very low entropy: 5 symbols with long winter runs of level 1. Station 1048 compresses with lzma to 0.170 of raw. A Strict v2 neighbour could be a run-heavy, low-cardinality u8 code series such as NSRDB cloud type i8, mHealth activity state or ChromHMM states. Seasonal persistence and the ordinal lattice should separate it, but this is not proven. (2) It is a modelled index computed from station weather, though a pinned DWD product rather than a local remap. (3) The total is modest, about 7.6 MB primary. (4) Some station files are tiny (smallest 924 B) and should be filtered. (5) The gridded sibling named in the PDF returns 404 today, so the station CSVs are the only source.
+- Probe evidence: Listing: 482 .csv.gz files totalling 18,771,489 B (min 924, median 40,674, max 57,802), plus a stations list of 485 lines. Station 1048's 57,564 B file was decoded in full: header 'Stationsindex;Datum;WBI', 23,376 days from 1961-01-01 to 2024-12-31. Value counts are {1: 15,335, 2: 2,971, 3: 3,098, 4: 1,729, 5: 243}, with 6,089 level changes and an lzma ratio of 0.170. The description PDF says WBI is 'divided into five danger levels', that the data are 'daily values representing the highest hourly WBI value during daylight hours', and that historical files hold 'all data from 1961 up to the previous year'.
+
+Proposed by the autocollect scout on 2026-12-20 (transcript `.data/pipeline/logs/scout_8bit/scout.20261220_110814_552544.jsonl`).

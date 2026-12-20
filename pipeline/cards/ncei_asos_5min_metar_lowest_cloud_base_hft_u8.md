@@ -1,0 +1,26 @@
+# NOAA NCEI ASOS 5-Minute Surface Observations (DSI 6401): Lowest Reported Cloud-Layer Base Height in Native METAR Hundreds-of-Feet Codes (ceilometer multi-resolution lattice: 100 ft <5,000 ft, 500 ft to 10,000 ft, 1,000 ft above; 255 = CLR/SKC no layer), One Station-Month 5-Minute Series per Sample, UInt8
+
+- Candidate id: `ncei_asos_5min_metar_lowest_cloud_base_hft_u8`
+- Width: uint8
+- Quantity: Base height of the lowest reported sky-condition layer (FEW/SCT/BKN/OVC/VV) in each 5-minute ASOS METAR-format report. It is the 3-digit hundreds-of-feet integer exactly as encoded in the report, e.g. BKN019 -> 19. CLR/SKC or no sky group -> 255.
+- Source: https://www.ncei.noaa.gov/data/automated-surface-observing-system-five-minute/
+- Resources: https://www.ncei.noaa.gov/data/automated-surface-observing-system-five-minute/access/{YYYY}/{MM}/asos-5min-{ICAO}-{YYYYMM}.dat, https://www.ncei.noaa.gov/data/automated-surface-observing-system-five-minute/doc/asos-5min_documentation.pdf, https://www.ncei.noaa.gov/metadata/geoportal/rest/metadata/item/gov.noaa.ncdc:C00418/xml
+- License: US Government work, public domain (NOAA NWS / FAA / DoD / NCEI, 17 U.S.C. 105). The ISO record carries only a citation request and liability disclaimers.
+- License evidence: https://www.ncei.noaa.gov/metadata/geoportal/rest/metadata/item/gov.noaa.ncdc:C00418/xml
+- License quote: Cite as: NOAA National Weather Service, U.S. Federal Aviation Administration, U.S. Department of Defense, NOAA National Centers for Environmental Information (2005): 5-Minute Surface Weather Observations from the Automated Surface Observing Systems (ASOS) Network ... NCEI DSI 6401_02. The constraints are 'otherRestrictions' liability disclaimers only, with no use or access restriction. This is the same basis as the accepted noaa_asos_1min_pg1/pg2 recipes, whose record is C00386.
+- Natural record: One NCEI station-month .dat file: one ASOS station, one calendar month, about 8,900 five-minute reports. Emit one value per report in file (time) order.
+- Estimated samples: 1,000
+- Estimated primary values: 8,900,000
+- Estimated download bytes: 1,290,000,000
+- Estimated primary bytes: 8,900,000
+- Decode path: curl the plain-ASCII .dat files. In Python, for each line take the text before ' RMK' and regex the first '\b(FEW|SCT|BKN|OVC|VV)(\d{3})' group. Write int(height) if <=254. Write 255 when CLR/SKC or no sky group is present, and also for the rare lowest layer above 25,400 ft (observer augmentation only); count those in the index. Write bytes as uint8. Pure stdlib (re).
+- Novelty kind: new_quantity
+- Measurement type: cloud_base_height_report
+- Instrument line: ASOS laser ceilometer (Vaisala CT12K/CL31 class) via ASOS METAR 5-minute observation stream
+- Archive collection: NOAA NCEI ASOS 5-minute (DSI 6401)
+- Novelty evidence: novelty.py (safe wrapper) on the 5-minute URL: same host only (other NCEI recipes), no recipe, registry or ledger matches for 'five-minute'/'cloud base'. The accepted ASOS recipes use different products and files (DSI 6405 page-1 wind, DSI 6406 page-2 temperature) with no sky data. noaa_isd_lite carries only total sky-cover codes, not layer heights. Vocabulary has cloud_top_height/pressure and total_cloud_cover_okta, but no cloud-base height. Feature probe (strict_v2.extract_v2_vector + library fdist) on 3 partial station-months (KSEA/KPHX/KBOS, ~1,000 reports each): nearest family gcc_raw_stick_x_i8 at fdist 0.626, then ie_platte 0.81. Clearly non-clone, probably STRONG.
+- Homogeneity: One quantity and unit: the METAR hundreds-of-feet layer-base code from the ASOS laser ceilometer (12,000 ft limit), plus observer-augmented layers at towered sites. One generating system (ASOS 5-min METAR stream), one report cadence. Recommend a single calendar span (e.g. 2024, 4 spread months x ~250 stations, or all months for ~85 stations) so the sensor and software generation stays constant. The series is piecewise constant with bursts, sits on the ASOS multi-resolution reporting lattice (55, 60, 65, 70, 80, 90, 100, 120 above 5,000 ft) and has a CLR sentinel.
+- Risks: (1) CLR share varies by climate: ~46% at KPHX in March, ~5% at KSEA. Arid stations could push one value past the 80% fill warning, so prefer a geographically mixed station set and report the fill share. (2) Augmented sites report high layers (FEW250 seen at KPHX); a lowest layer above 254 hundreds of ft must map to 255 and be counted (0 such cases in the probe). (3) The 255 sentinel for no layer is a derived operational convention and must be documented as such, like the DWD cloud-genus -999 precedent. (4) Download of ~1.3 MB per station-month against ~9 KB kept is a poor ratio, but the absolute kept signal (~9M values) is adequate and no leaner source exists. Do not raise the station count just to approach 100 MB.
+- Probe evidence: Directory listing 2024/01: 880 station files; 2024/07: 878. Years 1996-2026 listed. HEAD asos-5min-KORD-202401.dat: Content-Length 1,288,949. Range GETs (150 KB) of KSEA/KPHX/KBOS 2024-03 parsed cleanly. KSEA top codes 14, 10, 17, 21 with CLR 5%; KPHX CLR 46% with 60/250/70/90 modes; KBOS CLR 15%. ISO metadata C00418 fetched and its constraints quoted.
+
+Proposed by the autocollect scout on 2026-12-20 (transcript `.data/pipeline/logs/scout_8bit/scout.20261220_142228_186915.jsonl`).

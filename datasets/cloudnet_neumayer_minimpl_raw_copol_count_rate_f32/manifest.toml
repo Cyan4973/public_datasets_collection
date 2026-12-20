@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "cloudnet_neumayer_minimpl_raw_copol_count_rate_f32"
+name = "ACTRIS Cloudnet Neumayer III AWI Droplet MiniMPL Micro Pulse Lidar Hourly Raw Co-Polarized Photon Count Rate (channel_2) Float32"
+description = "Native float32 raw (uncorrected, not range-corrected) co-polarized 532 nm photon count-rate profiles (channel_2, counts/us) of the single AWI Droplet MiniMPL polarization micro pulse lidar (s/n 5081) at Neumayer Station III, Antarctica: one complete hourly .mpl raw file per sample (up to 120 x 30-s profiles x 2000 range bins of 100 ns / 15 m), the 12 UTC hour of the first available day of every week from 2024-01-01 to 2026-12-20 (155 files), decoded with a pure-stdlib parser of the Sigma/Droplet MPL binary record."
+homepage = "https://cloudnet.fmi.fi/search/data?site=neumayer"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "ACTRIS Cloudnet raw data from Neumayer Station III (site neumayer), AWI MiniMPL (Droplet MiniMPL, serial 5081, instrument PID https://hdl.handle.net/21.12132/3.f997d051867a43ed), owner Alfred Wegener Institute for Polar and Marine Research (AWI); distributed by the ACTRIS Cloud remote sensing data centre unit (CLU), https://cloudnet.fmi.fi/."
+notes = "docs.cloudnet.fmi.fi, section 'License' (checked 2026-12-20): 'Cloudnet data is licensed under a Creative Commons Attribution 4.0 international licence.' followed by the CC BY 4.0 summary (share, adapt, even commercially; give appropriate credit, link the licence, indicate changes). The same statement covers the Cloudnet raw files used by accepted recipe cloudnet_lindenberg_ld40_spf_backscatter_u16. Changes: only container decoding (channel_2 extracted from the binary profile records); values unmodified."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ACTRIS Cloudnet data portal (cloudnet.fmi.fi, operated by FMI) raw-files API and download endpoint; anonymous HTTPS. Vertically pointing atmospheric lidar measurements at an Antarctic research station; no personal content."
+usage_notes = "Public CC BY 4.0 geophysical measurements suitable for training with attribution retained."
+
+[[origins]]
+id = "cloudnet_portal"
+name = "ACTRIS Cloudnet data portal (FMI)"
+url = "https://cloudnet.fmi.fi/"
+type = "api"
+notes = "Raw-files API https://cloudnet.fmi.fi/api/raw-files (documented at https://docs.cloudnet.fmi.fi/api/data-portal.html) lists every uploaded instrument file with uuid, filename, measurementDate, size, md5 checksum, status, site, instrument and downloadUrl."
+
+[[resources]]
+id = "raw_files_api_records"
+origin = "cloudnet_portal"
+url = "https://cloudnet.fmi.fi/api/raw-files/{uuid}"
+type = "api_query_result"
+version = "Per-file records as of 2026-12-20 (all status 'uploaded')"
+access = "155 anonymous GETs of about 2 KB each, re-fetched on every download.sh run."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/cloudnet_neumayer_minimpl_raw_copol_count_rate_f32/meta/"
+notes = "Each record must match the sources.tsv pin (filename, measurementDate, size, md5 checksum, downloadUrl) and show instrument uuid f997d051-867a-43ed-a62f-c713557795c5 / pid https://hdl.handle.net/21.12132/3.f997d051867a43ed / serial 5081 / instrumentId minimpl, site neumayer and status uploaded or processed. Record bytes are not pinned (updatedAt/status evolve). Serves as the liveness check because the download endpoint ignores HTTP Range."
+
+[[resources]]
+id = "minimpl_hourly_mpl"
+origin = "cloudnet_portal"
+url = "https://cloudnet.fmi.fi/api/download/raw/{uuid}/nmYYMMDD_12.mpl"
+type = "file"
+version = "Hourly MiniMPL raw .mpl files (SigmaMPL version 440, data_file_version 5) of the 12 UTC hour, measurement dates 2024-01-01..2026-12-14 (one per weekly slot)"
+access = "155 anonymous HTTPS GETs fetched whole (the endpoint ignores Range, so no resume); each validated by size, md5 and a full record decode before acceptance."
+size_bytes = 299758998
+sha256 = ""
+local_path = "downloads/cloudnet_neumayer_minimpl_raw_copol_count_rate_f32/mpl/"
+notes = "Per-file uuid, filename, size and md5 are pinned in sources.tsv, itself pinned by SHA-256 (9e26a7b7...) in scripts/minimpl.py. discover.sh documents the selection from the 1048 12-UTC files listed on 2026-12-20 (2023-12-24..2026-12-20; no MiniMPL data exists before 2023-12-24): weekly slots from Monday 2024-01-01, last slot starting 2026-12-14; in each slot the earliest day whose nm*_12.mpl holds 60..120 whole 16,163-byte records. All 155 slots are filled; 151 files are full hours (1,939,560 B = 120 records) and 4 are partial hours kept as natural shorter records (nm240909_12 119, nm241021_12 110, nm241028_12 104, nm260615_12 93 profiles)."
+
+[local_paths]
+downloads = "downloads/cloudnet_neumayer_minimpl_raw_copol_count_rate_f32/"
+filtered = "filtered/cloudnet_neumayer_minimpl_raw_copol_count_rate_f32/"
+index = "index/cloudnet_neumayer_minimpl_raw_copol_count_rate_f32/"
+samples = "samples/cloudnet_neumayer_minimpl_raw_copol_count_rate_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/cloudnet_neumayer_minimpl_raw_copol_count_rate_f32/samples.jsonl"
+summary = "Check 155 pinned Cloudnet raw-files API records, fetch the 155 hourly 12 UTC MiniMPL .mpl files whole, validate size + md5 + full decode, then extract every profile record's channel_2 (co-pol) float32 array and emit one raw little-endian float32 profiles x 2000 matrix per file."
+deterministic_notes = "sources.tsv (slot_start, date, uuid, filename, size, md5) is pinned by SHA-256 in scripts/minimpl.py. Record layout from mpl2nc 1.4.2 HEADER_MPL: 163-byte packed little-endian header (unit u16, version u16, year..seconds 6 x u16, shots_sum u32, trigger_frequency i32, energy_monitor u32, temp_0..4 u32, background_average/stddev f32, number_channels u16, number_bins u32, bin_time f32, range_calibration f32, number_data_bins u16, scan_scenario_flags u16, num_background_bins u16, 8 f32 angles/GPS, ad_data_bad_flag u8, data_file_version u8, background_average_2/stddev_2 f32, mcs_mode u8, first_data_bin u16, system_type u8, sync_pulses_seen_per_second u16, first_background_bin u16, header_size u16, ws_used u8, 6 f32 + i16 + 2 f32 weather fields) followed by channel_1[number_bins] then channel_2[number_bins] float32. Every record must have unit 5081, number_channels 2, number_bins = number_data_bins = 2000, header_size 163, system_type 1 (MiniMPL), bin_time bits equal to float32(1e-7), shots_sum > 0, the pinned date, the first record in hour 12 and strictly increasing record times; any other record is fatal (file sizes are exact multiples of 16,163 B, so no config change exists in the pinned set). The build route unpacks the whole header with struct and steps by header_size + 8 x number_bins; the verify route reads fields at fixed offsets from a memoryview and gathers channel_2 into array('f'); bytes must match. A synthetic .mpl self-test (3 records, cross-pol must be skipped, 5 malformed-file and 3 bad-value negative cases) runs before download validation, build and verify. Samples sorted by date. Probe (2026-12-20, nm240601_12 polar night and nm250115_12 polar day): every value of both channels equals float32(k / 3735) for an integer k (k 0..160,747 and 3185..155,630, i.e. up to 18 bits; ~2% of values above 65535 in the near field; 96% of polar-night values have k < 256 while polar-day sky background keeps k >= 3185); build records off-lattice counts and k ranges per sample (non-fatal). Expected realized output: 155 samples, 151 of 120 x 2000 and 4 partial, 37,092,000 values / 148,368,000 bytes, median 240,000 values."
+
+[[series]]
+id = "neumayer_minimpl_copol_count_rate_f32"
+description = "Hourly raw co-polarized photon count-rate matrices (channel_2) of the AWI Droplet MiniMPL at Neumayer Station III, as stored in the instrument's .mpl files."
+semantic_meaning = "Raw co-polarized 532 nm elastic backscatter photon count rate (counts per microsecond) per 100 ns range bin (15 m, 2000 bins, 0-30 km) and 30-s profile (75,000 laser shots at 2500 Hz) of a vertically pointing Droplet MiniMPL polarization micro pulse lidar (POL-FS) at Neumayer Station III, Antarctica (70.66 S, 8.28 W, 43 m). Written by the instrument before any dead-time, afterpulse, overlap, range or background correction: includes the near-field overlap/afterpulse peak (~30-45 counts/us in the first bins), the 1/r^2 decay, cloud, blowing-snow and boundary-layer returns, and the solar/sky background (~0.001 counts/us in polar night, ~1 counts/us in polar day). Values are nonnegative and lie on a fixed count lattice float32(k / 3735) with integer photon-count-like k. The cross-polarized channel_1 of the same records is not emitted."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The .mpl channel_2 array is little-endian IEEE float32 as written by SigmaMPL (version 440). The recipe copies the 2000 float32 values of every profile record unchanged, in file order; no scaling, correction, masking, integer conversion or reordering. The k/3735 lattice is a property of the source values and is reported, not exploited."
+source_resources = ["raw_files_api_records", "minimpl_hourly_mpl"]
+source_format = "Sigma Space / Droplet MPL binary raw data file (.mpl, data_file_version 5): sequence of 30-s profile records, each a 163-byte little-endian header plus channel_1 and channel_2 float32 arrays"
+source_field = "channel_2 (float32[number_bins = 2000] per profile record, co-polarized return signal, counts/us)"
+filtered_input_path = "filtered/cloudnet_neumayer_minimpl_raw_copol_count_rate_f32/ingest_stats.json"
+filtering = "Keep only the 155 pinned 12 UTC files (one per weekly slot 2024-01-01..2026-12-20) of the single instrument f997d051-867a-43ed-a62f-c713557795c5 (AWI MiniMPL s/n 5081, the only MiniMPL on Cloudnet). All profile records and all 2000 bins of channel_2 are kept; channel_1 (cross-pol, the symmetric sibling) and header fields are read only for validation."
+missing_value_policy = "The format has no fill value. Missing profiles are simply absent (a partial hour yields fewer rows; 60..120 records required, 4 pinned files are partial). Any NaN, infinity, negative value or value above 1000 counts/us is fatal (no clipping); each sample must have nonzero variance, at least 200 distinct values (two genuine low-diversity hours, nm240429_12 with 251 and nm250922_12 with 950 distinct values, show only the near-field peak over a flat background, consistent with an opaque low layer or obstructed window, and are kept), differing first and last profiles, and no two samples may be identical. Zeros are genuine zero-count bins (polar-night far range) and kept. Build and verify apply the same rules."
+conversion = "For each record: unpack the 163-byte header, check the configuration, skip channel_1 (number_bins x 4 bytes) and copy channel_2 (number_bins x 4 bytes). Each sample is one raw little-endian float32 file of N x 2000 values (row = 30-s profile in time order, column = range bin from the instrument upward), N = 120 for full hours, 960,000 bytes. Index min/max are the stored float32 values."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous float32 profile x range-bin matrix"
+sample_geometry = "N_profiles_30s_x_2000_range_bins_15m"
+sample_rank = 2
+sample_axes = ["profile", "range_bin"]
+natural_record_kind = "minimpl_hourly_mpl_file_channel_2_matrix"
+sample_count = 155
+total_size_bytes = 148368000
+output_path = "samples/cloudnet_neumayer_minimpl_raw_copol_count_rate_f32/neumayer_minimpl_copol_count_rate_f32/"

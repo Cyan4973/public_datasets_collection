@@ -1,0 +1,101 @@
+manifest_version = 1
+dataset_id = "commaai_commavq_driving_video_vq_tokens_i16"
+name = "commaVQ Driving-Video VQ-VAE Codebook Tokens Int16"
+description = "comma.ai's commaVQ release: forward-camera driving video compressed frame by frame with a VQ-VAE into 128 tokens of 10 bits (8x16 spatial grid), published as one (1200, 8, 16) little-endian int16 tensor per one-minute, 20 FPS segment. This recipe emits the first 1,000 segments of shard data-0000.tar.gz, one sample per segment, byte-for-byte as published."
+homepage = "https://huggingface.co/datasets/commaai/commavq"
+
+[license]
+name = "MIT License"
+spdx = "MIT"
+url = "https://huggingface.co/datasets/commaai/commavq/blob/40c2c5365e32a225bd9fbd8a52cb404d788da24a/README.md"
+citation = "comma.ai, commaVQ: a dataset of 100,000 minutes of compressed driving video, https://github.com/commaai/commavq (2023)."
+notes = "The dataset card at the pinned revision declares `license: mit` in its YAML front matter (HF API cardData.license = 'mit', gated = false). download.sh re-checks the card's SHA-256 and that line. The companion code repository github.com/commaai/commavq carries an MIT License (Copyright (c) 2023 comma.ai), confirmed first-hand on 2026-12-20 from https://raw.githubusercontent.com/commaai/commavq/master/LICENSE."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official comma.ai organisation repository on Hugging Face, pinned to revision 40c2c5365e32a225bd9fbd8a52cb404d788da24a. The shard object is pinned by size and LFS SHA-256."
+usage_notes = "Only the VQ codebook indices are emitted. These are 10-bit codes from a deliberately very lossy compressor (128 tokens per frame), from which faces or licence plates cannot be recovered. The per-segment .pose.npy (float32 ego-motion) and .json members are skipped. Segment names are opaque hashes."
+
+[[origins]]
+id = "hf_commaai_commavq"
+name = "commaai/commavq on Hugging Face"
+url = "https://huggingface.co/datasets/commaai/commavq"
+type = "repository"
+notes = "Official comma.ai dataset repository: 40 webdataset shards data-0000..data-0039.tar.gz, 2,500 segments each (the last shard has 250 per _info.json), 100,000 segments in total."
+
+[[resources]]
+id = "dataset_card"
+origin = "hf_commaai_commavq"
+url = "https://huggingface.co/datasets/commaai/commavq/raw/40c2c5365e32a225bd9fbd8a52cb404d788da24a/README.md"
+type = "file"
+version = "40c2c5365e32a225bd9fbd8a52cb404d788da24a"
+access = "Direct public download at the pinned revision."
+size_bytes = 1889
+sha256 = "6b071f2834f0de4e319e221ab6e10c4f3480ae69878ec4f413b83b72df7c3d6e"
+local_path = "downloads/commaai_commavq_driving_video_vq_tokens_i16/README.md"
+notes = "License (`license: mit`) and format evidence ('128 tokens of 10 bits', 'shape 1200x8x16 and saved as int16')."
+
+[[resources]]
+id = "info_json"
+origin = "hf_commaai_commavq"
+url = "https://huggingface.co/datasets/commaai/commavq/raw/40c2c5365e32a225bd9fbd8a52cb404d788da24a/_info.json"
+type = "file"
+version = "40c2c5365e32a225bd9fbd8a52cb404d788da24a"
+access = "Direct public download at the pinned revision."
+size_bytes = 1569
+sha256 = "4ee222bbc6d00dcd67e1ca87b11cc1a2b8174edd144dd0903ab23c5dcfab8439"
+local_path = "downloads/commaai_commavq_driving_video_vq_tokens_i16/_info.json"
+notes = "Shard list and per-shard segment counts (data-0000.tar.gz = 2,500)."
+
+[[resources]]
+id = "shard_0000"
+origin = "hf_commaai_commavq"
+url = "https://huggingface.co/datasets/commaai/commavq/resolve/40c2c5365e32a225bd9fbd8a52cb404d788da24a/data-0000.tar.gz"
+type = "shard"
+version = "40c2c5365e32a225bd9fbd8a52cb404d788da24a (file last changed in commit 4550f3df4b2a4956bff0a1591eee91df1d4ebe06, 'use webdataset')"
+access = "Direct public download, resumable (curl -C -)."
+size_bytes = 516063001
+sha256 = "dde70cd3bd6905047e1e4d3e7e6e4fd281eb5d79912f951523e1d217215e84d8"
+local_path = "downloads/commaai_commavq_driving_video_vq_tokens_i16/data-0000.tar.gz"
+notes = "gzip-compressed ustar holding 7,500 members: <hash>_<n>.token.npy (307,328 B), .pose.npy and .json per segment. sha256 is the LFS object id and is checked on the whole downloaded file."
+
+[local_paths]
+downloads = "downloads/commaai_commavq_driving_video_vq_tokens_i16/"
+filtered = "filtered/commaai_commavq_driving_video_vq_tokens_i16/"
+index = "index/commaai_commavq_driving_video_vq_tokens_i16/"
+samples = "samples/commaai_commavq_driving_video_vq_tokens_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/commaai_commavq_driving_video_vq_tokens_i16/samples.jsonl"
+summary = "Download the pinned shard data-0000.tar.gz, stream it (gzip + tar, no extraction), keep only <segment>.token.npy members, validate the NPY header and token range, and write each segment's (1200, 8, 16) little-endian int16 body unchanged as one sample, for the first 1,000 kept segments in tar order."
+deterministic_notes = "Selection: walk the SHA-256-pinned shard in tar member order. Every .token.npy member must have an NPY v1/v2 header with descr '<i2', fortran_order False, shape (1200, 8, 16), a 307,200-byte body, and all values in 0..1023; any violation is fatal. A valid segment is excluded (and recorded in ingest_stats.json) only if it has fewer than 100 distinct tokens or its body duplicates an already-kept segment. The first 1,000 kept segments are the samples; the shard must contain exactly 2,500 token members and 7,500 members. Samples are named <rank>_<segment>.bin, with rank = order kept. The index records the source member, its tar ordinal, min/max (from the stored int16), distinct-token count and SHA-256. verify.sh re-derives the selection with a separate hand-written ustar walker and a regex NPY parser, compares every sample byte and index field, and checks the aggregate SHA-256, the global range 0..1023, no duplicates, no frozen segments (first half identical to second half), and sample_count / total_size_bytes against this manifest."
+
+[[series]]
+id = "commavq_vq_tokens_i16"
+description = "VQ-VAE codebook indices of one one-minute comma.ai forward-camera driving segment: 1200 frames x 8 x 16 tokens, frame-major, row-major within the 8x16 token grid."
+semantic_meaning = "Each value is the index (0..1023) of the codebook vector a VQ-VAE encoder selected for one spatial cell of the 8x16 latent grid of one 20 FPS dashcam frame. These are categorical symbols, not magnitudes: a documented, published symbol stream that the commaVQ GPT world model consumes directly, in the same spirit as the accepted tokens_bert_gutenberg family. Structure comes from the scene: a static cell often keeps its code from one frame to the next (stride 128). In the probed segments, 27-61% of tokens equal the token one frame earlier, and only 0.2-4% equal their left neighbour."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Upstream publishes each segment as an NPY tensor with descr '<i2', C order, shape (1200, 8, 16). The sample is that tensor body byte-for-byte, with no remapping, reordering or width change. The codes use 10 bits of the int16 container (the high byte is 0-3). int16 is the published dtype, not a local widening."
+source_resources = ["shard_0000"]
+source_format = "NumPy .npy v1.0 tensor member of a gzip-compressed tar (webdataset) shard"
+source_field = "<segment>.token.npy: VQ-VAE codebook token tensor (1200 frames x 8 x 16 int16 codebook indices, documented symbol stream)"
+filtered_input_path = "filtered/commaai_commavq_driving_video_vq_tokens_i16/ingest_stats.json"
+filtering = "Shard data-0000 only; .token.npy members only (.pose.npy and .json are skipped); the first 1,000 kept segments in tar order, out of 2,500 in the shard. Exclusion rules (fewer than 100 distinct tokens, or exact duplicate payload) are recorded, not silent."
+missing_value_policy = "No missing-value sentinel exists. Wrong descr, order, shape or body length, and any value outside 0..1023, are fatal. Degenerate segments (fewer than 100 distinct tokens) and exact duplicates are excluded by the pinned rule and listed in ingest_stats.json. Nothing is imputed."
+conversion = "Stream gzip+tar, parse the NPY header, check the range, and write the 307,200-byte little-endian int16 body unchanged. Index min/max are computed from the stored int16 values."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw little-endian int16 C-order (1200, 8, 16) token tensor"
+sample_geometry = "video_frame_token_grid_sequence"
+sample_rank = 3
+sample_axes = ["frame_20fps", "token_row_8", "token_col_16"]
+natural_record_kind = "commavq_one_minute_driving_segment_token_tensor"
+sample_count = 1000
+total_size_bytes = 307200000
+output_path = "samples/commaai_commavq_driving_video_vq_tokens_i16/commavq_vq_tokens_i16/"

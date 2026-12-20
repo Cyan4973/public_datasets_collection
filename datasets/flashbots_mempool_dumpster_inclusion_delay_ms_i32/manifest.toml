@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "flashbots_mempool_dumpster_inclusion_delay_ms_i32"
+name = "Flashbots Mempool Dumpster Ethereum Mainnet Transaction Inclusion Delay (ms) Int32"
+description = "Per-transaction mempool-to-inclusion delay in integer milliseconds (block timestamp minus first-seen receive time) for every included Ethereum mainnet transaction, in published receive-time order, one sample per UTC day, for every UTC day from 2023-09-25 to 2023-12-31 (one publisher inclusion-cutoff regime)."
+homepage = "https://mempool-dumpster.flashbots.net/index.html"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal (public domain dedication)"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "Flashbots Mempool Dumpster, https://mempool-dumpster.flashbots.net (Flashbots with bloXroute, Chainbound, Eden, mempool.guru and other collectors)."
+notes = "The landing page states: 'The data is dedicated to the public domain under the CC-0 license.' The GitHub README (flashbots/mempool-dumpster) states: 'Data is published under the CC-0 public domain license.' download.sh re-checks the CC-0 sentence on the landing page."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Flashbots-operated public archive (Cloudflare R2 behind mempool-dumpster.flashbots.net). Only four INT64 columns are fetched by byte range; hashes, addresses, calldata and raw transactions are never downloaded."
+usage_notes = "Only the numeric inclusion delay is emitted. No hashes, addresses, values, or other per-account fields are emitted."
+
+[[origins]]
+id = "mempool_dumpster"
+name = "Flashbots Mempool Dumpster (Ethereum mainnet)"
+url = "https://mempool-dumpster.flashbots.net/index.html"
+type = "website"
+notes = "Daily files per UTC day under /ethereum/mainnet/YYYY-MM/: YYYY-MM-DD.parquet, .csv.zip, _sourcelog.csv.zip, _summary.txt. Monthly index.html pages list them."
+
+[[resources]]
+id = "daily_parquet_projected_columns"
+origin = "mempool_dumpster"
+url = "https://mempool-dumpster.flashbots.net/ethereum/mainnet/{YYYY-MM}/{YYYY-MM-DD}.parquet"
+type = "shard"
+version = "98 pinned UTC days (every day 2023-09-25 .. 2023-12-31), see days.tsv"
+access = "Anonymous HTTPS with Range support. For each day: exact footer tail range (pinned length + SHA-256), then exact byte ranges of the timestamp, includedAtBlockHeight, includedBlockTimestamp and inclusionDelayMs column chunks of every row group."
+size_bytes = 520949216
+sha256 = ""
+local_path = "downloads/flashbots_mempool_dumpster_inclusion_delay_ms_i32/{YYYY-MM-DD}/"
+notes = "size_bytes is the sum of projected column-chunk bytes (days.tsv column chunk_bytes) over 98 days; full parquet objects total about 82 GB and are never fetched. Per-day parquet sizes, footer lengths, footer SHA-256 (which pins every chunk offset and length), row counts and row-group counts are pinned in days.tsv. Column chunks have no published checksum; every page is gzip-CRC checked and decoded, per-day Unique / Included on-chain / Not included counts must match the published summary within 10 rows, and every included row's includedBlockTimestamp must be before (D+1) 06:00 UTC (the publisher's per-day inclusion cutoff is about D+1 04:00 UTC)."
+
+[[resources]]
+id = "daily_summary_txt"
+origin = "mempool_dumpster"
+url = "https://mempool-dumpster.flashbots.net/ethereum/mainnet/{YYYY-MM}/{YYYY-MM-DD}_summary.txt"
+type = "file"
+version = "same 98 days"
+access = "Anonymous HTTPS."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/flashbots_mempool_dumpster_inclusion_delay_ms_i32/{YYYY-MM-DD}/summary.txt"
+notes = "About 4 KB each. Used only to cross-check 'Unique transactions' (= parquet rows), 'Included on-chain' (= rows with includedAtBlockHeight != 0) and 'Not included', each within 10 rows."
+
+[local_paths]
+downloads = "downloads/flashbots_mempool_dumpster_inclusion_delay_ms_i32/"
+filtered = "filtered/flashbots_mempool_dumpster_inclusion_delay_ms_i32/"
+index = "index/flashbots_mempool_dumpster_inclusion_delay_ms_i32/"
+samples = "samples/flashbots_mempool_dumpster_inclusion_delay_ms_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/flashbots_mempool_dumpster_inclusion_delay_ms_i32/samples.jsonl"
+summary = "Range-fetch four INT64 column chunks per row group from pinned daily Mempool Dumpster parquet files, decode GZIP/PLAIN pages with a pure-stdlib reader, keep rows with includedAtBlockHeight != 0, and emit inclusionDelayMs as little-endian int32 in published row order, one sample per UTC day."
+deterministic_notes = "Day list fixed in days.tsv (every UTC day 2023-09-25..2023-12-31, 98 days) with pinned parquet size, footer length, footer SHA-256 and row count. Days <= 2023-09-24 are excluded: those files were backfilled retroactively with one inclusion cutoff near 2023-09-24 17:56 UTC (delays up to 47 days, beyond int32). Row order is the published parquet order (row groups in file order, rows in page order), which is receive-time (timestamp) order; no sorting. Filter is includedAtBlockHeight != 0 (not delay != 0, since a genuine 0 ms delay is possible). A delay outside int32 or an included block timestamp at or after (D+1) 06:00 UTC is fatal. verify.sh re-decodes independently, enforces delay == includedBlockTimestamp - timestamp for every included row, the regime bound, and summary agreement within 10 rows, and byte-compares every sample."
+dropped_out_of_int32 = 0
+
+[[series]]
+id = "mempool_inclusion_delay_ms_i32"
+description = "Ethereum mainnet mempool-to-inclusion delay per included transaction, integer milliseconds."
+semantic_meaning = "For each transaction first seen by the Mempool Dumpster collectors on the given UTC day and later included on-chain: included block timestamp (ms) minus first-seen receive timestamp (ms). Slot-quantized (12 s) waiting time with a within-slot sawtooth, a heavy multi-slot tail right-censored by the publisher's inclusion cutoff (about D+1 04:00 UTC, i.e. about 4-28 h depending on receive time of day), and a small negative band (block timestamp is slot start, so transactions seen after slot start but included in that block are negative)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "inclusionDelayMs is a native INT64 millisecond column in the source; values are narrowed to int32 unchanged. In the pinned regime every value fits (max about 1.0e8 ms); an out-of-range value would be fatal, so nothing is dropped or clipped (processing.dropped_out_of_int32 = 0)."
+source_resources = ["daily_parquet_projected_columns", "daily_summary_txt"]
+source_format = "Apache Parquet (parquet-go writer), GZIP-compressed PLAIN-encoded REQUIRED INT64 column chunks"
+source_field = "inclusionDelayMs column (filtered by includedAtBlockHeight != 0)"
+filtered_input_path = "filtered/flashbots_mempool_dumpster_inclusion_delay_ms_i32/ingest_stats.json"
+filtering = "Ethereum mainnet only. Keep every row of the day file with includedAtBlockHeight != 0; drop not-included rows (height 0, delay written as 0). Transactions included after the publisher's cutoff (about D+1 04:00 UTC) are published as not included and therefore excluded; no other filtering."
+missing_value_policy = "Not-included transactions are excluded by the height filter, never emitted as 0. No imputation. Malformed pages, unsupported encodings, count mismatches against the footer, any of Unique / Included on-chain / Not included differing by more than 10 rows from the published summary, any included row whose delay != includedBlockTimestamp - timestamp, any delay outside int32, or any included block timestamp at or after (D+1) 06:00 UTC are fatal."
+conversion = "Thrift-compact footer -> per-row-group column-chunk ranges; each page: thrift PageHeader, gzip decompress, PLAIN little-endian int64; rows concatenated in file order; included rows' inclusionDelayMs packed as '<i'. One output file per UTC day file."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian int32 array"
+sample_geometry = "transaction_sequence_in_receive_time_order"
+sample_rank = 1
+sample_axes = ["included_transaction_in_receive_order"]
+natural_record_kind = "mempool_dumpster_utc_day_file_included_transactions"
+sample_count = 98
+total_size_bytes = 368627756
+output_path = "samples/flashbots_mempool_dumpster_inclusion_delay_ms_i32/mempool_inclusion_delay_ms_i32/"

@@ -1,0 +1,104 @@
+manifest_version = 1
+dataset_id = "elexon_bmrs_pn_ccgt_physical_notification_level_mw_i16"
+name = "Elexon BMRS Physical Notifications of GB CCGT BM Units: declared piecewise-linear schedule breakpoint levels, one BM Unit x calendar year per sample (2017-2025), integer MW int16"
+description = "Balancing Mechanism Physical Notifications (Elexon BMRS dataset PN) of the 61 GB combined-cycle gas turbine (CCGT) BM Units in the Elexon reference list: the generator's own self-declared expected output schedule, submitted as contiguous piecewise-linear segments (timeFrom, timeTo, levelFrom, levelTo) with minute-resolution ramp breakpoints. One little-endian int16 vector per BM Unit and UTC calendar year 2017-2025: the levelFrom of every segment in time order plus the final levelTo, for the unit-years that pass the coverage, activity and degeneracy rules."
+homepage = "https://bmrs.elexon.co.uk/"
+
+[license]
+name = "Elexon licence to use BMRS open data"
+spdx = "LicenseRef-Elexon-BMRS-Data-Licence"
+url = "https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/"
+citation = "Contains BMRS data © Elexon Limited copyright and database right 2017-2025. Licence: https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/"
+notes = "Licence text (fetched 2026-12-20, same licence as the accepted elexon_bmrs_fuelinst_interconnector_flow_5min_i16): 'Elexon Limited hereby grants You a worldwide, royalty-free, perpetual, non-exclusive licence to Use the BMRS Data subject to the conditions below ... You must always use the following attribution statement ... Contains BMRS data © Elexon Limited copyright and database right [year].' Commercial use, adaptation and redistribution allowed; do not suggest endorsement or misrepresent the data; sub-licences carry the same attribution. PN data concern generating plant, not persons. download.sh re-fetches the licence page and requires the attribution statement to still be present."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Elexon Insights Solution public API (data.elexon.co.uk/bmrs/api/v1), anonymous HTTPS, no key or login. Per-BM-Unit queries only. Content: declared output schedules of transmission/embedded gas power stations, published by the market operator."
+usage_notes = "Public, permissively licensed with attribution; appropriate for reproducible numeric dataset collection."
+
+[[origins]]
+id = "elexon_bmrs_api"
+name = "Elexon Insights Solution (BMRS) public API"
+url = "https://data.elexon.co.uk/bmrs/api/v1/"
+type = "api"
+notes = "Dataset PN (Physical Notifications), endpoint /datasets/PN/stream?from=&to=&bmUnit= (JSON array only; the stream endpoint refuses CSV). Records come in no particular order (newest first in probes); the window is overlap-inclusive (a segment ending exactly at 'from' or starting exactly at 'to' is returned). Data available from 2016 (2014/2015 probes empty, 2016-06 present). Responses are gzip-encoded on request (Accept-Encoding: gzip), ~11x smaller than the JSON."
+
+[[resources]]
+id = "pn_stream_unit_years"
+origin = "elexon_bmrs_api"
+url = "https://data.elexon.co.uk/bmrs/api/v1/datasets/PN/stream?from={Y}-01-01T00:00Z&to={Y+1}-01-01T00:00Z&bmUnit={elexon_bm_unit}"
+type = "api_query_result"
+version = "61 pinned CCGT BM Units (sources.tsv) x UTC calendar years 2017-2025 = 549 requests, fetched at download time; settled history"
+access = "Direct anonymous GET with Accept-Encoding: gzip; 28 B (empty) to ~0.9 MB gzip per unit-year. scripts/pn.py jobs prints the exact list."
+size_bytes = 183403983
+sha256 = ""
+local_path = "downloads/elexon_bmrs_pn_ccgt_physical_notification_level_mw_i16/pn/"
+notes = "Files pn/<unit>/<year>.json.gz (stored gzip; a plain-JSON response is re-gzipped by the validator). Validated by scripts/pn.py validate: decodes as a JSON list (an error object is rejected), every record has the nine PN keys, dataset == 'PN', bmUnit == the requested unit, fixed-format UTC timestamps, timeTo >= timeFrom, segment overlapping the requested window, numeric levelFrom/levelTo. Empty lists (unit not registered that year) are valid. sha256 of every file recorded in downloads/<id>/SHA256SUMS. Probe: T_HUMR-1 2023 = 838,457 B gzip (9,861,181 B JSON, 45,882 records); T_PEMB-11 2023 = 360,742 B; T_GRAI-6 2023 = 310,260 B; E_FAWN-1 2023 = 248,216 B. Realized 2026-12-20: 549 files, 183,403,983 B gzip in total (size_bytes); per-file sha256 in downloads/<id>/SHA256SUMS."
+
+[[resources]]
+id = "bmunit_reference"
+origin = "elexon_bmrs_api"
+url = "https://data.elexon.co.uk/bmrs/api/v1/reference/bmunits/all"
+type = "api_query_result"
+version = "fetched 2026-12-20 for sources.tsv (2,204,962 B, sha256 8dab84c97717f59b3c027101bdc571678ab85919b7896919572141ead6260efb, 3,182 BM Units); re-fetched at download time as evidence"
+access = "Direct anonymous GET, ~2.2 MB JSON."
+size_bytes = 2204962
+sha256 = "8dab84c97717f59b3c027101bdc571678ab85919b7896919572141ead6260efb"
+local_path = "downloads/elexon_bmrs_pn_ccgt_physical_notification_level_mw_i16/bmunits_all.json"
+notes = "sources.tsv pins every BM Unit with fuelType == 'CCGT' and a non-null elexonBmUnit (53 T_ transmission units + 8 E_ embedded units; 4 CCGT rows without an Elexon BM Unit id are unusable). download.sh reports drift (pinned unit no longer CCGT/listed, new CCGT units) but always uses the pinned list."
+
+[[resources]]
+id = "licence_page"
+origin = "elexon_bmrs_api"
+url = "https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/"
+type = "file"
+version = "fetched at download time"
+access = "Direct anonymous GET, ~190 KB HTML."
+size_bytes = 189770
+sha256 = ""
+local_path = "downloads/elexon_bmrs_pn_ccgt_physical_notification_level_mw_i16/licence.html"
+notes = "Kept as licence evidence; download.sh requires the text 'Contains BMRS data'."
+
+[local_paths]
+downloads = "downloads/elexon_bmrs_pn_ccgt_physical_notification_level_mw_i16/"
+filtered = "filtered/elexon_bmrs_pn_ccgt_physical_notification_level_mw_i16/"
+index = "index/elexon_bmrs_pn_ccgt_physical_notification_level_mw_i16/"
+samples = "samples/elexon_bmrs_pn_ccgt_physical_notification_level_mw_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/elexon_bmrs_pn_ccgt_physical_notification_level_mw_i16/samples.jsonl"
+summary = "Fetch one PN stream response per pinned CCGT BM Unit and UTC calendar year 2017-2025 (549 per-unit requests, gzip), keep segments whose timeFrom lies in the year, drop exact duplicate records, sort by (timeFrom, timeTo), apply the unit-year rules and write the breakpoint level sequence (levelFrom of every segment, then the last levelTo) as one int16 vector per kept unit-year."
+deterministic_notes = "Units are pinned in sources.tsv; years fixed 2017-2025; scripts/pn.py jobs prints the request list. Unit-year rules, applied identically by build and verify: time coverage (union of segment intervals inside the year / seconds in the year) >= 0.90; active_share (share of emitted levels with |MW| > 5) >= 0.50, which removes mothballed, pre-commissioning and long-outage years; distinct levels >= 20; mode_share (share of the most frequent level) <= 0.80; overlapping segments <= 10; all levels integral and within int16. No minimum segment count beyond coverage (a flat half-hourly schedule has 17,520 segments per year; the card's 20k-segment idea would have excluded most baseload units). Every unit-year (kept or not) is recorded with its statistics and exclusion reasons in filtered/<id>/build_summary.json; gap runs (offset seconds from year start, length seconds) of every kept sample are in filtered/<id>/gap_layout.jsonl. Gaps are never filled. Index order: sources.tsv order (alphabetical unit id), then year. verify.sh re-derives everything with gzip.open/json.load, datetime.fromisoformat and struct '<h', byte-compares each sample, re-checks index statistics (sha256, min/max from the stored dtype, distinct, segments, coverage, gaps, overlaps, mode_share), requires every rule-passing unit-year to be indexed and no other, rejects degenerate (< 1000 values, < 20 distinct or constant) and byte-identical samples, and checks manifest sample_count/total_size_bytes."
+
+[[series]]
+id = "pn_level_mw_i16"
+description = "Physical Notification breakpoint levels of one GB CCGT BM Unit over one UTC calendar year, integer MW, in segment time order."
+semantic_meaning = "PN levelFrom of every Physical Notification segment of the BM Unit whose timeFrom lies in the year, in (timeFrom, timeTo) order, followed by the levelTo of the last segment. A PN is the generator's own declared expected Final Physical Notification output schedule (MW at the BM Unit's boundary, positive = export, small negatives = station import load while offline) submitted to the GB Balancing Mechanism; segments are piecewise-linear and contiguous, with minute-resolution ramp breakpoints inside settlement periods (e.g. 130 -> 307 -> 311 MW over 00:00-00:24) and long exact plateaus. Consecutive segments usually join (levelTo == next levelFrom); where a step occurs at a settlement-period boundary after a sloped segment, that segment's end level is not represented (counted per sample as dropped_sloped_end_levels, ~0.05% of values in probes). Breakpoint times are not part of the primary payload."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Elexon publishes levelFrom/levelTo as integer MW JSON numbers; they are written unchanged as int16 (no scaling, offset, clipping or resampling to a time grid). Non-integral or out-of-int16 levels would exclude the unit-year (none seen in probes: 0 non-integer of 701,334 all-BMU segments in a scouting week)."
+source_resources = ["pn_stream_unit_years", "bmunit_reference"]
+source_format = "Elexon BMRS API /datasets/PN/stream JSON array of PN segment records (dataset, settlementDate, settlementPeriod, timeFrom, timeTo, levelFrom, levelTo, nationalGridBmUnit, bmUnit)"
+source_field = "levelFrom of each PN segment (integer MW), plus levelTo of the final segment of the year"
+filtered_input_path = "filtered/elexon_bmrs_pn_ccgt_physical_notification_level_mw_i16/build_summary.json"
+filtering = "Only BM Units with fuelType CCGT (sources.tsv); wind, nuclear, batteries, pumped storage, OCGT and interconnector BM Units are different regimes and are not requested. Segments with timeFrom in [Y-01-01T00:00Z, Y+1-01-01T00:00Z). Unit-years must pass the coverage, activity, distinctness, mode-share, overlap and integrality rules in processing.deterministic_notes."
+missing_value_policy = "Time gaps between segments (timeTo < next timeFrom) are not filled: the sample simply continues with the next segment's level; gap runs are recorded in filtered/<id>/gap_layout.jsonl and gap_count/max_gap_seconds/coverage in the index. Exact duplicate records are dropped and counted (duplicate_records). Overlapping segments (resubmissions) are kept in (timeFrom, timeTo) order and counted (overlapping_segments); more than 10 excludes the unit-year. PN has no sentinel values; zero and small negative levels are real declared levels and are kept inside kept unit-years."
+conversion = "json.loads of the gzip-decoded stream body; filter by timeFrom year; de-duplicate on (timeFrom, timeTo, levelFrom, levelTo); sort by (timeFrom, timeTo); values = [levelFrom of each segment] + [levelTo of the last segment]; write as raw little-endian int16, one file <UNIT>_<YEAR>.bin per kept unit-year."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian int16 vector (MW)"
+sample_geometry = "irregular_breakpoint_sequence_in_time_order"
+sample_rank = 1
+sample_axes = ["pn_segment_breakpoint"]
+natural_record_kind = "bm_unit_calendar_year_physical_notification_schedule"
+sample_count = 269
+total_size_bytes = 11928956
+output_path = "samples/elexon_bmrs_pn_ccgt_physical_notification_level_mw_i16/pn_level_mw_i16/"
+measurement_type = "generator_physical_notification_schedule"
+instrument_line = "elexon_bmrs_pn_bm_unit_physical_notifications"
+archive_collection = "data.elexon.co.uk/bmrs/PN"

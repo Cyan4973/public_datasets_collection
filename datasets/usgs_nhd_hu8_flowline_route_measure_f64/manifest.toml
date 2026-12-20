@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "usgs_nhd_hu8_flowline_route_measure_f64"
+name = "USGS NHD High Resolution HU8 NHDFlowline Per-Vertex Route Measures (M), Native Float64"
+description = "Per-vertex linear-referencing route measures M (percent of reach length, 100 at the upstream end to 0 at the downstream end, on a 1/8000 lattice) of every NHDFlowline polyline in 106 USGS National Hydrography Dataset High Resolution HU8 subbasin shapefile packages spread over all 22 HU2 regions, emitted as the native little-endian IEEE-754 float64 values of the ESRI PolyLineZ M array, one sample per HU8 in shapefile record order."
+homepage = "https://www.usgs.gov/national-hydrography/national-hydrography-dataset"
+
+[license]
+name = "U.S. Government Public Domain"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits"
+citation = "U.S. Geological Survey, National Geospatial Program, USGS National Hydrography Dataset Best Resolution (NHD) for Hydrological Unit (HU) 8 shapefile staged products (published 2023-12-14 and later), accessed via https://prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography/NHD/HU8/Shape/."
+notes = "FGDC metadata shipped with each HU8 product (pinned and checked by download.sh: NHD_H_01010002_HU8_Shape.xml, MD5 e11a3a23f1cead4b625bd46241246062): origin 'U.S. Geological Survey, National Geospatial Program', pubdate 20231214, <accconst>None</accconst>, <useconst>None. However, users should be aware that temporal changes may have occurred ... Acknowledgment of the U.S. Geological Survey would be appreciated for products derived from these data.</useconst>. USGS policy: USGS-authored or produced data are in the U.S. public domain. Acknowledgment: data courtesy of the U.S. Geological Survey. Modification performed here: only the M ordinate array of NHDFlowline geometries is kept, byte for byte."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official USGS The National Map staged products bucket (prd-tnm, anonymous public S3). No mirrors."
+usage_notes = "Hydrographic network geometry measures; no personal or sensitive content. XY coordinates, Z, attribute tables and names are not emitted."
+
+[[origins]]
+id = "usgs_prd_tnm_s3"
+name = "USGS The National Map staged products (prd-tnm S3 bucket)"
+url = "https://prd-tnm.s3.amazonaws.com/?list-type=2&prefix=StagedProducts/Hydrography/NHD/HU8/Shape/"
+type = "bucket"
+notes = "Anonymous ListObjectsV2 (continuation tokens) of the HU8 Shape prefix returned 2,413 NHD_H_<HU8>_HU8_Shape.zip objects in 22 HU2 regions on 2026-12-20 (95% LastModified 2023-12/2024-01). Byte ranges and If-Match are supported."
+
+[[resources]]
+id = "nhd_hu8_flowline_members"
+origin = "usgs_prd_tnm_s3"
+url = "https://prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography/NHD/HU8/Shape/"
+type = "file"
+version = "106 HU8 shapefile zips of the 2023-12/2024-01 edition pinned by S3 key, size, ETag and LastModified in sources.tsv (listing of 2026-12-20)"
+access = "HTTP byte-range GET of the Shape/NHDFlowline.shp local ZIP member (local file header + raw deflate stream) inside each pinned zip, with If-Match on the pinned ETag."
+size_bytes = 665937784
+sha256 = ""
+local_path = "downloads/usgs_nhd_hu8_flowline_route_measure_f64/members/"
+notes = "sources.tsv pins per HU8: zip key/size/ETag/LastModified, central-directory local-header offset, data offset, compressed and uncompressed size, CRC32 and the exact byte range. The members total 665,937,784 bytes (1,335,805,512 bytes inflated) out of about 2.4 GB of whole zips, so only the flowline geometry is fetched. Validation per member: local header signature, name Shape/NHDFlowline.shp, method 8, no data descriptor, CRC/sizes equal the pinned central-directory entry, clean raw-deflate termination, inflated CRC32, shapefile file code 9994, version 1000, file length, shape type 13."
+
+[[resources]]
+id = "fgdc_metadata_01010002"
+origin = "usgs_prd_tnm_s3"
+url = "https://prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography/NHD/HU8/Shape/NHD_H_01010002_HU8_Shape.xml"
+type = "file"
+version = "LastModified 2023-12-14T17:48:42Z, ETag e11a3a23f1cead4b625bd46241246062"
+access = "Direct public download."
+size_bytes = 28635
+sha256 = ""
+local_path = "downloads/usgs_nhd_hu8_flowline_route_measure_f64/NHD_H_01010002_HU8_Shape.xml"
+notes = "License evidence (accconst/useconst None); checked by size, MD5 (single-part ETag) and content."
+
+[local_paths]
+downloads = "downloads/usgs_nhd_hu8_flowline_route_measure_f64/"
+filtered = "filtered/usgs_nhd_hu8_flowline_route_measure_f64/"
+index = "index/usgs_nhd_hu8_flowline_route_measure_f64/"
+samples = "samples/usgs_nhd_hu8_flowline_route_measure_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/usgs_nhd_hu8_flowline_route_measure_f64/samples.jsonl"
+summary = "Range-fetch the pinned NHDFlowline.shp ZIP members of 106 HU8 shapefile packages, raw-inflate and CRC-check them, parse the ESRI PolyLineZ (shape type 13) records, and emit each HU8's concatenated per-vertex M arrays (record order, vertex order) as little-endian float64."
+deterministic_notes = "Selection (discover.sh + scripts/nhd_flowline_m.py select/finalize): per HU2 region, the zips of at least 1,500,000 bytes sorted by HU8 code; 5 evenly spaced positions int((i+0.5)*n/5); a pick whose NHDFlowline.shp inflates to fewer than 400,000 bytes is replaced by the next eligible key (used for 16020310, 19030104; 21010007 had no free alternate). Edition filter: a slot whose pick was re-staged on or after 2025-01-01 is dropped without substitution, because that is a different production; the one instance, 04130001 (LastModified 2026-09-10, all others 2023-12/2024-01), carries M on a 1e-5 decimal lattice instead of 1/8000 and was found at first build. Result: 106 HU8s, 5 in each of HU2 01-20 except 4 in 04, 4 in 21, 3 in 22 (only 3 non-tiny units). Missing-value policy shared by build and verify: null-shape records contribute nothing; records whose content lacks the M block or carries any M below -1e38 (ESRI no-data) or non-finite are excluded whole, counted per sample, and more than 1% excluded vertices is fatal. Kept values must lie in [0,100], within 1e-6 of a multiple of 1/8000, and be monotone along each record. Records are normally non-increasing (100 upstream to 0 downstream); records that are monotone non-decreasing (digitized against the measure direction: 49 of 1,210,508, in 6 HU8s) are kept unchanged and counted, and more than 3% of them per HU8 is fatal. Any record that is not monotone, off-range or off-lattice is fatal. Samples with fewer than 1,000 values or 100 distinct values, or more than 50% float32-exact or integer values, are rejected. verify.sh re-inflates each member, walks records by byte offsets independently, compares every value with the sample, re-checks lattice, range, monotonicity, ascending-record counts, full-reach counts (records running exactly 100 -> 0; 11-97% per HU8), reach-endpoint chaining (each record's high end is 100 or some record's low end, and its low end is 0 or some record's high end; at least 95% required, observed median 99.99%, minimum 96.0% for the canal-dominated south Florida unit 03090203 and at least 99.4% elsewhere), sha256, duplicates and manifest totals. Index rows carry hu8, hu2, source key/ETag/member CRC32, record, exclusion, full-reach and ascending-record counts, distinct-value count, float32-exact fraction, min/max from the stored float64 and sha256."
+
+[[series]]
+id = "nhd_flowline_route_measure_f64"
+description = "Per-vertex route measure M of every NHDFlowline polyline in one NHD High Resolution HU8 subbasin."
+semantic_meaning = "NHD linear-referencing measure of each flowline vertex: the position along its reach as a percentage of reach length, 100 at the upstream end and 0 at the downstream end (flowlines are digitized in flow direction, so M decreases along each record; 49 of 1.2M records run the other way and are kept as stored). Reaches split into several flowline features, and flowlines clipped at reach or HU8 boundaries carry partial ranges. Concatenated over all flowline records of the HU8 in shapefile order, the stream is a sawtooth of monotone decreasing runs that reset at record boundaries."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "ESRI shapefile PolyLineZ stores M as IEEE-754 little-endian double; the bytes are copied unchanged. Values lie on a 1/8000 (0.000125) lattice, which most likely reflects the M resolution of the source geodatabase feature class; the published products expose M only as double (shapefile, GeoPackage WKB) and no integer measure field ships, so float64 is the native public width. 1.4-16.6% (median 4.5%) of values per HU8 are float32-exact."
+source_resources = ["nhd_hu8_flowline_members"]
+source_format = "ESRI Shapefile PolyLineZ (shape type 13, with M block) NHDFlowline.shp inside the NHD HU8 shapefile ZIP"
+source_field = "record M array (per-vertex measure doubles following the Z block of each PolyLineZ record)"
+filtered_input_path = "filtered/usgs_nhd_hu8_flowline_route_measure_f64/build_summary.json"
+filtering = "All NHDFlowline records of each selected HU8 are kept subject to the missing-value policy; XY coordinates, the Z array (0.0 except in some Pacific units), M range header, parts and all other shapefiles and attribute tables are dropped."
+missing_value_policy = "Null shapes contribute nothing; records lacking the M block, with any M < -1e38 (ESRI no-data) or non-finite are excluded whole and counted (excluded_vertices in the index); more than 1% excluded vertices in an HU8 is fatal. Out-of-range, off-lattice or non-monotone-along-record M values are fatal; monotone ascending records are kept and counted (fatal above 3% per HU8). No imputation."
+conversion = "Raw-inflate the member (zlib wbits -15), verify CRC32, walk shapefile records (big-endian record header, little-endian content), read nParts/nPoints, skip parts, XY, Z range and Z array, skip the M range, copy the nPoints M doubles; concatenate records in file order; write as little-endian float64 to nhd_h_<hu8>_flowline_m.bin."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw little-endian float64 1-D array"
+sample_geometry = "polyline_vertex_measure_sequence"
+sample_rank = 1
+sample_axes = ["flowline_vertex"]
+natural_record_kind = "nhd_hu8_subbasin_nhdflowline_feature_class_m_array"
+sample_count = 106
+total_size_bytes = 307317552
+output_path = "samples/usgs_nhd_hu8_flowline_route_measure_f64/nhd_flowline_route_measure_f64/"

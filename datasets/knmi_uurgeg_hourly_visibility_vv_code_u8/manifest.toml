@@ -1,0 +1,101 @@
+manifest_version = 1
+dataset_id = "knmi_uurgeg_hourly_visibility_vv_code_u8"
+name = "KNMI Climatology Hourly Station Data (uurgegevens, CC0): Horizontal Visibility at Observation Time as the Native KNMI/WMO VV Code, Automatic-Sensor Decade 2011-2020, One Station-Decade per Sample, UInt8"
+description = "Hourly horizontal visibility (VV) at Dutch KNMI weather stations, published as a native 2-digit visibility code (0 = < 100 m, 1..49 = 100 m bins, 50 = 5-6 km, 56..79 = 6..30 km in 1 km bins, 80..89 = 30..>70 km in 5 km bins; 51..55 unused). Taken from the 50 frozen station-decade files for 2011-2020 of the KNMI uurgegevens archive, when visibility comes from automatic forward-scatter (MOR) sensors. Blank VV hours are dropped; stations without a visibility sensor (VV entirely blank) are excluded. One uint8 sample per station-decade, time order, no gap filling."
+homepage = "https://www.knmi.nl/nederland-nu/klimatologie/uurgegevens"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal (KNMI website content)"
+spdx = "CC0-1.0"
+url = "https://www.knmi.nl/copyright"
+citation = "bron: KNMI (Koninklijk Nederlands Meteorologisch Instituut), Klimatologie - uurgegevens van het weer in Nederland, station-decade files uurgeg_<STN>_2011-2020.zip."
+notes = "https://www.knmi.nl/copyright (checked 2026-12-20): 'Tenzij anders vermeld is op de inhoud van deze website de Creative Commons zero verklaring (CC0) van toepassing. Dit houdt in dat hergebruik van de inhoud van deze site is toegestaan ... U mag de inhoud van deze website hergebruiken onder naamsvermelding \"bron: KNMI\", maar u dient bij het citeren van de inhoud aan te geven dat het KNMI niet betrokken is bij het afgeleide werk en de strekking daarvan niet noodzakelijkerwijs onderschrijft.' The data files are linked from the knmi.nl uurgegevens page with no exception stated. download.sh requires the CC0 sentence on the live page. Attribute as 'bron: KNMI'; KNMI is not involved in derived works."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official KNMI website and its CloudFront/S3 CDN (cdn.knmi.nl), anonymous HTTPS; no mirrors."
+usage_notes = "Physical weather observations at fixed stations; no personal data."
+
+[[origins]]
+id = "knmi_uurgegevens"
+name = "KNMI Klimatologie: uurgegevens van het weer in Nederland"
+url = "https://www.knmi.nl/nederland-nu/klimatologie/uurgegevens"
+type = "website"
+notes = "Landing page with one table per station (header '<STN> - <name>') linking decade zips on //cdn.knmi.nl/knmi/map/page/klimatologie/gegevens/uurgegevens/ (279 hrefs on 2026-12-20, 50 for 2011-2020). 2021-2030 files are regenerated daily and not used."
+
+[[resources]]
+id = "station_decade_zips"
+origin = "knmi_uurgegevens"
+url = "https://cdn.knmi.nl/knmi/map/page/klimatologie/gegevens/uurgegevens/uurgeg_<STN>_2011-2020.zip"
+type = "archive"
+version = "2011-2020 decade files, S3 Last-Modified 2022-02-01 08:52-09:42 GMT"
+access = "Direct anonymous download, resumable (curl -C -)."
+size_bytes = 63078671
+sha256 = ""
+local_path = "downloads/knmi_uurgeg_hourly_visibility_vv_code_u8/uurgeg_2011-2020/"
+notes = "50 zips pinned by name, station, exact size and MD5 (S3 single-part ETag, confirmed equal to the MD5 of three probe downloads) in scripts/pinned_files.tsv. download.sh checks size and MD5 of every file, zip CRCs, the single member, the KNMI banner and VV definition, the '# STN,' header containing VV and the station id, and records sha256 per file in downloads/<id>/download_inventory.tsv."
+
+[[resources]]
+id = "landing_page"
+origin = "knmi_uurgegevens"
+url = "https://www.knmi.nl/nederland-nu/klimatologie/uurgegevens"
+type = "api_query_result"
+version = "live HTML (89,938 bytes on 2026-12-20)"
+access = "Direct anonymous download."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/knmi_uurgeg_hourly_visibility_vv_code_u8/uurgegevens_landing.html"
+notes = "Parsed by scripts/discover.py (single-quoted protocol-relative hrefs, station names from <th>); the resolved 2011-2020 (file, station) list must equal the pin or download.sh stops."
+
+[[resources]]
+id = "copyright_page"
+origin = "knmi_uurgegevens"
+url = "https://www.knmi.nl/copyright"
+type = "file"
+version = "live HTML (12,961 bytes on 2026-12-20)"
+access = "Direct anonymous download."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/knmi_uurgeg_hourly_visibility_vv_code_u8/copyright.html"
+notes = "License evidence; download.sh requires 'Creative Commons zero verklaring (CC0)'."
+
+[local_paths]
+downloads = "downloads/knmi_uurgeg_hourly_visibility_vv_code_u8/"
+filtered = "filtered/knmi_uurgeg_hourly_visibility_vv_code_u8/"
+index = "index/knmi_uurgeg_hourly_visibility_vv_code_u8/"
+samples = "samples/knmi_uurgeg_hourly_visibility_vv_code_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/knmi_uurgeg_hourly_visibility_vv_code_u8/samples.jsonl"
+summary = "Download the 50 pinned 2011-2020 station-decade zips plus landing and copyright pages. For each zip, locate the '# STN,' column header, take the VV column by name, drop blank hours, require every other value to be a valid VV code, and write the codes as uint8 in time order, one file per station-decade."
+deterministic_notes = "Rules live in scripts/vv.py (docstring). Rows must have exactly the header's field count, the zip's STN, an 8-digit date and HH 1..24, strictly increasing (fatal otherwise). VV '' is dropped and counted; codes in 0..50 or 56..89 are kept; other 1-2 digit integers (51..55, 90..99, off the code lattice) are dropped and counted as invalid with at most 3 per file (the realized data has five: '51' at 267/279/290/370 and '98' at 269), anything else fatal. Station-decades need >= 1000 kept values, >= 5 distinct codes and no code at >= 80%. Plan order is by station id. verify.sh re-derives every sample with an independent csv-module parser and compares bytes, sha256, blank counts, index min/max and the manifest totals."
+
+[[series]]
+id = "visibility_vv_code_u8"
+description = "One KNMI station-decade (2011-2020) per sample: hourly horizontal visibility at observation time as the native VV code, time order, blank hours dropped."
+semantic_meaning = "Horizontal (meteorological optical range) visibility at the station at each hourly observation (UT), reported on the KNMI/WMO SYNOP VV code lattice: 0 = < 100 m, n = n*100..(n+1)*100 m for 1..49, 50 = 5-6 km, 56..79 = (code-50)..(code-49) km, then 5 km bins from 80 = 30-35 km, 81 = 35-40 km, ... up to 89 = more than 70 km (KNMI header wording). The code is monotone in distance, so values carry ordering meaning; the series shows fog episodes (low codes) and long runs at high-visibility codes."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "VV is published by KNMI as a right-aligned integer code ('   70') and stored unchanged as one uint8. No decoding to metres, scaling, sentinel, resampling or gap filling."
+source_resources = ["station_decade_zips", "landing_page"]
+source_format = "KNMI uurgegevens comma-separated text table (uurgeg_<STN>_2011-2020.txt inside the station-decade zip, latin-1, '# STN,YYYYMMDD,HH,...' header)"
+source_field = "VV"
+filtered_input_path = "filtered/knmi_uurgeg_hourly_visibility_vv_code_u8/ingest_stats.json"
+filtering = "All 50 KNMI stations with a 2011-2020 hourly file. Blank VV hours dropped and counted; station-decades with fewer than 1000 VV values (stations without a visibility sensor publish VV entirely blank) or degenerate (< 5 distinct codes, or one code >= 80%) are excluded and listed in ingest_stats.json. Other columns (DD, FH, T, N, WW, ...) are not emitted."
+missing_value_policy = "Blank VV fields are dropped (no sentinel, no gap filling) and counted per sample in the index field rows_blank_vv_dropped; isolated off-lattice integers (51..55, 90..99; five in total in 2011-2020) are dropped and counted in rows_invalid_vv_dropped, at most 3 per station-decade, anything else fatal. verify.sh applies the identical policy."
+conversion = "Decode the zip member as latin-1, find the single '# STN,' header line, strip column names, take the VV column by name, strip each value and write int(VV) as one unsigned byte per kept hour: samples/<id>/visibility_vv_code_u8/station_<STN>_2011-2020.bin."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw uint8"
+sample_geometry = "time_series"
+sample_rank = 1
+sample_axes = ["observation_hour"]
+natural_record_kind = "knmi_station_decade_hourly_file_vv_column"
+sample_count = 28
+total_size_bytes = 2245244
+output_path = "samples/knmi_uurgeg_hourly_visibility_vv_code_u8/visibility_vv_code_u8/"

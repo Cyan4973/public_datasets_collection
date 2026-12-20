@@ -1,0 +1,84 @@
+manifest_version = 1
+dataset_id = "inat_open_data_cc0_photo_jpeg_luma_dct_coefficients_i16"
+name = "iNaturalist Open Data CC0 Photos: Quantized Luma JPEG DCT Coefficients (int16)"
+description = "Entropy-decoded quantized luma (Y) 8x8 DCT coefficients, native libjpeg JCOEF int16, of 96 CC0-licensed iNaturalist research-grade observation photos (original.jpg, baseline SOF0, 4:2:0, 1536x2048 or 2048x1536, one pinned libjpeg quality-95 standard quantization table pair), one photo per sample."
+homepage = "https://registry.opendata.aws/inaturalist-open-data/"
+
+[license]
+name = "Creative Commons CC0 1.0 Universal (per photo)"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "iNaturalist contributors, iNaturalist Licensed Observation Images (AWS Open Data Registry, s3://inaturalist-open-data). Photos are attributable as \"<observer login>, no rights reserved (CC0)\"; observer logins are listed in sources.tsv."
+notes = "The bucket mixes CC0, CC BY, CC BY-NC and other Creative Commons licenses per photo (AWS registry: 'Creative Commons or Public Domain (CC0), varying by image'). The recipe keeps only photos whose own photo-level license_code in the iNaturalist API is 'cc0' (checked per photo, not per observation), pinned in sources.tsv on 2026-12-20."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official iNaturalist AWS Open Data bucket objects, selected through the public iNaturalist API v1. Research-grade biodiversity observation photos; observations identified in genus Homo are skipped. Only quantized luma transform coefficients are emitted; no EXIF (stripped upstream), locations, or user metadata enter the samples."
+usage_notes = "Public anonymous access; no credentials. Observer logins are kept in sources.tsv only for optional CC0 courtesy attribution."
+
+[[origins]]
+id = "inat_open_data_s3"
+name = "iNaturalist Licensed Observation Images (AWS Open Data Registry)"
+url = "https://registry.opendata.aws/inaturalist-open-data/"
+type = "bucket"
+notes = "Public bucket https://inaturalist-open-data.s3.amazonaws.com/photos/<photo_id>/original.<ext>; license evidence https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/inaturalist-open-data.yaml and https://github.com/inaturalist/inaturalist-open-data."
+
+[[origins]]
+id = "inat_api"
+name = "iNaturalist API v1"
+url = "https://api.inaturalist.org/v1/observations"
+type = "api"
+notes = "Used once by discover.py (2026-12-20) to resolve photo ids and per-photo licenses; download.sh does not call the API."
+
+[[resources]]
+id = "inat_cc0_q95_original_jpgs"
+origin = "inat_open_data_s3"
+url = "https://inaturalist-open-data.s3.amazonaws.com/photos/"
+type = "file"
+version = "96 objects pinned 2026-12-20 (observations created on the 1st and 15th of each month of 2025)"
+access = "Direct public HTTPS GET of the 96 original.jpg objects in sources.tsv; size and S3 ETag MD5 pinned and enforced; SHA-256 recorded in download_plan.tsv."
+size_bytes = 108796567
+sha256 = ""
+local_path = "downloads/inat_open_data_cc0_photo_jpeg_luma_dct_coefficients_i16/photos/"
+notes = "size_bytes is the sum of sources.tsv size_bytes; per-object MD5 in sources.tsv."
+
+[local_paths]
+downloads = "downloads/inat_open_data_cc0_photo_jpeg_luma_dct_coefficients_i16/"
+filtered = "filtered/inat_open_data_cc0_photo_jpeg_luma_dct_coefficients_i16/"
+index = "index/inat_open_data_cc0_photo_jpeg_luma_dct_coefficients_i16/"
+samples = "samples/inat_open_data_cc0_photo_jpeg_luma_dct_coefficients_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/inat_open_data_cc0_photo_jpeg_luma_dct_coefficients_i16/samples.jsonl"
+summary = "Fetch 96 pinned CC0 original.jpg photos, validate the pinned baseline 4:2:0 q95 encoder regime, entropy-decode every MCU with a pure-stdlib baseline JPEG decoder, and emit each photo's complete luma quantized-coefficient array as int16 little-endian."
+deterministic_notes = "discover.py selected, for each of 24 creation dates (1st and 15th of each 2025 month), the first 4 qualifying photos in ascending observation id: photo-level license cc0, not hidden/flagged, API url ending /square.jpg (original.jpg), API dimensions 1536x2048 or 2048x1536, at most one photo per observation and per observer, genus Homo skipped, and a 32 KiB header range GET proving SOF0 8-bit, 3 components Y 2x2 / Cb 1x1 / Cr 1x1, DQT0/DQT1 byte-identical to the pinned libjpeg q95 tables (scripts/inat_regime.py), plain-MD5 ETag. download.sh enforces size, MD5, regime and a complete decode (all restart intervals consumed exactly, 1-bit padding, EOI). build.sh decodes with a LUT Huffman decoder; verify.sh re-decodes every photo with an independent bit-serial T.81 F.2.2.3 decoder and requires byte equality, exact value count (W/8)*(H/8)*64 = 3,145,728, index/manifest consistency, no duplicate samples, >= 64 distinct values, zero fraction in (0.05, 0.97) and a non-degenerate DC plane. Both scripts first run a synthetic-JPEG decoder self-test."
+
+[[series]]
+id = "inat_q95_luma_dct_coefficients_i16"
+description = "Quantized luma DCT coefficients of one iNaturalist CC0 photo."
+semantic_meaning = "For every 8x8 luma block of the photo, the 64 quantized DCT coefficients (units: quantizer steps of the pinned q95 luma table) exactly as the baseline JPEG stores them after Huffman/run-length decoding: absolute DC (DPCM differences re-accumulated, level-shifted by -128 per T.81) followed by 63 AC coefficients, in zigzag order. This is libjpeg's JCOEF coefficient domain (jpeg_read_coefficients), the representation lossless JPEG recompressors operate on."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "These integers are the numeric payload of the JPEG file itself; only the lossless entropy coding (Huffman + zero-run-length + DC DPCM) is undone, no dequantization, IDCT or color conversion. int16 is the native libjpeg JCOEF type; 8-bit baseline coefficients range up to about +/-1024 (DC up to 11 magnitude bits, AC up to 10), so they do not fit int8; in this regime roughly 1-2% of values lie outside int8."
+source_resources = ["inat_cc0_q95_original_jpgs"]
+source_format = "baseline sequential JPEG (ITU-T T.81 SOF0, Huffman, 4:2:0) original.jpg"
+source_field = "quantized luma DCT coefficients (JPEG entropy-coded symbol stream, ITU T.81 F.1.2)"
+filtered_input_path = "filtered/inat_open_data_cc0_photo_jpeg_luma_dct_coefficients_i16/build_stats.json"
+filtering = "Keep the complete Y (first frame component) coefficient array of each of the 96 pinned photos; Cb and Cr blocks are decoded to keep the bitstream in sync and discarded (statistically different chroma siblings are not emitted)."
+missing_value_policy = "No missing values exist in a valid JPEG scan. Any size/MD5 mismatch, regime deviation (SOF, sampling, DQT, dimensions), invalid Huffman code, AC run overflow, over-read, non-ones padding, unexpected marker, wrong restart sequence, or wrong coefficient count is fatal; nothing is dropped, clipped or imputed."
+conversion = "Parse DQT/DHT/SOF0/DRI/SOS; split the entropy-coded data at RSTn markers (resetting DC predictors), unstuff 0xFF00, decode canonical Huffman symbols (DC category + magnitude bits, AC run/size with ZRL and EOB), re-accumulate DC, and write each Y block's 64 coefficients in stored zigzag order. Blocks are written in native MCU order: MCUs in raster order (96x128 or 128x96 MCUs of 16x16 pixels), and within each MCU the four Y blocks upper-left, upper-right, lower-left, lower-right (so blocks are NOT in global raster order). Values are written as signed 16-bit little-endian."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian int16 array of 49,152 blocks x 64 zigzag coefficients"
+sample_geometry = "jpeg_mcu_ordered_luma_8x8_block_zigzag_coefficients"
+sample_rank = 3
+sample_axes = ["mcu_raster", "luma_block_in_mcu_2x2", "zigzag_coefficient"]
+natural_record_kind = "inaturalist_photo_original_jpeg_luma_coefficient_array"
+sample_count = 96
+total_size_bytes = 603979776
+output_path = "samples/inat_open_data_cc0_photo_jpeg_luma_dct_coefficients_i16/inat_q95_luma_dct_coefficients_i16/"

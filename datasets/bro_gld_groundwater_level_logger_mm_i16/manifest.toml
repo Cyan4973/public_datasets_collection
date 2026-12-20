@@ -1,0 +1,99 @@
+manifest_version = 1
+dataset_id = "bro_gld_groundwater_level_logger_mm_i16"
+name = "BRO Groundwater Level Dossiers (GLD): Fully Assessed Hourly Logger Groundwater Heads, Int16 Millimetres NAP"
+description = "One int16 sample per Dutch BRO groundwater-level dossier (one monitoring-well filter tube): the fully assessed ('regulier_beoordeeld') automatic pressure-logger groundwater head in millimetres relative to NAP, hourly regime only, in time order. 320 dossiers from 108 delivering parties are pinned; build.sh keeps those that pass a re-derivable cadence/range/lattice/degeneracy rule: 244 samples from 88 parties in the 2026-12-20 build."
+homepage = "https://www.broloket.nl/"
+
+[license]
+name = "Creative Commons Zero 1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "Basisregistratie Ondergrond (BRO), Grondwaterstandonderzoek (GLD); TNO Geologische Dienst Nederland / Ministerie van BZK."
+notes = "data.overheid.nl CKAN record 6e306416-a05e-4b71-87c7-c3bcff14d3a8 'BRO - Grondwaterstandonderzoek (GLD) as-is' (metadata_modified 2026-08-19) declares license_id http://creativecommons.org/publicdomain/zero/1.0/deed.nl, license_title 'CC-0 (1.0)'. The PDOK index record 'BRO - Grondwatermonitoring (GM) in samenhang - karakteristieken' (b5a04905-...) is also CC-0 (1.0). Evidence URL: https://data.overheid.nl/data/api/3/action/package_search?q=grondwaterstandonderzoek (fetched 2026-12-20). Same BRO CC0 basis as the accepted bro_cpt_iso22476_cone_resistance_f32."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official public BRO GLD API (publiek.broservices.nl), anonymous GETs of registered dossiers. The only party identifier is the delivering organisation's Chamber-of-Commerce number (kept in the auxiliary index metadata only); no locations or personal data are emitted."
+usage_notes = "Only the decoded 'Beoordeelde Waarde [m]' column is emitted as integer millimetres."
+
+[[origins]]
+id = "pdok_gm_gld"
+name = "PDOK OGC API Features: BRO Grondwatermonitoring in samenhang - karakteristieken, collection gm_gld"
+url = "https://api.pdok.nl/tno/bro-grondwatermonitoring-in-samenhang-karakteristieken/ogc/v1/collections/gm_gld/items?f=json&limit=1000"
+type = "api"
+notes = "Cursor-paged dossier index (bro_id, quality_regime, research dates, number_of_observations). Used only by discover.sh; the old api.pdok.nl/bzk/... path redirects here."
+
+[[origins]]
+id = "bro_gld_api"
+name = "BRO GLD public API v1 (Basisregistratie Ondergrond)"
+url = "https://publiek.broservices.nl/gm/gld/v1/openapi.json"
+type = "api"
+notes = "api-version 2.221.1. GET /seriesAsCsv/{broId} returns a pivoted CSV (epoch-ms timestamp + value/comment columns for regulier_voorlopig, regulier_beoordeeld, controle, onbekend). /observationsSummary and /objects/{broId}/observations/{obsId}?startTVPTime&endTVPTime were used for discovery only."
+
+[[resources]]
+id = "bro_gld_pinned_dossier_list"
+origin = "pdok_gm_gld"
+url = "https://api.pdok.nl/tno/bro-grondwatermonitoring-in-samenhang-karakteristieken/ogc/v1/collections/gm_gld/items?f=json&limit=1000"
+type = "api_query_result"
+version = "PDOK snapshot 2026-12-20T15:35:09Z..15:36:33Z (120 cursor pages, 120,000 dossiers, bro_id <= GLD000000159000)"
+access = "discover.sh: cursor walk -> 63,959-dossier pool (pool.tsv sha256 d89c0b854741ec8ae56b742495a5075037f929da49a5958450c1037d39306c0d) -> metadata probe (observationsSummary >= 365 assessed days + hourly 2-day TVP window, <= 6 per party) -> 320 dossiers."
+size_bytes = 33966
+sha256 = "a0e6366d4ba3df3f202a3259f89836fe83431d8852cf7e2bff14e0cb5dd4e3f7"
+local_path = "sources.tsv"
+notes = "Pinned in the recipe directory (not under DATA_DIR); download.sh checks this sha256 and never re-runs discovery."
+
+[[resources]]
+id = "bro_gld_series_csv"
+origin = "bro_gld_api"
+url = "https://publiek.broservices.nl/gm/gld/v1/seriesAsCsv/{broId}"
+type = "api_query_result"
+version = "320 dossiers pinned in sources.tsv (2026-12-20)"
+access = "One anonymous GET per broId with curl (stall limits, no Range support upstream so interrupted files are re-fetched); each body must start with the exact 9-column header and every row must have 9 fields with an integer epoch-ms timestamp. Up to 16 dossiers withdrawn upstream (HTTP 404) are tolerated and listed in downloads/<id>/unavailable.tsv. download_manifest.tsv records size and SHA-256 per file."
+size_bytes = 482166242
+sha256 = ""
+local_path = "downloads/bro_gld_groundwater_level_logger_mm_i16/series/"
+notes = "Dossiers grow over time (latest_addition_time), so file hashes cannot be pinned in advance. Expected total roughly 0.5-0.9 GB (about 33 B per CSV row, one row per distinct timestamp across all tiers)."
+
+[local_paths]
+downloads = "downloads/bro_gld_groundwater_level_logger_mm_i16/"
+filtered = "filtered/bro_gld_groundwater_level_logger_mm_i16/"
+index = "index/bro_gld_groundwater_level_logger_mm_i16/"
+samples = "samples/bro_gld_groundwater_level_logger_mm_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/bro_gld_groundwater_level_logger_mm_i16/samples.jsonl"
+summary = "Fetch 320 pinned BRO GLD dossiers as seriesAsCsv, keep only the fully assessed tier, trim to the hourly logger regime, convert the 3-decimal metre strings exactly to int16 millimetres, one sample per dossier."
+deterministic_notes = "Per dossier: column 4 'Beoordeelde Waarde [m]' where non-empty and column 5 != 'afgekeurd'; exact decimal->mm (a non-zero 4th decimal excludes the dossier); stable sort by timestamp, repeated timestamps keep the first; keep a value iff the gap to its previous or next assessed value is 45..75 min; dossier kept iff >= 8000 kept values, kept >= 50% of assessed values, all within -32768..32767 mm (excluded, never clipped), no aligned 168-value block (one week) made only of multiples of 10 mm (1 cm resolution segment -> dossier excluded), top value < 80% and >= 10 distinct values; byte-identical samples (double registrations) keep the lowest bro_id. Index sorted by bro_id. verify.sh re-derives all of this with an independent parser (line split + decimal.Decimal) and compares bytes, the emitted set, index and manifest counts."
+
+[[series]]
+id = "gld_assessed_groundwater_head_hourly_mm_i16"
+description = "Fully assessed hourly groundwater head per BRO GLD dossier, int16 millimetres relative to NAP."
+semantic_meaning = "Groundwater level (hydraulic head) in a monitoring-well filter tube, metres relative to NAP (Dutch ordnance datum), recorded hourly by a submerged automatic pressure logger (barometrically compensated by the data supplier) and marked 'volledig beoordeeld' (fully assessed) by the source holder. One sample = the complete assessed hourly record of one tube's GLD dossier."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Source values are decimal strings with exactly 3 decimals (1 mm lattice); value*1000 is formed exactly from the digits, so int16 holds the native lattice without rounding. Heads beyond +/-32.767 m NAP (high Limburg/Veluwe tubes) exclude the dossier rather than being rescaled."
+source_resources = ["bro_gld_series_csv"]
+source_format = "BRO GLD seriesAsCsv (pivoted CSV, epoch-ms Tijdstip + value/comment columns per observation tier)"
+source_field = "Beoordeelde Waarde [m] (column 4; regulier_beoordeeld tier)"
+filtered_input_path = "filtered/bro_gld_groundwater_level_logger_mm_i16/build_stats.json"
+filtering = "Only the fully assessed tier; preliminary ('Voorlopige'), control ('Controle') and unknown ('Onbekend') columns are never read. Values flagged 'afgekeurd' (rejected by the assessment) are dropped. Cadence trim to the hourly regime (gap to a neighbour 45..75 min) removes 1-minute campaigns, 15-minute stretches and DINO-migrated daily/twice-monthly manual readings. Dossier-level rules: >= 8000 hourly values, hourly >= 50% of assessed values, int16 range, no 1 cm resolution segment (an aligned week of hourly values that are all multiples of 10 mm excludes the dossier, so every sample is on the native 1 mm lattice), top value < 80%, >= 10 distinct values, no byte-identical duplicates."
+missing_value_policy = "Empty assessed cells and 'afgekeurd' values are dropped (not filled); gaps in time are not interpolated, so a sample is the ordered sequence of retained hourly values. Non-numeric assessed cells, rows without 9 fields or an unexpected header fail the build."
+conversion = "mm = int(integer part)*1000 + int(fraction padded to 3 digits), negated for a leading '-'; stable sort by epoch-ms; packed as little-endian int16 in time order; one .bin per dossier named <bro_id>.bin."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian int16 array"
+sample_geometry = "hourly_time_series_1d"
+sample_rank = 1
+sample_axes = ["time_hourly"]
+natural_record_kind = "bro_gld_dossier_assessed_hourly_groundwater_head_series"
+sample_count = 244
+total_size_bytes = 19041884
+output_path = "samples/bro_gld_groundwater_level_logger_mm_i16/gld_assessed_groundwater_head_hourly_mm_i16/"
+measurement_type = "groundwater_level_insitu"
+instrument_line = "bro_gld_pressure_logger_monitoring_tube"
+archive_collection = "publiek.broservices.nl/gm/gld"

@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "nist_mds2_3631_srm2135c_stem_edx_spectrum_image_counts_u8"
+name = "NIST SRM 2135c STEM-EDX Tomography Tilt Series: X-ray Photon Counts per Energy Channel per Scan Pixel, UInt8"
+description = "Energy-dispersive X-ray (EDX) spectrum-image cubes from the NIST hyperspectral tomography tilt series of a FIB needle cut from SRM 2135c (alternating Ni/Cr layers on Si). Each cube is one complete STEM-EDX acquisition at one specimen tilt: 162 x 128 scan pixels x 4000 energy channels (10 eV/channel), native uint16 photon counts losslessly narrowed to uint8 (max count <= 255 verified per cube). 10 of the 37 tilts are kept (-90..+90 deg in 20 deg steps), one cube per sample."
+homepage = "https://data.nist.gov/od/id/mds2-3631"
+
+[license]
+name = "NIST public data (US Government work, 17 U.S.C. 105)"
+spdx = "LicenseRef-NIST-Open-License"
+url = "https://www.nist.gov/open/license"
+citation = "Herzing, Andrew (2024), NIST SRM 2135c Hyperspectral Tomography Tilt Series, Version 1.0.0, National Institute of Standards and Technology, https://doi.org/10.18434/mds2-3631"
+notes = "The NIST record (https://data.nist.gov/rmm/records?@id=ark:/88434/mds2-3631, accessLevel 'public') carries license = https://www.nist.gov/open/license, which states: 'Data/works created by NIST employees that are not covered by the Standard Reference Data Act are subject to 17 U.S.C. §105 and generally are not subject to copyright protection within the United States.' The release README (sha256-pinned, re-checked by download.sh) states: 'This data is publicly available according to the NIST statements of copyright, fair use and licensing'. The data are an author-produced NIST measurement, not a Standard Reference Data product. Cite the DOI above."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NIST Public Data Repository (data.nist.gov), anonymous HTTPS, single pinned zip whose sha256 equals the checksum published in the NIST record. Content is instrument data of an inorganic reference material."
+usage_notes = "Public US Government scientific data; emitted as decoded photon counts for numeric compression research."
+
+[[origins]]
+id = "nist_pdr"
+name = "NIST Public Data Repository, mds2-3631"
+url = "https://data.nist.gov/od/id/mds2-3631"
+type = "data_portal"
+notes = "Record ark:/88434/mds2-3631, version 1.0.0, modified 2024-11-05. Two files: 3631_README.txt and NIST_SRM_2135c_EDX_Tomography.zip. Range requests supported."
+
+[[resources]]
+id = "edx_tomography_zip"
+origin = "nist_pdr"
+url = "https://data.nist.gov/od/ds/mds2-3631/NIST_SRM_2135c_EDX_Tomography.zip"
+type = "archive"
+version = "1.0.0 (2024-11-05)"
+access = "Direct anonymous HTTPS download, resumable (curl -C -)."
+size_bytes = 133237554
+sha256 = "cb82fdd62c52b40065d1709e0218b0b8720b2a6899fba017068b336b1709b9f9"
+local_path = "downloads/nist_mds2_3631_srm2135c_stem_edx_spectrum_image_counts_u8/NIST_SRM_2135c_EDX_Tomography.zip"
+notes = "sha256 is the component checksum published in the NIST record. 37 deflated members EDX_SI_<k>.hdf5, k = 0,5,...,180 (3.4-4.1 MB each), one per specimen tilt k-90 deg (member EDX_SI_0 names the EDAX source '-90Tilt.spd'). Each member is a HyperSpy/rsciio .hspy HDF5 file (superblock v0, symbol-table groups, v1 object headers) whose dataset Experiments/EDS Spectrum Image/data is uint16 (162, 128, 4000), chunked (11, 11, 4000) in a v1 B-tree with shuffle + deflate; the 180-chunk grid has padded edge chunks along both scan axes."
+
+[[resources]]
+id = "readme"
+origin = "nist_pdr"
+url = "https://data.nist.gov/od/ds/mds2-3631/3631_README.txt"
+type = "file"
+version = "1.0.0"
+access = "Direct anonymous HTTPS download."
+size_bytes = 2001
+sha256 = "26bb9d2f37ef4cc0c9c3532211e9d1a690857edb272b9b46a33fd6810383a0f3"
+local_path = "downloads/nist_mds2_3631_srm2135c_stem_edx_spectrum_image_counts_u8/3631_README.txt"
+notes = "License/fair-use statement, citation, sample description and acquisition parameters (300 kV, 0.5 nA, 3.0 nm pixel, 200 ms dwell, 10 eV/channel, 180 deg tilt range in 5 deg steps). Its stated scan size '128 pixels x 100 pixels' does not match the files, which are 162 x 128 on every member checked; build and verify enforce (162, 128, 4000) on every selected cube and fail on any mismatch."
+
+[local_paths]
+downloads = "downloads/nist_mds2_3631_srm2135c_stem_edx_spectrum_image_counts_u8/"
+filtered = "filtered/nist_mds2_3631_srm2135c_stem_edx_spectrum_image_counts_u8/"
+index = "index/nist_mds2_3631_srm2135c_stem_edx_spectrum_image_counts_u8/"
+samples = "samples/nist_mds2_3631_srm2135c_stem_edx_spectrum_image_counts_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nist_mds2_3631_srm2135c_stem_edx_spectrum_image_counts_u8/samples.jsonl"
+summary = "Download the pinned 133 MB NIST zip, decode the HDF5 spectrum-image cube of every fourth tilt (10 of 37) with a pure-stdlib HDF5 reader, narrow the native uint16 counts losslessly to uint8, and emit each cube unchanged in C order [y][x][channel] as one sample."
+deterministic_notes = "Scope: tilt indices k = 0, 20, 40, ..., 180 (specimen tilts -90, -70, -50, -30, -10, +10, +30, +50, +70, +90 deg), i.e. every fourth of the 37 upstream tilts, evenly spaced over the full 180 deg range. The cap is size-driven: one cube is 82,944,000 bytes as uint8, so 12 cubes (995 MB) would sit at the 1 GB limit and 10 cubes leave margin. Download validation (scripts/check_zip.py): pinned size and sha256, exact member list, CRC-32 of all members, selected members begin with the HDF5 signature and carry exactly one '<tilt>Tilt.spd' source label (or 'Tilt<tilt>.spd', the form used upstream by the +10 deg member only) equal to k-90. Build (scripts/build.py): synthetic self-test first; then for each selected member: superblock v0 -> /Experiments -> /EDS Spectrum Image -> data; require uint16 LE unsigned, shape (162, 128, 4000), chunk (11, 11, 4000), filters [shuffle, deflate], a complete 15 x 12 chunk grid; inflate, unshuffle, crop padded edge chunks and assemble C order; require the assembled sum to equal the sum over chunks of the cropped regions; narrow to uint8 only if every high byte is zero. Verify (scripts/verify.py): re-walks the chunk index and compares each chunk's shuffled low-byte lane (no unshuffle, no assembly) pixel by pixel against the sample at the gathered offset, requires the high-byte lane of every in-bounds element to be zero, recomputes histogram/sum/sha256, and checks the index, degenerate-content thresholds, floors, cap and this manifest's sample_count/total_size_bytes."
+
+[[series]]
+id = "edx_counts_u8"
+description = "X-ray photon counts per 10 eV energy channel at every scan pixel of one STEM-EDX spectrum image (one specimen tilt), [162 scan rows][128 scan columns][4000 energy channels], uint8."
+semantic_meaning = "Number of X-ray photons detected by the EDAX EDX detector in each 10 eV energy bin (channel c covers about c*10 eV, 0-40 keV) during the 200 ms dwell of the 300 kV, 0.5 nA STEM probe on one 3 nm scan pixel of the SRM 2135c Ni/Cr multilayer needle. Low-count Poisson spectra: about 96-98% of the values are 0, the non-zero counts cluster at the characteristic lines (Cr K-alpha channel ~541, Ni K-alpha ~747, Ni L ~85, plus Si, O, Ga/Cu) above a weak bremsstrahlung background, and the needle occupies the middle of the 128-pixel scan width (vacuum pixels at both sides hold almost no counts). The only variable across samples is the specimen tilt (projection angle)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The HDF5 datatype is uint16, but these are photon counts whose maximum per cube is far below 256 (max 80 at -90 deg, 91 at 0 deg in probes). The narrowing to uint8 is lossless and is checked, not assumed: build fails if any high byte of any cube is non-zero, and verify independently re-checks the high-byte lane of every chunk. Emitting them as 16-bit would make every second byte a constant zero (a hollow width), so uint8 is the honest width of the measured quantity. No rescaling, offset, clipping or rounding is applied."
+source_resources = ["edx_tomography_zip", "readme"]
+source_format = "HyperSpy/rsciio .hspy HDF5 file per tilt (EDX_SI_<k>.hdf5) inside the NIST zip; chunked (11, 11, 4000) uint16 with shuffle + deflate"
+source_field = "Experiments/EDS Spectrum Image/data: uint16[162, 128, 4000] EDX photon counts per (scan row, scan column, energy channel)"
+filtered_input_path = "filtered/nist_mds2_3631_srm2135c_stem_edx_spectrum_image_counts_u8/build_stats.json"
+filtering = "Tilts k = 0, 20, ..., 180 only (10 of 37; see deterministic_notes). Every pixel and every channel of a selected cube is kept; no spatial crop, no energy-range crop, no binning, no channel removal. The energy-axis calibration (10 eV/channel, offset 0) and scan calibration (3 nm) are metadata, not emitted."
+missing_value_policy = "The source has no missing values or sentinels: every element is a photon count. Zeros are genuine empty energy bins of a low-count spectrum, not padding or fill. HDF5 edge-chunk padding (4,176,000 elements per cube, outside the dataspace) is cropped and never emitted. Fatal (build and verify fail): wrong member list, CRC or hash; any shape other than (162, 128, 4000), non-uint16 or signed datatype, other filters or chunk shape, an incomplete chunk grid; a tilt label that does not match the member index; any count > 255; assembled sum != per-chunk cropped sum; fewer than 20 distinct values or more than 99.5% zeros (degenerate cube); Cr K-alpha or Ni K-alpha windows holding less than 1% of the cube's counts (energy axis not as documented). Nothing is dropped silently."
+conversion = "zipfile member -> pure-stdlib HDF5 decode (scripts/edx_h5.py): inflate each chunk, unshuffle its 2 byte lanes, crop the padded edge chunks, assemble C order [row][column][channel] uint16 little-endian. Documented lossless narrowing of the native uint16 counts to uint8 (take the low byte; every high byte verified zero, i.e. max count <= 255 per cube, else fail). Write 82,944,000 uint8 values per cube in that same order, one sample per tilt."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw uint8 array, C order [162, 128, 4000]"
+sample_geometry = "spectrum_image_rows_by_columns_by_energy_channel"
+sample_rank = 3
+sample_axes = ["scan_row_y", "scan_column_x", "energy_channel_10eV"]
+natural_record_kind = "stem_edx_spectrum_image_one_tilt"
+sample_count = 10
+total_size_bytes = 829440000
+output_path = "samples/nist_mds2_3631_srm2135c_stem_edx_spectrum_image_counts_u8/edx_counts_u8/"

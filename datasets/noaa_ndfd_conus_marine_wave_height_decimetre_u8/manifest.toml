@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "noaa_ndfd_conus_marine_wave_height_decimetre_u8"
+name = "NOAA NDFD CONUS 2.5 km Official Marine Forecast Grids: Significant Wave Height as GRIB2 Decimetre Codes, YKUB01 (01 UTC Valid, 30-min Projection), Every 8th Day Jun 2024 - Nov 2026, UInt8"
+description = "115 complete NOAA National Digital Forecast Database (NDFD) significant-wave-height forecast fields on the 2145 x 1377 CONUS 2.5 km Lambert-conformal grid. Each field is the first WMO bulletin (YKUB01, valid 01:00 UTC, 30-minute projection from the 00:30 UTC reference) of the first YKUZ98 issuance of a pinned day, range-fetched from the public NODD bucket (80-byte WMO/AWIPS prefix + one GRIB2 message) and decoded from GRIB2 complex packing (template 5.3 with order-2 spatial differencing, or 5.2) with primary missing-value management into the stored integer codes X (wave height = X / 10 m); land and no-forecast cells (about 66% of the grid) are mapped to 255. One field per sample, native GRIB scan order."
+homepage = "https://registry.opendata.aws/noaa-ndfd/"
+
+[license]
+name = "NOAA open data (NODD), public, no restrictions; attribution requested"
+spdx = "LicenseRef-NOAA-NODD-Open-Data"
+url = "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/noaa-ndfd.yaml"
+citation = "NOAA / National Weather Service, National Digital Forecast Database (NDFD), via the NOAA Open Data Dissemination program (s3://noaa-ndfd-pds)."
+notes = "AWS Open Data Registry entry noaa-ndfd.yaml, License field (checked 2026-12-20): 'NOAA data disseminated through NODD are open to the public and can be used as desired. NOAA makes data openly available to ensure maximum use of our data, and to spur and encourage exploration and innovation throughout the industry. NOAA requests attribution for the use or dissemination of unaltered NOAA data. However, it is not permissible to state or imply endorsement by or affiliation with NOAA. If you modify NOAA data, you may not state or imply that it is original, unaltered NOAA data.' Same license text as the accepted NOAA NODD recipes (e.g. noaa_hrrr_conus_sfc_cape_grib_codes_u16)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA NODD bucket s3://noaa-ndfd-pds (us-east-1, not requester-pays), anonymous HTTPS; official NWS gridded forecast product, no personal data."
+usage_notes = "Only the first bulletin (~200-290 KB of an ~10-12 MB file) of one YKUZ98 file per pinned day is fetched by HTTP range request; no other bulletins, series, domains or elements."
+
+[[origins]]
+id = "noaa_ndfd_pds"
+name = "NOAA NDFD on AWS Open Data (NODD)"
+url = "https://noaa-ndfd-pds.s3.amazonaws.com/"
+type = "bucket"
+notes = "wmo/<element>/<yyyy>/<mm>/<dd>/<TTAAii>_KWBN_<yyyymmddHHMM>. For waveh, YKUZ98 = CONUS days 1-3 hourly bulletins (48 per file, YKUB01, YKUB02, ...; ~2 issuances per hour), YKUZ97 = days 4-7, YKAZ/YKRZ/YKSZ/YKTZ/YKYZ = other domains (not used). S3 ListObjectsV2 is public; range GETs return 206."
+
+[[resources]]
+id = "ndfd_waveh_ykub01_bulletins"
+origin = "noaa_ndfd_pds"
+url = "https://noaa-ndfd-pds.s3.amazonaws.com/wmo/waveh/<yyyy>/<mm>/<dd>/YKUZ98_KWBN_<yyyymmddHHMM>"
+type = "file"
+version = "115 keys pinned in scripts/sources.tsv (resolved 2026-12-20 by discover.sh from the S3 day listings): every 8th day from 2024-06-01 to 2026-11-30 (one grid day, 2024-06-25, had no YKUB01-first file because of an upstream gap, so 2024-06-26 is used); first YKUZ98 key of the day whose first bulletin is YKUB01 (issued 00:16-00:20 UTC)."
+access = "Anonymous HTTPS range GET of bytes 0..prefix_len-1 (curl --retry, stall-based abort). Each payload must match its pinned length (and sha256 where pinned), carry the 'YKUZ98 KWBN' / 'YKUB01 KWBN' WMO framing, end with '7777', and fully decode with the pinned layout."
+size_bytes = 27896794
+sha256 = ""
+local_path = "downloads/noaa_ndfd_conus_marine_wave_height_decimetre_u8/bulletins/"
+notes = "prefix_len = 80-byte WMO/AWIPS prefix + GRIB2 section-0 total length, 200,268 .. ~290,000 bytes. All 115 sha256 values are pinned in scripts/sources.tsv (6 from authoring probes, which the first driver download reproduced exactly; the other 109 copied from that download's bulletins.tsv on 2026-12-20). The whole-file S3 ETag does not cover byte ranges."
+
+[local_paths]
+downloads = "downloads/noaa_ndfd_conus_marine_wave_height_decimetre_u8/"
+filtered = "filtered/noaa_ndfd_conus_marine_wave_height_decimetre_u8/"
+index = "index/noaa_ndfd_conus_marine_wave_height_decimetre_u8/"
+samples = "samples/noaa_ndfd_conus_marine_wave_height_decimetre_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/noaa_ndfd_conus_marine_wave_height_decimetre_u8/samples.jsonl"
+summary = "Range-GET the 115 pinned YKUB01 bulletins, parse the WMO framing and GRIB2 sections 0-8 with a pure-stdlib reader, undo template-5.3 (or 5.2) complex packing with primary missing values and order-2 spatial differencing over the non-missing points, and emit the 2,953,665 codes per field as uint8 (missing -> 255), one sample per field."
+deterministic_notes = "Days fixed in scripts/sources.tsv (grid 2024-06-01 + 8k, k = 0..114, shifted forward by at most 2 days only when a grid day has no YKUB01-first YKUZ98 file). Every bulletin must have: WMO framing 'YKUZ98 KWBN ddhhmm' + 'YKUB01 KWBN ddhhmm' with bulletin length = GRIB length + 21; GRIB edition 2, discipline 10; section 1 centre 8 / subcentre 65535, reference date = pinned day, type of data forecast; section 3 byte-identical to the pinned NDFD CONUS 2.5 km grid (template 3.30, 2145 x 1377, La1 20.191999, Lo1 238.445999, LaD/Latin 25, LoV 265, Dx = Dy = 2539.703 m, scan mode 0x50); section 4 byte-identical to the pinned product (template 4.0, parameter 10/0/5, forecast type 2, time unit minute, forecast time 30, surface 1); data template 5.2 or 5.3 (NDFD's encoder picks per message: 113 of 115 are 5.3 with order-2 differencing) with R = 0.0, E = 0, D = 1, original type float, group splitting 1, missing management 1, primary missing substitute 9999.0; bitmap indicator 255. Any deviation is fatal in download, build and verify; nothing is rescaled. Decoding asserts group lengths sum to 2,953,665 and every non-missing code is within 0..254. verify.sh re-derives each field with an independent framing parser, section walker and per-value bit reader and requires byte equality; it rejects missing fraction >= 0.80, < 3 distinct valid codes, constant fields, duplicate samples, index/manifest mismatches and any date off the pinned grid."
+
+[[series]]
+id = "wave_height_dm_u8"
+description = "GRIB2 integer codes (decimetres) of the NDFD official significant wave height forecast, one complete 2145 x 1377 CONUS 2.5 km field per pinned day (YKUB01, valid 01 UTC), missing = 255."
+semantic_meaning = "Unsigned integer code X per 2.5 km grid point of the NWS forecaster-edited NDFD significant height of combined wind waves and swell (GRIB2 discipline 10, category 0, parameter 5) over the US coastal and offshore marine zones of the CONUS domain (Atlantic, Gulf of Mexico, Pacific, Great Lakes). Physical value = (R + X * 2^E) / 10^D = X / 10 m. Codes cluster on the integer-feet lattice that forecasters enter (3, 6, 9, 12, 15, 18, 21, 24 ... dm = 1, 2, 3 ... ft) with blended in-between values; realized per-field maxima are 21-104 dm (10.4 m); 88% of valid codes lie on the 3-dm lattice. X = 255 marks land and non-marine cells (GRIB primary missing value), a fixed ~66.4% of the grid."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The codes are the exact integers NOAA stores in the disseminated GRIB2 message: templates 5.2/5.3 scale the field to integers with fixed R = 0, E = 0, D = 1 (0.1 m lattice) and then losslessly compress them by optional spatial differencing and variable-width group packing, with all-ones group values marking missing points. Undoing the packing recovers the integers exactly; they are not converted to metres or floats and not requantized. The missing points (GRIB primary missing value, substitute 9999.0) are stored as 255, which no valid code reaches (asserted). uint8 is the native container for the 0..~90 code range."
+source_resources = ["ndfd_waveh_ykub01_bulletins"]
+source_format = "WMO GRIB edition 2 message inside an NWS WMO/AWIPS bulletin (YKUB01 of a YKUZ98 file), data representation template 5.3 (complex packing with spatial differencing) or 5.2 (complex packing), primary missing-value management"
+source_field = "NDFD waveh: GRIB2 section 7 decoded integer X (significant wave height = X / 10 m), discipline 10, category 0, parameter 5, product template 4.0 forecast 30 min, NDFD CONUS 2.5 km grid 3.30"
+filtered_input_path = "filtered/noaa_ndfd_conus_marine_wave_height_decimetre_u8/field_stats.tsv"
+filtering = "Only the first bulletin (YKUB01) of the first YKUZ98 issuance of each pinned day, June 2024 - November 2026. Excluded: other bulletins/projections, YKUZ97 (days 4-7), other domains (Alaska, Hawaii, Puerto Rico, Guam, Oceanic), other elements, and NDFD fields before ~April 2024, which carry ~80 persistent spurious codes up to 274 (beyond uint8) along a fixed streak off Mexico and a slightly different marine mask (66.61% vs 66.37% missing); the clean, homogeneous regime is used instead of clipping or remapping."
+missing_value_policy = "GRIB primary missing values (land / outside the NDFD marine zones; missing management 1, all-ones packed value or all-ones group reference) are kept in place as code 255, so every sample keeps the full 2145 x 1377 grid; no cropping or imputation. Valid codes >= 255, a missing fraction >= 0.80, a missing day or an invalid or changed message are fatal; no field is substituted except the documented grid-day shift. Realized missing fraction 0.6636 in 114 of 115 fields and 0.6650 on 2025-05-03 (a slightly smaller forecast footprint that day, kept as is)."
+conversion = "Parse the 80-byte WMO/AWIPS prefix and GRIB2 sections 0-8, assert the pinned layout; from section 7 read (5.3 only) the sign-magnitude extra descriptors h1, h2, hmin, then NG group references (nbits each), group widths (+reference) and group lengths (reference + k * increment, last group = true last length), each array padded to a byte boundary; unpack each group MSB-first: width-0 group with reference 2^nbits - 1 = all missing, otherwise constant; width w > 0: packed 2^w - 1 = missing, else reference + packed. For 5.3, over the non-missing values only: set entries 0 and 1 to h1 and h2, add hmin to entries 2.., and integrate X[i] = d[i] + 2 X[i-1] - X[i-2]. Scatter back to the grid with 255 at missing points and write the 2,953,665 codes in native GRIB scan order (scan mode 0x50: rows south to north, adjacent rows in opposite directions, i.e. even rows west-to-east and odd rows east-to-west, boustrophedon) as uint8, one raw file per day named <yyyymmdd>.bin."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array, 1377 rows of 2145 in GRIB scan order 0x50 (boustrophedon)"
+sample_geometry = "conus_lambert_conformal_grid_2d"
+sample_rank = 2
+sample_axes = ["lambert_y_south_to_north", "lambert_x_boustrophedon_grib_scan_0x50"]
+natural_record_kind = "wmo_bulletin_grib2_message_ndfd_conus_waveh_single_valid_time_field"
+sample_count = 115
+total_size_bytes = 339671475
+output_path = "samples/noaa_ndfd_conus_marine_wave_height_decimetre_u8/wave_height_dm_u8/"

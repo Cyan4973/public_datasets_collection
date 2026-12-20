@@ -1,0 +1,105 @@
+manifest_version = 1
+dataset_id = "cepii_baci_hs17_exporter_trade_value_quantity_f64"
+name = "CEPII BACI V202601 HS17 Bilateral Product-Level Trade Flow Value and Quantity, One Exporter-Year per Sample (2019, 2023), Float64"
+description = "Reconciled annual bilateral trade flows at the exporter x importer x HS 6-digit product level from CEPII BACI release V202601 in the HS17 nomenclature: trade value (thousand USD) and trade quantity (metric tons), each as its own float64 series, one sample per exporter and year (2019 and 2023), rows in file order."
+homepage = "https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37"
+
+[license]
+name = "Licence Ouverte / Open Licence 2.0 (Etalab)"
+spdx = "etalab-2.0"
+url = "https://www.etalab.gouv.fr/wp-content/uploads/2018/11/open-licence.pdf"
+citation = "Gaulier, G. and Zignago, S. (2010). BACI: International Trade Database at the Product-Level. The 1994-2007 Version. CEPII Working Paper N°2010-23. Data: CEPII BACI, version 202601 (HS17), https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37"
+notes = "The official BACI page (checked 2026-12-19) states 'Licence: Etalab 2.0' next to the download links ('Last update: January 30, 2026 ... This is the 202601 version ... HS17 (2017-2024)') and links the Etalab Open Licence 2.0 PDF. Etalab 2.0 permits reuse, redistribution and commercial use with attribution (source and date of last update)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official CEPII download host (www.cepii.fr/DATA_DOWNLOAD). Country-level aggregate trade statistics reconciled from UN Comtrade declarations; no persons or firms."
+usage_notes = "Cite CEPII BACI (Gaulier and Zignago 2010) with the version 202601. Only the v and q columns are emitted as numeric series; country and product codes stay in the index or are unused."
+
+[[origins]]
+id = "cepii_baci"
+name = "CEPII BACI International Trade Database at the Product-Level"
+url = "https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=37"
+type = "data_portal"
+notes = "One zip per HS nomenclature and release; the V202601 HS17 zip holds one CSV per year 2017-2024 plus product_codes, country_codes and Readme.txt."
+
+[[resources]]
+id = "baci_hs17_v202601_members"
+origin = "cepii_baci"
+url = "https://www.cepii.fr/DATA_DOWNLOAD/baci/data/BACI_HS17_V202601.zip"
+type = "range_extracted_zip_members"
+version = "V202601 (release 2026-01-22; object size 794,583,540 B, ETag \"c77a9b19d68bdc1:0\", Last-Modified Thu, 22 Jan 2026 19:34:18 GMT)"
+access = "Anonymous HTTPS byte-range GETs: HEAD (size/ETag pin), a 64 KiB tail for the EOCD and central directory (SHA-256 pinned), a 1 KiB local-header range per member, then exactly the member's DEFLATE bytes (manual resume, every 206 must carry the pinned ETag and exact Content-Range). The whole zip is never downloaded."
+size_bytes = 204312674
+sha256 = ""
+local_path = "downloads/cepii_baci_hs17_exporter_trade_value_quantity_f64/"
+notes = "Members (members.tsv): BACI_HS17_Y2019_V202601.csv (local header at 186,308,595; 100,037,104 B deflate; 365,060,090 B CSV; CRC-32 c4e04c32), BACI_HS17_Y2023_V202601.csv (591,055,788; 104,272,449 B; 382,952,885 B; e9299b01), country_codes_V202601.csv (794,579,094; 3,121 B; 5,346 B; eabdd660; only used to label exporters with ISO3 in the index). size_bytes is the sum of the three DEFLATE streams kept on disk as <member>.deflate. Central directory: 11 entries, 787 B at offset 794,582,731, SHA-256 1699f02a3d9f37e86d3a807ce8d357f821c85317ade31acdfb924856d876c82e. No ZIP64 fields; general-purpose flag 0x0808 (data descriptor + UTF-8), so sizes come from the central directory."
+
+[local_paths]
+downloads = "downloads/cepii_baci_hs17_exporter_trade_value_quantity_f64/"
+filtered = "filtered/cepii_baci_hs17_exporter_trade_value_quantity_f64/"
+index = "index/cepii_baci_hs17_exporter_trade_value_quantity_f64/"
+samples = "samples/cepii_baci_hs17_exporter_trade_value_quantity_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/cepii_baci_hs17_exporter_trade_value_quantity_f64/samples.jsonl"
+summary = "Range-extract the 2019 and 2023 HS17 yearly CSV members of the pinned BACI V202601 zip, stream-inflate them, and for each exporter-year block (all flows of one exporter i in one year, rows in file order j then k) write the v column and the reported q column as two separate little-endian float64 samples."
+deterministic_notes = "Pinned zip size/ETag, central-directory SHA-256 and per-member offset/size/CRC-32 (members.tsv), re-checked on every inflate in download, build and verify. CSV columns t,i,j,k,v,q (header must equal exactly); rows are sorted by i and each exporter must form one contiguous block per year (fatal otherwise). Exporter-years with fewer than 1,000 flow rows are dropped entirely (listed in filtered/.../ingest_stats.json). Missing-value policy (identical in build and verify): v must be a plain non-negative decimal token and > 0, otherwise fatal; q tokens '' (the V202601 encoding) or 'NA' are missing and skipped, other non-numeric tokens are fatal. Because missing q rows are skipped, the v and q samples of one exporter-year are NOT row-aligned. A q sample with fewer than 1,000 reported quantities is dropped (logged) while its v sample is kept. Both columns are published on a 0.001 lattice; more than 0.01% off-lattice values (tolerance 1e-6 + 1e-12*|1000x|) is fatal. Some tokens are printed with float64 repr noise (e.g. '92.68299999999999'); float(token) keeps the exact upstream double. verify.sh re-inflates through io/csv (a different parser), re-derives every sample's SHA-256, count, stored-f64 min/max and distinct count, requires the sample file set and index to equal the re-derivation, rejects constant samples or < 50 distinct values, enforces the 1,000-value median floor, and checks the manifest sample_count/total_size_bytes."
+
+[[series]]
+id = "trade_value_kusd_f64"
+description = "BACI v: annual FOB value of one exporter-importer-HS6 product flow, thousand US dollars."
+semantic_meaning = "Reconciled annual trade value (thousand current USD, FOB) of all shipments of one HS 2017 6-digit product from exporter i to importer j in year t, as estimated by CEPII from mirrored UN Comtrade declarations. One sample = every flow of one exporter in one year, ordered by importer code then product code. Values are heavy-tailed, from 0.001 (one USD) to ~1e8."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source column is decimal text with at most 3 decimals (some tokens printed as full float64 repr). Each token is parsed once into IEEE-754 binary64 and written unchanged; 0.001 steps are not representable in float32 over this 11-decade range, so float64 is the faithful width."
+source_resources = ["baci_hs17_v202601_members"]
+source_format = "BACI CSV (t,i,j,k,v,q) inside the DEFLATE-compressed zip member BACI_HS17_Y<year>_V202601.csv"
+source_field = "v"
+filtered_input_path = "filtered/cepii_baci_hs17_exporter_trade_value_quantity_f64/ingest_stats.json"
+filtering = "Years 2019 and 2023 of HS17 V202601 only. All rows of every exporter with at least 1,000 flow rows in that year; smaller exporters dropped."
+missing_value_policy = "v is never missing upstream; an empty, non-numeric, zero or negative v is fatal. No imputation."
+conversion = "float(token.strip()) to binary64, packed little-endian '<d' in CSV row order within the exporter block; one file y<year>_e<exporter code>.bin per exporter-year."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "exporter_year_flow_column"
+sample_rank = 1
+sample_axes = ["flow_row_sorted_by_importer_then_hs6_product"]
+natural_record_kind = "baci_exporter_year_bilateral_product_flows"
+sample_count = 374
+total_size_bytes = 183614008
+output_path = "samples/cepii_baci_hs17_exporter_trade_value_quantity_f64/trade_value_kusd_f64/"
+
+[[series]]
+id = "trade_quantity_tonnes_f64"
+description = "BACI q: annual quantity of one exporter-importer-HS6 product flow, metric tons."
+semantic_meaning = "Reconciled annual trade quantity (metric tons) of one HS 2017 6-digit product from exporter i to importer j in year t (BACI converts declared units to tons). One sample = every flow of one exporter in one year with a reported quantity, ordered by importer then product. Heavy-tailed from 0.001 t (1 kg) upward."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Decimal text with at most 3 decimals (some float64-repr tokens), parsed once into IEEE-754 binary64 and written unchanged."
+source_resources = ["baci_hs17_v202601_members"]
+source_format = "BACI CSV (t,i,j,k,v,q) inside the DEFLATE-compressed zip member BACI_HS17_Y<year>_V202601.csv"
+source_field = "q"
+filtered_input_path = "filtered/cepii_baci_hs17_exporter_trade_value_quantity_f64/ingest_stats.json"
+filtering = "Years 2019 and 2023, exporters with at least 1,000 flow rows in the year; only rows with a reported q; q samples with fewer than 1,000 reported values are dropped."
+missing_value_policy = "q tokens '' or 'NA' (no quantity available: 257,132 rows (2.29%) in 2019 and 416,272 (3.53%) in 2023) are skipped, so this series is not row-aligned with trade_value_kusd_f64. Any other non-numeric or negative token is fatal. No imputation."
+conversion = "float(token.strip()) to binary64, packed little-endian '<d' in CSV row order within the exporter block (missing rows skipped); one file y<year>_e<exporter code>.bin per exporter-year."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "exporter_year_flow_column"
+sample_rank = 1
+sample_axes = ["reported_flow_row_sorted_by_importer_then_hs6_product"]
+natural_record_kind = "baci_exporter_year_bilateral_product_flows"
+sample_count = 367
+total_size_bytes = 178197968
+output_path = "samples/cepii_baci_hs17_exporter_trade_value_quantity_f64/trade_quantity_tonnes_f64/"

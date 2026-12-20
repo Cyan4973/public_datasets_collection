@@ -1,0 +1,26 @@
+# EU Tenders Electronic Daily (TED) Contract Award Notices CSV, 2007-2023 (Publications Office / DG GROW via data.europa.eu): Per-Award Published Contract Award Value in Euro (AWARD_VALUE_EURO, cent precision, round-number-heavy), One Annual Release per Sample, Float64
+
+- Candidate id: `ted_eu_contract_award_value_eur_f64`
+- Width: float64
+- Quantity: Awarded public-procurement contract value in EUR (AWARD_VALUE_EURO): the final contract value per award, as published in the TED award notice CSV. Cent-precision decimals, about 30% exact integers, many round amounts, spanning about 1e2 to 1e9 EUR.
+- Source: https://data.europa.eu/data/datasets/ted-csv
+- Resources: https://data.europa.eu/api/hub/store/data/ted-contract-award-notices-2007.zip, https://data.europa.eu/api/hub/store/data/ted-contract-award-notices-2008.zip, https://data.europa.eu/api/hub/store/data/ted-contract-award-notices-2015.zip, https://data.europa.eu/api/hub/store/data/ted-contract-award-notices-2020.zip, https://data.europa.eu/api/hub/store/data/ted-contract-award-notices-2021.zip, https://data.europa.eu/api/hub/store/data/ted-contract-award-notices-2022.zip, https://data.europa.eu/api/hub/store/data/ted-contract-award-notices-2023.zip, https://data.europa.eu/api/hub/search/datasets/ted-csv
+- License: Per distribution: CC BY 4.0 (e.g. the 2013, 2020, 2021 and 2022 award files) or the European Commission reuse notice, Decision 2011/833/EU (COM_REUSE: commercial and non-commercial reuse with acknowledgement). Both are permissive.
+- License evidence: https://data.europa.eu/api/hub/search/datasets/ted-csv
+- License quote: 2021 award distribution: {"id": "CC_BY_4_0", "label": "Creative Commons Attribution 4.0 International"}; 2019 award distribution: {"id": "COM_REUSE", "label": "European Commission reuse notice", "resource": "http://data.europa.eu/eli/dec/2011/833/oj"}
+- Natural record: One annual TED contract-award-notice CSV release (export_CAN_<year>.csv inside the yearly zip). Rows are individual awards, too small to be samples on their own, so the sample is the year's published release (the same published-release pattern as NADAC weekly and N-PORT quarterly). Sample = the year's non-empty AWARD_VALUE_EURO column, in file row order.
+- Estimated samples: 17
+- Estimated primary values: 8,100,000
+- Estimated download bytes: 1,016,000,000
+- Estimated primary bytes: 64,800,000
+- Decode path: curl the yearly zip, then a stdlib zipfile + csv.reader stream over the single CSV member (75 quoted columns, identical schema in 2007 and 2021). Locate AWARD_VALUE_EURO by header name, parse non-empty cells with float() (decimal text, '.' separator), and keep zeros only if documented. Emit little-endian float64. Keep all other columns (names and addresses) out of the output.
+- Novelty kind: new_quantity
+- Measurement type: public_procurement_award_value
+- Instrument line: eu_ted_contract_award_notices_csv
+- Archive collection: data.europa.eu/api/hub/store (TED CSV)
+- Novelty evidence: novelty.py --url data.europa.eu/data/datasets/ted-csv --terms 'contract award' tender procurement: no URL match and no term match in recipes, registry, ledger, downstream or the downstream registry. There is no procurement measurement type in the vocabulary; nearest money types are institutional_holding_market_value (13F i64), consumer_loan_cost_amounts (HMDA f64), international_trade_flow (BACI f64), drug_acquisition_cost_price and taximeter_trip_fare_and_distance.
+- Homogeneity: One quantity (final awarded value), one unit (EUR, as published by TED including its conversions from national currencies), one publication process and one stable CSV schema (verified for 2007 and 2021). Single series. Notice-level fields (VALUE_EURO*, which repeat per lot) and estimates (AWARD_EST_VALUE_EURO) are excluded.
+- Risks: (1) Strict v2 against the other cent-quantized money f64 families (N-PORT holding value, HMDA closing costs, BACI trade value, FERC EQR) is not gate-tested. The distinguishing traits are the mix of round integers and converted cents plus multi-lot adjacent repeats; probe compression is zlib 1.75-2.03x / xz 1.99-2.37x. (2) Rows contain company and contact names; only the numeric column is emitted. (3) Some award values repeat across consecutive rows (framework or multi-lot awards). Keep them as published rather than deduplicating, but document it. (4) Per-year download grows from 25 MB (2007) to 111 MB (2023), about 1.02 GB in total. If needed, a bounded subset of years is still coherent.
+- Probe evidence: The data.europa.eu hub API lists the per-year award zips with per-distribution license ids. HEAD with -L gave 200 and content-length for every year 2007-2023 (25.5 MB to 111.2 MB, about 1.02 GB total). Head-range GETs (400 KB of 2021, 200 KB of 2007) were inflated with zlib raw deflate: member export_CAN_2021.csv and 'TED - Contract award notices 2007.csv', 75 columns including AWARD_VALUE_EURO. 2021 head: 3,179 award values, 0 zeros, 31.5% integers, 9.3% multiples of 1000, max 1.49e8, zlib 2.03x, xz 2.37x. 2007 head: 1,782 values, 28.8% integers, zlib 1.75x, xz 1.99x. Volume extrapolates to about 8.1M values over 17 years.
+
+Proposed by the autocollect scout on 2026-12-20 (transcript `.data/pipeline/logs/scout_64bit/scout.20261220_024718_548541.jsonl`).

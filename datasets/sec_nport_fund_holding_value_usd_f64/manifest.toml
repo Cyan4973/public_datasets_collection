@@ -1,0 +1,91 @@
+manifest_version = 1
+dataset_id = "sec_nport_fund_holding_value_usd_f64"
+name = "SEC Form N-PORT Fund Portfolio Holding Value (USD) Float64"
+description = "FUND_REPORTED_HOLDING.CURRENCY_VALUE column of 14 SEC DERA Form N-PORT quarterly data sets (every Q2 and Q4 data set, 2019q4 .. 2026q2): the value in US dollars (Form N-PORT Item C.2.c) of each portfolio position reported by registered investment companies and ETFs, one float64 sample per published data set in file order."
+homepage = "https://www.sec.gov/data-research/sec-markets-data/form-n-port-data-sets"
+
+[license]
+name = "US federal government work; SEC website public information"
+spdx = "LicenseRef-US-Government-Public-Information"
+url = "https://www.sec.gov/privacy"
+citation = "U.S. Securities and Exchange Commission, Division of Economic and Risk Analysis, Form N-PORT Data Sets, https://www.sec.gov/data-research/sec-markets-data/form-n-port-data-sets"
+notes = "sec.gov policy (Website Dissemination): 'Information presented on sec.gov is considered public information and may be copied or further distributed by users of the web site without the SEC's permission. Please consider appropriate citation to the SEC as the source.' download.sh re-fetches the policy page and fails if the statement disappears. Same basis as the accepted sec_form13f_infotable_holding_value_usd_i64 recipe."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official SEC download links from the Form N-PORT Data Sets page; no mirrors. Portfolio holdings of registered funds (organisations) as publicly disseminated on EDGAR. Only the CURRENCY_VALUE column is emitted; no names or contact data."
+usage_notes = "Cite the SEC as the source. Data are as filed (the readme warns of redundancies and discrepancies, including amendments of prior submissions); see README for duplicate handling."
+
+[[origins]]
+id = "sec_nport"
+name = "SEC Form N-PORT Data Sets (DERA structured data)"
+url = "https://www.sec.gov/data-research/sec-markets-data/form-n-port-data-sets"
+type = "data_portal"
+notes = "Listing page links 28 quarterly zips 2019q4 .. 2026q3 (as of 2026-12-20) under /files/dera/data/form-n-port-data-sets/, plus /files/nport_readme.pdf. Each zip holds up to 30 tab-separated tables; FUND_REPORTED_HOLDING.tsv is the per-holding table (Items C.1-C.8, C.11)."
+
+[[resources]]
+id = "nport_holding_members"
+origin = "sec_nport"
+url = "https://www.sec.gov/files/dera/data/form-n-port-data-sets/"
+type = "archive"
+version = "14 data sets 2019q4, 2020q2, ..., 2025q4, 2026q2 (every Q2 and Q4), as listed and probed 2026-12-20"
+access = "Direct public HTTPS byte-range requests with a declared User-Agent (SEC fair-access policy), sequential, at most 1 request/s. Per data set, resources.tsv pins URL, zip Content-Length, Last-Modified, central directory offset/size, FUND_REPORTED_HOLDING.tsv local header offset and length, compressed/uncompressed size and CRC-32. Only the central directory, the bytes before the holding member (small tables incl. metadata, readme, SUBMISSION.tsv) and the holding member itself are fetched (3,618,972,794 bytes in total for the 14 data sets, vs 5,574,826,566 bytes for the full zips)."
+size_bytes = 3618972794
+sha256 = ""
+local_path = "downloads/sec_nport_fund_holding_value_usd_f64/"
+notes = "No ETags or published checksums; integrity rests on the pinned Content-Range total, Last-Modified, member CRC-32 and uncompressed size (re-inflated in download.sh). download.sh writes SHA256SUMS of the fetched pieces."
+
+[[resources]]
+id = "sec_policy_page"
+origin = "sec_nport"
+url = "https://www.sec.gov/privacy"
+type = "file"
+version = "fetched at download time"
+access = "Direct public download; checked for the Website Dissemination statement."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/sec_nport_fund_holding_value_usd_f64/meta/sec_privacy.html"
+notes = "License evidence only; not a numeric source."
+
+[local_paths]
+downloads = "downloads/sec_nport_fund_holding_value_usd_f64/"
+filtered = "filtered/sec_nport_fund_holding_value_usd_f64/"
+index = "index/sec_nport_fund_holding_value_usd_f64/"
+samples = "samples/sec_nport_fund_holding_value_usd_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/sec_nport_fund_holding_value_usd_f64/samples.jsonl"
+summary = "Range-fetch the FUND_REPORTED_HOLDING.tsv member (plus central directory and small leading members) of 14 pinned N-PORT quarterly data sets, stream-inflate it, take the CURRENCY_VALUE column (located by header name) in file order, and emit one little-endian float64 sample per data set."
+deterministic_notes = "Selection rule: every Q2 and Q4 data set from the first (2019q4) through 2026q2, 14 of 28; fixed in resources.tsv and EXPECTED_LABELS. ZIP64, multi-disk, comments, encryption, non-deflate members, or small members stored after the holding member are refused. Unit gate per data set: nport_metadata.json must define CURRENCY_VALUE as NUMBER(36,12) 'Value' and nport_readme.htm must carry 'CURRENCY_VALUE Value NUMBER(36,12) Y C.2.c' (Form N-PORT Item C.2.c: 'Value. Report values in U.S. dollars.'); additionally a USD-consistency test (non-USD holdings' value/percentage must imply the same fund net assets as the filing's USD holdings within 5%) must pass on >= 50 rows with <= 5% inconsistent. build.sh splits on tab only, requires the header field count, and fails if field-count rejects > 0.05%, malformed values > 0.05%, blank values > 0.5%, rows whose accession is absent from SUBMISSION.tsv > 0.1%, or duplicate HOLDING_IDs > 0.1% of a data set's rows. verify.sh re-derives every sample with a second parser (TextIOWrapper, str methods, Decimal->float), re-checks member CRC-32/size, compares bytes, counts, sha256, min/max/median/distinct/top-value share, requires negatives, >= 1000 distinct values, top-value share <= 50%, >= 6 decades of magnitude span, and manifest sample_count/total_size_bytes."
+
+[[series]]
+id = "nport_holding_currency_value_usd_f64"
+description = "Value in US dollars of one Form N-PORT portfolio holding."
+semantic_meaning = "For one row of FUND_REPORTED_HOLDING.tsv (one investment of one registered fund in one NPORT-P / NPORT-P/A monthly report: equity, debt, derivative, repo, short position, ...), the value reported under Form N-PORT Item C.2.c ('Value. Report values in U.S. dollars. If currency of investment is not denominated in U.S. dollars, provide the exchange rate used to calculate value.'). Signed: short positions and derivatives with negative fair value are negative. Unit: US dollars, mostly at cent precision; heavy-tailed from fractions of a dollar to ~1e10."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Published as decimal text (NUMBER(36,12), typically 0-2 fraction digits). Parsed with float() (correctly rounded decimal->binary64) and stored as IEEE-754 binary64; no rescaling or currency conversion. Integer-valued and cent-valued holdings share one lattice of decimal dollars; values above 2^53 cents do not occur."
+source_resources = ["nport_holding_members"]
+source_format = "ZIP-compressed UTF-8 tab-separated table (SEC DERA Form N-PORT data set FUND_REPORTED_HOLDING.tsv; header ACCESSION_NUMBER, HOLDING_ID, ISSUER_NAME, ..., BALANCE, UNIT, OTHER_UNIT_DESC, CURRENCY_CODE, CURRENCY_VALUE, EXCHANGE_RATE, PERCENTAGE, ...)"
+source_field = "CURRENCY_VALUE"
+filtered_input_path = "filtered/sec_nport_fund_holding_value_usd_f64/ingest_stats.json"
+filtering = "14 data sets (every Q2 and Q4, 2019q4 .. 2026q2), every FUND_REPORTED_HOLDING row as published (NPORT-P and NPORT-P/A amendments, all report months contained), CURRENCY_VALUE column only. BALANCE (shares / principal / contracts) and PERCENTAGE (ratio to net assets) are different regimes and are not emitted; EXCHANGE_RATE and all text columns are not emitted."
+missing_value_policy = "A row whose tab-split field count differs from the header is rejected and counted (fieldcount_rejects). An empty CURRENCY_VALUE is a missing observation: row dropped and counted (missing_value_rows). A value that is not an optionally '-'-signed ASCII decimal (digits with optional '.' fraction, no exponent) is dropped and counted (malformed_value_rows). Zero and negative values are kept and counted. Per data set: rejects > 0.05%, malformed > 0.05% or missing > 0.5% of rows is fatal. No imputation. verify.sh applies the same policy with an independent parser and checks the counts match."
+conversion = "Raw-deflate stream of the range-fetched member is inflated incrementally (zlib, wbits=-15), split on b'\\n' (trailing \\r stripped) and b'\\t' only; CURRENCY_VALUE located by header name; float() of the token; packed with array('d') in explicit little-endian order. One sample per data set, rows kept in published file order (grouped by accession); data sets are neither re-sorted nor concatenated."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 vector"
+sample_geometry = "data_set_holding_rows"
+sample_rank = 1
+sample_axes = ["fund_reported_holding_row"]
+natural_record_kind = "sec_nport_published_quarterly_data_set_fund_reported_holding"
+# Realized by the 2026-12-20 build: 69,044,835 values.
+sample_count = 14
+total_size_bytes = 552358680
+output_path = "samples/sec_nport_fund_holding_value_usd_f64/nport_holding_currency_value_usd_f64/"

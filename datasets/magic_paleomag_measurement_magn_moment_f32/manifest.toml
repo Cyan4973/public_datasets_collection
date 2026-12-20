@@ -1,0 +1,127 @@
+manifest_version = 1
+dataset_id = "magic_paleomag_measurement_magn_moment_f32"
+name = "MagIC Paleomagnetic Laboratory Remanent Magnetic Moment Measurements Float32"
+description = "Step-wise laboratory remanent magnetic moment measurements (MagIC data model 3.0 measurements.magn_moment, Am^2) from public CC BY 4.0 MagIC contributions, one float32 sample per contribution in native measurement order, restricted to remanence demagnetization/paleointensity rows whose values carry at most 3 effective significant digits; identical duplicate rows, physically implausible values (> 10 Am^2, unconverted pAm^2) and contributions that re-publish already-kept specimen tables are removed."
+homepage = "https://earthref.org/MagIC"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/legalcode"
+citation = "Cite each contribution by its DataCite DOI 10.7288/V4/MAGIC/<contribution_id> (listed in sources.tsv and the sample index) and the MagIC database: Magnetics Information Consortium (MagIC), https://earthref.org/MagIC."
+notes = "License is checked per contribution: discover.py pinned only contributions whose own DataCite record 10.7288/V4/MAGIC/<id> declares rightsList rightsIdentifier 'cc-by-4.0' (rights 'Creative Commons Attribution 4.0 International', rightsUri https://creativecommons.org/licenses/by/4.0/legalcode, publisher Magnetics Information Consortium (MagIC)). On 2026-12-20 the DataCite listing held 6,124 MagIC DOIs, 3,792 cc-by-4.0 and 2,332 with an empty rightsList (mostly 2006-era legacy uploads); those, and 965 latest contributions with no DOI at all, are excluded. download.sh re-fetches the DataCite listing and refuses pinned ids that no longer declare cc-by-4.0."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official EarthRef FIESTA public API (anonymous) for published MagIC contributions; laboratory rock-magnetic measurements of rock specimens. Contributor handles in the contribution block are not emitted."
+usage_notes = "Only the numeric magn_moment column is emitted. Keep per-contribution DOI attribution from the index when redistributing derived material."
+
+[[origins]]
+id = "earthref_fiesta_api"
+name = "EarthRef.org FIESTA API (MagIC repository)"
+url = "https://api.earthref.org/v1/openapi.yaml"
+type = "api"
+notes = "Public endpoints /v1/MagIC/search/contribution (contribution list) and /v1/MagIC/download (zip of contribution text files); no credentials for public data."
+
+[[origins]]
+id = "datacite"
+name = "DataCite REST API"
+url = "https://api.datacite.org/dois?query=doi:10.7288/V4/MAGIC/*"
+type = "api"
+notes = "Per-contribution DOI metadata with rightsList; used for license filtering."
+
+[[resources]]
+id = "contribution_list"
+origin = "earthref_fiesta_api"
+url = "https://api.earthref.org/v1/MagIC/search/contribution?n_max_rows=10000"
+type = "api_query_result"
+version = "snapshot 2026-12-20 (7,088 contributions, newest id 21005)"
+access = "Fetched by discover.sh only; resolved into the committed sources.tsv."
+size_bytes = 2400793
+sha256 = "380c519e965708750c1f4d5e9aa671ea0bcb642d062e8d34b5245bb355fd19a7"
+local_path = "discovery/magic_paleomag_measurement_magn_moment_f32/contribution_search.json"
+notes = "7,088 contributions in 4,500 reference groups (re-uploads of a paper get new ids and duplicate tables). Newest-timestamp contribution per reference kept, then intersected with cc-by-4.0 DOIs: 2,320 pinned ids in sources.tsv."
+
+[[resources]]
+id = "datacite_rights_listing"
+origin = "datacite"
+url = "https://api.datacite.org/dois?query=doi%3A10.7288%2FV4%2FMAGIC%2F%2A&page%5Bsize%5D=1000&page%5Bcursor%5D=1&fields%5Bdois%5D=doi%2CrightsList%2Cversion%2Curl"
+type = "api_query_result"
+version = "fetched at download time (7 cursor pages, ~2 MB, 6,124 DOIs on 2026-12-20)"
+access = "Anonymous cursor paging; completeness checked against meta.total."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/magic_paleomag_measurement_magn_moment_f32/datacite/"
+notes = "Live listing; not byte-pinned. Every pinned id must still declare cc-by-4.0 (at most 2% may drop out, which are then skipped)."
+
+[[resources]]
+id = "contribution_zips"
+origin = "earthref_fiesta_api"
+url = "https://api.earthref.org/v1/MagIC/download?id=<contribution_id>&only_latest=true"
+type = "archive"
+version = "2,320 pinned contribution ids (sources.tsv)"
+access = "One anonymous GET per pinned id; whole zip (endpoint ignores Range). Falls back to download?id=<id> (all versions of the reference) when the pinned member is absent from the only_latest zip."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/magic_paleomag_measurement_magn_moment_f32/contributions/"
+notes = "Zips embed the request time, so zip bytes are not reproducible; the sha256 and size of the extracted member <id>/magic_contribution_<id>.txt are recorded in download_plan.tsv and re-checked by build and verify. Realized 2026-12-20: 2,316 validated zips, 181,282,926 bytes; most legacy zips are 1-3 KB. 4 pinned ids unavailable (13941 HTTP 204 not public; 16277, 16798, 19020 persistent 5xx)."
+
+[local_paths]
+downloads = "downloads/magic_paleomag_measurement_magn_moment_f32/"
+filtered = "filtered/magic_paleomag_measurement_magn_moment_f32/"
+index = "index/magic_paleomag_measurement_magn_moment_f32/"
+samples = "samples/magic_paleomag_measurement_magn_moment_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/magic_paleomag_measurement_magn_moment_f32/samples.jsonl"
+summary = "Fetch pinned CC BY 4.0 MagIC contribution zips, parse the measurements block of magic_contribution_<id>.txt by header name, keep remanence-step rows, and emit the magn_moment column of each qualifying contribution as one little-endian float32 sample in native row order."
+deterministic_notes = "sources.tsv pins 2,320 contribution ids (newest upload per reference DOI, own DOI cc-by-4.0). Member sha256 recorded at download and re-checked. Selection is per contribution and documented in [processing.selection_parameters]; filtered/<id>/selection.tsv records the outcome of every contribution. Identical duplicate rows dropped per contribution; exact duplicate value streams are emitted once (newest upload wins); near-duplicate specimen tables rejected by 5-gram containment (largest contribution first). Samples sorted by contribution id; index min/max from stored float32 values. verify.sh re-derives everything with an independent parser."
+
+[processing.selection_parameters]
+remanence_rows = "method_codes (colon-separated) contain >=1 LP-DIR*, LP-PI* or LP-NRM code and no other LP- code; or no LP- code and only zero-field demagnetization/NRM LT- codes (LT-NO, LT-AF-Z*, LT-T-Z*, LT-LT-Z, LT-M-Z*)"
+min_values = 1000
+max_nonpositive_fraction = 0.01
+max_significant_digits = 3
+significant_digit_rule = "effective significant digits: smallest d such that rounding the value to d significant digits moves it by <= effective_digits_relative_tolerance * |value|; float64 reprs of 3-digit values (e.g. 3.3400000000000004e-05) count as 3 digits and map to the same float32 as their 3-digit rounding"
+effective_digits_relative_tolerance = 1e-12
+min_low_precision_fraction = 0.99
+median_min_am2 = 1e-13
+median_max_am2 = 1e-1
+drop_identical_duplicate_rows = true
+duplicate_row_rule = "within a contribution's measurements table, a row whose cells (stripped) are identical in every header column to an earlier row is dropped before any other filter; first occurrence in native order kept; counted as duplicate_rows"
+max_plausible_am2 = 10.0
+max_plausible_note = "values > 10 Am^2 exceed the saturation moment of a 10 cm^3 pure-magnetite specimen (~4.8 Am^2); they are source unit errors (unconverted pAm^2) and count with non-positive/non-finite values toward max_nonpositive_fraction"
+near_duplicate_ngram = 5
+near_duplicate_containment = 0.25
+near_duplicate_rule = "after per-contribution selection and exact-duplicate removal, contributions are visited by descending kept-value count (ties: newest timestamp first); a contribution is rejected (near_duplicate_of_<id>) when >= near_duplicate_containment of its distinct n-grams of consecutive stored float32 values (uint32 bit patterns) already occur in the union of the contributions kept so far"
+
+[[series]]
+id = "magn_moment"
+description = "Laboratory remanent magnetic moment of rock specimens at each demagnetization or paleointensity step, one public MagIC contribution per sample."
+semantic_meaning = "measurements.magn_moment in Am^2 (SI, MagIC data model 3.0): the total remanent magnetic moment of a specimen measured by a laboratory magnetometer after NRM, alternating-field or thermal demagnetization steps, or Thellier-type paleointensity steps. Rows of a contribution are specimens in sequence, each with its step sequence; values typically span 1e-12 to 1e-3 Am^2."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Decimal values with at most 3 effective significant digits (e.g. 3.34e-05; 50,245 tokens are float64 reprs such as 3.3400000000000004e-05 that round to the same binary32 as their 3-digit value) parsed with float() and rounded once to IEEE-754 binary32."
+source_resources = ["contribution_zips", "datacite_rights_listing"]
+source_format = "MagIC data model 3.0 tab-delimited contribution text (magic_contribution_<id>.txt inside the download zip)"
+source_field = "measurements.magn_moment"
+filtered_input_path = "filtered/magic_paleomag_measurement_magn_moment_f32/selection.tsv"
+filtering = "Rows identical in every column to an earlier row of the same contribution are dropped first (export defect; e.g. 16965 repeats 631 rows 17 times, 10,096 dropped). Then only remanence-step rows (see processing.selection_parameters.remanence_rows); hysteresis (LP-HYS), FORC, backfield (LP-BCR*), IRM/ARM/TRM acquisition, anisotropy (LP-AN*), susceptibility and other experiment rows are dropped. A contribution is emitted only if it has >=1,000 kept values, <=1% non-positive/non-finite/implausible (> 10 Am^2) values, >=99% of its values with <=3 effective significant digits, and a median in [1e-13, 1e-1] Am^2 (unit sanity). Exact duplicate value streams are emitted once (newest upload wins), and a contribution is rejected as a near-duplicate when >= 25% of its distinct 5-grams of stored float32 values already occur in larger kept contributions (16358 in 16301, 19558 in 19557, 16644 in 20958). Directions, sigmas, treatment settings are not emitted."
+missing_value_policy = "Empty magn_moment cells are skipped and counted. Identical duplicate rows are dropped and counted (duplicate_rows). Non-positive, non-finite and > 10 Am^2 values (source unit errors) are dropped when together <=1% of a contribution, else the contribution is rejected. Values with >3 effective significant digits are dropped when <=1% of a contribution, else the contribution is rejected (different precision regime). No imputation; verify.sh applies the same policy."
+conversion = "float(token) -> struct.pack('<f'); samples keep native measurement-row order; one file per contribution: samples/<id>/magn_moment/magic_<contribution_id>.f32."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 vector"
+sample_geometry = "contribution_measurement_sequence"
+sample_rank = 1
+sample_axes = ["measurement_row"]
+natural_record_kind = "magic_contribution_measurement_table"
+sample_count = 93
+total_size_bytes = 3258352
+output_path = "samples/magic_paleomag_measurement_magn_moment_f32/magn_moment/"

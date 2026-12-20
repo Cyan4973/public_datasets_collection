@@ -1,0 +1,127 @@
+manifest_version = 1
+dataset_id = "usdot_amcd_bsm_heading_speed_codes_u16"
+name = "USDOT ITS JPO AMCD Field Test Basic Safety Messages: SAE J2735 Vehicle Heading and Speed Codes, One OBU x Test Drive per Sample, UInt16"
+description = "Connected-vehicle SAE J2735 Part-I Basic Safety Message kinematics from the USDOT ITS JPO Advanced Messaging Concept Development (AMCD) field test (Virginia, 14-17 Nov 2016; data.transportation.gov eezi-v4pm, CC BY-SA 3.0): vehicle heading as the native J2735 DE_Heading integer code (0.0125 degree units, 0..28799) and vehicle speed as the native J2735 DE_Speed integer code (0.02 m/s units), as two separate primary uint16 series. One sample per on-board unit (OBU) per test drive (10 OBUs x 6 tests = 60 records), source rows are VCC-server reception events (one per forwarding roadside unit), so multi-RSU relay copies of the same BSM (identical Part-I payload received < 50 ms after a kept copy) are collapsed; the surviving messages are kept in receive order at the irregular ~10 Hz cadence (no resampling)."
+homepage = "https://data.transportation.gov/Automobiles/Advanced-Messaging-Concept-Development-Basic-Safety-Message/eezi-v4pm"
+
+[license]
+name = "Creative Commons Attribution-ShareAlike 3.0 Unported"
+spdx = "CC-BY-SA-3.0"
+url = "https://creativecommons.org/licenses/by-sa/3.0/legalcode"
+citation = "Advanced Messaging Concept Development Team. (2016). Advanced Messaging Concept Development Basic Safety Message. [Dataset]. Provided by ITS DataHub through Data.transportation.gov. http://doi.org/10.21949/1504488"
+notes = "Socrata metadata https://data.transportation.gov/api/views/metadata/v1/eezi-v4pm gives \"license\": \"Creative Commons Attribution | Share Alike 3.0 Unported\"; the view JSON https://data.transportation.gov/api/views/eezi-v4pm.json gives \"licenseId\": \"CC_30_BY_SA\" with termsLink http://creativecommons.org/licenses/by-sa/3.0/legalcode (both fetched 2026-12-20 and re-checked by download.sh on every run). Attribution: U.S. Department of Transportation (USDOT) Intelligent Transportation Systems (ITS) Joint Program Office (JPO), with the recommended citation above. Share-alike: redistributed adaptations must carry CC BY-SA 3.0 or a compatible licence. Same portal and licence as the accepted usdot_dcm_seattle_wsdot_loop_20s_scan_count_u16 and dot_ngsim_freeway_vehicle_trajectory_xy_f64 recipes."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official USDOT ITS DataHub SODA API on data.transportation.gov, anonymous HTTPS. The per-group CSVs include latitude, longitude, elevation, accelerations, yaw rate, steering wheel angle and brake status only so that build/verify can form a local message-identity key (raw-text Part-I payload) for collapsing multi-RSU relay copies; these fields stay in downloads/ and are never emitted, indexed or summarized. Only speed and heading codes are written as samples. The OBUs are test-fleet devices of a planned USDOT field test, not private drivers."
+usage_notes = "Public CC BY-SA 3.0 government connected-vehicle research data."
+
+[[origins]]
+id = "dot_its_datahub_soda"
+name = "US DOT ITS DataHub on data.transportation.gov (Socrata SODA API), view eezi-v4pm"
+url = "https://data.transportation.gov/resource/eezi-v4pm"
+type = "api"
+notes = "Advanced Messaging Concept Development Basic Safety Message. View created 2017-06-02; SODA truth last modified 2018-11-09 (frozen table, 2,593,113 rows)."
+
+[[resources]]
+id = "view_metadata"
+origin = "dot_its_datahub_soda"
+url = "https://data.transportation.gov/api/views/metadata/v1/eezi-v4pm"
+type = "file"
+version = "fetched at download time"
+access = "Anonymous HTTPS GET; companion view JSON https://data.transportation.gov/api/views/eezi-v4pm.json is fetched alongside."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/usdot_amcd_bsm_heading_speed_codes_u16/metadata_v1.json"
+notes = "Licence evidence (metadata_v1.json + view.json). Not hash-pinned because Socrata rewrites view statistics."
+
+[[resources]]
+id = "group_counts"
+origin = "dot_its_datahub_soda"
+url = "https://data.transportation.gov/resource/eezi-v4pm.json?$select=obu_id,test_no,count(*) as n&$group=obu_id,test_no&$order=obu_id,test_no&$limit=1000"
+type = "api_query_result"
+version = "live; must equal the 60 pinned groups in scripts/pins.py"
+access = "Anonymous SODA query."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/usdot_amcd_bsm_heading_speed_codes_u16/group_counts.json"
+notes = "Server-side count(*) per (obu_id, test_no). download.sh fails unless it equals the pinned 60 groups (24,480..72,400 rows each, 2,593,113 in total), and every group CSV must contain exactly that many rows."
+
+[[resources]]
+id = "bsm_group_csv"
+origin = "dot_its_datahub_soda"
+url = "https://data.transportation.gov/resource/eezi-v4pm.csv?$select=:id,obu_id,test_no,time_received,mode_of_transmission,latitude,longitude,elevation,speed,heading,longitudinal_acceleration,lateral_acceleration,vertical_acceleration,yaw_rate,steering_wheel_angle,brake_applied_status&$where=obu_id={obu} AND test_no={test}&$order=time_received,:id&$limit=200000"
+type = "api_query_result"
+version = "60 exports, one per pinned (obu_id, test_no); SODA truth 2018-11-09"
+access = "Anonymous SODA CSV export, one request per group (no paging: $limit 200000 > largest group 72,400)."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/usdot_amcd_bsm_heading_speed_codes_u16/bsm16_obu{obu:03d}_test{test}.csv"
+notes = "16-column projection (scripts/pins.py CSV_FIELDS), about 178 bytes per row, about 460 MB in total. Validated per file: exact header and field count, obu/test on every row, unique non-empty :id, non-decreasing time_received, integer mode_of_transmission, numeric or empty numeric fields, row count == server count(*). Earlier 6-column exports (bsm_obuNNN_testT.csv) are deleted by download.sh. SHA-256 of every file recorded in downloads/<id>/SHA256SUMS."
+
+[local_paths]
+downloads = "downloads/usdot_amcd_bsm_heading_speed_codes_u16/"
+filtered = "filtered/usdot_amcd_bsm_heading_speed_codes_u16/"
+index = "index/usdot_amcd_bsm_heading_speed_codes_u16/"
+samples = "samples/usdot_amcd_bsm_heading_speed_codes_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/usdot_amcd_bsm_heading_speed_codes_u16/samples.jsonl"
+summary = "Fetch one SODA CSV per (obu_id, test_no) with a server-side count(*) truncation guard; per record sort reception events by (time_received, :id) and collapse multi-RSU relay copies (identical raw Part-I payload received < 50 ms after a kept message), convert heading/0.0125 and speed/0.02 to native J2735 integer codes with a lattice assert, drop empty and 'unavailable' messages, drop degenerate records, and write each series as little-endian uint16."
+deterministic_notes = "Pinned: view eezi-v4pm, the CSV projection/order/limit, the 60 (obu_id, test_no, count) groups, the lattice steps, the J2735 unavailable codes and the degenerate-record thresholds (scripts/pins.py). Each source row is one VCC-server reception event: mode_of_transmission (87-92) is the ID of the forwarding RSU, time_sent is blank in every row and there is no msgCnt/secMark, so one DSRC BSM appears once per RSU in range. Relay-copy rule (DEDUP_WINDOW_MS = 50, half the nominal 100 ms BSM interval): rows sorted by (int(time_received), :id); a row is dropped when any already-kept message with an identical payload key (raw text of latitude, longitude, elevation, speed, heading, longitudinal/lateral/vertical acceleration, yaw_rate, steering_wheel_angle, brake_applied_status) has t - t_k < 50 ms, compared against every kept message in the trailing window; same-ms rows with different payloads are all kept in :id order; identical payloads >= 50 ms apart (the OBU's native repeat of a kinematic update in two consecutive 10 Hz BSMs) are kept. Purely local and independent of server row order. Records are processed in pinned order; samples are named <series>/obuNNN_testT.bin and indexed sorted by path. verify.sh re-derives every sample with an independent hand-rolled CSV splitter, a different relay-collapse algorithm (per-payload-key buckets walked with a last-kept timestamp, then merged and re-sorted by (time_received, :id)), per-record count agreement with build_stats.json and exact Decimal lattice arithmetic, and requires identical bytes; it also checks SHA-256, stored-uint16 min/max, heading < 28800, speed < 8191, heading/speed pairing, non-constancy and manifest totals."
+
+[[series]]
+id = "bsm_heading_code_u16"
+description = "One AMCD on-board unit for one field-test drive: the SAE J2735 DE_Heading code of every distinct BSM (multi-RSU relay copies collapsed), in time_received order."
+semantic_meaning = "Vehicle heading (course over ground) in units of 0.0125 degree clockwise from true north, 0..28799 (J2735 DE_Heading). Published by the source in decoded degrees (heading column); every value sits exactly on the 0.0125-degree lattice. While the vehicle is stopped the OBUs report heading 0, so each record carries 30.9-51.2 % zeros (42.0 % overall); 0 is the mode in every record; wrap-around at 0/28800 is kept as received."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native J2735 integer code recovered exactly as heading_degrees / 0.0125 (the inverse of the source's own decoding). No unwrapping, smoothing, resampling or interpolation."
+source_resources = ["bsm_group_csv"]
+source_format = "Socrata SODA CSV export of the AMCD BSM table (16-column projection: :id, obu_id, test_no, time_received, mode_of_transmission and the Part-I payload fields; only speed and heading are emitted, the rest form the relay-copy identity key)"
+source_field = "heading"
+filtered_input_path = "filtered/usdot_amcd_bsm_heading_speed_codes_u16/build_stats.json"
+filtering = "All 60 (obu_id, test_no) groups. Source rows are RSU reception events; multi-RSU relay copies (identical raw Part-I payload received < 50 ms after a kept message) are collapsed: 684,442 of 2,593,113 source rows (26.4 %; 7.3-37.7 % per record, lowest in test 1), leaving 1,908,669 messages (16,593..49,973 per record); 55 % of dropped copies arrived 0-4 ms after the kept message, 25 % 5-9 ms, 11 % 10-19 ms, 9 % 20-49 ms. 2 sentinel messages dropped, 0 missing. Records with < 1000 messages, a mode value covering >= 80 % of messages in either series, or < 64 distinct values in either series are dropped whole (both series); none dropped in the realized build."
+missing_value_policy = "Empty speed or heading fields drop the message from both series and are counted (none observed server-side). J2735 'unavailable' codes (heading 28800 = published 360; speed 8191 = published 163.82) drop the message from both series and are counted (2 messages, obu 36 test 4, heading 360). Off-lattice (|value/0.0125 - code| >= 1e-6) or out-of-range values reject the whole record. Stationary zeros are real source values and are kept."
+conversion = "code = round(float(heading) / 0.0125) with |error| < 1e-6 asserted (verify re-checks with exact Decimal arithmetic); written as little-endian uint16, one file per OBU x test record. Index min/max computed from the stored uint16 values."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw little-endian uint16 array"
+sample_geometry = "bsm_message_sequence"
+sample_rank = 1
+sample_axes = ["bsm_message"]
+natural_record_kind = "amcd_obu_test_drive_bsm_log"
+sample_count = 60
+total_size_bytes = 3817338
+output_path = "samples/usdot_amcd_bsm_heading_speed_codes_u16/bsm_heading_code_u16/"
+
+[[series]]
+id = "bsm_speed_code_u16"
+description = "One AMCD on-board unit for one field-test drive: the SAE J2735 DE_Speed code of every distinct BSM (multi-RSU relay copies collapsed), in time_received order."
+semantic_meaning = "Vehicle speed in units of 0.02 m/s (J2735 DE_Speed, 0..8190; observed max about 1360 = 27.2 m/s). Published by the source in decoded m/s (speed column); every value sits exactly on the 0.02 m/s lattice. Stationary periods report 0 (31.6-52.3 % of messages per record, 42.9 % overall; 0 is the mode in every record)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native J2735 integer code recovered exactly as speed_mps / 0.02 (the inverse of the source's own decoding). No smoothing, resampling or interpolation."
+source_resources = ["bsm_group_csv"]
+source_format = "Socrata SODA CSV export of the AMCD BSM table (16-column projection: :id, obu_id, test_no, time_received, mode_of_transmission and the Part-I payload fields; only speed and heading are emitted, the rest form the relay-copy identity key)"
+source_field = "speed"
+filtered_input_path = "filtered/usdot_amcd_bsm_heading_speed_codes_u16/build_stats.json"
+filtering = "Same message and record selection as bsm_heading_code_u16 (the two series are message-aligned, equal value_count per record)."
+missing_value_policy = "Same as bsm_heading_code_u16: empty fields and J2735 'unavailable' codes drop the message from both series (counted); off-lattice or out-of-range values reject the record; stationary zeros are kept."
+conversion = "code = round(float(speed) / 0.02) with |error| < 1e-6 asserted (verify re-checks with exact Decimal arithmetic); written as little-endian uint16, one file per OBU x test record. Index min/max computed from the stored uint16 values."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw little-endian uint16 array"
+sample_geometry = "bsm_message_sequence"
+sample_rank = 1
+sample_axes = ["bsm_message"]
+natural_record_kind = "amcd_obu_test_drive_bsm_log"
+sample_count = 60
+total_size_bytes = 3817338
+output_path = "samples/usdot_amcd_bsm_heading_speed_codes_u16/bsm_speed_code_u16/"

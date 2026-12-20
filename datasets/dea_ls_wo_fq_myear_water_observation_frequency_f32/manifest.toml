@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "dea_ls_wo_fq_myear_water_observation_frequency_f32"
+name = "DEA Water Observations Statistics, Multi-Year Summary (ga_ls_wo_fq_myear_3 v1.6.0, Landsat 5/7/8, 1986-2020): Per-Pixel Water Observation Frequency (count_wet / count_clear), Full-Resolution 96 km Tile Grids (Float32)"
+description = "Full 3200 x 3200 (30 m, GDA94 / Australian Albers) float32 grids of the Geoscience Australia Digital Earth Australia WOfS all-time water observation frequency, the per-pixel ratio of Landsat observations classified wet to clear observations over 1986-2020 (period label 1986--P35Y). 24 land-water mosaic summary tiles (coastlines, estuaries, tidal flats, floodplains and arid inland tiles with sparse wet detections) chosen by a documented, deterministic screen and even stride over all 1,427 P35Y tiles. Values are exact float32 rationals in [0, 1]; NaN marks pixels with no clear observation. One primary series."
+homepage = "https://knowledge.dea.ga.gov.au/data/product/dea-water-observations-statistics-landsat/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Mueller, N. 2022. Geoscience Australia Landsat Water Observation Statistics Collection 3. Geoscience Australia, Canberra. https://dx.doi.org/10.26186/146091. © Commonwealth of Australia (Geoscience Australia). Landsat data courtesy of the U.S. Geological Survey."
+notes = "The DEA product page states: '© Commonwealth of Australia (Geoscience Australia).' and 'Released under Creative Commons Attribution 4.0 International Licence.' The DEA Explorer STAC collection ga_ls_wo_fq_myear_3 declares license 'CC-BY-4.0'. Data objects are in the AWS Open Data bucket dea-public-data (anonymous HTTPS, not requester-pays)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Geoscience Australia Digital Earth Australia derivative product (ga_ls_wo_fq_myear_3 v1.6.0), fetched from the producer's own public bucket; every file is checked against the producer's per-dataset .sha1 sidecar and its STAC item."
+usage_notes = "30 m surface-water statistics over Australian coasts, estuaries, floodplains and inland plains (plus two tiles of sea and islands off south-east Papua New Guinea and one near Rote Island inside the DEA grid); no imagery of people, no personal data."
+
+[[origins]]
+id = "dea_public_data"
+name = "Digital Earth Australia public data bucket (AWS Open Data, dea-public-data, ap-southeast-2)"
+url = "https://dea-public-data.s3.ap-southeast-2.amazonaws.com/?list-type=2&prefix=derivative/ga_ls_wo_fq_myear_3/1-6-0/"
+type = "bucket"
+notes = "Layout derivative/ga_ls_wo_fq_myear_3/1-6-0/x<XX>/y<YY>/<period>/ga_ls_wo_fq_myear_3_x<XX>y<YY>_<period>_final_{frequency,count_wet,count_clear}.tif plus .sha1, .stac-item.json, .odc-metadata.yaml. Periods present: 1986--P35Y (1,427 tiles), 1986--P37Y (985), 1987--P36Y (52); only 1986--P35Y is used. Listing, headers and overview tiles were range-probed only at authoring time (scripts/discover.sh)."
+
+[[resources]]
+id = "ga_ls_wo_fq_myear_3_v160_p35y_frequency_cogs"
+origin = "dea_public_data"
+url = "https://dea-public-data.s3.ap-southeast-2.amazonaws.com/derivative/ga_ls_wo_fq_myear_3/1-6-0/"
+type = "file"
+version = "ga_ls_wo_fq_myear_3 odc:dataset_version 1.6.0, dea:dataset_maturity final, period 1986--P35Y (start 1986-01-01, end 2020-12-31), STAC created 2021-11"
+access = "download.sh fetches the 24 exact *_frequency.tif COGs pinned in sources.tsv (URL, byte size, SHA-1, ETag per tile) with resumable curl, plus each tile's .sha1 sidecar and stac-item.json; no live listing dependency."
+size_bytes = 824182244
+sha256 = "per-file SHA-1 in sources.tsv, cross-checked against the producer's .sha1 sidecar"
+local_path = "downloads/dea_ls_wo_fq_myear_water_observation_frequency_f32/<tile>/"
+notes = "count_wet and count_clear bands are not downloaded. IFD0 of each COG is the full-resolution 3200x3200 grid; overview IFDs (average-resampled) are ignored by build."
+
+[local_paths]
+downloads = "downloads/dea_ls_wo_fq_myear_water_observation_frequency_f32/"
+filtered = "filtered/dea_ls_wo_fq_myear_water_observation_frequency_f32/"
+index = "index/dea_ls_wo_fq_myear_water_observation_frequency_f32/"
+samples = "samples/dea_ls_wo_fq_myear_water_observation_frequency_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/dea_ls_wo_fq_myear_water_observation_frequency_f32/samples.jsonl"
+summary = "Download 24 pinned WOfS multi-year frequency COGs, decode IFD0 (800x800 tiles, Deflate + floating-point predictor 3) with a pure-stdlib reader, and write one raw little-endian float32 3200x3200 grid per tile."
+deterministic_notes = "Selection (scripts/discover.sh + scripts/select_plan.py, run 2026-12-20; full per-key outcome in screen.tsv): all 1,427 1986--P35Y *_frequency.tif keys sorted by key; (1) header screen: every one of the 16 IFD0 tiles >= 900,000 compressed bytes (removes fill-dominated tiles; 1,097 rejected); (2) 100x100 overview NaN share <= 0.02 (94 rejected); (3) land presence: >= 5% of valid overview pixels < 0.05 (188 open-sea tiles rejected); (4) 48 pass, 24 taken at positions floor(i*48/24). download.sh checks exact size, SHA-1 (pinned and in the producer's sidecar), STAC product/version/maturity/region/period/shape and TIFF layout. Build and verify require per-sample NaN share <= 0.05, valid values in [0,1], dominant value <= 0.75 of the grid and <= 0.80 of each 800-row band, >= 1000 distinct values, >= 98% of sampled non-0/1 values exact float32 rationals with denominator <= 4000, no duplicate grids. Samples follow sources.tsv order (sorted tile id)."
+
+[[series]]
+id = "dea_wo_fq_myear_water_observation_frequency_f32"
+description = "WOfS all-time (1986-2020) water observation frequency per 30 m pixel, one whole 96 km DEA Collection 3 summary tile (3200 x 3200) per sample."
+semantic_meaning = "Fraction of clear Landsat 5 TM / 7 ETM+ / 8 OLI observations (1986-01-01..2020-12-31) in which the DEA WOfS water classifier detected water at the pixel: frequency = count_wet / count_clear (DEA band 'frequency', product ga_ls_wo_fq_myear_3 v1.6.0). Dimensionless, 0 = never observed wet, 1 = always wet; exact rationals with denominators of several hundred to ~1,200 clear observations. NaN = no clear observation."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source band is native IEEE float32. The recipe only removes the COG tiling, Deflate compression and floating-point predictor; values (including NaN) are written unchanged."
+source_resources = ["ga_ls_wo_fq_myear_3_v160_p35y_frequency_cogs"]
+source_format = "geotiff_cog_deflate_float_predictor3"
+source_field = "ga_ls_wo_fq_myear_3.frequency.band_1.wet_over_clear_observation_fraction"
+filtered_input_path = "filtered/dea_ls_wo_fq_myear_water_observation_frequency_f32/ingest_stats.json"
+filtering = "Every pixel of the full-resolution IFD0 grid of each of the 24 pinned tiles is kept (whole tile, no cropping). Tile choice follows the documented screen in screen.tsv."
+missing_value_policy = "NaN is the producer's nodata for the frequency band (no clear observation; the COG carries no GDAL_NODATA tag). It is kept in place so each sample is the whole grid; per-sample NaN count and share are recorded in the index, and build/verify fail any sample with NaN share above 0.05 (selection required <= 0.02 in the overview). Exact 0.0 (never wet) and 1.0 (always wet) are ordinary values. Values outside [0,1], size/SHA-1 mismatches, unexpected TIFF layout, corrupt tiles, dominant-value share above 0.75 (grid) or 0.80 (any 800-row band), fewer than 1000 distinct values, non-rational values, or duplicate grids are fatal. Index min/max are the valid (non-NaN) stored float32 extremes."
+conversion = "Parse the classic little-endian TIFF IFD0 (3200x3200, BitsPerSample 32, SampleFormat 3, Compression 8, Predictor 3, 800x800 tiles). zlib-inflate each tile (800*800*4 bytes), and per 3200-byte tile row undo the byte-wise horizontal difference (running sum modulo 256) and de-interleave the 4 byte planes (most-significant plane first) into little-endian float32. Place tiles in raster order and write the grid row-major (y, x). No rescaling, resampling or remapping."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian IEEE float32 frequency grid (valid 0..1, NaN nodata)"
+sample_geometry = "dea_c3_albers_summary_tile_3200x3200_30m"
+sample_rank = 2
+sample_axes = ["y", "x"]
+natural_record_kind = "dea_c3_summary_tile_96km_full_resolution_grid"
+sample_count = 24
+total_size_bytes = 983040000
+output_path = "samples/dea_ls_wo_fq_myear_water_observation_frequency_f32/dea_wo_fq_myear_water_observation_frequency_f32/"

@@ -1,0 +1,93 @@
+manifest_version = 1
+dataset_id = "usgs_nwis_annual_peak_streamflow_cfs_f32"
+name = "USGS NWIS Peak-Flow File: Annual Instantaneous Peak Streamflow (peak_va, cfs) per State Retrieval, Float32"
+description = "Every published USGS annual instantaneous peak discharge (NWIS peak-flow file field peak_va, cubic feet per second) at every streamgage in each of the 50 states, DC and Puerto Rico, one state_cd retrieval per sample, rows in published (site_no, peak_dt) order, stored as little-endian IEEE-754 float32."
+homepage = "https://nwis.waterdata.usgs.gov/nwis/peak"
+
+[license]
+name = "U.S. Government Public Domain"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits"
+citation = "U.S. Geological Survey, National Water Information System (NWIS), Peak Streamflow for the Nation (nwis.waterdata.usgs.gov/nwis/peak), state retrievals in RDB format, retrieved 2026-12."
+notes = "The official USGS copyright page states: 'USGS-authored or produced data and information are considered to be in the U.S. Public Domain.' download.sh fetches the page and checks the sentence; a fetch failure (usgs.gov may answer bots with 403) is logged as a non-fatal warning and the URL remains the cited evidence. Only rows with agency_cd = USGS are kept, so every emitted value is USGS-produced. Values may be provisional (RDB header warning); the recipe pins the retrieval by date, per-state SHA-256 and row counts in download_inventory.json and the sample index."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official USGS NWIS web service only, anonymous public access, no mirrors. Values are physical streamflow measurements at fixed public streamgages."
+usage_notes = "Public-domain hydrologic measurements used as numeric compression training material."
+
+[[origins]]
+id = "usgs_nwis_peak"
+name = "USGS NWIS Peak Streamflow for the Nation"
+url = "https://nwis.waterdata.usgs.gov/nwis/peak"
+type = "api"
+notes = "Legacy NWIS web interface, which USGS is retiring in favor of api.waterdata.usgs.gov. It answered HTTP 200 text/plain RDB for every state probed on 2026-12-20. download.sh fails (does not substitute another API) if the service redirects or returns HTML."
+
+[[resources]]
+id = "nwis_peak_state_rdb"
+origin = "usgs_nwis_peak"
+url = "https://nwis.waterdata.usgs.gov/nwis/peak?state_cd={state_cd}&group_key=NONE&format=rdb"
+type = "api_query_result"
+version = "retrieved at download time (2026-12); per-state '# Retrieved:' stamp, SHA-256 of the raw file and of its non-comment lines, and row counts are recorded in download_inventory.json and samples.jsonl"
+access = "One anonymous GET per jurisdiction in states.tsv (50 states, DC, PR; state_cd lower-case), no redirects followed, about 2 s between requests."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/usgs_nwis_annual_peak_streamflow_cfs_f32/{state_cd}.rdb"
+notes = "Tab-separated RDB text: '#' comment block, header row (agency_cd site_no peak_dt peak_tm peak_va peak_cd gage_ht gage_ht_cd year_last_pk ag_dt ag_tm ag_gage_ht ag_gage_ht_cd), RDB width row, then one row per annual peak. Probe sizes on 2026-12-20: TX 1,882,351 B, CO 1,576,567 B, PA 808,009 B, PR 223,438 B, DE 96,383 B, RI 89,000 B, DC 13,375 B. The raw SHA-256 changes per request because of the Retrieved stamp; data_sha256 does not."
+
+[[resources]]
+id = "usgs_rights_page"
+origin = "usgs_nwis_peak"
+url = "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits"
+type = "file"
+version = "fetched at download time"
+access = "Direct public download; validated for the public-domain sentence; failure is non-fatal."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/usgs_nwis_annual_peak_streamflow_cfs_f32/usgs_copyrights_and_credits.html"
+notes = "License evidence only."
+
+[local_paths]
+downloads = "downloads/usgs_nwis_annual_peak_streamflow_cfs_f32/"
+filtered = "filtered/usgs_nwis_annual_peak_streamflow_cfs_f32/"
+index = "index/usgs_nwis_annual_peak_streamflow_cfs_f32/"
+samples = "samples/usgs_nwis_annual_peak_streamflow_cfs_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/usgs_nwis_annual_peak_streamflow_cfs_f32/samples.jsonl"
+summary = "Fetch the NWIS peak-flow file as one RDB retrieval per state (50 states + DC + PR), take the peak_va column located by header name from USGS-agency rows, skip blank peak_va (gage-height-only peaks), and write one little-endian float32 sample per state in published (site_no, peak_dt) row order."
+deterministic_notes = "The 52 jurisdictions and their order are fixed in states.tsv. Rows keep the order of the published file; nothing is re-sorted, de-duplicated across states, or filled. Upstream values are provisional and revisable, so a rebuild against a later retrieval can differ: the retrieval is pinned by the per-state Retrieved stamp, raw SHA-256, data-line SHA-256, data-row count and kept-value count recorded in download_inventory.json; build.sh refuses RDB files whose SHA-256 differs from the inventory. The per-state value, blank-skip and non-USGS-skip counts are written to filtered/<id>/state_counts.tsv and samples.jsonl. verify.sh re-derives every sample with an independent csv/Decimal parser and compares bytes."
+
+[[series]]
+id = "peak_va_cfs_f32"
+description = "Annual instantaneous peak streamflow (cfs) of every USGS streamgage in one state, site by site, peak by peak."
+semantic_meaning = "The water-year maximum instantaneous discharge (annual-maximum extreme of streamflow, plus historic peaks outside the systematic record) at each USGS streamgage, in cubic feet per second, from stage-discharge ratings at continuous-record and crest-stage gages; reported to about three significant figures (e.g. 0.13, 41.3, 12300, 1160000)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The RDB publishes peak_va as decimal text with about three significant figures over roughly 0 to 2.3 million cfs with decimals on small peaks, so no integer width holds it and binary16 overflows above 65,504. float32 is the native-precision binary form of the published text (nearest float32 to the decimal value); no rescaling or narrowing beyond that rounding."
+source_resources = ["nwis_peak_state_rdb"]
+source_format = "USGS NWIS RDB (tab-separated text) peak-flow file, one state_cd retrieval"
+source_field = "peak_va (Annual peak streamflow value in cfs), located by header name"
+filtered_input_path = "filtered/usgs_nwis_annual_peak_streamflow_cfs_f32/state_counts.tsv"
+filtering = "Skip '#' comment lines, the header row and the RDB width row; strip whitespace and CR from every field. Keep rows with agency_cd = USGS (non-USGS cooperator rows, e.g. USARS in Texas, are skipped and counted). All peak discharge qualification codes are kept (1-9, A-C, R, Bd, Bm, ...), including estimated, regulated, urbanized, less-than and greater-than peaks, since they are the same quantity. gage_ht and the ag_* gage-height fields are never emitted."
+missing_value_policy = "Rows with a blank peak_va (gage-height-only peaks, typically peak_cd 7) are skipped and counted per state (blank_peak_va_skipped). Any non-blank peak_va that is not an unsigned decimal number, or that is above 10,000,000 cfs, is a fatal error. Zero peaks (ephemeral streams, no flow during the year) are real values and kept. verify.sh applies the same policy independently and checks the counts."
+conversion = "Python float() of the stripped peak_va text, packed with struct '<f' (nearest IEEE-754 binary32, little-endian), in published row order (site_no, then peak_dt); one file per state named <state_cd>.bin. Index min/max are computed from the stored float32 values."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous float32 array"
+sample_geometry = "state_peak_flow_file_rows"
+sample_rank = 1
+sample_axes = ["annual_peak_record (site_no, peak_dt)"]
+natural_record_kind = "nwis_state_peak_flow_file"
+measurement_type = "annual_peak_streamflow"
+instrument_line = "usgs_streamgage_network_peak_flow_file"
+archive_collection = "nwis.waterdata.usgs.gov/nwis/peak"
+sample_count = 52
+total_size_bytes = 3312128
+output_path = "samples/usgs_nwis_annual_peak_streamflow_cfs_f32/peak_va_cfs_f32/"

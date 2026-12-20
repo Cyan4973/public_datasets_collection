@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "oedi_pvdaq_simon_solar_string_dc_current_f64"
+name = "NREL PVDAQ Solar Data Prize system 9069 (Simon Solar Farm): combiner-box STRING 01 DC current, 15-min, float64"
+description = "Measured DC current (A) of the combiner-box input channel 'STRING 01' at Simon Solar Farm (38.7 MW DC fixed-tilt PV plant, Social Circle, GA), every 15 minutes from 2016-02-17 to 2022-08-01, one complete per-combiner channel record (about 201k values, native float64 decimal text) per sample. Every other combiner box (104 of 207, sorted order) is downloaded; 2 partially dead records are rejected, leaving 102 samples. Diurnal zero/ramp structure: per-combiner zero share 0.139-0.671 (median 0.512); 9.58% of all values lie in whole all-zero days (plant-wide outages and dead/disconnected stretches) that the source writes as 0.0."
+homepage = "https://data.openei.org/submissions/4568"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Photovoltaic Data Acquisition (PVDAQ) Public Datasets, National Renewable Energy Laboratory, Open Energy Data Initiative submission 4568, DOI 10.25984/1846021. System 9069 (Simon Solar Farm), DOE 2023 Solar Data Prize."
+notes = "OEDI submission 4568 lists s3://oedi-data-lake/pvdaq/2023-solar-data-prize/ among its resources and its JSON-LD declares \"license\": \"https://creativecommons.org/licenses/by/4.0/\". The OEDI PVDAQ documentation (openEDI/documentation pvdaq.md) states: 'All Data for PVDAQ and DOE Solar Data Prize is covered under the DOI:10.25984/1846021'. Attribute NREL / PVDAQ and cite the DOI."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NREL/DOE PVDAQ data hosted on the public, anonymous OEDI S3 data lake; no mirrors."
+usage_notes = "Utility-scale PV plant SCADA telemetry (electrical currents); no personal or sensitive data."
+
+[[origins]]
+id = "oedi_data_lake"
+name = "Open Energy Data Initiative data lake (AWS S3, oedi-data-lake)"
+url = "https://oedi-data-lake.s3.amazonaws.com/?list-type=2&prefix=pvdaq/2023-solar-data-prize/9069_OEDI/"
+type = "bucket"
+notes = "Anonymous HTTPS access. 9069_OEDI/data/ holds 3,087 objects (2,522 'Combiner DC Input' string CSVs, 280 'Combiner DC Output', 280 'Inverter DC Input', plus dc/environment/irradiance/meter bundles), all uploaded 2024-01-02 as single-part objects."
+
+[[resources]]
+id = "system_metadata"
+origin = "oedi_data_lake"
+url = "https://oedi-data-lake.s3.amazonaws.com/pvdaq/2023-solar-data-prize/9069_OEDI/metadata/9069_system_metadata.json"
+type = "file"
+version = "S3 object 2024-01-09T16:14:01Z, ETag bba28f119046a6bf567401e5b565fac2"
+access = "Direct public download."
+size_bytes = 2245849
+sha256 = ""
+local_path = "downloads/oedi_pvdaq_simon_solar_string_dc_current_f64/9069_system_metadata.json"
+notes = "System/site/inverter/module description and the Metrics table (one entry per channel: metric_id, sensor_name, units 'A', aggregation_type 'sample', calc_scale 1.0, calc_offset 0.0). Used to validate CSV headers and units only; not emitted. Size and MD5 ETag pinned in sources.tsv; SHA-256 recorded in download_plan.tsv."
+
+[[resources]]
+id = "string01_csvs"
+origin = "oedi_data_lake"
+url = "https://oedi-data-lake.s3.amazonaws.com/pvdaq/2023-solar-data-prize/9069_OEDI/data/"
+type = "file"
+version = "S3 objects 2024-01-02 (single-part, MD5 ETags)"
+access = "Direct public download of the 104 keys '9069_Combiner DC Input_<II.CC>.01_DC CURRENT STRING 01 (A).csv' listed in sources.tsv (spaces URL-encoded as %20, parentheses literal)."
+size_bytes = 549995769
+sha256 = ""
+local_path = "downloads/oedi_pvdaq_simon_solar_string_dc_current_f64/"
+notes = "Every other STRING 01 file (sorted key indices 0, 2, ..., 206) of the 207 available (1,097,600,706 bytes in total); each file 5,170,379-5,634,180 bytes. Exact sizes and MD5 ETags pinned in sources.tsv (reproducible with scripts/discover.sh); SHA-256 recorded in download_plan.tsv at download time."
+
+[local_paths]
+downloads = "downloads/oedi_pvdaq_simon_solar_string_dc_current_f64/"
+filtered = "filtered/oedi_pvdaq_simon_solar_string_dc_current_f64/"
+index = "index/oedi_pvdaq_simon_solar_string_dc_current_f64/"
+samples = "samples/oedi_pvdaq_simon_solar_string_dc_current_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/oedi_pvdaq_simon_solar_string_dc_current_f64/samples.jsonl"
+summary = "Download the system metadata and 104 pinned STRING 01 combiner CSVs, parse the value column of each as float64 under an explicit drop-only missing-value policy, reject degenerate channel records, and emit one raw little-endian float64 sample per combiner."
+deterministic_notes = "File list fixed in sources.tsv (sorted combiner order, every other combiner); download checks exact sizes, single-part MD5 ETags, file count and byte total, then validates headers against the metadata Metrics table (units A). Build keeps rows in file order and never fills or resamples; rejection thresholds are fixed (top value share >= 0.80, non-zero share < 0.20, distinct < 100, non-zero constant runs >= 96 rows covering > 10%, non-increasing timestamps, < 1000 values, dead_day_share > 0.30 where dead_day_share = values in calendar days (measured_on date) with >= 48 rows all exactly 0.0, divided by all values). verify.sh re-parses all CSVs with the csv module, re-applies the same policy and thresholds, and checks sample bytes, index fields, stored-double min/max, manifest totals, duplicates, and float64 width honesty."
+
+[[series]]
+id = "string_01_dc_current_f64"
+description = "DC current (A) of the combiner-box input channel STRING 01, 15-minute samples, one complete 2016-02-17..2022-08-01 channel record per combiner box."
+semantic_meaning = "Instantaneous ('sample' aggregation) DC current in amperes measured at combiner input STRING 01 of one combiner box of a 38.7 MW DC fixed-tilt (20 deg, south) multi-Si PV plant. Daytime values trace the irradiance curve (0 to about 18-23 A); nights are exact 0.0 or small sensor offsets (0.2-0.46 A in a few combiners); occasional sample-and-hold stale runs from the SCADA historian. The source also writes 0.0 for plant-wide outage days (all 102 kept combiners at 0 A all day on 14 days: 2018-07-29..08-01, 2019-01-28..02-02, 2019-11-21, 2022-05-20..22) and for multi-month dead or disconnected combiner stretches; these cannot be told apart from a real 0 A reading and are kept as published."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The CSV value text is the historian's float64: mostly 2-decimal values, plus computed-double artifacts such as 0.1499999999999999 that are distinct float64 values 1-3 ulp (92.9% of them; the rest 7-29 ulp) away from the nearest 2-decimal double, 9.76% of non-zero values. A centi-amp integer code or float32 (3.95% of non-zero values are float32-exact) cannot reproduce them, so float(text) is stored as IEEE-754 binary64 unchanged, with no rounding to centi-amps and no scaling."
+source_resources = ["system_metadata", "string01_csvs"]
+source_format = "CSV (measured_on,<metric key>), CRLF, one file per channel"
+source_field = "combiner_dc_input_<II.CC>.01_dc_current_string_01_(a)_o_<metric_id> (second column)"
+filtered_input_path = "filtered/oedi_pvdaq_simon_solar_string_dc_current_f64/build_stats.json"
+filtering = "Only the STRING 01 channel of every other combiner box (104 of 207) is used; other string positions (02-13), Combiner DC Output, Inverter DC Input, power, environment, irradiance and meter channels are excluded. Whole channel records are rejected (and listed in build_stats.json) when one value covers >= 80% of values, non-zero share < 20%, fewer than 100 distinct values, non-zero constant runs of >= 96 rows cover > 10% of values, timestamps are not strictly increasing, fewer than 1000 values remain, or dead_day_share > 0.30 (reason dominant_dead_days: share of values in calendar days with >= 48 rows that are all exactly 0.0). On the pinned download this rejects combiners 14.06 (0.386) and 16.06 (0.606, 0.0 from 2019-02-20 to the end), leaving 102 samples."
+missing_value_policy = "Rows whose value cell is empty, non-numeric, NaN or infinite are dropped (counted in build_stats.json), never filled. Time gaps are not resampled or padded; rows stay in file order. Exact zeros (49.1% of all kept values; per-combiner 0.139-0.671) are kept as published: they are mostly night readings, but 9.58% of all kept values lie in whole all-zero days (plant-wide outages and multi-month dead or disconnected combiner stretches, e.g. 29-36 combiners of groups 13-14 and 19-27 dark for most of 2020-03..06, 2021-03..05, 2021-11 and 2022-01..07) that are indistinguishable from a real 0 A reading; they are neither dropped nor filled. Records with dead_day_share > 0.30 are rejected whole. verify.sh applies the identical policy."
+conversion = "ASCII CSV -> split on ',' -> float(value text) -> struct '<d' -> samples/<id>/string_01_dc_current_f64/combiner_<II.CC>_string_01.bin, one file per combiner box in sorted combiner order."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "time_series"
+sample_rank = 1
+sample_axes = ["measured_on_15min"]
+natural_record_kind = "combiner_string_channel_complete_record"
+sample_count = 102
+total_size_bytes = 164247840
+output_path = "samples/oedi_pvdaq_simon_solar_string_dc_current_f64/string_01_dc_current_f64/"

@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "heasarc_swift_xrt_pc_cleaned_event_frame_time_f64"
+name = "Swift XRT Photon-Counting (w3) Cleaned Event Lists: Per-Event Arrival TIME on the 2.5073 s CCD Frame Lattice (float64)"
+description = "Native float64 event arrival times (EVENTS/TIME, seconds of Swift mission elapsed time, TT) of every screened X-ray event in 3,632 Swift X-Ray Telescope photon-counting standard-window cleaned event files sw<obsid>xpcw3po_cl.evt.gz from the HEASARC Swift archive: every observation segment started 2025-01-01..2025-11-30 (archive months obs/2025_01..2025_11, all processed by pipeline PROCVER 3.20.02) whose cleaned w3 PC file holds at least 1,000 events. One sample per observation segment, whole TIME column in stored (time) order, byte-swapped to little-endian."
+homepage = "https://heasarc.gsfc.nasa.gov/docs/swift/archive/"
+
+[license]
+name = "Creative Commons Zero 1.0 (NASA Science Mission Directorate data license for NASA-led missions) plus the HEASARC open-use statement"
+spdx = "CC0-1.0"
+url = "https://science.data.nasa.gov/about/license"
+citation = "This research has made use of data obtained from the High Energy Astrophysics Science Archive Research Center (HEASARC), provided by NASA's Goddard Space Flight Center, and data supplied by the UK Swift Science Data Centre / Swift Science Center. Swift is a NASA MIDEX mission (managed by NASA GSFC) with participation of Italy (ASI) and the UK."
+notes = "NASA SMD data license page (fetched and checked by download.sh on every run): 'Unless the data file is marked with a restrictive notice or license, data that is provided from a NASA-led mission including observations, engineering, calibration, and auxiliary data are licensed as Creative Commons Zero. There are no restrictions on the usage of these data.' HEASARC data policy (https://heasarc.gsfc.nasa.gov/docs/heasarc/data_policy.html): 'HEASARC materials are all available freely for your use.' Swift is NASA-led (GSFC); the event-file headers (ORIGIN='NASA/GSFC') carry no license, rights or restrictive keyword. Swift data have no proprietary period. Same rights basis as the accepted HEASARC NICER, NuSTAR, IXPE and Fermi recipes."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NASA HEASARC Swift archive over anonymous HTTPS (heasarc.gsfc.nasa.gov/FTP/swift/data/obs/YYYY_MM/<obsid>/xrt/event/). Discovery also used the public HEASARC TAP service (swiftmastr table)."
+usage_notes = "Only the EVENTS TIME column is emitted. The index carries obsid, month, astronomical target name (OBJECT), DATE-OBS, TSTART/TSTOP, PROCVER and CALDBVER; no PI or observer names are copied."
+
+[[origins]]
+id = "heasarc_swift"
+name = "HEASARC Swift observation archive"
+url = "https://heasarc.gsfc.nasa.gov/FTP/swift/data/obs/"
+type = "data_portal"
+notes = "Monthly directories obs/YYYY_MM/ (month of observation start), one directory per 11-digit observation segment (target id + segment), each with xrt/event/ holding PC/WT cleaned (_cl), unfiltered (_uf) and WT re-extracted (_ufre) event lists. 'xpcw3po' = XRT, photon counting, window 3 (600x600 standard), pointed."
+
+[[resources]]
+id = "swift_xrt_pc_w3_cl_selection"
+origin = "heasarc_swift"
+url = "https://heasarc.gsfc.nasa.gov/FTP/swift/data/obs/"
+type = "file"
+version = "3,632 sw<obsid>xpcw3po_cl.evt.gz files from obs/2025_01..obs/2025_11 (PROCVER 3.20.02), resolved 2026-12-20 by discover.sh; URL, gzip size, ETag, Last-Modified, NAXIS1/NAXIS2, EVENTS data offset, TIME offset, TSTART/TSTOP, EVENTS CHECKSUM/DATASUM, PROCVER, CALDBVER pinned per file in sources.tsv"
+access = "Anonymous HTTPS GET of each pinned file (curl, resumable, stall-based limits)."
+size_bytes = 293468785
+sha256 = ""
+local_path = "downloads/heasarc_swift_xrt_pc_cleaned_event_frame_time_f64/evt/"
+notes = "size_bytes is the sum of the 3,632 pinned gzip sizes (largest file 2,467,391 bytes). Integrity: exact pinned size, gzip CRC, FITS CHECKSUM convention on every HDU (sums to -0), EVENTS DATASUM recomputed, pinned header strings; the SHA-256 of each file is recorded in downloads/<id>/download_plan.tsv by download.sh and enforced by build and verify."
+
+[[resources]]
+id = "nasa_smd_data_license"
+origin = "heasarc_swift"
+url = "https://science.data.nasa.gov/about/license"
+type = "file"
+version = "fetched on every download.sh run"
+access = "Anonymous HTTPS; download.sh fails unless the CC0 sentence for NASA-led mission data is present."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/heasarc_swift_xrt_pc_cleaned_event_frame_time_f64/evidence/nasa_smd_data_license.html"
+notes = "Rights evidence only; not a numeric resource."
+
+[local_paths]
+downloads = "downloads/heasarc_swift_xrt_pc_cleaned_event_frame_time_f64/"
+filtered = "filtered/heasarc_swift_xrt_pc_cleaned_event_frame_time_f64/"
+index = "index/heasarc_swift_xrt_pc_cleaned_event_frame_time_f64/"
+samples = "samples/heasarc_swift_xrt_pc_cleaned_event_frame_time_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/heasarc_swift_xrt_pc_cleaned_event_frame_time_f64/samples.jsonl"
+summary = "Fetch the pinned Swift XRT PC w3 cleaned event files, decode the FITS EVENTS table located by EXTNAME, and emit each file's complete TIME column as one little-endian float64 sample."
+deterministic_notes = "Selection (discover.sh, pinned in sources.tsv): HEASARC TAP swiftmastr rows with start_time in 2025, processing_version 3.20.02 and xrt_expo_pc > 0; for each archive month from 2025_01 in calendar order, every such obsid listed in obs/YYYY_MM/ is probed with one HTTP range request of the w3 PC cleaned file header (404 = no w3 PC cleaned file, 54 of 17,772 probed); files are kept if the headers satisfy TELESCOP=SWIFT, INSTRUME=XRT, DATAMODE=PHOTON, OBS_MODE=POINTING, PROCVER=3.20.02, WHALFWD=WHALFHT=300, TIMEDEL=2.5073, DSVAL1='0:12', TIME scalar '1D' in s without TZERO/TSCAL/TNULL, and NAXIS2 >= 1000. Whole months are taken until cumulative primary bytes reach 120,000,000, which happened after 2025_11 (3,632 of 17,772 probed segments pass; 14,086 are below 1,000 events). Build walks the HDUs to EXTNAME=EVENTS (no fixed offsets), computes the TIME offset from the TFORMs (0 of 32 bytes in every pinned file), byte-swaps big-endian to little-endian, and writes one sample per file. Build and verify reject non-finite TIME, decreasing TIME, TIME outside [TSTART, TSTOP], NAXIS2 < 1000, mixed PROCVER, duplicate obsids or duplicate sample content, constant samples and any single value covering >= 80% of a sample. Index min/max come from the stored float64 values."
+
+[[series]]
+id = "swift_xrt_pc_w3_cleaned_event_time_met_f64"
+description = "Arrival time of every screened X-ray event in one Swift XRT photon-counting standard-window observation segment, in seconds of Swift mission elapsed time."
+semantic_meaning = "EVENTS/TIME of the HEASARC-pipeline cleaned (grade 0-12, GTI- and hot-pixel-screened) Swift XRT photon-counting event list: the time of the CCD frame in which each X-ray event was read out, in seconds since 2001-01-01 TT (MET, ~7.6e8 s in 2025, TIMEPIXR=0). PC mode reads the 600x600 window every 2.5073 s, so all events of one frame share one value: the series is non-decreasing, dominated by exact repeats (realized per-file zero-delta fraction: median 0.71, p10 0.37, p90 0.95), with nonzero steps on integer multiples of the ~2.5073 s frame time broken by GTI, orbit (~96 min) and snapshot gaps. Rate per frame follows the target brightness (AGN, X-ray binaries, transients, GRB afterglows, Galactic Center monitoring)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "FITS TFORM '1D' column TIME (TUNIT 's', no TZERO/TSCAL/TNULL), big-endian IEEE-754 binary64 as written by the Swift XRT pipeline (xrtpipeline/extractor). Bit-exact byte-swapped copies in table order; no differencing, offsetting, sorting or unit change. The values are not float32-representable (sub-microsecond frame times on a ~7.6e8 s offset), so float64 is the native and honest width."
+source_resources = ["swift_xrt_pc_w3_cl_selection"]
+source_format = "FITS BINTABLE EVENTS (Swift XRT Level-2 cleaned photon-counting event list sw<obsid>xpcw3po_cl.evt, gzip-compressed)"
+source_field = "EVENTS/TIME (TTYPE1, TFORM 1D, TUNIT s); bytes 0..7 of each 32-byte row"
+filtered_input_path = "filtered/heasarc_swift_xrt_pc_cleaned_event_frame_time_f64/file_stats.json"
+filtering = "Files: only sw<obsid>xpcw3po_cl.evt.gz (PC mode, window 3, pointed, cleaned); unfiltered _uf, WT-mode and other PC windows are never fetched. Scope: all 2025-01..2025-11 observation segments with PROCVER 3.20.02 whose cleaned w3 PC file has NAXIS2 >= 1000 (the minimum-event cut keeps the median sample above the 1,000-value floor; 20.5% of probed PC w3 files pass). Within a file: all NAXIS2 rows, in table order; no event is dropped."
+missing_value_policy = "TIME has no null convention (no TNULL). Non-finite values, decreasing values, values outside [TSTART, TSTOP], NAXIS2 below the cut, header/regime/pin mismatches, checksum failures, constant samples and single-value shares >= 80% are fatal in download.sh, build.sh and verify.sh. Nothing is imputed or filtered."
+conversion = "gzip-decode, walk FITS headers (2880-byte blocks) to the BINTABLE with EXTNAME=EVENTS, compute the TIME byte offset from the TFORMn list (must sum to NAXIS1), unpack the big-endian 8-byte TIME of each row and write little-endian float64. One sample per event file."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw little-endian float64 array, one value per screened event"
+sample_geometry = "event_sequence"
+sample_rank = 1
+sample_axes = ["event"]
+natural_record_kind = "swift_xrt_observation_segment_pc_w3_cleaned_event_file"
+sample_count = 3632
+total_size_bytes = 120429792
+output_path = "samples/heasarc_swift_xrt_pc_cleaned_event_frame_time_f64/swift_xrt_pc_w3_cleaned_event_time_met_f64/"

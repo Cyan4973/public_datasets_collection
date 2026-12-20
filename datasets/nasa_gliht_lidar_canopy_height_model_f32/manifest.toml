@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "nasa_gliht_lidar_canopy_height_model_f32"
+name = "NASA Goddard G-LiHT airborne lidar 1 m canopy height model, native float32 per flight-line strip (30 campaigns, 5 regions)"
+description = "Native IEEE float32 canopy height (metres above ground, DSM minus DTM from discrete-return lidar) on a 1 m UTM grid, one whole G-LiHT flight-line strip GeoTIFF (<campaign>_l<L>s<S>_CHM.tif) per sample, from 30 pinned campaigns of the public NASA GSFC G-LiHT archive across Alaska, Puerto Rico, Mexico (AMIGACarb), Florida and New England. Heights are emitted bit-exactly in row-major order with NaN (outside the swath) and exact zeros (ground / short vegetation) kept in place. At most 4 evenly spaced quality-passing strips per campaign."
+homepage = "https://glihtdata.gsfc.nasa.gov/"
+
+[license]
+name = "NASA Earth Science open data (US Government work; full and open sharing under NASA's Earth Science Data and Information Policy)"
+spdx = "LicenseRef-NASA-ESDIS-Open-Data"
+url = "https://science.nasa.gov/earth-science/earth-science-data/data-information-policy/"
+citation = "Cook, B. D., L. A. Corp, R. F. Nelson, E. M. Middleton, D. C. Morton, J. T. McCorkel, J. G. Masek, K. J. Ranson, V. Ly, and P. M. Montesano. 2013. NASA Goddard's Lidar, Hyperspectral and Thermal (G-LiHT) airborne imager. Remote Sensing 5:4045-4066, doi:10.3390/rs5084045."
+notes = "The G-LiHT data portal FAQ (https://glihtdata.gsfc.nasa.gov/, fetched 2026-12-20), under 'How do I cite G-LiHT data in my paper?', asks users to cite Cook et al. 2013 and states: \"NASA's Earth Science Program and promotes the full and open sharing of data with all users, in accordance with NASA's Data and Information Policy\" (linking http://science.nasa.gov/earth-science/earth-science-data/data-information-policy/). The products are produced by NASA Goddard Space Flight Center staff (PI Bruce Cook), i.e. US Government works not subject to US copyright (17 U.S.C. 105). There is no Creative Commons tag on the files; the rights rest on the NASA policy statement plus US Government work status. Keep the Cook et al. 2013 citation with any redistribution."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NASA GSFC G-LiHT data server (Apache directory listing under https://glihtdata.gsfc.nasa.gov/files/G-LiHT/), anonymous HTTPS; no mirrors."
+usage_notes = "Gridded vegetation heights of forests, wetlands and tundra at 1 m; no imagery, no personal data. Some strips cross rural or peri-urban land, where the CHM also records building heights; this is not personal data."
+
+[[origins]]
+id = "gliht_data_portal"
+name = "NASA Goddard G-LiHT data portal, public file tree"
+url = "https://glihtdata.gsfc.nasa.gov/files/G-LiHT/"
+type = "data_portal"
+notes = "Apache index of 1,614 campaign directories (2026-12-20). Each campaign has lidar/geotiff/<campaign>_<product>.tar.gz archives (CHM, CHM_mean, CHM_rugosity, DSM, DSM_mean, DSM_rugosity, DTM, aspect, slope) plus metrics/, lidar_refl/ and change_maps/ subdirectories. Only <campaign>_CHM.tar.gz is used. discover.sh reproduces the campaign selection."
+
+[[resources]]
+id = "gliht_chm_tars"
+origin = "gliht_data_portal"
+url = "https://glihtdata.gsfc.nasa.gov/files/G-LiHT/<campaign>/lidar/geotiff/<campaign>_CHM.tar.gz"
+type = "archive"
+version = "Server snapshot 2026-12-20; per-file Last-Modified 2017-07-07 .. 2026-12-07 pinned in sources.tsv"
+access = "Anonymous HTTPS GET of the 30 exact archives listed in sources.tsv (stratum, campaign, URL, Content-Length, Apache ETag, Last-Modified, gzip trailer CRC32 and ISIZE)."
+size_bytes = 442335657
+sha256 = ""
+local_path = "downloads/nasa_gliht_lidar_canopy_height_model_f32/"
+notes = "The server publishes no checksums. Pinned per archive: exact Content-Length, Apache ETag (checked by HEAD before transfer) and the gzip trailer (CRC32 + ISIZE of the uncompressed tar, read with a suffix range GET at authoring time), which is a content checksum of the whole uncompressed archive. download.sh also requires the complete gzip stream to decompress with a valid CRC and every CHM member to parse as the expected TIFF layout, then records each archive's SHA-256 in download_plan.tsv, which build.sh and verify.sh re-check. Uncompressed tars total 4,243,671,040 bytes; only selected strips are emitted."
+
+[local_paths]
+downloads = "downloads/nasa_gliht_lidar_canopy_height_model_f32/"
+filtered = "filtered/nasa_gliht_lidar_canopy_height_model_f32/"
+index = "index/nasa_gliht_lidar_canopy_height_model_f32/"
+samples = "samples/nasa_gliht_lidar_canopy_height_model_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nasa_gliht_lidar_canopy_height_model_f32/samples.jsonl"
+summary = "Download 30 pinned G-LiHT <campaign>_CHM.tar.gz archives, stream each tar, decode every <campaign>_l<L>s<S>_CHM.tif strip (classic little-endian TIFF, one float32 band, uncompressed strips) with a pure-Python parser, drop degenerate strips by a pinned rule, keep at most 4 evenly spaced qualifying strips per campaign, and emit each kept strip's full raster as raw row-major little-endian float32."
+deterministic_notes = "Campaign selection (discover.sh, authoring time only): five prefix strata AK (^AK_), PR (^PR_), MX (^AMIGACarb_), FL (^FL_), NE (^(ME|MA)_); names matching (?i)((^|_)cal(_|$)|tarp|runway|test|_bak$|_orig$) excluded; per stratum, bytewise-sorted names visited in golden-ratio order (key frac(i*0.6180339887498949)); keep a campaign if its CHM tar exists with 1,000,000 <= Content-Length <= 30,000,000 and its gzip ISIZE differs from every campaign already kept in that stratum (identical ISIZE = re-flight of the same strip footprint); 6 campaigns per stratum. Strip rule (build and verify): members not named exactly <campaign>_l<L>s<S>_CHM.tif (e.g. <campaign>_mosaic_CHM.tif) are ignored; strips are sorted by (L, S); a strip is dropped if it is all NaN, if one value (all NaN payloads counted together, +0/-0 together, or any single finite value) fills >= 80% of its pixels, or if it has fewer than 10,000 finite non-zero heights; infinities are fatal. Of n qualifying strips, all are kept if n <= 4, else indices floor((2j+1)n/8), j=0..3. Every member TIFF must be classic little-endian ('II', magic 42), BitsPerSample 32, SampleFormat 3, SamplesPerPixel 1, Compression 1, Predictor absent/1, PlanarConfiguration 1, strips (no tile tags), strip byte counts exactly rows*width*4, GDAL_NODATA absent or NaN; any other layout fails download validation and build. Samples: samples/<id>/gliht_chm_canopy_height_f32/<campaign>__l<L>s<S>.bin in sources.tsv order then (L, S). Index rows carry shape [rows, cols], campaign, stratum, source member, NaN/zero/finite-non-zero/distinct counts, dominant fraction, sha256, and min/max of the finite stored float32 values (NaN ignored). The self-test (synthetic TIFFs with IFD before/after data, SHORT/LONG offsets, 1/2/3/all rows per strip, scattered strips, NaN payload variants and -0.0; rejection of LZW, Deflate, predictor 3, integer format, missing SampleFormat, 16-bit, RGB, planar 2, tiles, -9999 nodata, big-endian, truncation; statistics vs brute force; stored-f32 min/max; the quality rule boundaries; the selection indices; tar member filtering; gzip trailer) runs before every download, build and verify. Verify re-decodes every strip with an independent row-by-row reader, requires byte equality, recomputes all index statistics in the float domain, re-applies the rule and selection, rejects duplicates, stray files, implausible heights (outside -1..120 m) and samples with < 100 distinct heights, and checks the manifest totals. Build fails if primary bytes exceed 1,000,000,000."
+
+[[series]]
+id = "gliht_chm_canopy_height_f32"
+description = "G-LiHT 1 m lidar canopy height model (metres) for one whole flight-line strip."
+semantic_meaning = "IEEE float32 canopy height in metres above ground for each 1 m UTM pixel of one G-LiHT flight-line strip, computed by NASA GSFC as the lidar digital surface model minus the digital terrain model, from Riegl discrete-return scanners on the G-LiHT airborne package. Values are 0 for bare ground and very short vegetation, about 0.01 to 60 m for shrubs and tree canopies (and buildings where strips cross developed land), and NaN outside the strip's swath footprint. Most non-zero values lie on a 0.01 m lattice but are stored as non-integer float32; values like -1e-13 come from floating-point noise at the ground in the producer's processing and are kept as is. Rows run north to south and columns west to east (TIFF orientation 1). The strata are interior and southwest Alaska boreal forest, wetland and shrub/tundra (Bonanza Creek, Caribou-Poker Creeks, Tanana Flats, Creamer's Field, SW Alaska); Puerto Rico subtropical forest; Mexican dry and tropical forest (AMIGACarb FIA plots); Florida wetlands, pine flatwoods and hammocks; and Maine/Massachusetts temperate forest."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "G-LiHT distributes the CHM as single-band float32 GeoTIFF (SampleFormat 3). The recipe copies each strip's raster bytes from the uncompressed little-endian TIFF strips in row order; no rescaling, re-quantization, gap filling or NaN replacement. The values would fit an int16 centimetre code in principle, but the archive-native type is float32 and the values are not integers, so float32 is the native width."
+source_resources = ["gliht_chm_tars"]
+source_format = "gzip-compressed POSIX tar of classic little-endian GeoTIFFs: one band, 32-bit IEEE float (SampleFormat 3), Compression 1 (none), one or more rows per strip, IFD after the pixel data"
+source_field = "band 1 of <campaign>_l<L>s<S>_CHM.tif: canopy height in metres per 1 m pixel"
+filtered_input_path = "filtered/nasa_gliht_lidar_canopy_height_model_f32/ingest_stats.json"
+filtering = "Only the CHM product (no CHM_mean, CHM_rugosity, DSM, DTM, slope, aspect, metrics or reflectance products, and no per-campaign *_mosaic_CHM.tif). 30 campaigns pinned in sources.tsv. Within a campaign, strips that are all NaN, have one value filling >= 80% of pixels, or have < 10,000 finite non-zero heights are dropped; of the rest at most 4 evenly spaced strips are kept (rule in processing.deterministic_notes). ingest_stats.json records every strip's decision."
+missing_value_policy = "NaN marks pixels outside the lidar swath (no GDAL_NODATA tag; NaN is the implicit nodata, observed bit pattern 0x7FC00000). NaN pixels are kept in place, bit-exactly, so each sample is the complete 2-D raster; they are never dropped, filled or remapped. Exact zeros (ground) and tiny negative floating-point noise values are kept too. Strips that are entirely NaN or dominated (>= 80%) by NaN or by any single value are excluded whole. Infinities are fatal. Index min/max ignore NaN and are computed from the stored float32 values."
+conversion = "Stream the tar.gz with Python tarfile; for each CHM member parse the TIFF header and IFD with struct, check the pinned layout, concatenate the StripOffsets/StripByteCounts ranges in order (exactly rows*cols*4 bytes) and write them unchanged as raw little-endian float32, row-major [rows, cols] (shape in samples.jsonl). One sample per strip."
+numeric_kind = "float"
+float_format = "ieee754"
+bit_width = 32
+endianness = "little"
+sample_format = "raw little-endian float32 raster, row-major [rows, cols] (shape in samples.jsonl)"
+sample_geometry = "gliht_flight_line_strip_raster_1m"
+sample_rank = 2
+sample_axes = ["utm_northing_row_descending", "utm_easting_col_ascending"]
+natural_record_kind = "gliht_flight_line_strip_chm_geotiff"
+sample_count = 116
+total_size_bytes = 630212492
+output_path = "samples/nasa_gliht_lidar_canopy_height_model_f32/gliht_chm_canopy_height_f32/"

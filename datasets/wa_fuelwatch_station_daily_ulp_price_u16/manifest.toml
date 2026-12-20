@@ -1,0 +1,111 @@
+manifest_version = 1
+dataset_id = "wa_fuelwatch_station_daily_ulp_price_u16"
+name = "WA FuelWatch: per-station daily posted retail unleaded (ULP) price history, Jan 2001 - Nov 2026, tenths of a cent per litre, uint16"
+description = "Daily next-day retail ULP pump price that every Western Australian service station must notify to FuelWatch under the 24-hour pricing rule, taken from the 311 complete monthly FuelWatchRetail CSVs (01-2001 .. 11-2026). One little-endian uint16 vector per station (ADDRESS + LOCATION + POSTCODE key) holding the de-duplicated reported days in date order; value = exact price in tenths of an Australian cent per litre (184.9 c/L -> 1849)."
+homepage = "https://www.fuelwatch.wa.gov.au/retail/historic"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "FuelWatch Historic Fuel Prices, Department of Energy, Mines, Industry Regulation and Safety (Western Australia), https://catalogue.data.wa.gov.au/dataset/fuelwatch-historic-fuel-prices, licensed under CC BY 4.0."
+notes = "data.wa.gov.au CKAN package_show (fetched 2026-12-19): license_id 'cc-by', license_title 'Creative Commons Attribution 4.0', license_url https://creativecommons.org/licenses/by/4.0/; notes 'This dataset contains daily fuel prices provided to FuelWatch by fuel retailers captured under the FuelWatch scheme in Western Australia since January 2001. Each day, the current monthly dataset is updated with the previous day's fuel prices.'; organization 'Department of Energy, Mines, Industry Regulation and Safety'; its single resource points to https://www.fuelwatch.wa.gov.au/retail/historic, the page that serves these monthly files. download.sh re-fetches the package record, requires license_id == 'cc-by', and keeps it as downloads/<id>/ckan_package.json."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official FuelWatch list API and its Azure blob store (the download links of the FuelWatch historic page), anonymous HTTPS. Records are business premises (service station trading names and street addresses) and posted pump prices; no personal data."
+usage_notes = "Public, CC BY 4.0 with attribution; appropriate for reproducible numeric dataset collection."
+
+[[origins]]
+id = "fuelwatch_historic"
+name = "FuelWatch historic monthly retail prices (WA DEMIRS)"
+url = "https://www.fuelwatch.wa.gov.au/retail/historic"
+type = "api"
+notes = "GET https://www.fuelwatch.wa.gov.au/api/report/monthly-retail-prices returns a JSON list of {fileName, fileDate, bytes, url}: 312 files on 2026-12-19 (01-2001 .. 12-2026, 12 per year); 12-2026 is the live current month (updated daily) and is not used."
+
+[[origins]]
+id = "wa_data_catalogue"
+name = "data.wa.gov.au catalogue entry fuelwatch-historic-fuel-prices"
+url = "https://catalogue.data.wa.gov.au/dataset/fuelwatch-historic-fuel-prices"
+type = "data_portal"
+notes = "Licence of record (CC BY 4.0)."
+
+[[resources]]
+id = "monthly_retail_csvs"
+origin = "fuelwatch_historic"
+url = "https://warsydprdstafuelwatch.blob.core.windows.net/historical-reports/FuelWatchRetail-{MM}-{YYYY}.csv"
+type = "file"
+version = "311 complete months 01-2001 .. 11-2026, names and byte sizes pinned in sources.tsv from the list API on 2026-12-19"
+access = "Direct anonymous GET from Azure blob storage (Content-Length served; no MD5)."
+size_bytes = 2389975488
+sha256 = ""
+local_path = "downloads/wa_fuelwatch_station_daily_ulp_price_u16/monthly/"
+notes = "Per-file sizes 6,172,385 .. 11,158,232 bytes. download.sh re-fetches the list API and fails if any pinned file is missing, resized or relocated; each file must match its pinned size and pass fuelwatch.py validate (header, rows, ULP price lattice, dominant month). sha256 of every file recorded in downloads/<id>/SHA256SUMS at download time. Header: PUBLISH_DATE,TRADING_NAME,BRAND_DESCRIPTION,PRODUCT_DESCRIPTION,PRODUCT_PRICE,ADDRESS,LOCATION,POSTCODE,AREA_DESCRIPTION,REGION_DESCRIPTION (2001-2023 files carry a trailing empty column and LF line ends, recent files CRLF; older prices have one decimal, recent ones two)."
+
+[[resources]]
+id = "list_api_json"
+origin = "fuelwatch_historic"
+url = "https://www.fuelwatch.wa.gov.au/api/report/monthly-retail-prices"
+type = "api_query_result"
+version = "fetched at download time"
+access = "Direct anonymous GET, ~64 KB JSON."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/wa_fuelwatch_station_daily_ulp_price_u16/monthly_retail_prices.json"
+notes = "Used only to re-validate the pinned list."
+
+[[resources]]
+id = "ckan_package"
+origin = "wa_data_catalogue"
+url = "https://catalogue.data.wa.gov.au/api/3/action/package_show?id=fuelwatch-historic-fuel-prices"
+type = "api_query_result"
+version = "fetched at download time"
+access = "Direct anonymous GET, small JSON."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/wa_fuelwatch_station_daily_ulp_price_u16/ckan_package.json"
+notes = "Licence evidence; download.sh requires license_id == 'cc-by'."
+
+[local_paths]
+downloads = "downloads/wa_fuelwatch_station_daily_ulp_price_u16/"
+filtered = "filtered/wa_fuelwatch_station_daily_ulp_price_u16/"
+index = "index/wa_fuelwatch_station_daily_ulp_price_u16/"
+samples = "samples/wa_fuelwatch_station_daily_ulp_price_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/wa_fuelwatch_station_daily_ulp_price_u16/samples.jsonl"
+summary = "Fetch the 311 pinned monthly FuelWatch retail CSVs, keep PRODUCT_DESCRIPTION == 'ULP' rows, key them by normalized ADDRESS|LOCATION|POSTCODE, de-duplicate same-day rows, apply the station rules and write one uint16 vector of daily prices (tenths of a cent per litre) per kept station in PUBLISH_DATE order."
+deterministic_notes = "Columns are located by header name (trailing empty header column ignored). Station key = ADDRESS|LOCATION|POSTCODE, each stripped, internal whitespace collapsed, upper-cased; no station id exists upstream and histories are never spliced across keys (an address edit therefore starts a new key). Same-day rows of one key with one distinct price collapse to one value; days with conflicting prices are dropped (not resolved) and counted. Station rules, applied identically by build and verify: conflicting days <= 5% of the key's days; >= 365 de-duplicated reported days (minimum-history rule against address-edit fragments and short-lived listings; the unfiltered census median is reported in filtered/<id>/build_summary.json); >= 10 distinct values; a key whose (dates, values) history is identical to an earlier key (double listing) is dropped. Fatal: kept median < 1,000 values, < 50 kept stations, malformed rows > 0.01% of rows, off-lattice/unparsable ULP prices > 0.01% of ULP rows, conflicting key-days > 1%, any price > 65535 tenths, any unrecognised date format. Every key with its statistics and exclusion reasons is in filtered/<id>/station_census.jsonl; the date runs of every kept sample are in filtered/<id>/date_runs.jsonl. verify.sh re-parses all CSVs with csv.DictReader, strptime and integer string arithmetic (no Decimal), re-derives the kept set, byte-compares every sample, re-checks index fields (sha256, min/max from stored uint16, distinct, dates, gap runs), rejects degenerate or byte-identical samples, and checks manifest sample_count/total_size_bytes. Index order: station key, lexicographic."
+
+[[series]]
+id = "station_daily_ulp_price_tenth_cent_u16"
+description = "Daily posted retail unleaded petrol (ULP, 91 RON) price at one Western Australian service station, tenths of an Australian cent per litre, one sample per station."
+semantic_meaning = "FuelWatch PRODUCT_PRICE for PRODUCT_DESCRIPTION 'ULP': the price the station notified the day before and was bound to hold for the whole PUBLISH_DATE (WA 24-hour rule). Perth metro stations show the weekly Edgeworth price cycle (sharp restorations, then gradual undercutting); regional stations are flatter with step changes; the level drifts from ~80-100 c/L (2001) to >200 c/L."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source publishes c/L with one decimal (older files, e.g. 98.9) or two decimals whose second digit is always 0 (e.g. 184.90): the native lattice is 0.1 c/L. The stored integer is exactly price*10 (Decimal parse, non-zero hundredths rejected); no offset, clipping or rescaling."
+source_resources = ["monthly_retail_csvs"]
+source_format = "FuelWatch monthly retail CSV (PUBLISH_DATE,TRADING_NAME,BRAND_DESCRIPTION,PRODUCT_DESCRIPTION,PRODUCT_PRICE,ADDRESS,LOCATION,POSTCODE,AREA_DESCRIPTION,REGION_DESCRIPTION)"
+source_field = "PRODUCT_PRICE (c/L) for PRODUCT_DESCRIPTION == 'ULP'"
+filtered_input_path = "filtered/wa_fuelwatch_station_daily_ulp_price_u16/station_census.jsonl"
+filtering = "Only 'ULP' rows. PULP, 98 RON, LRP, Diesel, Brand Diesel, B20, LPG and E85 are not used (other products; Diesel changes label to 'Brand Diesel' for some brands mid-history, so it would not be one coherent per-station series). Station keys must pass the station rules (deterministic_notes)."
+missing_value_policy = "Days without a ULP row for a key are not filled or interpolated: a sample holds only reported days in date order (gaps recorded as date runs in filtered/<id>/date_runs.jsonl and gap_runs in the index). Empty, zero/negative or off-lattice ULP prices are dropped and counted (fatal above 0.01%). Days with conflicting same-day prices are dropped and counted."
+conversion = "csv.reader (latin-1) per pinned file; PUBLISH_DATE dd/mm/yyyy -> date; PRODUCT_PRICE -> Decimal -> int(price*10); group by key, sort by date, collapse identical same-day rows, drop conflicting days, struct.pack('<%dH'), one file samples/<id>/station_daily_ulp_price_tenth_cent_u16/<POSTCODE>_<sha1(key)[:12]>.bin per kept station."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 vector (tenths of a cent per litre)"
+sample_geometry = "daily_time_series_with_gaps"
+sample_rank = 1
+sample_axes = ["publish_day"]
+natural_record_kind = "service_station_daily_ulp_price_history"
+sample_count = 994
+total_size_bytes = 11361120
+output_path = "samples/wa_fuelwatch_station_daily_ulp_price_u16/station_daily_ulp_price_tenth_cent_u16/"
+measurement_type = "retail_fuel_posted_price"
+instrument_line = "fuelwatch_wa_24h_price_notification"
+archive_collection = "fuelwatch.wa.gov.au/historical-reports"

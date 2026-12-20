@@ -1,0 +1,103 @@
+manifest_version = 1
+dataset_id = "argo_gdac_aoml_apex_rtraj_measurement_juld_f64"
+name = "Argo GDAC AOML APEX (Argos) Real-Time Trajectory Measurement Times JULD Float64"
+description = "Native float64 JULD event times (days since 1950-01-01 UTC) of every non-fill trajectory measurement in the real-time Rtraj.nc files of Argos-positioned Teledyne Webb APEX floats (Argo profiler type 846) processed by the AOML DAC; one float file per sample."
+homepage = "https://argo.ucsd.edu/data/"
+
+[license]
+name = "Argo freely available data"
+spdx = "LicenseRef-Argo-Free-Unrestricted"
+url = "https://argo.ucsd.edu/data/acknowledging-argo/"
+citation = "Argo (2000). Argo float data and metadata from Global Data Assembly Centre (Argo GDAC). SEANOE. https://doi.org/10.17882/42182"
+notes = "The official Argo page states verbatim: 'Argo data are freely available without restriction. However, to track uptake and impact, we ask that where Argo data are used in a publication or product, an acknowledgement be given.' Same license block as the accepted argo_gdac_ctd_profiles_f32 recipe. Preserve the Argo GDAC DOI."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Argo GDAC node at Ifremer (data-argo.ifremer.fr); public anonymous HTTPS; no mirrors."
+usage_notes = "Samples contain only float trajectory event times. Real-time (R) files are not delayed-mode QC'd; times are emitted as published, without applying JULD_QC or JULD_STATUS."
+
+[[origins]]
+id = "argo_gdac_ifremer"
+name = "Argo Global Data Assembly Centre at Ifremer"
+url = "https://data-argo.ifremer.fr/"
+type = "data_portal"
+version = "ar_index_global_traj.txt 'Date of update : 20261219150957' (sha256 b3122134cadc517674176882094e9f0c0b71dfa990682c591e1c96d5b6050dbe, 2,211,985 bytes, fetched 2026-12-20)"
+notes = "The trajectory index is rewritten daily, so its filtered and probed rows are snapshotted in download_plan.tsv rather than re-fetched."
+
+[[resources]]
+id = "aoml_apex_argos_rtraj_files"
+origin = "argo_gdac_ifremer"
+url = "https://data-argo.ifremer.fr/dac/aoml/<wmo>/<wmo>_Rtraj.nc (923 exact paths in download_plan.tsv)"
+type = "file"
+version = "Index snapshot 20261219150957; per-file GDAC date_update and in-file DATE_UPDATE pinned in download_plan.tsv (all before 2026-01-01)"
+access = "Direct public HTTPS download, one classic netCDF file per float."
+size_bytes = 663781848
+sha256 = ""
+local_path = "downloads/argo_gdac_aoml_apex_rtraj_measurement_juld_f64/"
+notes = "The Argo index publishes no checksums and GDAC files are rewritten in place, so each file is pinned by exact byte size, numrecs, FORMAT_VERSION, PLATFORM_NUMBER and in-file DATE_UPDATE (all checked by download.sh); the per-file SHA-256 is recorded at download time in downloads/<id>/sha256_lock.tsv and enforced by build.sh and verify.sh."
+
+[local_paths]
+downloads = "downloads/argo_gdac_aoml_apex_rtraj_measurement_juld_f64/"
+filtered = "filtered/argo_gdac_aoml_apex_rtraj_measurement_juld_f64/"
+index = "index/argo_gdac_aoml_apex_rtraj_measurement_juld_f64/"
+samples = "samples/argo_gdac_aoml_apex_rtraj_measurement_juld_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/argo_gdac_aoml_apex_rtraj_measurement_juld_f64/samples.jsonl"
+summary = "Fetch 923 pinned AOML APEX Argos Rtraj.nc files, decode the classic netCDF-3 JULD record variable with a pure-stdlib parser, drop _FillValue slots, and write the unchanged float64 values little-endian, one sample per float file."
+deterministic_notes = "Selection (scripts/discover.py, recorded in download_plan.tsv): GDAC traj index rows aoml/*_Rtraj.nc with profiler_type 846 and date_update < 20260101000000 (1,634 rows), then one 24 KiB range probe per file keeping FORMAT_VERSION 3.1/3.2, PLATFORM_TYPE APEX, WMO_INST_TYPE 846, DATA_CENTRE AO, POSITIONING_SYSTEM ARGOS, JULD NC_DOUBLE with exact units/fill, and numrecs >= 1000 (923 files; 571 GPS/Iridium files and 140 files with < 1000 records rejected). Plan order = index order; samples are named by WMO. build.sh additionally excludes any file with fewer than 1,000 non-fill JULD values (reported in filtered/<id>/ingest_stats.json). Index min/max are computed from the stored float64 values."
+
+[[series]]
+id = "argo_aoml_apex_argos_rtraj_juld_f64"
+description = "Per-measurement trajectory event times JULD of one Argos-positioned AOML APEX float, in file order with fill slots removed."
+semantic_meaning = "JULD, the UTC time in days since 1950-01-01 00:00:00 of each trajectory measurement/event of the float's history: launch (MEASUREMENT_CODE 0), descent start (700), first and last Argos message times (702, 704) and every Argos satellite location fix (703)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "JULD is stored in the source as classic netCDF NC_DOUBLE (big-endian IEEE float64); only the byte order changes."
+source_resources = ["aoml_apex_argos_rtraj_files"]
+source_format = "classic netCDF-3 (CDF-1) Argo trajectory file format 3.1/3.2, interleaved record variables over N_MEASUREMENT"
+source_field = "JULD"
+filtered_input_path = "filtered/argo_gdac_aoml_apex_rtraj_measurement_juld_f64/ingest_stats.json"
+filtering = "Only Argos-positioned files (POSITIONING_SYSTEM ARGOS); GPS/Iridium APEX files have a different event mix dominated by hourly park-phase samples and are excluded. JULD_ADJUSTED, positions and all other variables are not emitted. Files with fewer than 1,000 non-fill JULD values are excluded."
+missing_value_policy = "Slots equal to the variable's _FillValue 999999.0 are dropped and counted per file (index field fill_dropped); remaining values are kept in file order without sorting or dedup. Non-finite non-fill values are fatal. A file whose JULD units are not exactly 'days since 1950-01-01 00:00:00 UTC' or whose _FillValue is not 999999.0 is rejected. JULD_QC/JULD_STATUS are not applied, so rare real-time outliers are kept as published (realized: one value, -9696.26 days = 1923, a descent-start time (code 700) in float 1900955)."
+conversion = "Pure-stdlib netCDF-3 header parse (CDF-1/CDF-2, streaming numrecs, single-record-variable stride rule); read '>d' at JULD.begin + r*recsize for r in 0..numrecs-1; pack kept values as '<d' without scaling, rounding or reordering."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous float64 vector"
+sample_geometry = "argo_float_trajectory_event_time_vector"
+sample_rank = 1
+sample_axes = ["measurement"]
+natural_record_kind = "argo_float_real_time_trajectory_file"
+sample_count = 800
+total_size_bytes = 17877256
+output_path = "samples/argo_gdac_aoml_apex_rtraj_measurement_juld_f64/argo_aoml_apex_argos_rtraj_juld_f64/"
+
+[[series]]
+id = "argo_aoml_apex_argos_rtraj_measurement_code_i32"
+description = "MEASUREMENT_CODE aligned 1:1 with the emitted JULD values."
+semantic_meaning = "Argo trajectory measurement code (reference table 15) of each kept JULD value, so readers can see which cycle event each time belongs to."
+role = "auxiliary"
+representation_class = "native_numeric"
+representation_notes = "Native NC_INT, byte order changed only. Bookkeeping; does not count toward acceptance."
+source_resources = ["aoml_apex_argos_rtraj_files"]
+source_format = "classic netCDF-3 Argo trajectory file format 3.1/3.2"
+source_field = "MEASUREMENT_CODE"
+filtering = "Same records as the primary series (JULD non-fill)."
+missing_value_policy = "Aligned to JULD; MEASUREMENT_CODE values are copied as stored (fill 99999 would be preserved)."
+conversion = "Read '>i' per record and pack as '<i'."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous int32 vector"
+sample_rank = 1
+sample_axes = ["measurement"]
+natural_record_kind = "argo_float_real_time_trajectory_file"
+sample_count = 800
+total_size_bytes = 8938628
+output_path = "samples/argo_gdac_aoml_apex_rtraj_measurement_juld_f64/argo_aoml_apex_argos_rtraj_measurement_code_i32/"

@@ -1,0 +1,92 @@
+manifest_version = 1
+dataset_id = "elexon_bmrs_fuelinst_interconnector_flow_5min_i16"
+name = "Elexon BMRS FUELINST: 5-minute net flow on each GB electricity interconnector, one link x calendar year per sample (2017-2025), integer MW int16"
+description = "Instantaneous net power flow across each Great Britain HVDC interconnector (IFA, IFA2, ElecLink, BritNed, Nemo Link, North Sea Link, Viking Link, Moyle, East-West, Greenlink) as published every 5 minutes in the Elexon BMRS FUELINST dataset (signed integer MW, positive = import into GB). One little-endian int16 vector per interconnector and calendar year 2017-2025, for the link-years that pass the coverage, activity and degeneracy rules."
+homepage = "https://bmrs.elexon.co.uk/generation-by-fuel-type"
+
+[license]
+name = "Elexon licence to use BMRS open data"
+spdx = "LicenseRef-Elexon-BMRS-Data-Licence"
+url = "https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/"
+citation = "Contains BMRS data © Elexon Limited copyright and database right 2017-2025. Licence: https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/"
+notes = "Licence text (fetched 2026-12-19): 'Elexon Limited hereby grants You a worldwide, royalty-free, perpetual, non-exclusive licence to Use the BMRS Data subject to the conditions below ... You are free to: copy, publish, distribute and transmit the BMRS Data; adapt the BMRS Data; exploit the BMRS Data, including commercially, or by including it in your own product or application.' Conditions: include the attribution statement 'Contains BMRS data © Elexon Limited copyright and database right [year]' and, where possible, a link to the licence; do not suggest official status or endorsement; do not misrepresent the data; sub-licences must carry the same attribution. Excludes personal data (none here). download.sh re-fetches the licence page and requires the attribution statement to still be present."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Elexon Insights Solution public API (data.elexon.co.uk/bmrs/api/v1), anonymous HTTPS, no key or login. System-level power flows on transmission interconnectors only."
+usage_notes = "Public, permissively licensed with attribution; appropriate for reproducible numeric dataset collection."
+
+[[origins]]
+id = "elexon_bmrs_api"
+name = "Elexon Insights Solution (BMRS) public API, dataset FUELINST"
+url = "https://data.elexon.co.uk/bmrs/api/v1/datasets/FUELINST"
+type = "api"
+notes = "FUELINST = generation outturn by fuel type, instantaneous 5-minute readings. Query parameters publishDateTimeFrom/publishDateTimeTo (both inclusive, at most 7 days apart; HTTP 400 beyond), repeated fuelType, format=csv. Rows come newest first; PublishTime = StartTime + 5 min in all probes. No data before mid-2016 (2014, 2015 and 2016-01 probes empty)."
+
+[[resources]]
+id = "fuelinst_interconnector_weeks"
+origin = "elexon_bmrs_api"
+url = "https://data.elexon.co.uk/bmrs/api/v1/datasets/FUELINST?publishDateTimeFrom={start}&publishDateTimeTo={start+7d}&fuelType=INTFR&fuelType=INTIFA2&fuelType=INTELEC&fuelType=INTNED&fuelType=INTNEM&fuelType=INTNSL&fuelType=INTVKL&fuelType=INTIRL&fuelType=INTEW&fuelType=INTGRNL&format=csv"
+type = "api_query_result"
+version = "470 windows, start = 2017-01-01T00:00Z + 7k days (k = 0..469), fetched at download time; API publishes settled history, revisions resolved by latest PublishTime"
+access = "Direct anonymous GET, ~0.4-1.6 MB CSV per window; scripts/fuelinst.py windows prints the exact list."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/elexon_bmrs_fuelinst_interconnector_flow_5min_i16/weeks/"
+notes = "Files fuelinst_int_<start date>.csv. Validated by scripts/fuelinst.py validate: exact header 'Dataset,PublishTime,StartTime,SettlementDate,SettlementPeriod,FuelType,Generation', 7 fields, Dataset FUELINST, FuelType in the ten interconnector codes, integer Generation within int16, PublishTime inside the requested window, not a JSON/HTML error body. Header-only windows (API outages) are accepted and counted (at most 5). sha256 of every window recorded in downloads/<id>/SHA256SUMS. Estimated total ~500 MB."
+
+[[resources]]
+id = "licence_page"
+origin = "elexon_bmrs_api"
+url = "https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/"
+type = "file"
+version = "fetched at download time"
+access = "Direct anonymous GET, ~190 KB HTML."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/elexon_bmrs_fuelinst_interconnector_flow_5min_i16/licence.html"
+notes = "Kept as licence evidence; download.sh requires the text 'Contains BMRS data'."
+
+[local_paths]
+downloads = "downloads/elexon_bmrs_fuelinst_interconnector_flow_5min_i16/"
+filtered = "filtered/elexon_bmrs_fuelinst_interconnector_flow_5min_i16/"
+index = "index/elexon_bmrs_fuelinst_interconnector_flow_5min_i16/"
+samples = "samples/elexon_bmrs_fuelinst_interconnector_flow_5min_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/elexon_bmrs_fuelinst_interconnector_flow_5min_i16/samples.jsonl"
+summary = "Fetch 470 seven-day FUELINST CSV windows (2017-01-01 to 2026-01-04 publish time) for the ten interconnector fuel types, de-duplicate on (FuelType, StartTime) keeping the latest PublishTime, group by fuel type and UTC calendar year of StartTime, apply the link-year rules and write one int16 vector per kept link-year in StartTime order."
+deterministic_notes = "Windows are fixed (scripts/fuelinst.py windows). Link-year rules, applied identically by build and verify: coverage = present 5-minute slots / calendar slots (105,120 or 105,408) >= 0.90; idle_share = share of values with |MW| <= 5 must be <= 0.50 (FUELINST reports a link as 0 before commissioning and during long outages, e.g. INTIFA2 2020, INTNSL 2021, INTVKL 2023, INTGRNL 2024; kept years may still contain real outage zero runs, up to 44% for INTELEC 2022); distinct values >= 50. Every link-year (kept or not) is recorded with its statistics and exclusion reasons in filtered/<id>/build_summary.json; gap runs (start slot, length) of every kept sample are in filtered/<id>/gap_layout.jsonl. Off-lattice StartTime rows are dropped and counted (more than 0.1% is fatal). Duplicate rows with equal values (window-boundary rows) collapse; differing values resolve to the latest PublishTime and are counted (identical PublishTime with different values is fatal). verify.sh re-derives everything with csv.DictReader, datetime.fromisoformat and struct '<h', byte-compares each sample, re-checks index statistics (sha256, min/max from the stored dtype, distinct, coverage, idle_share, gaps), requires every rule-passing link-year to be indexed and no other, rejects degenerate (< 50 distinct or constant) and byte-identical samples, and checks manifest sample_count/total_size_bytes. Index order: fuel type in the fixed list order, then year."
+
+[[series]]
+id = "interconnector_net_flow_mw_i16"
+description = "Net instantaneous power flow on one GB electricity interconnector, 5-minute cadence, integer MW, one sample per link x calendar year."
+semantic_meaning = "FUELINST 'Generation' for an interconnector fuel type: the instantaneous net MW flow across the HVDC link at the GB boundary at the 5-minute StartTime, positive = import into GB, negative = export from GB. Links range from 500 MW (Moyle, East-West, Greenlink) to 2000 MW (IFA); flows show long exact plateaus at scheduled or capacity-limited levels, ramps at schedule changes (typically around hourly/half-hourly boundaries) and sign reversals."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Elexon publishes Generation as an integer MW token; it is written unchanged as int16 (no scaling, offset or clipping; every value is asserted to fit int16)."
+source_resources = ["fuelinst_interconnector_weeks"]
+source_format = "Elexon BMRS API FUELINST CSV (Dataset,PublishTime,StartTime,SettlementDate,SettlementPeriod,FuelType,Generation)"
+source_field = "Generation column (integer MW) for FuelType in INTFR, INTIFA2, INTELEC, INTNED, INTNEM, INTNSL, INTVKL, INTIRL, INTEW, INTGRNL"
+filtered_input_path = "filtered/elexon_bmrs_fuelinst_interconnector_flow_5min_i16/build_summary.json"
+filtering = "Only the ten interconnector fuel types are requested (other FUELINST fuel types such as CCGT, WIND or NUCLEAR are a different regime and are not used). StartTime in UTC calendar years 2017-2025. Link-years must pass the coverage (>= 0.90), activity (idle_share <= 0.50) and degeneracy (>= 50 distinct values) rules; years before a link's commissioning and near-dead outage years fall out by the activity rule. NESO historic-demand interconnector columns are not used."
+missing_value_policy = "Missing 5-minute slots are not filled or interpolated: a sample holds the present slots in StartTime order, and gap runs are recorded in filtered/<id>/gap_layout.jsonl plus coverage, missing_slots, gap_count and max_gap_slots in the index. FUELINST has no sentinel values; a non-integer or out-of-int16 Generation token is fatal. Zero/near-zero values are real readings and are kept inside kept link-years."
+conversion = "Parse each CSV row, convert StartTime to UTC epoch, de-duplicate on (FuelType, StartTime) by latest PublishTime, bucket by calendar year of StartTime, sort by StartTime, write int(Generation) as raw little-endian int16, one file <FUELTYPE>_<YEAR>.bin per kept link-year."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian int16 vector (MW)"
+sample_geometry = "regularly_sampled_time_series_with_rare_gaps"
+sample_rank = 1
+sample_axes = ["time_5min"]
+natural_record_kind = "interconnector_calendar_year_5min_outturn"
+sample_count = 59
+total_size_bytes = 12354158
+output_path = "samples/elexon_bmrs_fuelinst_interconnector_flow_5min_i16/interconnector_net_flow_mw_i16/"
+measurement_type = "grid_interconnector_power_flow"
+instrument_line = "elexon_bmrs_fuelinst_interconnector_metering"
+archive_collection = "data.elexon.co.uk/bmrs/FUELINST"

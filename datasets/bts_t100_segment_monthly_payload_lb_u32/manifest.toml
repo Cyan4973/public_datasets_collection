@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "bts_t100_segment_monthly_payload_lb_u32"
+name = "BTS T-100 Segment Monthly Available Payload (pounds) per U.S. Carrier x Segment x Aircraft Type, 1990-2025, UInt32"
+description = "Available payload capacity in whole pounds reported on US DOT Form 41 Schedule T-100 for all departures performed by one U.S. air carrier on one non-stop segment with one aircraft type/configuration/service class in one month. One uint32 sample per data year 1990-2025 (36 samples), rows ordered carrier > origin > destination > aircraft type > configuration > service class > data source > month."
+homepage = "https://www.transtats.bts.gov/Fields.asp?gnoyr_VQ=FMG"
+
+[license]
+name = "Public domain (US Government work)"
+spdx = "LicenseRef-US-Government-Work-Public-Domain"
+url = "https://www.law.cornell.edu/uscode/text/17/105"
+citation = "U.S. Department of Transportation, Bureau of Transportation Statistics, TranStats: Air Carrier Statistics (Form 41 Traffic) - All Carriers, T-100 Segment (All Carriers)."
+notes = "BTS is a federal statistical agency of US DOT; 17 U.S.C. 105: 'Copyright protection under this title is not available for any work of the United States Government.' Same licence basis as the accepted bts_ontime_airport_month_taxi_out_minutes_u8 recipe (same TranStats portal)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official BTS TranStats download form (transtats.bts.gov) queried anonymously; no mirrors. Records are carrier operating statistics (carrier code, airports, aircraft type), not individuals."
+usage_notes = "Only the PAYLOAD column is emitted; keys are used for filtering and ordering only."
+
+[[origins]]
+id = "bts_transtats_form"
+name = "BTS TranStats DL_SelectFields download form, T-100 Segment (All Carriers)"
+url = "https://www.transtats.bts.gov/DL_SelectFields.aspx?gnoyr_VQ=FMG&QO_fu146_anzr=Nv4%20Pn44vr45"
+type = "data_portal"
+notes = "ASP.NET WebForms page; a POST with the page's __VIEWSTATE/__VIEWSTATEGENERATOR/__EVENTVALIDATION, the selected column checkboxes, cboYear=YYYY, cboPeriod=All, cboGeography=All, chkDownloadZip=on and btnDownload=Download returns application/zip containing T_T100_SEGMENT_ALL_CARRIER.csv and Documentation.csv. There is no static PREZIP file for T-100 (checked 2026-12-20)."
+
+[[resources]]
+id = "t100_segment_all_carrier_years"
+origin = "bts_transtats_form"
+url = "https://www.transtats.bts.gov/DL_SelectFields.aspx?gnoyr_VQ=FMG&QO_fu146_anzr=Nv4%20Pn44vr45"
+type = "table_export"
+version = "Data years 1990..2025 as served on 2026-12-20; canonical per-year sha256 pins for all 36 years in resources.tsv"
+access = "Public anonymous form postback, one POST per data year with columns YEAR, MONTH, UNIQUE_CARRIER, ORIGIN, DEST, AIRCRAFT_TYPE, AIRCRAFT_CONFIG, CLASS, DATA_SOURCE, PAYLOAD."
+size_bytes = 90709310
+sha256 = "per-year canonical sha256 (order-independent, see resources.tsv); zip bytes carry timestamps and are not pinned"
+local_path = "downloads/bts_t100_segment_monthly_payload_lb_u32/T100_SEGMENT_ALL_CARRIER_{YYYY}.zip"
+notes = "Probe 2026-12-20: 1990 -> 1,325,172-byte zip, 227,311 rows (196,887 U.S.-carrier rows), canonical sha256 78db988f...c9268, identical on a second fetch. download.sh rejects non-zip content types, HTML pages, bad members/CRC, wrong header set, wrong YEAR, missing months, PAYLOAD not '<digits>.<2 digits>' or >= 2^32, more than max(25, 0.01% of rows) non-'.00' PAYLOAD values, unknown DATA_SOURCE, and implausibly small years; it writes downloads/<id>/canonical_sha256.tsv."
+
+[local_paths]
+downloads = "downloads/bts_t100_segment_monthly_payload_lb_u32/"
+filtered = "filtered/bts_t100_segment_monthly_payload_lb_u32/"
+index = "index/bts_t100_segment_monthly_payload_lb_u32/"
+samples = "samples/bts_t100_segment_monthly_payload_lb_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/bts_t100_segment_monthly_payload_lb_u32/samples.jsonl"
+summary = "Fetch one T-100 Segment (All Carriers) zip per data year 1990-2025 through the TranStats form, keep U.S.-carrier rows (DATA_SOURCE DU/IU), order rows by carrier/segment/aircraft/month, and write PAYLOAD as one uint32 little-endian array per year."
+deterministic_notes = "Server row and column order are not guaranteed, so columns are looked up by header name and rows are sorted locally by (UNIQUE_CARRIER, ORIGIN, DEST, AIRCRAFT_TYPE, AIRCRAFT_CONFIG, CLASS, DATA_SOURCE, MONTH int, PAYLOAD int); remaining ties are byte-identical rows. Each year's canonical sha256 (sorted rows in fixed column order) is pinned in resources.tsv; download.sh fails on a mismatch unless T100_ALLOW_REVISION=1. verify.sh re-derives each sample with an independent splitter and string sort key, compares bytes, index fields, the download ledger and manifest totals, and rejects samples with < 1,000 values, < 1,000 distinct values, one value >= 50%, or < 20% of values above 65535."
+
+[[series]]
+id = "payload_lb_u32"
+description = "Monthly available payload (pounds) per U.S. carrier x non-stop segment x aircraft type/configuration x service class, one sample per data year."
+semantic_meaning = "T-100 PAYLOAD: total available payload capacity, in pounds, of all departures performed on the segment in the month (per-aircraft available payload times departures performed, as reported by the carrier on Form 41 Schedule T-100)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Source integer pounds written as decimal text with '.00'; parsed and stored unchanged as uint32."
+source_resources = ["t100_segment_all_carrier_years"]
+source_format = "ZIP-wrapped CSV export of TranStats table T_T100_SEGMENT_ALL_CARRIER"
+source_field = "PAYLOAD"
+filtered_input_path = "filtered/bts_t100_segment_monthly_payload_lb_u32/ingest_stats.json"
+filtering = "All rows of each data year 1990-2025 with DATA_SOURCE DU (U.S. carrier, domestic) or IU (U.S. carrier, international). Foreign-carrier rows (DF, IF) are dropped because foreign carriers report PAYLOAD as 0 in early years (1990: all 30,424 DF/IF rows are 0), which would mix a not-collected placeholder into the stream; dropped counts are recorded per year. U.S.-carrier rows whose PAYLOAD has nonzero hundredths (non-integer pounds; bounded rare anomaly) are also dropped and counted."
+missing_value_policy = "No blanks are expected; any PAYLOAD not matching '<digits>.<2 digits>', any value >= 2^32, or any unknown DATA_SOURCE is fatal. PAYLOAD is integer pounds; a value with nonzero hundredths (a rare source anomaly: one row, '22132.50', of 426,920 in 2002) is dropped from the integer stream and counted per year as non_integer_payload_rows_dropped in the index and ingest_stats; more than max(25, 0.01% of the year's rows) such values is fatal. Zero payloads on U.S.-carrier rows (e.g. 584 of 196,887 in 1990) are source values and are kept. Fully identical duplicate source rows are kept as reported."
+conversion = "int(PAYLOAD without '.00') -> uint32 little-endian; one file per data year: samples/<id>/payload_lb_u32/<YYYY>.bin, values in the sort order given in processing.deterministic_notes."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous uint32 array"
+sample_geometry = "per_segment_month_record_sequence"
+sample_rank = 1
+sample_axes = ["carrier_segment_aircraft_month_record"]
+natural_record_kind = "t100_segment_data_year_table"
+sample_count = 36
+total_size_bytes = 50413076
+output_path = "samples/bts_t100_segment_monthly_payload_lb_u32/payload_lb_u32/"

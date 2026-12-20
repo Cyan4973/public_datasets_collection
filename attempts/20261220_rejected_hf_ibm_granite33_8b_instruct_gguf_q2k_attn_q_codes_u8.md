@@ -1,0 +1,21 @@
+# hf_ibm_granite33_8b_instruct_gguf_q2k_attn_q_codes_u8
+
+- Date: 2026-12-20
+- Status: rejected
+- Candidate dataset: IBM Granite 3.3 8B Instruct Official GGUF (ibm-granite, Apache-2.0) Q2_K File: Native llama.cpp Q2_K 2-bit K-Quant Weight Codes (0-3, 256-weight super-blocks with 4-bit sub-block scale and min) of the Attention attn_q Matrices (4096x4096), Unpacked from the qs Bit Planes, One Layer Matrix per Sample (all 40 layers), UInt8
+- Source: https://huggingface.co/ibm-granite/granite-3.3-8b-instruct-GGUF
+- Why it looked promising: see `pipeline/cards/hf_ibm_granite33_8b_instruct_gguf_q2k_attn_q_codes_u8.md`
+- Failure class: autocollect driver limit
+- What happened: byte-level breadth (Strict v2): every primary series is feature- and compression-equivalent to an existing family: granite33_8b_q2k_attn_q_codes_u8 ~ tr_train:genomes_u8 (fdist 0.0966, d_bf 0.0142, c_top3 0.0177, gap 0.0% vs -0.11%)
+- Evidence:
+  - 2026-12-20T00:10:31 proposed: {"log": ".data/pipeline/logs/scout_8bit/scout.20261219_235903_582486.jsonl"}
+  - 2026-12-20T00:13:40 screened: {"decision": "approve", "reason": "A new 4-symbol unsigned 2-bit code alphabet with a 1:2:2:1 profile (H0 about 1.92, xz about 0.26). It differs from the accepted bitnet ternary (3 signed symbols, zero-heavy, H0 about 1.5) and from the 16-symbol int4/E2M1 families, so the expected best_bf gap is wel
+  - 2026-12-20T00:25:07 builder: {"phase": "author", "status": "ready_for_download", "log": ".data/pipeline/logs/hf_ibm_granite33_8b_instruct_gguf_q2k_attn_q_codes_u8/builder.20261220_001813_669153.jsonl", "cost": 1.8004969999999998}
+  - 2026-12-20T00:25:55 download: {"rc": 1, "reason": "", "bytes": 111883990, "log": ".data/pipeline/logs/hf_ibm_granite33_8b_instruct_gguf_q2k_attn_q_codes_u8/download.20261220_002508.log"}
+  - 2026-12-20T00:30:39 builder: {"phase": "build", "status": "ready_for_download", "log": ".data/pipeline/logs/hf_ibm_granite33_8b_instruct_gguf_q2k_attn_q_codes_u8/builder.20261220_002556_006726.jsonl", "cost": 0.8486408000000002}
+  - 2026-12-20T00:31:27 download: {"rc": 0, "reason": "", "bytes": 221996974, "log": ".data/pipeline/logs/hf_ibm_granite33_8b_instruct_gguf_q2k_attn_q_codes_u8/download.20261220_003040.log"}
+  - 2026-12-20T00:32:30 builder: {"phase": "build", "status": "ready_for_judge", "log": ".data/pipeline/logs/hf_ibm_granite33_8b_instruct_gguf_q2k_attn_q_codes_u8/builder.20261220_003127_916749.jsonl", "cost": 0.1934828}
+  - 2026-12-20T00:34:16 rebuild: {"ok": true}
+- Logs: `.data/pipeline/logs/hf_ibm_granite33_8b_instruct_gguf_q2k_attn_q_codes_u8/`, `.data/logs/hf_ibm_granite33_8b_instruct_gguf_q2k_attn_q_codes_u8/`
+- Decision: rejected
+- Retry conditions: Retry only with material whose bytes differ measurably under Strict v2 (NumericFeaturesV2 + depth-3 OpenZL codec profile) from all existing families.

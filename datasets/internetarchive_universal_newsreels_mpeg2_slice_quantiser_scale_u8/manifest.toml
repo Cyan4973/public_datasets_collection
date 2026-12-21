@@ -1,0 +1,113 @@
+manifest_version = 1
+dataset_id = "internetarchive_universal_newsreels_mpeg2_slice_quantiser_scale_u8"
+name = "Universal Newsreels MPEG-2 Per-Slice quantiser_scale (Internet Archive 720x480 29.97 fps Program-Stream Originals) UInt8"
+description = "Native MPEG-2 video rate-control quantiser step size, one value per slice (16-line macroblock row, 30 per picture), decoded from the slice headers of 81 complete Universal Newsreel MPEG-2 program-stream originals (Internet Archive universal_newsreels collection, release years 1932-1967), one newsreel file per sample in decode order."
+homepage = "https://archive.org/details/universal_newsreels"
+
+[license]
+name = "Public Domain (Universal City Studios dedication, 1976; IA item licenseurl CC Public Domain)"
+spdx = "LicenseRef-PublicDomain"
+url = "http://creativecommons.org/licenses/publicdomain/"
+citation = "Universal Newsreel (1929-1967), Universal City Studios; National Archives and Records Administration; digital copies hosted by the Internet Archive, https://archive.org/details/universal_newsreels . Per-item identifiers are pinned in sources.tsv."
+notes = "Collection description: 'Universal City Studios gifted Universal Newsreel to the American people, put the newsreels into the public domain, and gave film materials to the National Archives in 1976.' Every pinned item's archive.org licenseurl is http://creativecommons.org/licenses/publicdomain/; download.sh re-checks the collection statement and each item's licenseurl and aborts otherwise. The 16 collection items without a licenseurl were not selected."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Internet Archive hosting of the public-domain Universal Newsreel films (MPEG-2 originals uploaded 2005); files fetched from archive.org/download with pinned size and MD5 from archive.org /metadata."
+usage_notes = "Only the encoder's per-slice quantiser step size is emitted; no picture, audio or caption content is part of the payload."
+
+[[origins]]
+id = "internet_archive"
+name = "Internet Archive universal_newsreels collection"
+url = "https://archive.org/details/universal_newsreels"
+type = "data_portal"
+notes = "611 items (2026-12-20), 603 with an MPEG2 original; all added 2005-03..2005-06 in one digitisation batch."
+
+[[resources]]
+id = "newsreel_mpeg2_original"
+origin = "internet_archive"
+url = "https://archive.org/download/{identifier}/{file}"
+type = "file"
+version = "files listed in sources.tsv (resolved 2026-12-20 by discover.sh)"
+access = "Direct public download, one resumable curl GET per file; size and MD5 pinned per file in sources.tsv from https://archive.org/metadata/{identifier}."
+size_bytes = 4398051652
+sha256 = ""
+local_path = "downloads/internetarchive_universal_newsreels_mpeg2_slice_quantiser_scale_u8/files/{identifier}/{file}"
+notes = "81 files, one per item: the item's single format='MPEG2' source='original' .mpeg file (12.0-148.3 MB, median 44.1 MB). Per-file MD5 (archive.org metadata) replaces a SHA-256 here."
+
+[[resources]]
+id = "item_licenseurl"
+origin = "internet_archive"
+url = "https://archive.org/metadata/{identifier}/metadata/licenseurl"
+type = "api_query_result"
+version = "live"
+access = "Public JSON API, ~65 bytes per item."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/internetarchive_universal_newsreels_mpeg2_slice_quantiser_scale_u8/licenseurl/{identifier}.json"
+notes = "Must be http://creativecommons.org/licenses/publicdomain/ (or publicdomain/mark/1.0/)."
+
+[[resources]]
+id = "collection_metadata"
+origin = "internet_archive"
+url = "https://archive.org/metadata/universal_newsreels/metadata"
+type = "api_query_result"
+version = "live"
+access = "Public JSON API; content-checked for the public-domain statement."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/internetarchive_universal_newsreels_mpeg2_slice_quantiser_scale_u8/universal_newsreels_collection_metadata.json"
+notes = "License evidence only."
+
+[[resources]]
+id = "discovery_listing"
+origin = "internet_archive"
+url = "https://archive.org/advancedsearch.php?q=collection%3Auniversal_newsreels&fl%5B%5D=identifier&fl%5B%5D=date&fl%5B%5D=item_size&fl%5B%5D=licenseurl&fl%5B%5D=format&sort%5B%5D=identifier+asc&rows=5000&output=json"
+type = "api_query_result"
+version = "2026-12-20 (numFound 611)"
+access = "Used only by discover.sh to resolve sources.tsv; not fetched by download.sh."
+size_bytes = 0
+sha256 = ""
+local_path = ""
+notes = "Selection: single MPEG2 original <= 150,000,000 bytes, explicit public-domain licenseurl, identifier starting with the release year (460 eligible); years taken round-robin, md5(identifier) order within a year; 256 KiB head probe of the encoding profile (0 of 81 probed files rejected); stop at 4.4 GB."
+
+[local_paths]
+downloads = "downloads/internetarchive_universal_newsreels_mpeg2_slice_quantiser_scale_u8/"
+filtered = "filtered/internetarchive_universal_newsreels_mpeg2_slice_quantiser_scale_u8/"
+index = "index/internetarchive_universal_newsreels_mpeg2_slice_quantiser_scale_u8/"
+samples = "samples/internetarchive_universal_newsreels_mpeg2_slice_quantiser_scale_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/internetarchive_universal_newsreels_mpeg2_slice_quantiser_scale_u8/samples.jsonl"
+summary = "Fetch 81 pinned Universal Newsreel MPEG-2 program-stream originals, demux the 0xE0 video PES payloads in pure Python, read every slice header's quantiser_scale_code and the governing picture coding extension's q_scale_type, and write each file's sequence of quantiser_scale values (ISO/IEC 13818-2 Table 7-6) as one raw uint8 sample."
+deterministic_notes = "sources.tsv pins identifier, file, size, MD5, release year and licenseurl. download.sh checks size, MD5, item licenseurl, the collection public-domain statement and the encoding profile of each file's first 256 KiB. build.sh runs a synthetic self-test, then demuxes the whole program stream (lost sync, truncated packets or non-start-code bytes are fatal), requires sequence header 720x480 / aspect 2 / frame_rate_code 4, sequence extension MP@ML interlaced 4:2:0, frame pictures only, every picture to carry slices for rows 1..30 exactly once in order, every quantiser_scale_code in 1..31 and a picture coding extension before the first slice. Files whose most frequent value fills >= 80% are excluded and listed in build_stats.json. verify.sh re-extracts with an independent reader and requires byte equality, the same exclusions, index/manifest consistency, >= 8 distinct values and >= 1000 values per sample, and no duplicate payloads."
+
+[[series]]
+id = "mpeg2_slice_quantiser_scale_u8"
+description = "Per-slice MPEG-2 quantiser_scale of complete Universal Newsreel MPEG-2 originals (720x480 29.97 fps, 30 slices per picture), decode order."
+semantic_meaning = "quantiser_scale is the rate-control step-size multiplier the MPEG-2 encoder applied to the DCT coefficients of each slice (one 16-line macroblock row); its level follows picture type (B pictures run coarser than I and P pictures), scene complexity and slice position, giving 30 values per picture and about 899 values per second of film."
+role = "primary"
+representation_class = "derived_operational_numeric"
+representation_notes = "The slice header stores the 5-bit quantiser_scale_code; the picture coding extension's q_scale_type selects how a decoder turns it into quantiser_scale (ISO/IEC 13818-2 7.4.2.2, Table 7-6): linear 2*code (2..62) or the normative non-linear table (1..112). This encoder switches q_scale_type picture by picture (in a 40-file survey every NTSC file mixed both; B pictures are mostly linear, I/P mostly non-linear), so the raw code would mix two step-size scales in one stream. The recipe therefore emits the normative decoded quantiser_scale that every MPEG-2 decoder computes and uses in inverse quantisation: one physical unit across the whole series. No other remapping, rescaling or smoothing is applied."
+source_resources = ["newsreel_mpeg2_original"]
+source_format = "MPEG-2 program stream (ISO/IEC 13818-1) carrying MPEG-2 MP@ML video (ISO/IEC 13818-2)"
+source_field = "slice_header quantiser_scale_code decoded to quantiser_scale with picture_coding_extension q_scale_type (Table 7-6)"
+filtered_input_path = "filtered/internetarchive_universal_newsreels_mpeg2_slice_quantiser_scale_u8/build_stats.json"
+filtering = "One MPEG-2 original per pinned item. Only stream_id 0xE0 PES payloads form the video elementary stream; audio (0xC0), padding (0xBE) and system headers are skipped by their length fields. Every slice of every picture contributes one value. Macroblock-level quantiser_scale_code changes (macroblock_quant) inside a slice are NOT captured: the value is the slice-header quantiser_scale. Files whose single most frequent value fills >= 80% of the slices would be excluded (documented rule; the count realized is recorded in build_stats.json)."
+missing_value_policy = "No missing values exist in a valid stream: any demux desynchronisation, truncated packet, quantiser_scale_code 0, picture without exactly slices 1..30, slice without picture coding extension, or sequence parameters outside the pinned profile is fatal for the whole build; nothing is dropped, imputed or padded."
+conversion = "Demux the program stream: MPEG-2 pack header (14 bytes + pack_stuffing_length), PES packets by PES_packet_length, video payload starts 9 + PES_header_data_length bytes after the packet start code. Scan the concatenated video ES for 0x000001xx start codes; for slice start codes 0x01..0x1E read quantiser_scale_code = first payload byte >> 3 and map it with the current picture's q_scale_type (0: 2*code, 1: Table 7-6 non-linear). Values are written in decode (bitstream) order, one file per newsreel, 1 byte per value."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array"
+sample_geometry = "per_slice_sequence_decode_order"
+sample_rank = 1
+sample_axes = ["slice"]
+natural_record_kind = "newsreel_mpeg2_file_slice_quantiser_scale_sequence"
+sample_count = 81
+total_size_bytes = 8852880
+output_path = "samples/internetarchive_universal_newsreels_mpeg2_slice_quantiser_scale_u8/mpeg2_slice_quantiser_scale_u8/"

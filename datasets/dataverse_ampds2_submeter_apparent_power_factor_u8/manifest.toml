@@ -1,0 +1,101 @@
+manifest_version = 1
+dataset_id = "dataverse_ampds2_submeter_apparent_power_factor_u8"
+name = "AMPds2 per-minute apparent power factor of 21 electricity meters (sub-meters, sub-panels, whole house) (Harvard Dataverse FIE0S4), uint8 hundredths"
+description = "Apparent power factor (APF = real power / apparent power), as logged once a minute by the DENT PowerScout 18 meters of the AMPds2 residential sub-metering installation (one house in Burnaby, BC, Canada), at the meter's native 0.01 resolution, stored as uint8 hundredths (0-100). One sample is one meter's complete 2-year record, 2012-04-01 to 2014-04-01, 1,051,200 minutes. The 21 meters are 18 breaker-level sub-meters, 2 sub-panel meters (garage, rental suite) and the whole-house meter."
+homepage = "https://doi.org/10.7910/DVN/FIE0S4"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Makonin, S. et al. Electricity, water, and natural gas consumption of a residential house in Canada from 2012 to 2014. Sci. Data 3:160037 doi: 10.1038/sdata.2016.37 (2016). Dataset: Makonin, Stephen, 2016, \"AMPds2: The Almanac of Minutely Power dataset (Version 2)\", https://doi.org/10.7910/DVN/FIE0S4, Harvard Dataverse, V3."
+notes = "Dataverse version 3.1 (RELEASED 2020-01-16) termsOfUse: 'Creative Commons Attribution licence (CC-BY) see https://creativecommons.org/licenses/by/4.0/ You must cite: Makonin, S. et al. ... Sci. Data 3:160037 doi: 10.1038/sdata.2016.37 (2016).' The structured license field is null, so the termsOfUse text is the grant. All 21 files have restricted=false. download.sh aborts unless the version is 3.1 RELEASED and the terms contain the CC BY 4.0 URL and the required citation."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Harvard Dataverse data-access API (anonymous). The dataset owner published the house's metering for research; it carries electrical readings only, with no names or addresses. Power-factor values do not reveal personal data beyond what the published energy data already does."
+usage_notes = "Only the APF column is emitted. V, I, f, DPF, P, Q, S and the energy counters are not used. Neither are the multi-meter Electricity_I/P/Q/S.tab matrices, Billing, Monthly or Statements."
+
+[[origins]]
+id = "harvard_dataverse"
+name = "Harvard Dataverse"
+url = "https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/FIE0S4"
+type = "data_portal"
+notes = "Dataset doi:10.7910/DVN/FIE0S4 version 3.1. Its per-meter Electricity_<METER>.tab files are ingested tabular data (12 columns, 1,051,200 rows), which allows column subsetting via ?variables=<varId>."
+
+[[resources]]
+id = "dataset_version_json"
+origin = "harvard_dataverse"
+url = "https://dataverse.harvard.edu/api/datasets/:persistentId/versions/3.1?persistentId=doi:10.7910/DVN/FIE0S4"
+type = "api_query_result"
+version = "3.1"
+access = "Public anonymous JSON (about 85 KB). Checked for version 3.1, RELEASED, CC BY 4.0 termsOfUse with the citation, and the label, unrestricted state and tabularData flag of the 21 pinned files."
+size_bytes = 85376
+sha256 = ""
+local_path = "downloads/dataverse_ampds2_submeter_apparent_power_factor_u8/dataset_version_3.1.json"
+notes = "Not byte-pinned because Dataverse may re-render the JSON. The semantic checks are enforced."
+
+[[resources]]
+id = "meter_ddi"
+origin = "harvard_dataverse"
+url = "https://dataverse.harvard.edu/api/access/datafile/<file_id>/metadata/ddi"
+type = "api_query_result"
+version = "3.1"
+access = "One DDI XML (about 8 KB) per meter, for the 21 file ids in sources.tsv."
+size_bytes = 170000
+sha256 = ""
+local_path = "downloads/dataverse_ampds2_submeter_apparent_power_factor_u8/ddi/"
+notes = "Each DDI must show fileDscr f<file_id>, the expected fileName, caseQnty 1051200, the pinned APF varId named APF with vald=1051200 and invd=0, and the pinned APF UNF v6 fingerprint."
+
+[[resources]]
+id = "apf_column_subsets"
+origin = "harvard_dataverse"
+url = "https://dataverse.harvard.edu/api/access/datafile/<file_id>?variables=<apf_var_id>"
+type = "api_query_result"
+version = "3.1"
+access = "One column-subset GET per meter (text/tab-separated-values, about 4.5-5.1 MB each). Each GET uses curl with retries, a stall-based abort and a 30 MB size guard. The subset is generated per request, so a failed transfer restarts from zero."
+size_bytes = 105000000
+sha256 = ""
+local_path = "downloads/dataverse_ampds2_submeter_apparent_power_factor_u8/subsets/"
+notes = "No static checksum exists for an on-the-fly subset. The content pin is the UNF v6 fingerprint of each meter's APF variable, taken from its DDI and listed in sources.tsv. The UNF is recomputed from the downloaded column and must match exactly, which also pins row order. The column mean and min/max must also match the DDI summary statistics. size_bytes is approximate (HPE = 5,066,845 bytes)."
+
+[local_paths]
+downloads = "downloads/dataverse_ampds2_submeter_apparent_power_factor_u8/"
+filtered = "filtered/dataverse_ampds2_submeter_apparent_power_factor_u8/"
+index = "index/dataverse_ampds2_submeter_apparent_power_factor_u8/"
+samples = "samples/dataverse_ampds2_submeter_apparent_power_factor_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/dataverse_ampds2_submeter_apparent_power_factor_u8/samples.jsonl"
+summary = "Fetch the version JSON, each meter's DDI, and the APF column of each of the 21 per-meter files via the column-subset API. Validate each payload against the DDI (row count, UNF v6, mean, min/max). Write round(APF*100) as one uint8 array per meter, in source row order."
+deterministic_notes = "Pinned: dataset version 3.1, and per meter the file id, APF varId, caseQnty and APF UNF v6 (sources.tsv, generated from the DDIs on 2026-12-21). One sample per meter, named <METER>.bin, in sources.tsv order (alphabetical). Each sample has exactly 1,051,200 values in unix_ts order, from 1333263600 (2012-04-01 00:00 PDT) at 60 s cadence; AMPds2 is gap-free (DDI vald=1051200, invd=0). build.sh and verify.sh fail on empty, NaN or malformed lines, off-lattice values and values outside [0,1]. verify.sh re-derives every byte with an exact Decimal parse and a separate UNF implementation, rejects constant or byte-identical samples, and reports samples where one code holds >= 80%."
+
+[[series]]
+id = "ampds2_meter_apf_hundredths_u8"
+description = "Per-minute apparent power factor of one AMPds2 electricity meter, in hundredths."
+semantic_meaning = "Apparent power factor APF = P/S (real power over apparent power, dimensionless 0.00-1.00), as computed and reported by the DENT PowerScout 18 meter for one breaker circuit (or the whole house) for each one-minute interval, stored as integer hundredths. APF includes both displacement and harmonic distortion, so it carries the load's signature: resistive loads read near 1.00, motor and compressor loads read about 0.6-0.75, and electronic loads read lower. Idle circuits show the meter's no-load value, often 0.00 or 1.00."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source column holds decimal values with at most 2 decimals (the meter's resolution). round(x*100) is exact and reversible (x = v/100). This is a unit scaling onto the native lattice, not a remap."
+source_resources = ["apf_column_subsets", "meter_ddi"]
+source_format = "Dataverse ingested tabular file Electricity_<METER>.tab (12 columns: unix_ts,V,I,f,DPF,APF,P,Pt,Q,Qt,S,St), served as a single-column TSV subset"
+source_field = "APF (apparent power factor) column, one value per one-minute row"
+filtered_input_path = "filtered/dataverse_ampds2_submeter_apparent_power_factor_u8/meters.tsv"
+filtering = "All 21 per-meter files: B1E, B2E, BME, CDE, CWE, DNE, DWE, EBE, EQE, FGE, FRE, GRE, HPE, HTE, OFE, OUE, RSE, TVE, UTE, WHE, WOE. Every row is kept, with no selection by value or time. DPF is a sibling column and is not emitted: it is near-binary (0.99/1.00) and would be a sibling clone."
+missing_value_policy = "None expected: the DDI reports vald=1051200 and invd=0 for every meter. An empty, NaN, non-numeric, off-lattice (not a multiple of 0.01) or out-of-range (<0 or >1) value is fatal in download, build and verify. There is no filling or sentinel. Idle-circuit values (0.00 or 1.00 for many minutes) are real meter readings and are kept."
+conversion = "float(s) per line, then v = round(x*100). Assert |x*100 - v| <= 1e-6 and 0 <= v <= 100, then write v as one byte. Each sample is one meter, 1,051,200 values in source row (time) order. verify.sh re-derives with Decimal(s)*100, which must be integral."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array"
+sample_geometry = "time_series_1d"
+sample_rank = 1
+sample_axes = ["time_1min"]
+natural_record_kind = "electricity_meter_two_year_minutely_record"
+sample_count = 21
+total_size_bytes = 22075200
+output_path = "samples/dataverse_ampds2_submeter_apparent_power_factor_u8/ampds2_meter_apf_hundredths_u8/"

@@ -1,0 +1,80 @@
+manifest_version = 1
+dataset_id = "fmi_opendata_fikor_pvol_phidp_u16"
+name = "FMI Korpo (fikor) C-Band Dual-Pol Radar ODIM_H5 Polar Volumes: Differential Phase PHIDP, Native 16-Bit Codes"
+description = "Native uint16 total differential phase (PHIDP) codes of all 13 sweeps of 32 FMI Korpo (fikor) Vaisala WRM200 C-band dual-polarization polar volume scans (ODIM_H5 PVOL, :15-slot 13-sweep task), selected from precipitation days across April 2023 to August 2024. One sample per volume: the sweeps concatenated in dataset1..13 order, each 360 rays x nbins gates as stored."
+homepage = "https://en.ilmatieteenlaitos.fi/radar-data-on-aws-s3"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Finnish Meteorological Institute (FMI) weather radar open data, fmi-opendata-radar-volume-hdf5 (AWS Open Data Registry: https://registry.opendata.aws/fmi-radar/), CC BY 4.0."
+notes = "The AWS Open Data Registry entry (open-data-registry datasets/fmi-radar.yaml) lists 'License: Creative Commons Attribution 4.0 International (CC BY 4.0)' and names the resource 'Volume data as HDF5, arn:aws:s3:::fmi-opendata-radar-volume-hdf5', describing it as 'Raw volume data from singe radars are also provided in HDF5 format with ODIM 2.3 conventions.' FMI's 'Radar data on AWS S3' page states the data is licensed CC BY 4.0. Attribute FMI with any redistribution."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official FMI bucket fmi-opendata-radar-volume-hdf5 (eu-west-1) in the AWS Open Data program; anonymous public HTTPS, not requester-pays; each object pinned by exact size and S3 multipart ETag; no mirrors."
+usage_notes = "Operational weather-radar polarimetric moment over the Archipelago Sea / southwestern Finland; no personal data. Only the PHIDP moment is emitted; the other 15-18 moments in each file are not samples."
+
+[[origins]]
+id = "fmi_radar_volume_hdf5_s3"
+name = "FMI weather radar open data, volume bucket fmi-opendata-radar-volume-hdf5 (AWS S3, eu-west-1)"
+url = "https://fmi-opendata-radar-volume-hdf5.s3.amazonaws.com/"
+type = "bucket"
+notes = "Keys {YYYY}/{MM}/{DD}/{site}/{YYYYMMDDHHMM}_{site}_PVOL.h5, one ODIM_H5 2.3 polar volume every 5 minutes per radar; anonymous ListObjectsV2 works per day/site prefix (288 keys)."
+
+[[resources]]
+id = "fikor_pvol_15slot_volumes"
+origin = "fmi_radar_volume_hdf5_s3"
+url = "https://fmi-opendata-radar-volume-hdf5.s3.amazonaws.com/"
+type = "file"
+version = "32 pinned keys listed in volumes.tsv (202304250415_fikor_PVOL.h5 .. 202408092315_fikor_PVOL.h5), resolved 2026-12-21 by discover.sh"
+access = "Direct anonymous HTTPS GET per pinned key."
+size_bytes = 1197242882
+sha256 = ""
+local_path = "downloads/fmi_opendata_fikor_pvol_phidp_u16/"
+notes = "Each file pinned by exact size and its S3 multipart ETag (8 MiB parts), which download.sh recomputes from part MD5s; download.sh also decodes the PHIDP moment of all 13 sweeps and checks the pinned sweep signature and PHIDP coding before accepting a file."
+
+[local_paths]
+downloads = "downloads/fmi_opendata_fikor_pvol_phidp_u16/"
+filtered = "filtered/fmi_opendata_fikor_pvol_phidp_u16/"
+index = "index/fmi_opendata_fikor_pvol_phidp_u16/"
+samples = "samples/fmi_opendata_fikor_pvol_phidp_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/fmi_opendata_fikor_pvol_phidp_u16/samples.jsonl"
+summary = "Fetch 32 pinned fikor PVOL HDF5 files, walk each with a pure-stdlib HDF5 v0-superblock/v1-object-header reader, select in every sweep the data<k> group whose what/quantity is PHIDP, inflate its 20x20 deflate chunks, crop edge chunks to the dataspace, and write the 13 sweeps' uint16 codes in dataset order as one little-endian sample per volume."
+deterministic_notes = "Volume order follows volumes.tsv (chronological). Selection rule (scripts/discover.py): :15-slot keys dated 2023-04-01..2024-08-31, file size >= 30,500,000 bytes (echo-coverage proxy), largest file per day, round-robin over the 17 months with >= 3 days between chosen days, 32 volumes. Build and download fail on any deviation from the pinned 13-sweep signature (elangle/nrays/nbins), a PHIDP gain/offset/nodata/undetect other than 0.005493331705679495/-0.005493331705679495/65535/0, a filter pipeline other than deflate alone, a non-uint16-LE datatype, a source other than NOD:fikor, an undetect share > 0.75 or fewer than 2,000 distinct codes. verify.sh re-derives every sample with a separately written chunk-placement path and compares bytes, index stats (from the stored uint16) and manifest totals. Every sample is 1,699,200 values (3,398,400 bytes)."
+
+[[series]]
+id = "fikor_pvol_phidp_codes_u16"
+description = "Total differential phase PHIDP 16-bit codes of every gate of all 13 sweeps of one FMI Korpo polar volume."
+semantic_meaning = "Per-gate total differential propagation phase between horizontal and vertical polarization: PHIDP_deg = 0.005493331705679495 * code - 0.005493331705679495 (360/65535 deg per code) for codes 1..65534; code 0 = undetect (no echo), 65535 = nodata. Phase accumulates along range in precipitation and wraps across the full code range; observed codes cluster around the system phase offset (~11-13 high nibble) with tails spanning 1..65534. 360 one-degree rays per sweep; 500 m gates (where/rscale) in dataset1-12 and 125 m gates in dataset13 (0.4 deg, 992 gates); dataset1-6 use a 2.0 us pulse at PRF 570 Hz, dataset7-13 a 0.8 us pulse at dual PRF 1200/900 Hz (how/pulsewidth, highprf/lowprf)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Values are the stored ODIM uint16 PHIDP codes, unchanged (HDF5 datatype is already little-endian uint16). Undetect zeros are kept as stored; they are 30.5-58.5% of gates in the 32 built volumes (nodata count 0) (verify enforces <= 75%)."
+source_resources = ["fikor_pvol_15slot_volumes"]
+source_format = "ODIM_H5 2.3 PVOL (HDF5, superblock v0, v1 object headers, symbol-table groups, chunked 20x20 deflate datasets)"
+source_field = "/dataset{1..13}/data{k}/data where /dataset{i}/data{k}/what quantity == 'PHIDP' (data11 in dataset1-6, data9 in dataset7-13)"
+filtered_input_path = "filtered/fmi_opendata_fikor_pvol_phidp_u16/ingest_stats.json"
+filtering = "Keep all 32 pinned volumes and, within each, only the PHIDP moment of all 13 sweeps. No other moment (TH, DBZH, VRADH, WRADH, ZDR, KDP, RHOHV, SQIH, HCLASS, ...) is emitted."
+missing_value_policy = "Undetect (0) and nodata (65535) gates are preserved as their native codes; nothing is filtered or imputed. Volumes failing structural or coding checks, or with undetect share > 0.75, abort the build rather than being silently dropped."
+conversion = "Resolve /datasetN groups via symbol tables; read where (elangle, nrays, nbins) and the data<k>/what attributes; walk the v1 raw-data chunk B-tree of the PHIDP dataset; zlib-inflate each 20x20x2-byte chunk; copy the in-bounds rows/columns into a nrays x nbins row-major grid; append sweeps in dataset1..13 order; write little-endian uint16."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 PHIDP codes"
+sample_geometry = "radar_polar_volume_sweeps_rays_by_gates"
+sample_rank = 1
+sample_axes = ["sweep_ray_gate_in_dataset_order"]
+natural_record_kind = "odim_pvol_volume_scan_phidp_moment"
+sample_count = 32
+total_size_bytes = 108748800
+output_path = "samples/fmi_opendata_fikor_pvol_phidp_u16/fikor_pvol_phidp_codes_u16/"
+measurement_type = "weather_radar_polarimetric"
+instrument_line = "fmi_vaisala_cband_dualpol_korpo"
+archive_collection = "aws_fmi_opendata_radar_volume_hdf5"

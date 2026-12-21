@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "noaa_gfs_pgrb2_0p25_haines_index_u8"
+name = "NOAA GFS v16 0.25-Degree Global Haines Index (HINDEX) 24-h Forecasts of the 00 UTC Cycle, Every 10th Day 2021-04-01..2025-12-26, GRIB2 Template 5.3 Integer Classes UInt8"
+description = "174 complete NOAA Global Forecast System (GFS v16, NCEP FV3) Haines Index fields (Lower Atmosphere Severity Index, the fire-weather stability/dryness class 2..6 that GFS computes over land from lower-tropospheric lapse rate and dew-point depression) on the full 1440 x 721 global 0.25-degree latitude/longitude grid: 24-h forecast of the 00 UTC cycle, every 10th day from 2021-04-01 to 2025-12-26. Each field is range-fetched as its single GRIB2 message ('HINDEX:surface:24 hour fcst', ~205 KB of a ~500 MB pgrb2 file), decoded from complex packing with order-2 spatial differencing (data template 5.3, R=2 E=0 D=0) and scattered through the message's explicit bitmap onto the full grid, with 255 for bitmap-off (ocean / undefined) cells. One field per sample. Model forecast output, not observations."
+homepage = "https://registry.opendata.aws/noaa-gfs-bdp-pds/"
+
+[license]
+name = "NOAA open data (NODD), public, no restrictions; attribution requested"
+spdx = "LicenseRef-NOAA-NODD-Open-Data"
+url = "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/noaa-gfs-bdp-pds.yaml"
+citation = "NOAA / National Centers for Environmental Prediction (NCEP), Global Forecast System (GFS), via the NOAA Open Data Dissemination program (s3://noaa-gfs-bdp-pds, https://registry.opendata.aws/noaa-gfs-bdp-pds/)."
+notes = "AWS Open Data Registry entry noaa-gfs-bdp-pds.yaml, License field (re-read 2026-12-21): 'NOAA data disseminated through NODD are open to the public and can be used as desired. NOAA makes data openly available to ensure maximum use of our data, and to spur and encourage exploration and innovation throughout the industry. NOAA requests attribution for the use or dissemination of unaltered NOAA data. However, it is not permissible to state or imply endorsement by or affiliation with NOAA. If you modify NOAA data, you may not state or imply that it is original, unaltered NOAA data.' The samples are the stored Haines classes unpacked from GRIB2; the only addition is the 255 fill on bitmap-off cells, which is documented. No NOAA endorsement is implied."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA NODD bucket s3://noaa-gfs-bdp-pds (us-east-1, not requester-pays), anonymous HTTPS; operational numerical weather prediction output, no personal data."
+usage_notes = "Only the HINDEX message (message 525 of 743 in every probed f024 file) of 174 gfs.t00z.pgrb2.0p25.f024 files is fetched by HTTP range request, plus the ~41 KB .idx sidecar of each; no other fields, cycles or forecast hours."
+
+[[origins]]
+id = "noaa_gfs_bdp_pds"
+name = "NOAA GFS on AWS Open Data (NODD)"
+url = "https://noaa-gfs-bdp-pds.s3.amazonaws.com/"
+type = "bucket"
+notes = "Layout gfs.<yyyymmdd>/<HH>/atmos/gfs.t<HH>z.pgrb2.0p25.f<FFF> with a wgrib2-style .idx sidecar (message number : byte offset : d=<yyyymmddHH> : variable : level : forecast :). The /atmos/ path starts with the GFSv16 implementation (March 2021); HINDEX is absent from the pre-v16 20210301 file. HTTP range requests return 206."
+
+[[resources]]
+id = "gfs_hindex_messages"
+origin = "noaa_gfs_bdp_pds"
+url = "https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.<yyyymmdd>/00/atmos/gfs.t00z.pgrb2.0p25.f024"
+type = "file"
+version = "GFS v16 operational (v16.3.0 from 2022-11-29 per the registry note), every 10th day 2021-04-01 .. 2025-12-26 (174 days), t00z f024; byte ranges (offset, length) of the HINDEX message pinned per day in scripts/plan.tsv, resolved 2026-12-21 by discover.sh from the .idx files"
+access = "Anonymous HTTPS range GET (curl -r offset-(offset+length-1), --retry, 1 s pacing, stall-based abort). Each message must match its pinned length and sha256, start with GRIB, end with 7777, and decode with the pinned layout."
+size_bytes = 35649888
+sha256 = ""
+local_path = "downloads/noaa_gfs_pgrb2_0p25_haines_index_u8/grib/"
+notes = "Message 525 of 743 in every probed file (between O3MR:950 mb and HGT:975 mb), selected by the parameter name HINDEX in the .idx, never by number. Lengths 196,537 .. 211,291 bytes, 35,649,888 bytes in total. All 174 grid days were present on 2026-12-21 (no 'missing' rows). Per-message sha256 is pinned in scripts/plan.tsv for all 174 messages (20210401 from the authoring probe, the rest from the first full download's messages.tsv on 2026-12-21). The whole-file S3 ETag does not cover byte ranges."
+
+[[resources]]
+id = "gfs_idx_sidecars"
+origin = "noaa_gfs_bdp_pds"
+url = "https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.<yyyymmdd>/00/atmos/gfs.t00z.pgrb2.0p25.f024.idx"
+type = "file"
+version = "same 174 days"
+access = "Anonymous HTTPS GET; must parse, carry d=<yyyymmdd>00 on every line, contain exactly one HINDEX line with '24 hour fcst', and reproduce the pinned offset and length."
+size_bytes = 7180000
+sha256 = ""
+local_path = "downloads/noaa_gfs_pgrb2_0p25_haines_index_u8/idx/"
+notes = "~41.3 KB each (41,249 .. 41,286 bytes in probes); about 7.2 MB for 174 files (approximate, not pinned). Not hash-pinned: the pinned offset/length check is the contract."
+
+[local_paths]
+downloads = "downloads/noaa_gfs_pgrb2_0p25_haines_index_u8/"
+filtered = "filtered/noaa_gfs_pgrb2_0p25_haines_index_u8/"
+index = "index/noaa_gfs_pgrb2_0p25_haines_index_u8/"
+samples = "samples/noaa_gfs_pgrb2_0p25_haines_index_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/noaa_gfs_pgrb2_0p25_haines_index_u8/samples.jsonl"
+summary = "Range-GET the 174 pinned 'HINDEX:surface:24 hour fcst' GRIB2 messages, walk sections 0-8 with a pure-stdlib reader, undo template-5.3 complex packing and order-2 spatial differencing, add R=2, scatter the bitmap-on values onto the full 1440 x 721 grid in GRIB scan order with 255 on bitmap-off cells, and emit one uint8 sample per field. verify.sh re-derives every sample with an independent decoder."
+deterministic_notes = "Pinned date grid (every 10th day from 2021-04-01 while <= 2025-12-31, 174 days, recomputed independently in verify), cycle t00z, forecast hour 24, and per-day byte ranges in scripts/plan.tsv; each .idx must reproduce the pinned range for its single HINDEX line. Every message layout property is asserted: discipline 2, centre 7 / subcentre 0, tables 2/1, reference <date> 00:00, operational forecast; section 3 byte-identical to the pinned grid 3.0 (1440 x 721, 90N..90S, 0E..359.75E, 0.25 deg, scan 0x00); product 4.0 category 4 / parameter 2, generating process type 2 / id 96, 24 h forecast, surface 1 / 255; DRS 5.3 with R=2.0 E=0 D=0, original type 0, group splitting 1, missing management 0, order 2, 1 extra octet; explicit bitmap (indicator 0) whose popcount equals the section-5 point count. The group-reference bit count (4 or 5 in probes), group widths and lengths are read per message: they are packing parameters chosen by the encoder per field, not part of the code lattice. The bitmap differs between dates (407,171 .. 442,864 on cells, all 174 bitmaps distinct in the realized build; the differing cells lie almost entirely poleward of 50 degrees), so its on-count and sha256 are recorded per sample instead of asserted constant. Samples are written in plan (date) order. Floor: 174 samples x 1,038,240 values."
+
+[[series]]
+id = "haines_index_class_u8"
+description = "One complete GFS 0.25-degree global Haines Index field (24-h forecast, 00 UTC cycle) per sample: classes 2..6 on bitmap-on (land) cells, 255 on bitmap-off cells, uint8, 721 x 1440 in GRIB scan order."
+semantic_meaning = "GFS v16 24-hour forecast (valid 00 UTC the next day) of the Haines Index / Lower Atmosphere Severity Index, an integer fire-weather class from 2 (very low potential for large plume-dominated fire growth) to 6 (high), computed by the model's post-processor over land from lower-tropospheric temperature lapse rate and dew-point depression (low/mid/high-elevation variant by terrain height). Physical value = (R + X * 2^E) / 10^D = 2 + X. Cells outside the message's bitmap (ocean, Greenland and a date-varying set of high-latitude cells) carry no value and are stored as 255. This is model forecast output, not an observation."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The classes are the exact integers NOAA stores in the disseminated GRIB2 message (data template 5.3, R = 2, E = 0, D = 0: one-class lattice), losslessly unpacked; nothing is rescaled or requantized. The full scan-order grid is the natural GRIB record (section 3 defines 1,038,240 points; section 6 marks which carry data); bitmap-off cells are filled with the documented sentinel 255, which keeps the row structure and the date's validity mask. uint8 is the natural container for 2..6 plus the sentinel."
+source_resources = ["gfs_hindex_messages", "gfs_idx_sidecars"]
+source_format = "WMO GRIB edition 2 message, data representation template 5.3 (complex packing with spatial differencing) with explicit bitmap, NOAA NCEP GFS 0.25-degree pgrb2 file"
+source_field = "'HINDEX:surface:24 hour fcst' GRIB2 section 7 template-5.3 decoded integer X (Haines class = 2 + X) scattered through the section 6 bitmap; discipline 2, category 4, number 2, first fixed surface 1, GFS grid 3.0 1440 x 721"
+filtered_input_path = "filtered/noaa_gfs_pgrb2_0p25_haines_index_u8/field_stats.tsv"
+filtering = "Only the HINDEX message of the gfs.t00z.pgrb2.0p25.f024 file on each day of the fixed grid (every 10th day from 2021-04-01 to 2025-12-31: 174 days spanning almost five years and every season). No other cycles, forecast hours or fields. The window starts at the GFSv16 implementation (/atmos/ path, first HINDEX availability) and ends before any GFSv17 change; the GRIB layout and generating process id 96 are asserted identical on every message."
+missing_value_policy = "Bitmap-off cells (no value in the message) are stored as the sentinel 255; every bitmap-on cell carries a class 2..6 and missing-value management is 0 (no in-band missing codes). Build and verify require 255 to sit exactly on the bitmap-off cells. A grid day whose file was absent upstream when the plan was pinned is recorded as 'missing' in plan.tsv and dropped, never substituted with another day or cycle (none were missing on 2026-12-21). An invalid or changed message, a class outside 2..6, a field with fewer than 4 distinct classes, or a grid in which one code (including 255) covers 80% or more of the cells is fatal in build.sh and verify.sh."
+conversion = "Walk GRIB2 sections 0-8 and assert the pinned layout; from section 7 read the sign-magnitude extra descriptors h1, h2, hmin (1 octet each), then NG group references (bit count from section 5, read per message), group widths (+reference) and group lengths (reference + k * increment, last group = true last length; sum asserted = section-5 point count), each array padded to a byte boundary; unpack each group's values MSB-first (width 0 = constant group), add hmin to entries 2.., set entries 0 and 1 to h1 and h2, and integrate X[i] = d[i] + 2 X[i-1] - X[i-2]. Class = 2 + X, asserted in 2..6. Walk the section 6 bitmap MSB-first over the 1,038,240 grid points in scan order, writing the next class at each set bit and 255 at each clear bit. Write the grid as stored (scan mode 0x00: 721 rows from 90N to 90S, each with 1440 columns eastward from 0E) as uint8, one raw file per day named <yyyymmdd>.bin."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array, row-major 721 x 1440"
+sample_geometry = "global_regular_latlon_grid_2d"
+sample_rank = 2
+sample_axes = ["latitude_north_to_south", "longitude_east_from_0"]
+natural_record_kind = "grib2_message_gfs_0p25_haines_index_24h_forecast_field_one_cycle"
+sample_count = 174
+total_size_bytes = 180653760
+output_path = "samples/noaa_gfs_pgrb2_0p25_haines_index_u8/haines_index_class_u8/"

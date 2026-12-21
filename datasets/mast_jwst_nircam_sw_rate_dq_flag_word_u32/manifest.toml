@@ -1,0 +1,93 @@
+manifest_version = 1
+dataset_id = "mast_jwst_nircam_sw_rate_dq_flag_word_u32"
+name = "JWST NIRCam Short-Wave Full-Frame Rate Products: Per-Pixel DQ Flag Word (uint32)"
+description = "48 whole 2048 x 2048 native uint32 data-quality (DQ) flag-word images of JWST NIRCam short-wavelength H2RG detectors (NRCA1-4, NRCB1-4), one FULL-frame NRC_IMAGE exposure from each of 48 different public programs, range-read from the DQ extension of the MAST Level-2a *_rate.fits products."
+homepage = "https://archive.stsci.edu/missions-and-data/jwst"
+
+[license]
+name = "Public domain (NASA mission data hosted at MAST)"
+spdx = "LicenseRef-MAST-Public-Domain"
+url = "https://archive.stsci.edu/publishing/data-use"
+citation = "James Webb Space Telescope (NASA/ESA/CSA), NIRCam, Mikulski Archive for Space Telescopes (MAST), Space Telescope Science Institute; the 48 program numbers are listed in sources.tsv."
+notes = "The MAST Data Use Policy states: 'Most data hosted at MAST are in the public domain. Per NASA policy, they are licensed under CC0 and therefore do not have restrictions on use.' (wording as fetched 2026-12-21; earlier wording: '... in the public domain (see: open data), and therefore do not have restrictions on use.') The page names three restricted subsets: exclusive-access data (not retrievable anonymously; these objects come from the anonymous jwst/public/ prefix), community HLSPs (CC BY 4.0) and the DSS and Guide Star Catalogs (not public domain, CC BY-NC-SA 4.0). These files are JWST mission pipeline Level-2a products, not HLSPs, DSS or GSC. Rights handling is the same as the accepted mast_jwst_nircam_sw_uncal_ramps_u16 and mast_jwst_nirspec_g395h_tso_x1dints_flux_f64 recipes. download.sh fetches the policy page best-effort and checks the public-domain sentence and the copyrighted-collections list: a transport failure only warns, a changed page is fatal. Acknowledge JWST, NIRCam, MAST and STScI."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official MAST public bucket (s3://stpubdata, anonymous HTTPS, not requester-pays); detector data-quality flags of astronomical exposures."
+usage_notes = "Only the DQ data unit is emitted. Header text, including PI and target cards, is never written to samples. Index rows carry only the file name, program/observation/visit, detector, filter, pupil, readout pattern, exposure time, observation date, pipeline version and value statistics."
+
+[[origins]]
+id = "mast_stpubdata"
+name = "MAST public data bucket (STScI, AWS Open Data)"
+url = "https://stpubdata.s3.amazonaws.com/"
+type = "bucket"
+notes = "Anonymous S3 ListObjectsV2 and version-pinned range GETs (<key>?versionId=<id>). Discovery also uses the public MAST portal API (https://mast.stsci.edu/api/v0/invoke, Mast.Caom.Filtered) to list NIRCam imaging observations."
+
+[[resources]]
+id = "nircam_sw_rate_dq_ranges"
+origin = "mast_stpubdata"
+url = "https://stpubdata.s3.amazonaws.com/jwst/public/"
+type = "file"
+version = "48 objects resolved 2026-12-21 by discover.sh; S3 version id, ETag, object size and byte layout pinned per file in sources.tsv. CAL_VER 3.0.0 / SDP 2026_2a (45 files), 1.10.1 / 2023_1a (2), 1.9.6 / 2022_5c (1)"
+access = "Anonymous HTTPS Range GETs of <key>?versionId=<id>: [0, SCI data offset), the ERR header, and [DQ header offset, DQ data offset + 16,777,216) in 4 MiB sub-ranges. Every reply must be HTTP 206 with the exact Content-Range, the pinned ETag and the pinned x-amz-version-id."
+size_bytes = 806971008
+sha256 = ""
+local_path = "downloads/mast_jwst_nircam_sw_rate_dq_flag_word_u32/pieces/"
+notes = "size_bytes is the number of bytes actually transferred (48 x [28,800 primary+SCI header + 2,880 ERR header + 2,880 DQ header + 16,777,216 DQ data] approximately; exact per-file offsets in sources.tsv). The 48 full upstream files total 4,030,591,680 bytes and are never fetched whole. Header pieces are pinned by SHA-256 from discovery. The SHA-256 of each DQ piece is recorded in download_plan.tsv on first download and enforced by build.sh and verify.sh. These DQ SHA-256 values were frozen into the dq_sha256 column of sources.tsv after the 2026-12-21 download, so a re-download must reproduce the same bytes. MAST reprocesses JWST data and a reprocessing creates a new S3 object version. The pinned version stays addressable until MAST deletes it. If it disappears, download.sh fails loudly and discover.sh must be re-run."
+
+[[resources]]
+id = "mast_data_use_policy"
+origin = "mast_stpubdata"
+url = "https://archive.stsci.edu/publishing/data-use"
+type = "file"
+version = "fetched at download time (best effort)"
+access = "Anonymous HTTPS. When the page is reachable, download.sh checks it for the public-domain sentence and the copyrighted-collections list."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/mast_jwst_nircam_sw_rate_dq_flag_word_u32/evidence/mast_data_use.html"
+notes = "Rights evidence only; not a sample source."
+
+[local_paths]
+downloads = "downloads/mast_jwst_nircam_sw_rate_dq_flag_word_u32/"
+filtered = "filtered/mast_jwst_nircam_sw_rate_dq_flag_word_u32/"
+index = "index/mast_jwst_nircam_sw_rate_dq_flag_word_u32/"
+samples = "samples/mast_jwst_nircam_sw_rate_dq_flag_word_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/mast_jwst_nircam_sw_rate_dq_flag_word_u32/samples.jsonl"
+summary = "Range-read the DQ extension (BITPIX 32, BZERO 2**31, 2048 x 2048) of 48 version-pinned public NIRCam SW FULL-frame NRC_IMAGE rate products, one per program, and emit each as one little-endian uint32 image."
+deterministic_notes = "discover.sh step 1: Mast.Caom.Filtered (obs_collection JWST, instrument_name NIRCAM/IMAGE, dataRights PUBLIC, calib_level 3) returned 19,991 observations. Step 2: obs_ids jwPPPPP-oOOO_..._nircam_<a>-<b> that carry a short-wave filter (F070W..F212N, F150W2) give 558 programs. Per program the observation with the largest SW t_exptime is kept, and programs whose deepest SW observation totals under 300 s are skipped, leaving 497. Programs are walked in sha256('jwst-nircam-sw-rate-dq:'+program) order. For each program: S3 listing of the first visit directory of that observation, *_nrc[ab][1-4]_rate.fits collected per exposure, at most the first 3 exposures tried. The detector is the next one in the cycle A1..A4,B1..B4 (sample k wants cycle[k mod 8] and falls forward if that file is absent). A file is accepted when it passes the header walk (below), has EFFEXPTM >= 300 s, and a 16-row DQ stripe (rows 1016-1031) has zero fraction <= 0.915. Discovery stops at 48 accepts. Outcome (discover_log.tsv in the scratch dir): 213 rejected for EFFEXPTM, 198 for the stripe zero fraction, 29 for SUBARRAY != FULL, 3 for a weak-lens/Hartmann/coronagraph pupil, 1 for EXP_TYPE (NRC_TACQ), and 3 programs had no SW rate file in the first visit. Header regime, checked by discover, download, build and verify from the FITS cards: primary SIMPLE=T, NAXIS=0, TELESCOP=JWST, INSTRUME=NIRCAM, DATAMODL=ImageModel, EXP_TYPE=NRC_IMAGE, CHANNEL=SHORT, SUBARRAY=FULL, SUBSTRT1/2=1, SUBSIZE1/2=2048, DETECTOR in NRCA1-4/NRCB1-4, PUPIL in CLEAR/F162M/F164N, no coronagraph mask, FILENAME equal to the object name. The HDU chain PRIMARY -> SCI (IMAGE, BITPIX -32, 2048x2048) -> ERR (same) -> DQ is walked from the cards: each next header offset = header offset + header length + data length padded to 2,880. DQ must be XTENSION=IMAGE, EXTNAME=DQ, BITPIX=32, NAXIS=2, NAXIS1=NAXIS2=2048, PCOUNT=0, GCOUNT=1, BZERO=2147483648, BSCALE=1, with no BLANK. The DQ header offset differs between files (33,589,440 or 33,592,320; it is never hard-coded) and must equal the pin. Content rules (download, build, verify): zero (good-pixel) fraction <= 0.92 over the full frame; >= 8 distinct words; bit 31 (REFERENCE_PIXEL) set on exactly the 32,704 pixels of the 4-pixel border and nowhere else; at least one JUMP_DET pixel; no two samples identical. verify.sh re-parses the pieces with its own card reader and offset arithmetic. It re-decodes the DQ unit by array byteswap and a big-integer XOR against the 0x80000000 mask, where build uses byte-plane slicing. It byte-compares every sample, recomputes zero count, min/max, distinct count and per-bit counts against the index, and checks one exposure per program, every SW detector >= 4 times, and the manifest totals. scripts/selftest.py (run by download.sh and build.sh) checks both walkers and decoders and 10 rejection paths on a synthetic rate-like FITS file. The BZERO edge values include 0, 4, 2151153665, 2**31 and 2**32-1."
+
+[[series]]
+id = "nircam_sw_full_rate_dq_flag_word_u32"
+description = "Whole 2048 x 2048 DQ flag-word image of one NIRCam short-wave detector exposure after the JWST calwebb_detector1 stage (rate product), native uint32."
+semantic_meaning = "For every pixel of one NIRCam SW 2048 x 2048 HgCdTe H2RG detector exposure, the JWST calibration pipeline's 32-bit data-quality bitfield. The pipeline (calwebb_detector1, up to ramp fitting) ORs the static bad-pixel reference mask into it: DEAD, HOT, WARM, LOW_QE, RC, TELEGRAPH, NONLINEAR, NO_GAIN_VALUE, NO_LIN_CORR, NO_SAT_CHECK, UNRELIABLE_*, and REFERENCE_PIXEL on the 4-pixel border. It also ORs in the per-exposure dynamic flags from the ramp: JUMP_DET (cosmic-ray and snowball jumps, with neighbour expansion), SATURATED and DO_NOT_USE. Bit positions follow the JWST DQ definitions: 0 DO_NOT_USE, 1 SATURATED, 2 JUMP_DET, 3 DROPOUT, 4 OUTLIER, 5 PERSISTENCE, 6 AD_FLOOR, 7 CHARGELOSS, 8 UNRELIABLE_ERROR, 9 NON_SCIENCE, 10 DEAD, 11 HOT, 12 WARM, 13 LOW_QE, 14 RC, 15 TELEGRAPH, 16 NONLINEAR, 17 BAD_REF_PIXEL, 18 NO_FLAT_FIELD, 19 NO_GAIN_VALUE, 20 NO_LIN_CORR, 21 NO_SAT_CHECK, 22 UNRELIABLE_BIAS, 23 UNRELIABLE_DARK, 24 UNRELIABLE_SLOPE, 25 UNRELIABLE_FLAT, 26-29 instrument-specific, 30 OTHER_BAD_PIXEL, 31 REFERENCE_PIXEL. Typical words: 0 = good pixel, no flag; 4 = JUMP_DET; 2151153665 = 0x80380001 = reference pixel (bits 0, 19, 20, 21, 31). The value 0 is the native good-pixel word, not fill. It is 36.3-91.7% of the pixels per exposure (full-frame values from build: min 0.3635, median 0.8640, max 0.9174; 33 of 48 samples are >= 0.80), so a Strict v2 single-value fill warning (one value >= 80%) is expected for most samples. The zero share falls with exposure time, because cosmic-ray JUMP_DET flags accumulate."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "FITS stores DQ as BITPIX = 32 with BZERO = 2147483648 and BSCALE = 1, the standard FITS encoding of unsigned 32-bit integers (JWST datamodels declare DQ as uint32). Adding BZERO recovers the native uint32 exactly. Words are not remapped, masked, split into bits or re-quantised. The upper bytes are genuinely used: bits 16-24 for calibration-availability flags, bit 31 on reference pixels. The array is in the JWST DMS science orientation produced by the STScI pipeline, exactly as archived. It is the pipeline's machine-facing per-pixel quality product that downstream stages (calwebb_image2/3) consume, published as its own extension of the rate product. Precedent for flag words as primary: ps1_gpc1_ipp_warp_mask_bitfield_u16 and mpc_sentinel3_olci_lfr_lqsf_flag_word_u32."
+source_resources = ["nircam_sw_rate_dq_ranges"]
+source_format = "FITS (JWST ImageModel *_rate.fits): PRIMARY header, SCI float32, ERR float32, DQ int32 with BZERO = 2**31, VAR_POISSON, VAR_RNOISE, ASDF"
+source_field = "DQ extension data unit: per-pixel data-quality flag word, NAXIS1 = 2048 columns x NAXIS2 = 2048 rows"
+filtered_input_path = "filtered/mast_jwst_nircam_sw_rate_dq_flag_word_u32/ingest_stats.json"
+filtering = "One FULL-frame NRC_IMAGE SW exposure from each of 48 programs (2022-02-05 to 2026-10-09; programs listed in sources.tsv): detectors NRCA1 6, NRCA2 5, NRCA3 5, NRCA4 6, NRCB1 8, NRCB2 6, NRCB3 6, NRCB4 6; filters F090W 11, F200W 12, F115W 9, F150W 6, F150W2 4, F140M 3, F070W 2, F187N 1 (pupil CLEAR 47, F162M 1); readout MEDIUM8 22, DEEP8 15 and 7 other patterns; EFFEXPTM 558-9448 s (median 1374 s). Excluded: NIRCam LW, subarrays, NRC_TSIMAGE/TACQ/coronagraphy/grism, weak lenses and Hartmann sensors, exposures under 300 s, and exposures whose DQ stripe exceeds 91.5% zeros. The SCI, ERR, VAR_* and ASDF extensions are not emitted."
+missing_value_policy = "Every pixel of the DQ image is preserved as archived, including the reference-pixel border and DO_NOT_USE words. The DQ extension declares no BLANK and has no missing-value sentinel; 0 means 'no flag set'. Build, download and verify treat these as fatal and never skip them: a size, ETag, version-id, header-SHA-256 or DQ-SHA-256 deviation, a FITS structure or header-regime deviation, a full-frame zero fraction above 0.92, a REFERENCE_PIXEL bit outside the exact 4-pixel border (or missing on it), a constant image, fewer than 8 distinct words, no JUMP_DET pixel, or a duplicate sample."
+conversion = "Locate the DQ data unit by walking the 2,880-byte FITS header blocks from range-fetched pieces. Read NAXIS1*NAXIS2*4 = 16,777,216 bytes of big-endian two's-complement int32. Add BZERO = 2**31 modulo 2**32, which is the same as XOR 0x80000000. Write the whole image as little-endian uint32 in FITS axis order (column fastest, then row) to samples/mast_jwst_nircam_sw_rate_dq_flag_word_u32/nircam_sw_full_rate_dq_flag_word_u32/<exposure>_<detector>.u32. One sample per detector exposure, no cropping or tiling."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 flag-word image, FITS order [row][column]"
+sample_geometry = "fixed_2048x2048_nircam_sw_full_frame"
+sample_rank = 2
+sample_shape = [2048, 2048]
+sample_axes = ["dms_row_y", "dms_column_x"]
+natural_record_kind = "jwst_nircam_sw_full_frame_exposure_rate_dq_image"
+sample_count = 48
+total_size_bytes = 805306368
+output_path = "samples/mast_jwst_nircam_sw_rate_dq_flag_word_u32/nircam_sw_full_rate_dq_flag_word_u32/"
+measurement_type = "survey_image_pixel_mask_bitfield"
+instrument_line = "JWST NIRCam short-wave H2RG detectors, STScI calwebb_detector1 rate products (DQ extension)"
+archive_collection = "stpubdata.s3.amazonaws.com/jwst"

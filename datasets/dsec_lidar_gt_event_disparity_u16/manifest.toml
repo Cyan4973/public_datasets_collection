@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "dsec_lidar_gt_event_disparity_u16"
+name = "DSEC LiDAR Ground-Truth Disparity Maps, Left Event-Camera Frame (uint16)"
+description = "Native uint16 KITTI-convention ground-truth disparity maps (code = disparity_px * 256, 0 = no ground truth) from the DSEC stereo event-camera driving dataset: 16 evenly spaced 640x480 disparity_event maps from each of the 41 training sequences (656 maps), one map per sample, fetched by exact ZIP member byte range."
+homepage = "https://dsec.ifi.uzh.ch/"
+
+[license]
+name = "Creative Commons Attribution-ShareAlike 4.0 International"
+spdx = "CC-BY-SA-4.0"
+url = "https://creativecommons.org/licenses/by-sa/4.0/"
+citation = "M. Gehrig, W. Aarents, D. Gehrig, D. Scaramuzza, DSEC: A Stereo Event Camera Dataset for Driving Scenarios, IEEE Robotics and Automation Letters (RA-L), 2021. https://dsec.ifi.uzh.ch/"
+notes = "License statement on https://dsec.ifi.uzh.ch/ (checked by download.sh): 'This dataset is provided to you under the Creative Commons Attribution-ShareAlike 4.0 International public license (CC BY-SA 4.0). This means that you must attribute the work in the manner specified by the authors and must distribute your contributions under the same license. Using the material for commercial purposes is allowed.' Attribution: Gehrig et al., DSEC, RA-L 2021, University of Zurich Robotics and Perception Group. Share-alike: the emitted rasters are a lossless re-encoding (adaptation) of the DSEC disparity PNGs and any redistribution of them must stay under CC BY-SA 4.0 with this attribution."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official DSEC download host of the University of Zurich (download.ifi.uzh.ch/rpg/DSEC/train). Only LiDAR-derived per-pixel disparity ground truth is collected: no camera images, no events, no license plates or faces."
+usage_notes = "Disparity is the native uint16 PNG code; 0 marks pixels without LiDAR ground truth (sky, upper image, occlusions) and is preserved, giving roughly 80% exact-zero fill."
+
+[[origins]]
+id = "dsec_uzh_rpg"
+name = "DSEC: A Stereo Event Camera Dataset for Driving Scenarios (UZH Robotics and Perception Group)"
+url = "https://dsec.ifi.uzh.ch/dsec-datasets/download/"
+type = "website"
+notes = "Download page lists one <seq>_disparity_event.zip per training sequence (41 sequences, 26,384 PNG maps, 3,273,019,219 zip bytes in total). Data format: https://dsec.ifi.uzh.ch/data-format/"
+
+[[resources]]
+id = "dsec_train_disparity_event_members"
+origin = "dsec_uzh_rpg"
+url = "https://download.ifi.uzh.ch/rpg/DSEC/train/<seq>/<seq>_disparity_event.zip"
+type = "range_extracted_zip_members_png"
+version = "2021-10-17 (zip Last-Modified, pinned per sequence in members.tsv)"
+access = "Anonymous HTTPS byte-range GETs. members.tsv (SHA-256 91075516c7f4265ba5b6a14cf3ee6188cb8d0bef5763e5d258f37a210d7e06e1, produced by discover.sh from each zip's EOCD, central directory and local headers) pins for each of the 656 members: zip size, local header offset, exact [local header .. end of DEFLATE data] range, compressed/uncompressed size and CRC32."
+size_bytes = 84348764
+sha256 = ""
+local_path = "downloads/dsec_lidar_gt_event_disparity_u16/<seq>/<member>.png"
+notes = "84,348,764 range bytes in total (2.6% of the 3.27 GB of whole zips); 84,908,473 bytes of validated PNG kept locally. All members are DEFLATE (method 8), general-purpose flags 0, no ZIP64. Per-member integrity is the pinned CRC32 + uncompressed size; per-zip identity is the pinned total size (re-checked by a one-byte range GET)."
+
+[local_paths]
+downloads = "downloads/dsec_lidar_gt_event_disparity_u16/"
+filtered = "filtered/dsec_lidar_gt_event_disparity_u16/"
+index = "index/dsec_lidar_gt_event_disparity_u16/"
+samples = "samples/dsec_lidar_gt_event_disparity_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/dsec_lidar_gt_event_disparity_u16/samples.jsonl"
+summary = "Range-fetch 16 evenly spaced disparity_event PNG members from each of the 41 DSEC training sequences, validate them against pinned central-directory CRC32/size, decode each 16-bit grayscale PNG and write its uint16 codes unchanged as one little-endian 640x480 raster."
+deterministic_notes = "Sequences: all 41 training sequences listed on the DSEC download page (sequences.txt). Selection: PNG members of each <seq>_disparity_event.zip sorted by filename (= timestamp order), indices round(i*(n-1)/15) for i=0..15, pinned in members.tsv. download.sh checks the members.tsv SHA-256, the CC BY-SA 4.0 statement, each zip's total size, then fetches each exact range, parses the local header (name must match), inflates raw DEFLATE, and requires CRC32/size equality plus IHDR 640x480/16-bit/colour type 0/no interlace. The pure-stdlib PNG decoder (all five filter types, bpp=2, concatenated IDAT, chunk CRCs checked) is self-tested on synthetic PNGs at every build. Output order follows members.tsv. Index min/max are computed from the stored uint16. verify.sh re-decodes every PNG and byte-compares it with the sample, rejects constant maps, requires 41 x 16 maps, an aggregate valid fraction in [0.02, 0.95], >= 95% of valid codes >= 256 (disparity >= 1 px), and at most 10% of maps with < 1% valid pixels."
+
+[[series]]
+id = "dsec_event_disparity_u16"
+description = "LiDAR-accumulated ground-truth stereo disparity map in the rectified left event-camera frame (uint16, 1/256 px lattice)."
+semantic_meaning = "Per-pixel stereo disparity between the rectified left and right DSEC Prophesee event cameras, derived from accumulated Velodyne VLP-16 LiDAR scans registered to the car rig; disparity_px = code / 256 (KITTI convention), so the code is proportional to inverse depth. Code 0 = no ground truth at that pixel."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source PNG already stores the uint16 code; it is decoded losslessly and written unchanged (no /256 float conversion, no remap), big-endian PNG samples converted to little-endian."
+source_resources = ["dsec_train_disparity_event_members"]
+source_format = "1-channel 16-bit grayscale PNG (640x480, non-interlaced) stored as a DEFLATE member of <seq>_disparity_event.zip"
+source_field = "PNG grayscale sample I[y,x] = disparity * 256 of the left event-camera disparity map (data-format page: disp[y,x] = ((float)I[y,x])/256.0, valid[y,x] = I[y,x] > 0)"
+filtered_input_path = "filtered/dsec_lidar_gt_event_disparity_u16/ingest_stats.json"
+filtering = "Keep only *_disparity_event.zip members (left event-camera frame, 640x480) of the 41 training sequences; 16 evenly spaced maps per sequence in filename order. Excluded: disparity_image maps (1440x1080 RGB-camera frame, different geometry and baseline), optical flow, events, images, test split."
+missing_value_policy = "Pixels without LiDAR ground truth are the native code 0 and are preserved in place (about 80% of pixels; this exact-zero fill is genuine 'no GT' structure, e.g. sky and upper image). No pixel is dropped or imputed. A member that fails CRC/size/IHDR validation, a missing member, or a constant map is fatal."
+conversion = "Inflate the ZIP member (raw DEFLATE), concatenate the PNG IDAT chunks, zlib-inflate, undo per-scanline filters (None/Sub/Up/Average/Paeth, bpp=2), read big-endian uint16 samples and write them as little-endian uint16 in row-major (y, x) order; one 614,400-byte file per disparity map."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw little-endian uint16 disparity raster"
+sample_geometry = "2d_raster"
+sample_rank = 2
+sample_axes = ["y", "x"]
+natural_record_kind = "dsec_lidar_gt_left_event_frame_disparity_map"
+sample_count = 656
+total_size_bytes = 403046400
+output_path = "samples/dsec_lidar_gt_event_disparity_u16/dsec_event_disparity_u16/"

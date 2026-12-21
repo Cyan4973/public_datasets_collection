@@ -1,0 +1,26 @@
+# Rolling Deck to Repository (R2R) Raw Gyrocompass Logs from R/V Endeavor: Sperry MK-37 Gyrocompass NMEA $HEHDT True Heading at ~10 Hz (NOAA SCS 'Gyro1-HDT' daily .Raw files), Native 0.1-Degree Lattice as UInt16 Decidegrees (0..3599), One UTC-Day Log per Sample, Public-Domain-Mark Filesets Only (2017-2024)
+
+- Candidate id: `r2r_endeavor_sperry_mk37_gyrocompass_heading_decideg_u16`
+- Width: uint16
+- Quantity: Ship true heading from the Sperry MK-37 gyrocompass. The NMEA HDT field is printed with exactly one decimal (e.g. '157.9'), so heading x10 is an exact integer code from 0 to 3599 (u16). It holds long station-keeping and transit plateaus, wave-induced yaw jitter of a few tenths of a degree at 10 Hz, abrupt turns, and 0/360 wrap jumps.
+- Source: https://service.rvdata.us/api/fileset/?device_type=gyro
+- Resources: https://service.rvdata.us/api/fileset/?device_type=gyro, https://service.rvdata.us/data/cruise/EN707/fileset/157637, https://g-1e773d.99817a.0ec8.data.globus.org/EN707/EN707_157637_gyrocompass.tar.gz, https://g-1e773d.99817a.0ec8.data.globus.org/EN640/EN640_134180_gyrocompass.tar.gz
+- License: Creative Commons Public Domain Mark 1.0 (per-bag R2R-License field; only PDM bags are eligible, because older bags such as EN551/2015 carry CC BY-NC-SA 3.0 and must be excluded)
+- License evidence: https://service.rvdata.us/data/cruise/EN707/fileset/157637
+- License quote: bag-info.txt inside EN707_157637_gyrocompass.tar.gz: 'R2R-DeviceModel: Sperry MK-37 ... R2R-ProcessType: 0 (raw) ... R2R-License: Creative Commons - Public Domain Mark 1.0' (EN640_134180 has the same; EN551_121959 says 'Attribution-NonCommercial-ShareAlike 3.0 (CC BY-NC-SA 3.0 US)' and must be excluded)
+- Natural record: One daily NOAA SCS raw log data/Gyro1-HDT_YYYYMMDD-HHMMSS.Raw (one UTC day of $HEHDT sentences at ~10-12 Hz, about 860k records, about 44 MB ASCII) inside a per-cruise BagIt tar.gz
+- Estimated samples: 90
+- Estimated primary values: 75,000,000
+- Estimated download bytes: 450,000,000
+- Estimated primary bytes: 150,000,000
+- Decode path: curl the per-cruise bag (R2R fileset URL 303 -> Globus HTTPS tar.gz). Use Python tarfile+gzip (stdlib) to stream the members. Check that bag-info.txt has 'R2R-License: Creative Commons - Public Domain Mark 1.0' and 'R2R-DeviceModel: Sperry MK-37', and check the MD5s from manifest-md5.txt. For each data/Gyro1-HDT_*.Raw line 'MM/DD/YYYY,hh:mm:ss.sss,$HEHDT,157.9,T*25': verify the NMEA XOR checksum, require exactly one decimal, int(round(10*heading)) in 0..3599, then struct.pack('<H'). Drop lines with a bad checksum or that are malformed, and count them. Partial first and last cruise days are kept as natural records if they have at least 1000 values.
+- Novelty kind: new_quantity
+- Measurement type: vessel_gyrocompass_heading
+- Instrument line: Sperry MK-37 marine gyrocompass via NOAA SCS NMEA HDT logger (R/V Endeavor)
+- Archive collection: service.rvdata.us/r2r gyrocompass filesets
+- Novelty evidence: novelty.py --terms gyro/heading/hehdt/compass finds no gyrocompass or vessel-heading family. The nearest is usdot_amcd_bsm_heading_speed_codes_u16 (car J2735 heading in 0.0125-degree units from GNSS, a different instrument, lattice and dynamics). --archive rvdata returns 0 families. Other R2R families use different devices: gravimeter u16, winch tension i16, magnetometer f64. The vocabulary has no vessel_gyrocompass_heading type.
+- Homogeneity: One vessel (R/V Endeavor), one gyro model (Sperry MK-37), one logging system and format (NOAA SCS NMEA0183 HDT, R2R format 100167), one quantity and one 0.1-degree lattice. Restrict to Endeavor Sperry MK-37 filesets dated 2017+ whose bag-info says PDM. R2R lists 264 such Endeavor gyro filesets from 2017-2025, and the builder takes a spread of about 10-12 cruises across years. Do not mix other vessels or gyros (Yokogawa, Meridian, Navigat) or 0.01-degree formats.
+- Risks: (1) Strict v2: inside a steady leg the series is a plateau plus symmetric ±0.1-0.6 degree yaw jitter (probe: deltas 0/±1/±2 dominate, order-0 entropy 3.3 bits, zlib 4.2x). That could land near another slowly varying noisy u16 family, though turns and 0/3599 wraps add structure. (2) License varies per bag, so download.sh must read each bag-info before keeping it (64 KB range reads, as the accepted R2R gravimeter and winch recipes do). (3) Some 10 Hz lines are duplicated timestamps (seen in EN551); keep them in file order as recorded. (4) Bags of 40-90 MB contain about 9-18 days each, so take whole bags and cap by days, not by bytes.
+- Probe evidence: 2026-12-21: GET /api/fileset/?device_type=gyro returned 4,053 filesets, 520 of them Endeavor 'Sperry MK-37' in 'NOAA SCS NMEA0183 HDT format'. HEAD on service.rvdata.us/data/cruise/EN707/fileset/157637 gave 303 to Globus, 200, Content-Length 39,305,275. A 400 KB range read and gunzip showed bag-info (PDM license, Sperry MK-37, raw), file-info listing 9 daily Gyro1-HDT .Raw files of 30-45 MB each, and lines like '08/16/2023,00:00:00.352,$HEHDT,157.9,T*25'. Parsing 97,225 values gave the range 1577-1598, zlib 4.17x and H0 3.33 bits. EN640 (2019) is PDM with the same format. EN551 (2015) is CC BY-NC-SA and must be excluded.
+
+Proposed by the autocollect scout on 2026-12-21 (transcript `.data/pipeline/logs/scout_16bit/scout.20261221_044131_222537.jsonl`).

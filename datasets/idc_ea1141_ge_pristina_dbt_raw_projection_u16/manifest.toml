@@ -1,0 +1,97 @@
+manifest_version = 1
+dataset_id = "idc_ea1141_ge_pristina_dbt_raw_projection_u16"
+name = "ECOG-ACRIN EA1141 GE Senographe Pristina Raw DBT Projection Views (UInt16, 14 bits stored)"
+description = "56 complete raw (FOR PROCESSING, linear) digital breast tomosynthesis low-dose projection exposures from the GE Senographe Pristina 3D_PROJ series of the TCIA/IDC EA1141 collection, one 2850x2394 native uint16 Pixel Data plane per sample, from 56 distinct series covering all 35 Pristina patients."
+homepage = "https://www.cancerimagingarchive.net/collection/ea1141/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Comstock, C., Gatsonis, C., Newstead, G., Snyder, B., Gareen, I., Bergin, J., Rahbar, H., Sung, J., Jacobs, C., Harvey, J., Nicholson, M., Ward, R., Holt, J., Prather, A., Miller, K., Schnall, M., Kuhl, C. (2023). Abbreviated Breast MRI and Digital Tomosynthesis Mammography in Screening Women With Dense Breasts (EA1141) (Version 2) [dataset]. The Cancer Imaging Archive. https://doi.org/10.7937/2bas-hr33. Data accessed through NCI Imaging Data Commons (Fedorov et al., RadioGraphics 2023, https://doi.org/10.1148/rg.230180)."
+notes = "The TCIA EA1141 collection page lists the image data under CC BY 4.0 (DOI 10.7937/2bas-hr33). The IDC index reports license_short_name = 'CC BY 4.0' and source_DOI 10.7937/2bas-hr33 for every one of the 177 Pristina 3D_PROJ series, and download.sh re-checks this for each pinned series on every run. Users must also follow the TCIA Data Usage Policy (no re-identification attempts) and preserve attribution."
+
+[safety]
+contains_sensitive_data = true
+contains_personal_data = true
+provenance_notes = "De-identified human screening breast imaging (TCIA de-identification per DICOM PS3.15 Annex E, dates shifted), mirrored by NCI Imaging Data Commons on the AWS Open Data idc-open-data bucket. The recipe emits only Pixel Data; no DICOM identifiers, dates, ages or clinical attributes enter the samples."
+usage_notes = "Treat source and output as sensitive clinical imaging. Do not attempt participant re-identification or linkage. BurnedInAnnotation = NO is enforced for every object."
+
+[[origins]]
+id = "idc_sql"
+name = "NCI Imaging Data Commons v3 API (/sql, DuckDB over the idc-index 'index' table)"
+url = "https://api.imaging.datacommons.cancer.gov/v3/sql"
+type = "api"
+notes = "Series-level metadata: patient, study, series, crdc_series_uuid, instance count, license, DOI."
+
+[[origins]]
+id = "idc_open_data"
+name = "NCI IDC public bucket idc-open-data (AWS Open Data, anonymous HTTPS)"
+url = "https://idc-open-data.s3.amazonaws.com/"
+type = "bucket"
+notes = "One object per DICOM instance under <crdc_series_uuid>/<crdc_instance_uuid>.dcm; ETag is the plain MD5."
+
+[[resources]]
+id = "idc_series_listing"
+origin = "idc_sql"
+url = "https://api.imaging.datacommons.cancer.gov/v3/sql"
+type = "api_query_result"
+version = "IDC data release current on 2026-12-21 (series_revised_idc_version 17 or 25)"
+access = "Anonymous POST of one read-only SQL query (collection_id='ea1141', ManufacturerModelName='Senographe Pristina', SeriesDescription='3D_PROJ'); 177 rows."
+size_bytes = 84860
+sha256 = ""
+local_path = "downloads/idc_ea1141_ge_pristina_dbt_raw_projection_u16/idc_series.json"
+notes = "Live check only (license, DOI, identity, instance count of every pinned series); content may gain columns, so no hash is pinned."
+
+[[resources]]
+id = "pristina_3d_proj_instances"
+origin = "idc_open_data"
+url = "https://idc-open-data.s3.amazonaws.com/<crdc_series_uuid>/<crdc_instance_uuid>.dcm"
+type = "file"
+version = "56 objects pinned in pinned_projections.tsv (S3 key, size, MD5 ETag, header length and header SHA-256)"
+access = "Anonymous HTTPS GET from the public AWS Open Data bucket; resumable curl -C - with stall detection."
+size_bytes = 764413570
+sha256 = ""
+local_path = "downloads/idc_ea1141_ge_pristina_dbt_raw_projection_u16/images/"
+notes = "Each object is one uncompressed Explicit VR Little Endian DICOM MG For-Processing instance of ~13.65 MB. Integrity is enforced per object by exact size, MD5 equal to the pinned S3 ETag, header SHA-256 and the full regime check; download_inventory.json records each SHA-256."
+
+[local_paths]
+downloads = "downloads/idc_ea1141_ge_pristina_dbt_raw_projection_u16/"
+filtered = "filtered/idc_ea1141_ge_pristina_dbt_raw_projection_u16/"
+index = "index/idc_ea1141_ge_pristina_dbt_raw_projection_u16/"
+samples = "samples/idc_ea1141_ge_pristina_dbt_raw_projection_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/idc_ea1141_ge_pristina_dbt_raw_projection_u16/samples.jsonl"
+summary = "Re-check license and identity on the IDC SQL API, fetch 56 pinned DICOM projection instances from idc-open-data, validate the single acquisition regime, and emit each complete native little-endian uint16 Pixel Data plane as one sample."
+deterministic_notes = "Selection (scripts/discover.py, recorded in pinned_projections.tsv whose SHA-256 download.sh enforces): patients ordered by sha256('<id>:patient:<PatientID>'), series by sha256('<id>:series:<SeriesInstanceUID>'). Round 1: every one of the 35 patients contributes the central projection (min |DetectorSecondaryAngle|) of its first eligible series. Round 2: the first 21 patients contribute the extreme-angle projection (max |angle|) of a further series, preferring a different laterality and view. Eligible = all 9 instance headers pass the regime check and the chosen instance's ceiling (16383) share estimated from 10 full rows is <= 0.70. Build is fatal if any plane's actual ceiling share is >= 0.80, if any value exceeds 16383, or if a plane is degenerate (< 512 distinct values, < 1/4 distinct rows) or duplicated."
+
+[[series]]
+id = "pristina_dbt_projection_u16"
+description = "Complete raw low-dose digital breast tomosynthesis projection exposures (one tube angle each) from a GE Senographe Pristina flat-panel detector."
+semantic_meaning = "Linear (PixelIntensityRelationship LIN), unrescaled 14-bit detector signal of one FOR PROCESSING tomosynthesis projection view: breast tissue roughly 500-3000, unattenuated direct exposure roughly 11000-15500 or saturated, and the shuttered/collimated area written as the 14-bit ceiling 16383."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Every object declares BitsAllocated 16, BitsStored 14, HighBit 13, PixelRepresentation 0, one MONOCHROME1 sample per pixel, RescaleSlope 1 / Intercept 0, uncompressed Explicit VR Little Endian. Values are copied verbatim; MONOCHROME1 polarity and PresentationLUTShape INVERSE are left to the viewer (no inversion)."
+source_resources = ["pristina_3d_proj_instances"]
+source_format = "DICOM Digital Mammography X-Ray Image Storage - For Processing (1.2.840.10008.5.1.4.1.1.1.2.1), Explicit VR Little Endian, ImageType ORIGINAL\\PRIMARY\\TOMO_PROJ\\PROJECTION"
+source_field = "Pixel Data (7FE0,0010)"
+filtered_input_path = "filtered/idc_ea1141_ge_pristina_dbt_raw_projection_u16/ingest_stats.json"
+filtering = "Only GE HEALTHCARE Senographe Pristina, SeriesDescription 3D_PROJ, FOR PROCESSING, TOMO_PROJ, 2850x2394, 14-bit, scintillator detector. Excluded regimes: 2D_RAW/2D_PROC mammograms, ROUTINE3D/VOL reconstructions, Hologic Selenia and other GE models, MR. One projection per series (central or extreme angle) from 56 of the 177 series."
+missing_value_policy = "No pixels are dropped, masked, cropped, filled or imputed; shutter/collimator fill and saturated pixels (16383) are kept as stored. Missing, changed, compressed, malformed, duplicate, degenerate, out-of-range or schema-incompatible objects fail the recipe."
+conversion = "Copy each complete Pixel Data value (2850 x 2394 = 6,822,900 little-endian uint16, 13,645,800 bytes) byte for byte in source row-major order. No windowing, inversion, rescaling, flat-field correction or other transformation."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian unsigned-int16 DBT projection plane (14 bits stored)"
+sample_geometry = "fixed_2850x2394_dbt_projection"
+sample_rank = 2
+sample_axes = ["image_row", "image_column"]
+sample_shape = [2850, 2394]
+natural_record_kind = "complete_dicom_dbt_projection_pixel_plane"
+sample_count = 56
+total_size_bytes = 764164800
+output_path = "samples/idc_ea1141_ge_pristina_dbt_raw_projection_u16/pristina_dbt_projection_u16/"

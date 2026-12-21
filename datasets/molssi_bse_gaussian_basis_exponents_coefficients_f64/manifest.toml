@@ -1,0 +1,105 @@
+manifest_version = 1
+dataset_id = "molssi_bse_gaussian_basis_exponents_coefficients_f64"
+name = "MolSSI Basis Set Exchange Gaussian Basis Exponents and Contraction Coefficients Float64"
+description = "Primitive Gaussian-type-orbital exponents and contraction coefficients from the curated, deduplicated orbital-basis component data files of MolSSI Basis Set Exchange 0.12. Each component file yields one float64 sample per series."
+homepage = "https://www.basissetexchange.org/"
+
+[license]
+name = "BSD 3-Clause License"
+spdx = "BSD-3-Clause"
+url = "https://github.com/MolSSI-BSE/basis_set_exchange/blob/v0.12/LICENSE"
+citation = "B. P. Pritchard, D. Altarawy, B. Didier, T. D. Gibson, T. L. Windus, 'A New Basis Set Exchange: An Open, Up-to-date Resource for the Molecular Sciences Community', J. Chem. Inf. Model. 59, 4814-4820 (2019), doi:10.1021/acs.jcim.9b00725. Cite the original basis-set publications listed in the BSE references for each component."
+notes = "The repository README says 'This project is released under the BSD 3-Clause license.' The same LICENSE (Copyright (c) 2020 The Molecular Sciences Software Institute, Virginia Tech; 'Redistribution and use in source and binary forms, with or without modification, are permitted provided that...') ships inside the pinned wheel at basis_set_exchange-0.12.dist-info/licenses/LICENSE. The wheel also carries the basis_set_exchange/data JSON files, so the grant covers the exact distributed data objects. download.sh checks the license text. Basis sets are published literature parameters that the BSE curators transcribed. No per-set restrictive terms were found."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official PyPI release artifact of the MolSSI Basis Set Exchange library, version 0.12 (uploaded 2026-02-19). It is pinned by size and sha256 as published in the PyPI JSON API."
+usage_notes = "Numerical quantum-chemistry basis-set parameters only. The sample index keeps the component file path and the orbital basis-set names that reference it, so the original literature can be attributed."
+
+[[origins]]
+id = "pypi_bse"
+name = "PyPI basis-set-exchange 0.12"
+url = "https://pypi.org/project/basis-set-exchange/0.12/"
+type = "repository"
+notes = "Official distribution of the MolSSI BSE library and its curated data directory. Source repository: https://github.com/MolSSI-BSE/basis_set_exchange (tag v0.12)."
+
+[[resources]]
+id = "bse_wheel_0_12"
+origin = "pypi_bse"
+url = "https://files.pythonhosted.org/packages/9a/64/6e8f5d1bd239ea91c0e8658b77183249cfe5106c97142711d168dbd04376/basis_set_exchange-0.12-py3-none-any.whl"
+type = "archive"
+version = "0.12"
+access = "Direct public anonymous download. download.sh validates the exact size, the sha256, zip CRC integrity, the dist-info version, the BSD-3 LICENSE text, and the METADATA.json scope and schema."
+size_bytes = 40139376
+sha256 = "8d20ea9075fa100bff28f7562333c1fc75c9723215ba4d498e05e6fa8e1594a8"
+local_path = "downloads/molssi_bse_gaussian_basis_exponents_coefficients_f64/basis_set_exchange-0.12-py3-none-any.whl"
+notes = "Zip with 5,227 members. basis_set_exchange/data holds METADATA.json (776 basis sets, 678 with role 'orbital') plus table, element and component JSON files (BSE JSON schema 0.1)."
+
+[local_paths]
+downloads = "downloads/molssi_bse_gaussian_basis_exponents_coefficients_f64/"
+filtered = "filtered/molssi_bse_gaussian_basis_exponents_coefficients_f64/"
+index = "index/molssi_bse_gaussian_basis_exponents_coefficients_f64/"
+samples = "samples/molssi_bse_gaussian_basis_exponents_coefficients_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/molssi_bse_gaussian_basis_exponents_coefficients_f64/samples.jsonl"
+summary = "Read the pinned wheel with zipfile. Resolve every role='orbital' basis set in METADATA.json at its latest version through its table and element files to the component data files it uses (686 components). Decode each component's electron_shells and emit one exponent sample and one contraction-coefficient sample per retained component, after the per-series superseded-component, eligibility and near-duplicate rules. A retained component file is always emitted whole; elements are never trimmed inside it."
+deterministic_notes = "Component resolution, decoding and selection are deterministic: candidates are processed in order of descending value count, then path. Superseded-component rule (per series, before eligibility): record the (component, Z) pairs that at least one latest-version role='orbital' basis set takes through table -> element file -> elements[Z].components; drop the component from the series when less than 50% of its values (exponents, or coefficient entries) belong to such referenced elements. Exact near-duplicate rule: skip a component when at least 90% of its value multiset is contained in one already-kept component. Rounded near-duplicate rule: take the candidate's non-placeholder values (excluding exact 0.0 and +-1.0; for exponents that is all values), round each with float('%.3e' % v) to 4 significant digits, and skip the candidate when the multiset intersection with one already-kept component's rounded non-placeholder multiset is at least 80% of the candidate's non-placeholder count. Because those two rules only test a candidate against earlier-kept components, a final subset pass visits the kept components in ascending order of non-placeholder count, then path, and drops any whose rounded non-placeholder multiset is at least 80% contained in another still-kept component. Family cap: at most one lehtola_hgbs component per series. Per-series rules: at least 1,000 values. Exponents: distinct-value share of at least 0.5. Coefficients: exact 0.0/+-1.0 placeholder share of at most 0.5 and distinct share of at least 0.25. ECP sections (ecp_potentials) are never read, and auxiliary-fitting roles (rifit, jkfit, optri, admmfit, ...) are excluded. verify.sh re-implements resolution, element-reference tracking, decoding and selection (exact and rounded containment via sorted merges) independently and fails on any selection mismatch, then checks every sample byte for byte, plus the sha256, index fields, min/max, non-constancy and the manifest totals."
+
+[[series]]
+id = "bse_gto_exponents_f64"
+description = "Primitive Gaussian exponents of every electron shell in one BSE orbital-basis component data file."
+semantic_meaning = "Gaussian primitive exponents alpha (bohr^-2) of exp(-alpha r^2), in stored order: element (component file order), then shell, then primitive. Within a shell they typically decrease roughly geometrically over several decades, and they restart at every shell and element. The realized range is about 8.3e-5 to 4.0e12 (the tight s functions of heavy elements in Dyall/HGBS sets)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "BSE stores each exponent as a decimal string (1 to 18 significant digits; 64% of retained tokens have more than 7). Each is parsed once with Python float(), a correctly rounded decimal-to-IEEE-754 binary64 conversion. That is the in-memory type every quantum-chemistry program and the BSE library itself use for these parameters. Fortran 'D' exponent markers are accepted and normalized to 'E'."
+source_resources = ["bse_wheel_0_12"]
+source_format = "MolSSI BSE JSON schema 0.1 component file (basis_set_exchange/data/<family>/<name>.<ver>.json) inside the pinned wheel"
+source_field = "elements[Z].electron_shells[*].exponents"
+filtered_input_path = "filtered/molssi_bse_gaussian_basis_exponents_coefficients_f64/selection_stats.json"
+filtering = "Keep only components that the latest version of a role='orbital' basis set references and that have electron_shells. A component needs at least 1,000 exponents and a distinct-exponent share of at least 0.5. The share rule drops universal or even-tempered sets that repeat one exponent list for every element, such as UGBS, sigmaNZ, lehtola_emd, DFO and WTBS. Before eligibility, drop superseded components: those where less than 50% of the exponents sit on elements that some latest-version orbital set actually takes from that file (e.g. pople/bse_v0/3-21G.0, dunning/bse_v0/cc-pVDZ.0). Skip near-duplicates: at least 90% of the exact exponent multiset already inside one kept component (DK/X2C recontractions, aug supersets), or at least 80% of the exponents rounded to 4 significant digits inside one kept component's rounded multiset (re-transcriptions and siblings such as Sapporo original vs 2012, deMon2k DZVP-GGA vs DGauss DZVP, cc-pVQZ.1 vs bse_v0, DK vs non-DK, dhf-QZVPP vs def2-QZVP). Keep at most one Lehtola HGBS component. On all 686 referenced components this retains 63 samples from 25 BSE families; the cross-sample exact-repeat share (values whose exact value occurs in another kept sample) is 0.197."
+missing_value_policy = "There are no missing values. A malformed or non-finite token, a non-positive exponent, a non-GTO function_type, or a contraction row whose length differs from the exponent count is fatal. Nothing is imputed or dropped inside a retained component."
+conversion = "float(token) -> IEEE-754 binary64. Each component's exponents are concatenated in stored order and written as raw little-endian '<d' to samples/<id>/bse_gto_exponents_f64/<family>__<path>.<ver>.f64. Index min/max come from the stored values."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "variable_length_shell_primitive_sequence"
+sample_rank = 1
+sample_axes = ["element_shell_primitive"]
+natural_record_kind = "bse_orbital_basis_component_data_file"
+sample_count = 63
+total_size_bytes = 1618864
+output_path = "samples/molssi_bse_gaussian_basis_exponents_coefficients_f64/bse_gto_exponents_f64/"
+
+[[series]]
+id = "bse_gto_contraction_coefficients_f64"
+description = "Contraction coefficients of every electron shell in one BSE orbital-basis component data file."
+semantic_meaning = "Contraction coefficients that combine a shell's primitives into contracted functions, in stored order: element, then shell, then contraction row, then primitive. They are dimensionless. Most lie in [-1, 1], but generally contracted ANO, sigmaNZ, PP and core-valence sets reach larger magnitudes: up to about 640 in ANO-R, 120 in sigmaTZHF and 40 in cc-pwCVQZ-DK3/X2C. They include exact 0.0 entries from general-contraction blocks."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Each coefficient is a decimal string in the source and is parsed once with float() to IEEE-754 binary64. Coefficients are taken as published in each source; BSE does not renormalize them."
+source_resources = ["bse_wheel_0_12"]
+source_format = "MolSSI BSE JSON schema 0.1 component file (basis_set_exchange/data/<family>/<name>.<ver>.json) inside the pinned wheel"
+source_field = "elements[Z].electron_shells[*].coefficients (list of contraction rows)"
+filtered_input_path = "filtered/molssi_bse_gaussian_basis_exponents_coefficients_f64/selection_stats.json"
+filtering = "Same orbital-component resolution as the exponent series, with selection applied independently. A component needs at least 1,000 coefficients and an exact 0.0/+-1.0 share of at most 0.5. That share rule excludes uncontracted sets whose coefficients are all 1.0, such as Dyall, HGBS, Partridge and many Jorge sets. It also needs a distinct share of at least 0.25, which drops STO-nG-style sets that repeat one universal contraction for every element. Before eligibility, drop superseded components (less than 50% of coefficient entries on elements that some latest-version orbital set takes from the file; e.g. pople/bse_v0/3-21G.0, dunning/bse_v0/cc-pVDZ.0). Skip near-duplicates: at least 90% of the exact multiset inside one kept component, or at least 80% of the non-placeholder coefficients (exact 0.0/+-1.0 excluded) rounded to 4 significant digits inside one kept component's rounded non-placeholder multiset (e.g. dunning_sf *_PT_* vs *_FI_*, Sapporo original vs 2012). A final subset pass drops kept components whose rounded non-placeholder multiset is at least 80% inside another kept one, which catches subsets that came first only because of extra exact-0.0 blocks (cc-pwCVTZ-DK.0 inside cc-pVTZ-DK.0, Sapporo DKH3-QZP/TZP-2012 inside DKH3-DZP-2012). Keep at most one Lehtola HGBS component. This retains 84 samples from 23 families; the overall placeholder share is 23.0% and the cross-sample exact-repeat share of non-placeholder values is 0.125."
+missing_value_policy = "There are no missing values. A malformed or non-finite token or a ragged contraction row is fatal. Nothing is imputed or dropped inside a retained component."
+conversion = "float(token) -> IEEE-754 binary64. Each component's coefficient rows are concatenated in stored order and written as raw little-endian '<d' to samples/<id>/bse_gto_contraction_coefficients_f64/<family>__<path>.<ver>.f64."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "variable_length_shell_contraction_primitive_sequence"
+sample_rank = 1
+sample_axes = ["element_shell_contraction_primitive"]
+natural_record_kind = "bse_orbital_basis_component_data_file"
+sample_count = 84
+total_size_bytes = 5049240
+output_path = "samples/molssi_bse_gaussian_basis_exponents_coefficients_f64/bse_gto_contraction_coefficients_f64/"

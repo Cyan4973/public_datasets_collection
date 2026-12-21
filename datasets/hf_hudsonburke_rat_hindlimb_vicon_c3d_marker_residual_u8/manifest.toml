@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "hf_hudsonburke_rat_hindlimb_vicon_c3d_marker_residual_u8"
+name = "Rat Hindlimb Motion Capture (Hugging Face hudsonburke/rat-hindlimb-mocap, MIT): Vicon Optical Mocap 3D Marker Reconstruction Residuals, Native C3D 8-bit Residual Byte (0.01 mm steps, 255 = invalid point), Unlabelled Nexus 2.12 Walk Trials at 200 Hz, One Trial per Sample, UInt8"
+description = "Per-frame, per-point 3D reconstruction residuals of a Vicon optical motion-capture system recording overground rat walking trials, decoded from the native C3D files of the Hugging Face dataset hudsonburke/rat-hindlimb-mocap at a pinned revision. Each sample is one Walk trial: the C3D residual byte (low byte of the 4th point word, 0.01 mm per step; invalid/occluded points mapped to 255) of every reconstructed point slot of every frame, frame-major in stored slot order. Bounded deterministic subset: up to 3 unlabelled Nexus 2.12.0 Walk trials per session across 705 sessions of 153 subjects."
+homepage = "https://huggingface.co/datasets/hudsonburke/rat-hindlimb-mocap"
+
+[license]
+name = "MIT License"
+spdx = "MIT"
+url = "https://opensource.org/license/mit"
+citation = "hudsonburke/rat-hindlimb-mocap (Rat Hindlimb Motion Capture), Hugging Face dataset, revision 48478107212aaa6f608ca19ec4d944cfed7e139a."
+notes = "The dataset card README.md at the pinned revision (12,311 bytes, SHA-256 f593642a...41bf) declares 'license: mit' in its YAML front matter; the HF API cardData.license is also 'mit'. The licence is declared at repository level (dataset card), not per file. download.sh re-fetches the card, enforces its size/SHA-256 and the 'license: mit' line; verify.sh re-checks the line."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Original Vicon Nexus C3D exports uploaded by the dataset authors to their public Hugging Face dataset repository; pinned commit. Subjects are laboratory rats; no human data."
+usage_notes = "Only the residual byte of point records is emitted. Marker coordinates, camera-mask byte (always 0 here), force-plate analog channels, videos (.avi) and Vicon sidecars are not emitted."
+
+[[origins]]
+id = "hf_rat_mocap"
+name = "Hugging Face dataset hudsonburke/rat-hindlimb-mocap"
+url = "https://huggingface.co/datasets/hudsonburke/rat-hindlimb-mocap"
+type = "repository"
+notes = "Public anonymous HF dataset repo. resolve/<revision>/<path> redirects to a signed Xet CDN URL that honours byte ranges. Directory listings come from /api/datasets/<repo>/tree/<revision>/sourcedata/<subject>?recursive=true (the repo-level ?blobs=true sibling list is truncated at 100,000 entries and misses subjects after H06)."
+
+[[resources]]
+id = "dataset_card"
+origin = "hf_rat_mocap"
+url = "https://huggingface.co/datasets/hudsonburke/rat-hindlimb-mocap/resolve/48478107212aaa6f608ca19ec4d944cfed7e139a/README.md"
+type = "file"
+version = "HF revision 48478107212aaa6f608ca19ec4d944cfed7e139a (lastModified 2026-10-22)"
+access = "Direct public download."
+size_bytes = 12311
+sha256 = "f593642a320ccae91d49ce08ed5aa271a27485cba2b69b7cc681d9dbbc5741bf"
+local_path = "downloads/hf_hudsonburke_rat_hindlimb_vicon_c3d_marker_residual_u8/README.md"
+notes = "Licence evidence (front matter 'license: mit') and layout description (sourcedata/{subject}/{session}/{trial}.c3d expanded Vicon session directories)."
+
+[[resources]]
+id = "walk_trial_c3d"
+origin = "hf_rat_mocap"
+url = "https://huggingface.co/datasets/hudsonburke/rat-hindlimb-mocap/resolve/48478107212aaa6f608ca19ec4d944cfed7e139a/sourcedata/"
+type = "shard"
+version = "HF revision 48478107212aaa6f608ca19ec4d944cfed7e139a"
+access = "Direct public download of each file listed in sources.tsv (URL = this prefix + percent-encoded path), resumable, stall-bounded."
+size_bytes = 1821733984
+sha256 = ""
+local_path = "downloads/hf_hudsonburke_rat_hindlimb_vicon_c3d_marker_residual_u8/sourcedata/"
+notes = "1,998 C3D files; per-file size and SHA-256 (HF LFS oid) pinned in sources.tsv and enforced by download.sh. Selection documented in discover.sh and scripts/c3d.py select."
+
+[local_paths]
+downloads = "downloads/hf_hudsonburke_rat_hindlimb_vicon_c3d_marker_residual_u8/"
+filtered = "filtered/hf_hudsonburke_rat_hindlimb_vicon_c3d_marker_residual_u8/"
+index = "index/hf_hudsonburke_rat_hindlimb_vicon_c3d_marker_residual_u8/"
+samples = "samples/hf_hudsonburke_rat_hindlimb_vicon_c3d_marker_residual_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/hf_hudsonburke_rat_hindlimb_vicon_c3d_marker_residual_u8/samples.jsonl"
+summary = "Fetch the pinned dataset card and the 1,998 C3D Walk trials listed in sources.tsv, parse each C3D header and parameter section with a pure-stdlib reader, compute the frame stride from POINT:USED, ANALOG:USED and ANALOG:RATE/POINT:RATE, and emit the residual byte of every point slot of every frame as one raw uint8 sample per trial, dropping zero-residual re-exports and mostly-invalid trials."
+deterministic_notes = "Population (discover.sh): every WalkNN.c3d / walkNN.c3d under sourcedata/ at the pinned revision (8,415 trials; Static*, *_cyclicfill, *_splinefill and odd names excluded), header range-read and parsed. Kept for selection: header/parameter section valid, float format with POINT:SCALE = -0.01, POINT:RATE = 200, all POINT:LABELS unlabelled '*N' (labelled/processed trials store residual 0 throughout), MANUFACTURER:VERSION_LABEL = '2.12.0.131369h' and SUBJECTS:MARKER_SETS = 'Rat_Model_Bilateral' (5,654 trials, 4.98 GB). Other Nexus versions/marker sets were excluded because mid-trial probes showed they are mostly zero-residual re-exports (e.g. 2.13.0 12/12, 2.10.3 6/6, 2.16.0 4/4 zero) versus 8/78 for 2.12.0. Subset: within each of the 705 session directories rank trials by sha256(path) and keep the first 3 (1,998 files, 1,821,733,984 bytes, 20,528,208 point-slot values). Order: sources.tsv sorted by path; sample file = path below sourcedata/ with '/' -> '__' and other non [A-Za-z0-9._-] characters -> '_'. Build drops (re-derived independently by verify): zero_residual_reexport (no valid point with residual > 0) and mostly_invalid (invalid share >= 0.80). Fatal in build and verify: non-Intel processor, non-float scale, scale != -0.01, rate != 200, header/parameter disagreement (POINT:USED, SCALE, DATA_START, FRAMES, analog words), truncated data section, non-integral 4th word, non-zero camera-mask byte, labelled trial. verify.sh also fails on any sample with fewer than 3 distinct values or one value >= 80 %, fewer than 50 distinct values overall, and on manifest totals that differ from the realized output."
+
+[[series]]
+id = "marker_residual_u8"
+description = "Vicon optical motion-capture 3D marker reconstruction residuals (C3D residual byte, 0.01 mm per step, 255 = invalid point) for every point slot of every 200 Hz frame of unlabelled rat walking trials."
+semantic_meaning = "For each reconstructed 3D point and frame, the C3D residual: the average distance between the reconstructed 3D point and the camera rays that contributed to it, as written by Vicon Nexus 2.12 into the low byte of the point's 4th word, in units of |POINT:SCALE| = 0.01 mm (0 to 2.54 mm; typical values 0.2-0.4 mm). The value 255 is the C3D invalid-point code (4th word < 0: point not reconstructed or occluded in that frame). Point slots are Nexus' unlabelled reconstruction slots ('*0', '*1', ...) on markers of a bilateral rat hindlimb marker set; slots persist across frames, so each column carries the residual history of one tracked marker."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The residual byte is a native C3D field (C3D specification: 4th point word = camera-contribution mask byte << 8 | residual byte, negative = invalid). In float-format files the word is stored as a float holding that integer; the recipe converts it to an integer and keeps the low byte unchanged. The only remap is the invalid code: any negative 4th word (always -1.0 here) becomes 255, which C3D readers conventionally report as an invalid residual. A genuine valid residual of exactly 255 (2.55 mm) would be indistinguishable from the invalid code; build reports their count per sample (valid_255_count). The camera-mask byte is asserted 0 and not emitted."
+source_resources = ["walk_trial_c3d"]
+source_format = "C3D (Intel, float point data, Vicon Nexus 2.12.0 export)"
+source_field = "POINT data 4th word (residual / camera-mask word) of every point slot of every frame; low byte = residual in units of |POINT:SCALE|"
+filtered_input_path = "filtered/hf_hudsonburke_rat_hindlimb_vicon_c3d_marker_residual_u8/build_report.json"
+filtering = "All frames and all point slots (POINT:USED) of every selected trial are emitted; analog force-plate words between point blocks are skipped. Trials whose valid residuals are all 0 (re-exports) and trials with >= 80 % invalid points are dropped and listed in build_report.json."
+missing_value_policy = "Invalid/occluded points (4th word < 0) are preserved as the explicit sentinel 255, in place, so the frame x slot lattice stays intact. No interpolation or filling. NaN or non-integral 4th words, and non-zero camera-mask bytes, are fatal."
+conversion = "Per trial: parse the 512-byte header and the parameter section; stride = 4 * (4 * POINT:USED + ANALOG:USED * ANALOG:RATE / POINT:RATE) bytes; data offset = (DATA_START - 1) * 512; frames = last_frame - first_frame + 1 (= POINT:FRAMES). For each frame f and slot s read float32 w at offset + f*stride + 16*s + 12 (little-endian); value = 255 if w < 0 else int(w) & 0xFF (with int(w) >> 8 asserted 0). Output one raw uint8 array per trial, frame-major then slot (sample_shape [frames, POINT:USED])."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 residual array"
+sample_geometry = "frame_by_point_slot"
+sample_rank = 2
+sample_axes = ["frame", "point_slot"]
+natural_record_kind = "mocap_trial_c3d"
+sample_count = 1899
+total_size_bytes = 18178498
+output_path = "samples/hf_hudsonburke_rat_hindlimb_vicon_c3d_marker_residual_u8/marker_residual_u8/"

@@ -1,0 +1,136 @@
+manifest_version = 1
+dataset_id = "spdf_image_rpi_k0_plasmagram_echo_amplitude_u8"
+name = "IMAGE Radio Plasma Imager (RPI) K0 Plasmagrams 2000-2005, UInt8 Echo Amplitude"
+description = "Native 8-bit echo-amplitude rasters (sounding frequency x virtual range, 3/4-dB nV/m codes) of IMAGE RPI magnetospheric radio-sounder plasmagrams from the NASA SPDF/CDAWeb im_k0_rpi key-parameter product, one sample per sounding, trimmed to that sounding's NumFreqs x NumRanges extent, from 33 days spread over 2000-2005."
+homepage = "https://spdf.gsfc.nasa.gov/pub/data/image/rpi/rpi_k0/"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/legalcode"
+citation = "Reinisch, B. W., & Galkin, I. A. (2023). IMAGE RPI Plasmagram/Echogram Key Parameters [Data set]. NASA Space Physics Data Facility. https://doi.org/10.48322/0kry-rn33. Please acknowledge the instrument PI (B. W. Reinisch, UMass Lowell Center for Atmospheric Research) and NASA's Space Physics Data Facility."
+notes = "DataCite record 10.48322/0kry-rn33 ('IMAGE RPI Plasmagram/Echogram Key Parameters', publisher Space Physics Data Facility, url https://spase-metadata.org/NASA/NumericalData/IMAGE/RPI/PT24H) lists rightsIdentifier cc0-1.0 (SPDX). The SPASE record spase://NASA/NumericalData/IMAGE/RPI/PT24H (hpde/NASA on GitHub, fetched 2026-12-20) states inside the AccessInformation blocks of the product itself (SPDF HTTPS/FTPS and CDAWeb access): AccessRights Open, RightsIdentifier CC0-1.0, note 'CC0 1.0 Universal is the Creative Commons license applicable to all publicly available NASA Heliophysics data products'. The same record lists the HelioCloud S3 AccessURL used here. Keep the PI/SPDF acknowledgement."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NASA SPDF/CDAWeb CDF day files read by HTTP byte range from NASA's anonymous public HDRL S3 mirror of the SPDF archive (gov-nasa-hdrl-data1, listed as a HelioCloud AccessURL in the SPASE record); magnetospheric radio-sounding data only."
+usage_notes = "Only the Amplitude raster (primary) and the per-sounding Frequency and Range axes (auxiliary) are emitted. Azimuth, Zenith, DopplerNumber and the other variables are never fetched."
+
+[[origins]]
+id = "nasa_hdrl_spdf_s3"
+name = "NASA HDRL public S3 mirror of SPDF/CDAWeb (HelioCloud)"
+url = "https://gov-nasa-hdrl-data1.s3.amazonaws.com/?list-type=2&prefix=spdf/cdaweb/data/image/rpi/rpi_k0/"
+type = "bucket"
+notes = "Anonymous ListObjectsV2, HEAD and ranged GET. Mirrors https://spdf.gsfc.nasa.gov/pub/data/image/rpi/rpi_k0/ (SPASE AccessURL), which timed out through the collection proxy."
+
+[[origins]]
+id = "spase_hpde"
+name = "SPASE record IMAGE/RPI/PT24H and DataCite DOI record"
+url = "https://raw.githubusercontent.com/hpde/NASA/master/NumericalData/IMAGE/RPI/PT24H.xml"
+type = "repository"
+notes = "License and acknowledgement evidence (also https://api.datacite.org/dois/10.48322/0kry-rn33); not downloaded by download.sh."
+
+[[resources]]
+id = "rpi_k0_day_segments"
+origin = "nasa_hdrl_spdf_s3"
+url = "https://gov-nasa-hdrl-data1.s3.amazonaws.com/spdf/cdaweb/data/image/rpi/rpi_k0/"
+type = "file"
+version = "im_k0_rpi v01 day CDFs (CDF 2.7, S3 LastModified 2025-03-22), 33 days pinned in sources.tsv on 2026-12-20"
+access = "Anonymous HTTP byte-range GETs of the 33 keys pinned in sources.tsv (key, size, S3 multipart ETag, LastModified, Amplitude record count). download.sh HEAD-checks size and ETag, then fetches only the CDR/GDR/zVDR header, the VXR trees and the VVRs of Epoch, NumFreqs, NumRanges, Frequency, Range and Amplitude, iterating plan (Python) -> fetch (curl) until the tree walk is complete."
+size_bytes = 762000000
+sha256 = ""
+local_path = "downloads/spdf_image_rpi_k0_plasmagram_echo_amplitude_u8/<YYYYMMDD>/seg/<offset>-<length>.bin"
+notes = "size_bytes is the expected ranged total (about 36.75 kB per sounding x 20,735 soundings; measured 27,969,524 bytes for the 761 soundings of 2000-05-10 and 2002-11-19), against 2,785,252,873 bytes for the 33 whole files. Multipart ETags are not content MD5s, so integrity rests on the pinned size/ETag/record count plus the strict structural decode (every record of every variable covered by the VXR tree, exact VVR sizes, fill-only margins)."
+
+[local_paths]
+downloads = "downloads/spdf_image_rpi_k0_plasmagram_echo_amplitude_u8/"
+filtered = "filtered/spdf_image_rpi_k0_plasmagram_echo_amplitude_u8/"
+index = "index/spdf_image_rpi_k0_plasmagram_echo_amplitude_u8/"
+samples = "samples/spdf_image_rpi_k0_plasmagram_echo_amplitude_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/spdf_image_rpi_k0_plasmagram_echo_amplitude_u8/samples.jsonl"
+summary = "Range-fetch the CDF structures and six variables of 33 pinned im_k0_rpi day files, decode them with a pure-stdlib CDF v2.6/2.7 walker over the local segment store, apply a per-sounding keep rule, and write each kept sounding's Amplitude raster trimmed to its NumFreqs x NumRanges extent as raw uint8 (frequency-major), plus its Frequency (kHz) and Range (Re) axes as auxiliary little-endian float32."
+deterministic_notes = "Days: for each year 2000-2005 and target dates Jan/Mar/May/Jul/Sep/Nov 10, the earliest im_k0_rpi_YYYYMMDD_v01.cdf in [target, target+15 d) with object size >= 20,000,000 bytes (scripts/discover.py; 33 days, 2005-03 has none; 2000 starts after the 2000-03-25 launch). Days processed in sources.tsv order, records in CDF order. Keep rule per sounding: 1 <= NumFreqs <= 256 and 1 <= NumRanges <= 128 (else bad_extent); every Amplitude byte outside the extent must be 255 (else fatal); Frequency within [3, 3000] kHz and Range within [0, 100] Re on the extent (else axis_fill_or_invalid); at most 50% of the extent is fill code 255 (else mostly_fill); not constant. Per-record decisions go to filtered/<id>/selection.tsv. verify.sh re-decodes all days, re-derives the trimmed rasters column-wise with independent code, byte-compares every sample, checks index rows, sha256, min/max, fill counts, duplicates, global modal share <= 0.80, >= 128 distinct codes, the repository floors and the manifest totals. build.sh first runs a synthetic CDF v2.6 self-test (nested VXR with next chains, pre-allocated VVR blocks, plan convergence, gaps, bad types, truncation, EOF, version, outside-extent violations)."
+
+[[series]]
+id = "rpi_k0_echo_amplitude_u8"
+description = "IMAGE RPI plasmagram echo amplitude of one sounding, trimmed to the sounded frequency x range extent."
+semantic_meaning = "Echo amplitude received by the IMAGE Radio Plasma Imager after each sounder pulse, per (sounding frequency, virtual range) cell, as an 8-bit logarithmic code in units of 3/4 dB nV/m (CDF UNITS '3/4 dBnV/m', VALIDMIN 0, VALIDMAX 254). Rows are the sounding's NumFreqs frequencies (3 kHz-3 MHz programs), columns its NumRanges virtual-range bins (in Earth radii). Code 255 is the CDF FILLVAL (no valid echo measurement for that cell)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Stored upstream as CDF_UINT1 [256][128] row-major per record; bytes are copied unchanged (single-byte elements), only the fill margin outside NumFreqs x NumRanges is removed."
+source_resources = ["rpi_k0_day_segments"]
+source_format = "NASA CDF 2.7 (v2.6 internal layout, big-endian network encoding, uncompressed zVariable VVRs)"
+source_field = "zVariable 'Amplitude' (CDF_UINT1, dims [256,128], DEPEND_1 Frequency, DEPEND_2 Range), trimmed by zVariables 'NumFreqs' (CDF_INT2) and 'NumRanges' (CDF_UINT1)"
+filtered_input_path = "filtered/spdf_image_rpi_k0_plasmagram_echo_amplitude_u8/selection.tsv"
+filtering = "All soundings of the 33 pinned days are decoded; soundings failing the keep rule in processing.deterministic_notes are dropped with the reason recorded in selection.tsv. No sounding program is excluded."
+missing_value_policy = "Outside the NumFreqs x NumRanges extent every byte must equal the fill code 255 (verified; a violation is fatal) and is removed by trimming. Inside the extent, 255 (CDF FILLVAL; VALIDMAX is 254, so 255 is not a saturation code) is kept in place as the source's explicit missing-value sentinel, so the raster geometry is preserved; soundings whose extent is more than 50% fill are dropped (mostly_fill). Rows or columns are never dropped by content. verify.sh applies the same rule."
+conversion = "Walk CDR -> GDR -> zVDR -> VXR tree -> VVR over the local segments; for each record take rows 0..NumFreqs-1 and, in each, columns 0..NumRanges-1; write the bytes frequency-major (row = frequency, column = virtual range) to one .u8 file per sounding named <YYYYMMDD>_r<record>.u8."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 2-D raster, row-major [NumFreqs][NumRanges]"
+sample_geometry = "plasmagram_frequency_by_virtual_range"
+sample_rank = 2
+sample_axes = ["frequency", "virtual_range"]
+natural_record_kind = "one_rpi_plasmagram_sounding"
+sample_count = 20062
+total_size_bytes = 139809953
+output_path = "samples/spdf_image_rpi_k0_plasmagram_echo_amplitude_u8/rpi_k0_echo_amplitude_u8/"
+
+[[series]]
+id = "rpi_k0_frequency_khz_f32"
+description = "Sounding frequency of each amplitude row (auxiliary axis)."
+semantic_meaning = "Frequency in kHz of each of the NumFreqs rows of the matching amplitude raster."
+role = "auxiliary"
+representation_class = "native_numeric"
+representation_notes = "Upstream CDF_REAL4; converted from big-endian to little-endian float32 without rounding."
+source_resources = ["rpi_k0_day_segments"]
+source_format = "NASA CDF 2.7 (v2.6 internal layout, big-endian network encoding, uncompressed zVariable VVRs)"
+source_field = "zVariable 'Frequency' (CDF_REAL4, dims [256], kHz), first NumFreqs values"
+filtered_input_path = "filtered/spdf_image_rpi_k0_plasmagram_echo_amplitude_u8/selection.tsv"
+filtering = "Same kept soundings as the primary series."
+missing_value_policy = "Kept soundings have no Frequency fill (-1e31) or out-of-range value on the extent by construction (axis_fill_or_invalid drops the sounding)."
+conversion = "Take the first NumFreqs Frequency values of the record and write them as little-endian float32, one file per sounding aligned with the amplitude rows."
+numeric_kind = "float"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 array"
+sample_geometry = "plasmagram_frequency_axis"
+sample_rank = 1
+sample_axes = ["frequency"]
+natural_record_kind = "one_rpi_plasmagram_sounding_frequency_axis"
+sample_count = 20062
+total_size_bytes = 9358612
+output_path = "samples/spdf_image_rpi_k0_plasmagram_echo_amplitude_u8/rpi_k0_frequency_khz_f32/"
+
+[[series]]
+id = "rpi_k0_virtual_range_re_f32"
+description = "Virtual range of each amplitude column (auxiliary axis)."
+semantic_meaning = "Virtual range in Earth radii of each of the NumRanges columns of the matching amplitude raster."
+role = "auxiliary"
+representation_class = "native_numeric"
+representation_notes = "Upstream CDF_REAL4; converted from big-endian to little-endian float32 without rounding."
+source_resources = ["rpi_k0_day_segments"]
+source_format = "NASA CDF 2.7 (v2.6 internal layout, big-endian network encoding, uncompressed zVariable VVRs)"
+source_field = "zVariable 'Range' (CDF_REAL4, dims [128], Re), first NumRanges values"
+filtered_input_path = "filtered/spdf_image_rpi_k0_plasmagram_echo_amplitude_u8/selection.tsv"
+filtering = "Same kept soundings as the primary series."
+missing_value_policy = "Kept soundings have no Range fill (-1e31) or out-of-range value on the extent by construction (axis_fill_or_invalid drops the sounding)."
+conversion = "Take the first NumRanges Range values of the record and write them as little-endian float32, one file per sounding aligned with the amplitude columns."
+numeric_kind = "float"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 array"
+sample_geometry = "plasmagram_virtual_range_axis"
+sample_rank = 1
+sample_axes = ["virtual_range"]
+natural_record_kind = "one_rpi_plasmagram_sounding_range_axis"
+sample_count = 20062
+total_size_bytes = 5599972
+output_path = "samples/spdf_image_rpi_k0_plasmagram_echo_amplitude_u8/rpi_k0_virtual_range_re_f32/"

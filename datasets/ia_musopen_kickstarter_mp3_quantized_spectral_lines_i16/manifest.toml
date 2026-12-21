@@ -1,0 +1,101 @@
+manifest_version = 1
+dataset_id = "ia_musopen_kickstarter_mp3_quantized_spectral_lines_i16"
+name = "Musopen Kickstarter MP3 Quantized MDCT Spectral Lines (LAME 3.99.5, 320 kbps, 48 kHz, Channel 0) Int16"
+description = "Huffman-decoded MPEG-1 Layer III quantized spectral lines ix[576] (the signed integers the encoder wrote into the bitstream, before requantization) of channel 0 of 29 complete orchestral and string-quartet tracks from the CC0 Musopen Kickstarter Recordings (one uniform LAME 3.99.5 encode: MPEG-1 Layer III, 320 kbit/s CBR, 48 kHz, joint stereo), one track per sample."
+homepage = "https://archive.org/details/MusopenKickstarterRecordings"
+
+[license]
+name = "Creative Commons Zero 1.0 Universal (public domain dedication)"
+spdx = "CC0-1.0"
+url = "http://creativecommons.org/publicdomain/zero/1.0/"
+citation = "Musopen (Aaron Dunn), Musopen Kickstarter Recordings, Internet Archive item MusopenKickstarterRecordings, https://archive.org/details/MusopenKickstarterRecordings"
+notes = "The Internet Archive item metadata declares licenseurl http://creativecommons.org/publicdomain/zero/1.0/ and was uploaded by aaron@musopen.org (Musopen founder; description: 'Public Domain classical music recorded from Musopen.org ... Project and website by: Aaron Dunn'). download.sh re-checks licenseurl and uploader on every run."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "First-party Internet Archive upload by Musopen; members of the item's single ZIP fetched through the archive.org zip-member endpoint, each checked against the CRC-32 and size in the ZIP central directory."
+usage_notes = "Only codec-internal quantized spectral coefficients of public-domain-dedicated orchestral recordings are emitted; no personal data."
+
+[[origins]]
+id = "internet_archive"
+name = "Internet Archive item MusopenKickstarterRecordings"
+url = "https://archive.org/details/MusopenKickstarterRecordings"
+type = "data_portal"
+notes = "One file 'Musopen DVD.zip' (2,414,587,817 bytes, md5 cf506391f2f3c430102327ea3e6516c1) holding 145 MP3 members."
+
+[[resources]]
+id = "track_mp3"
+origin = "internet_archive"
+url = "https://archive.org/download/MusopenKickstarterRecordings/Musopen%20DVD.zip/{url-encoded member}"
+type = "file"
+version = "Musopen DVD.zip as of 2026-12-21 (zip md5 cf506391f2f3c430102327ea3e6516c1); members pinned in sources.tsv"
+access = "Direct public download through the archive.org zip-member endpoint (no Range support, so each member is fetched whole)."
+size_bytes = 329526693
+sha256 = ""
+local_path = "downloads/ia_musopen_kickstarter_mp3_quantized_spectral_lines_i16/files/{zip_index:03d}.mp3"
+notes = "29 members; sources.tsv pins zip index, member path, size, CRC-32 (from the ZIP central directory), LAME Info frame count and audio start offset. CRC-32 replaces a SHA-256 here."
+
+[[resources]]
+id = "item_metadata"
+origin = "internet_archive"
+url = "https://archive.org/metadata/MusopenKickstarterRecordings"
+type = "api_query_result"
+version = "live"
+access = "Public JSON API."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/ia_musopen_kickstarter_mp3_quantized_spectral_lines_i16/item_metadata.json"
+notes = "License evidence (licenseurl, uploader) and ZIP identity (size, md5); checked by download.sh."
+
+[[resources]]
+id = "zip_central_directory"
+origin = "internet_archive"
+url = "https://archive.org/download/MusopenKickstarterRecordings/Musopen%20DVD.zip"
+type = "other"
+version = "2026-12-21"
+access = "Range requests on the ZIP (last 64 KiB, then member prefixes) used only by discover.sh; not fetched by download.sh."
+size_bytes = 0
+sha256 = ""
+local_path = ""
+notes = "Selection (discover.sh): MP3 members outside 'Goldberg Variations', '(take 1)' dropped, encoder profile exactly LAME 3.99.5 CBR 320 kbit/s 48 kHz joint stereo (87 members; the 26 Schubert piano sonata tracks are 44.1 kHz and excluded), then every member <= 15,000,000 bytes (29 tracks from 17 works)."
+
+[local_paths]
+downloads = "downloads/ia_musopen_kickstarter_mp3_quantized_spectral_lines_i16/"
+filtered = "filtered/ia_musopen_kickstarter_mp3_quantized_spectral_lines_i16/"
+index = "index/ia_musopen_kickstarter_mp3_quantized_spectral_lines_i16/"
+samples = "samples/ia_musopen_kickstarter_mp3_quantized_spectral_lines_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ia_musopen_kickstarter_mp3_quantized_spectral_lines_i16/samples.jsonl"
+summary = "Fetch 29 pinned MP3 members, Huffman-decode every granule of both channels in pure Python with exact part2_3_length bit accounting, and write each track's channel-0 quantized spectral lines (576 per granule, 2 granules per frame) as one raw little-endian int16 sample."
+deterministic_notes = "sources.tsv pins every member (zip index, path, size, CRC-32, Info frame count, audio start). download.sh checks size + CRC-32, item licenseurl/uploader, TSSE 'LAME ... 3.99.5', the LAME3.99r CBR Info tag, the first frame headers and the Info frame count. build.sh runs a synthetic encoder/decoder self-test, then requires every frame to be MPEG-1 Layer III 320 kbit/s 48 kHz joint stereo without CRC or padding, no intensity stereo, main_data_begin consistent (never before stream start, never overlapping the previous frame's granule data), part2 + Huffman bits == part2_3_length for every granule of both channels, no count1 quadruple straddling part2_3_length, big_values <= 288, |ix| <= 8206, audio frames == Info frame count and stream bytes == Info byte count. verify.sh re-derives every sample with an independent decoder (text-bit reservoir, dict prefix search) and requires byte equality, index/manifest consistency, < 80% fill by any value, >= 200 distinct values and some |ix| > 127 per sample."
+
+[[series]]
+id = "mp3_quantized_spectral_lines_ch0_i16"
+description = "Channel-0 quantized MDCT spectral lines ix[576] of every granule of 29 LAME 3.99.5 320 kbit/s 48 kHz joint-stereo MP3 tracks (Musopen orchestral works and string quartets)."
+semantic_meaning = "ix[i] is the signed integer quantization index of MDCT line i of a 576-line granule as written by the encoder (Huffman pair/quadruple value plus linbits escape and sign), before requantization (|ix|^(4/3) * 2^(gain/4)), scalefactor scaling, stereo processing or reordering. Lines are in bitstream order: long-block granules are frequency ordered (line i covers about i * 41.7 Hz at 48 kHz); short-block granules keep the coded scalefactor-band/window interleave; lines above the coded big_values + count1 regions (the rzero tail, roughly above the 20.5 kHz lowpass) are zero. Channel 0 is the left channel in L/R frames and the mid channel in the (rare) M/S frames; mode_extension may toggle per frame."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The integers are the native coded symbols of the MP3 bitstream (ISO/IEC 11172-3 Layer III); decoding the Huffman layer is lossless and no value is rescaled or remapped. Magnitudes range up to 15 + 2^13 - 1 = 8206 by the spec, so int16 is the natural container. Analogous in kind to the accepted JPEG quantized-DCT-coefficient family, but for a psychoacoustic audio codec (576-line MDCT granules)."
+source_resources = ["track_mp3"]
+source_format = "MPEG-1 Audio Layer III bitstream (main data Huffman payload, ISO/IEC 11172-3)"
+source_field = "granule channel-0 quantized spectral values is[576] (big_values pairs + count1 quadruples, rzero lines = 0)"
+filtered_input_path = "filtered/ia_musopen_kickstarter_mp3_quantized_spectral_lines_i16/build_stats.json"
+filtering = "One complete track per sample. The ID3v2 tag (with cover art) and the LAME Info frame (no audio) are skipped; every audio frame contributes its two granules of channel 0, including the encoder-delay priming granules at the start and the padding granules at the end. Channel 1 is decoded only for the bit-accounting check and not emitted (no sibling series)."
+missing_value_policy = "No missing values exist in a valid stream: any profile deviation, desynchronisation, reservoir inconsistency, bit-accounting mismatch, invalid Huffman code, forbidden table, intensity stereo or |ix| > 8206 is fatal for the whole build; nothing is dropped, imputed or padded."
+conversion = "Per frame: read the 32-byte side information; append the frame's 924 main-data bytes to the bit reservoir; granule data starts main_data_begin bytes before them. Per granule/channel: skip part2 scalefactor bits (slen1/slen2 from scalefac_compress; 18/17 x slen1 + 18 x slen2 for short/mixed blocks; long blocks 6,5,5,5 bands with scfsi reuse in granule 1), decode big_values pairs with table_select per region (region1/region2 starts from region0_count/region1_count via the 48 kHz long sfb table, or 36/576 for window-switching granules), linbits escapes for value 15, sign bits; then count1 quadruples (table A/B) until part2_3_length; zero-fill to 576. Write channel 0 as little-endian int16, granules in frame order."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous int16 array"
+sample_geometry = "granule_major_spectral_lines"
+sample_rank = 2
+sample_axes = ["granule", "spectral_line_576"]
+natural_record_kind = "musopen_track_mp3_channel0_quantized_spectrum_sequence"
+sample_count = 29
+total_size_bytes = 776240640
+output_path = "samples/ia_musopen_kickstarter_mp3_quantized_spectral_lines_i16/mp3_quantized_spectral_lines_ch0_i16/"

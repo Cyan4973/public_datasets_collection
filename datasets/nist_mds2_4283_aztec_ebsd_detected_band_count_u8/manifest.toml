@@ -1,0 +1,92 @@
+manifest_version = 1
+dataset_id = "nist_mds2_4283_aztec_ebsd_detected_band_count_u8"
+name = "NIST EBSD Maps with Varying Exposure Times (mds2-4283, Oxford Symmetry S3 + AZtec 6.2): Per-Pixel Number of Kikuchi Bands in the Indexing Solution, UInt8"
+description = "The native uint8 'Bands' raster of each of the 44 standard Oxford AZtec .h5oina EBSD maps in NIST record mds2-4283. Four metallic specimens (L-PBF IN718, L-PBF Maraging Steel 789, HIP'd L-PBF Ti-6Al-4V, rolled SS304) were each mapped 10-12 times over the same region with logarithmically increasing camera exposure time. Per pixel: the number of Kikuchi bands AZtec's Hough detector matched in the indexing solution (6..11 for indexed pixels, with 6 isolated pixels of 5 across the 44 maps; capped at the header's Number Bands Detected = 11), or 0 where no solution was found. One complete map (about 980 x 670 pixels) per sample, row-major as stored."
+homepage = "https://data.nist.gov/od/id/mds2-4283"
+
+[license]
+name = "NIST public data (US Government work, 17 U.S.C. 105)"
+spdx = "LicenseRef-NIST-Open-License"
+url = "https://www.nist.gov/open/license"
+citation = "Gerlt, Austin; Benzing, Jake; Fried, Daniel; Weeks, Dash; Hrabe, Nik (2026), EBSD Maps of Metallic Samples with Varying Exposure Times, Version 1.0.0, National Institute of Standards and Technology, https://doi.org/10.18434/mds2-4283"
+notes = "The NIST RMM record (https://data.nist.gov/rmm/records?@id=ark:/88434/mds2-4283, accessLevel 'public', version 1.0.0) declares license = https://www.nist.gov/open/license, which states: 'Data/works created by NIST employees that are not covered by the Standard Reference Data Act are subject to 17 U.S.C. §105 and generally are not subject to copyright protection within the United States.' The authors are NIST staff (Applied Chemicals and Materials Division, Boulder) plus one Binghamton University co-author; the data are a NIST measurement release, not a Standard Reference Data product. Same grant as the accepted nist_ambench2022_in625_ebsd_dictionary_osm_u8 and nist_mds2_3631 recipes. Cite the DOI above."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NIST Public Data Repository (data.nist.gov), anonymous HTTPS, per-file sha256 pinned from the RMM record. Content is EBSD instrument output of metal specimens."
+usage_notes = "Public US Government scientific data; emitted as decoded per-pixel band counts for numeric compression research."
+
+[[origins]]
+id = "nist_pdr"
+name = "NIST Public Data Repository, mds2-4283"
+url = "https://data.nist.gov/od/id/mds2-4283"
+type = "data_portal"
+notes = "Record ark:/88434/mds2-4283, version 1.0.0, modified 2026-11-04. 44 standard .h5oina maps (755,005,722 bytes) in IN718/, M789/, Ti64/, SS304/; 4 HREBSD duplicates with patterns (12.9-35.4 GB each) in HREBSD/ (not used); README.md/pdf, misc/ plots and helper code, SEM images. Range requests supported."
+
+[[resources]]
+id = "h5oina_maps"
+origin = "nist_pdr"
+url = "https://data.nist.gov/od/ds/ark:/88434/mds2-4283/<specimen>/<map_id>.h5oina"
+type = "file"
+version = "1.0.0 (RMM modified 2026-11-04)"
+access = "Direct anonymous HTTPS download, resumable (curl -C -); 44 files enumerated with size and sha256 in maps.tsv."
+size_bytes = 755005722
+sha256 = "per-file, see maps.tsv"
+local_path = "downloads/nist_mds2_4283_aztec_ebsd_detected_band_count_u8/<specimen>/<map_id>.h5oina"
+notes = "Sizes and sha256 are the RMM record's component checksums. The *.sha256 sidecar files published next to the maps are stale for 37 of the 44 files (they disagree with the RMM record); a full download of M789_T1_3563fps.h5oina hashed to the RMM value 48a75c5a...59cf, so the RMM values are authoritative. Probed layout: HDF5 superblock v0, symbol-table groups, v1 object headers; /1/EBSD/Data/Bands is uint8 rank-1 (X Cells * Y Cells), chunked 20,766 elements x 32 chunks, deflate level 4, no shuffle."
+
+[[resources]]
+id = "readme"
+origin = "nist_pdr"
+url = "https://data.nist.gov/od/ds/ark:/88434/mds2-4283/README.md"
+type = "file"
+version = "1.0.0"
+access = "Direct anonymous HTTPS download."
+size_bytes = 10254
+sha256 = "4da319b80c1a90866c56ea9d951b8162fef6b1b356e0c8f7c620de45f1279031"
+local_path = "downloads/nist_mds2_4283_aztec_ebsd_detected_band_count_u8/README.md"
+notes = "Specimen descriptions, detector/SEM settings (Symmetry S3, AZtec 6.2.9274.7, 30 kV, 6.4 nA, Speed 4 156x128 patterns, Refined Accuracy indexing, 70 deg tilt), exposure-sweep methodology and map dimensions; download.sh requires the four dimension lines and the software version line."
+
+[local_paths]
+downloads = "downloads/nist_mds2_4283_aztec_ebsd_detected_band_count_u8/"
+filtered = "filtered/nist_mds2_4283_aztec_ebsd_detected_band_count_u8/"
+index = "index/nist_mds2_4283_aztec_ebsd_detected_band_count_u8/"
+samples = "samples/nist_mds2_4283_aztec_ebsd_detected_band_count_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nist_mds2_4283_aztec_ebsd_detected_band_count_u8/samples.jsonl"
+summary = "Download the 44 pinned standard .h5oina maps (755 MB), decode /1/EBSD/Data/Bands of each with a pure-stdlib HDF5 reader, and emit each map's uint8 raster unchanged, row-major [y][x], as one sample."
+deterministic_notes = "Scope: all 44 standard maps of the record (IN718 T1-T12, M789 T1-T10, Ti64 T1-T10, SS304 T1-T12), i.e. the full exposure series of all four specimens; the HREBSD duplicates of the longest exposures are excluded (they repeat those maps and carry tens of GB of patterns). Download validation: pinned size, sha256 (RMM) and HDF5 signature per file; README dimension lines. Build (scripts/build_bands.py, after scripts/selftest.py): per map read X Cells/Y Cells (must equal maps.tsv and the README dims), Number Bands Detected (the band cap, 4..20; 11 in probes), Camera Exposure Time, Hit Rate, Hough Resolution; require Bands to be uint8 unsigned of shape (X*Y,), a complete chunk grid, all values <= cap, >= 2 distinct values and >= 0.5% non-zero pixels; require Bands == 0 exactly where Phase == 0 (unindexed), header Hit Rate/100 == non-zero fraction (+-1e-4), and the stored X/Y stage coordinates to be row-major with X fastest. Writes filtered/<id>/map_report.jsonl (histogram, cap, exposure, hit rate, mode fraction per map). Verify (scripts/verify_bands.py): re-hashes every download against maps.tsv, re-reads header cells and cap, walks the Bands chunk index and inflates every chunk with zlib directly (not via the build assembly), compares each chunk byte for byte with the sample (padding excluded), recomputes statistics against the index, re-applies the content policy, and checks floors, the 1 GB cap and this manifest's sample_count/total_size_bytes."
+
+[[series]]
+id = "ebsd_detected_band_count_u8"
+description = "Per-pixel number of Kikuchi bands in the AZtec indexing solution for one complete EBSD map (one specimen at one camera exposure time), [y_cells][x_cells] uint8, row-major as stored."
+semantic_meaning = "For each beam position of the map, the count of Kikuchi diffraction bands that AZtec 6.2's Hough-transform band detector matched to the indexed crystal orientation (Oxford 'Bands' field). Indexed pixels carry 6..11 (6 isolated pixels in all 44 maps carry 5; 11 = the header's Number Bands Detected, i.e. the detector setting's band cap); unindexed pixels carry 0 (this coincides exactly with Phase == 0 and with the header Hit Rate). Short exposures give noisy patterns: few pixels index and those that do match few bands; long exposures give clean patterns, most pixels index and counts shift towards the cap. Counts also dip along grain boundaries and in deformed or martensitic regions. Values are a small-integer ordinal count with spatial structure from the microstructure."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The HDF5 datatype of /1/EBSD/Data/Bands is uint8 (checked per file); bytes are copied unchanged. No rescaling, remapping, cropping or masking."
+source_resources = ["h5oina_maps", "readme"]
+source_format = "Oxford Instruments AZtec 6.2 .h5oina (HDF5, superblock v0, symbol-table groups), one file per EBSD map; Bands dataset chunked with deflate"
+source_field = "/1/EBSD/Data/Bands: uint8[X Cells * Y Cells] number of Kikuchi bands in the indexing solution per beam position (0 = not indexed)"
+filtered_input_path = "filtered/nist_mds2_4283_aztec_ebsd_detected_band_count_u8/map_report.jsonl"
+filtering = "All 44 standard maps, every pixel. Phase, Error, Band Contrast, Band Slope, MAD, Euler and the coordinate arrays are not emitted (Phase and X/Y are read only for consistency checks; Band Contrast/Band Slope are already covered by zenodo_nakhlite_ebsd_band_contrast_slope_u8)."
+missing_value_policy = "No missing values: every pixel carries a count. 0 is AZtec's genuine value for a pixel without an indexing solution (verified to coincide exactly with Phase == 0) and is kept as is, not treated as fill. HDF5 last-chunk padding beyond X*Y is cropped and never emitted. Fatal: size/sha256/signature mismatch, wrong X/Y Cells, non-uint8 Bands, incomplete chunk grid, any value above the header cap, Bands/Phase zero mismatch, Hit Rate mismatch, non-row-major coordinates, a constant map or one with < 0.5% non-zero pixels."
+conversion = "Pure-stdlib HDF5 decode (scripts/h5oina.py): resolve 1/EBSD/Data/Bands through the symbol-table groups, inflate each 20,766-element chunk, crop the padded last chunk, concatenate in index order. The resulting X*Y uint8 bytes are written unchanged as one sample per map in AZtec's stored order (pixel index = y * X Cells + x, X fastest, verified from the X/Y stage coordinates)."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw uint8 array, row-major [y_cells, x_cells]"
+sample_geometry = "ebsd_map_raster"
+sample_rank = 2
+sample_axes = ["y_row", "x_column"]
+natural_record_kind = "ebsd_map_one_specimen_one_exposure"
+sample_count = 44
+total_size_bytes = 28884796
+output_path = "samples/nist_mds2_4283_aztec_ebsd_detected_band_count_u8/ebsd_detected_band_count_u8/"
+measurement_type = "ebsd_detected_band_count"
+instrument_line = "Oxford Instruments Symmetry S3 EBSD detector + AZtec 6.2 Hough band detection on ThermoFisher Scios FIB-SEM (30 kV, 6.4 nA, Speed 4 156x128 patterns)"
+archive_collection = "nist_public_data_repository"

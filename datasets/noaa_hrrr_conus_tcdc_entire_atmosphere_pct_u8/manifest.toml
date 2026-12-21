@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "noaa_hrrr_conus_tcdc_entire_atmosphere_pct_u8"
+name = "NOAA HRRR CONUS Total Cloud Cover (Entire Atmosphere) Analyses, 18 UTC Every 4th Day of 2024, GRIB2 Template 5.3 Integer Percent UInt8"
+description = "Ninety-two complete NOAA High-Resolution Rapid Refresh (HRRR v4, 3 km convection-allowing model) total cloud cover analysis fields for the entire atmospheric column on the 1799 x 1059 Lambert-conformal CONUS grid: 18 UTC cycle, forecast hour 0, every 4th day from 2024-01-01 to 2024-12-30. Each field is range-fetched as its single GRIB2 message ('TCDC:entire atmosphere:anl') and decoded from complex packing with order-2 spatial differencing (data template 5.3, R=0 E=0 D=0) into the stored integer percent codes 0..100, one field per sample."
+homepage = "https://registry.opendata.aws/noaa-hrrr-pds/"
+
+[license]
+name = "NOAA open data (NODD), public, no restrictions; attribution requested"
+spdx = "LicenseRef-NOAA-NODD-Open-Data"
+url = "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/noaa-hrrr-pds.yaml"
+citation = "NOAA / NCEP / Global Systems Laboratory, High-Resolution Rapid Refresh (HRRR) model, via the NOAA Open Data Dissemination program (s3://noaa-hrrr-bdp-pds)."
+notes = "AWS Open Data Registry entry noaa-hrrr-pds.yaml, License field (re-read 2026-12-20 by the scout; same text quoted by the accepted recipe noaa_hrrr_conus_sfc_cape_grib_codes_u16 on 2026-12-16): 'NOAA data disseminated through NODD are open to the public and can be used as desired. NOAA makes data openly available to ensure maximum use of our data, and to spur and encourage exploration and innovation throughout the industry. NOAA requests attribution for the use or dissemination of unaltered NOAA data. However, it is not permissible to state or imply endorsement by or affiliation with NOAA. If you modify NOAA data, you may not state or imply that it is original, unaltered NOAA data.' The separate University of Utah hrrrzarr bucket named in the same entry is not used."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA NODD bucket s3://noaa-hrrr-bdp-pds (us-east-1, not requester-pays), anonymous HTTPS; operational numerical weather prediction output, no personal data."
+usage_notes = "Only the 'TCDC:entire atmosphere:anl' message (one of 170, ~0.9 MB of a ~150 MB file) of 92 t18z wrfsfcf00 files is fetched by HTTP range request; no other fields, cloud layers, cycles or forecast hours."
+
+[[origins]]
+id = "noaa_hrrr_pds"
+name = "NOAA HRRR on AWS Open Data (NODD)"
+url = "https://noaa-hrrr-bdp-pds.s3.amazonaws.com/"
+type = "bucket"
+notes = "Layout hrrr.<yyyymmdd>/conus/hrrr.t<HH>z.wrfsfcf<FF>.grib2 with a wgrib2-style .idx sidecar (message number : byte offset : d=<yyyymmddHH> : variable : level : forecast :). HTTP range requests return 206."
+
+[[resources]]
+id = "hrrr_tcdc_entire_atmosphere_messages"
+origin = "noaa_hrrr_pds"
+url = "https://noaa-hrrr-bdp-pds.s3.amazonaws.com/hrrr.<yyyymmdd>/conus/hrrr.t18z.wrfsfcf00.grib2"
+type = "file"
+version = "HRRR v4 operational, every 4th day 2024-01-01 .. 2024-12-30 (92 days), t18z f00; byte ranges (offset, length) of the 'TCDC:entire atmosphere:anl' message pinned per day in scripts/plan.tsv, resolved 2026-12-20 by discover.sh from the .idx files"
+access = "Anonymous HTTPS range GET (curl -r offset-(offset+length-1), --retry, stall-based abort). Each message must match its pinned length and sha256, start with GRIB, end with 7777, and decode with the pinned layout."
+size_bytes = 83207117
+sha256 = ""
+local_path = "downloads/noaa_hrrr_conus_tcdc_entire_atmosphere_pct_u8/grib/"
+notes = "Message 116 of 170 in the probed files (after TCDC boundary layer, LCDC, MCDC, HCDC; followed by HGT:cloud ceiling), selected by the exact .idx string, never by number. Lengths 689,340 .. 1,082,945 bytes. All 92 grid days were present on 2026-12-20 (no 'missing' rows). Per-message sha256 pinned in scripts/plan.tsv for all 92 messages (3 from authoring probes, which the first full download reproduced; the other 89 pinned from that download's messages.tsv on 2026-12-20). The whole-file S3 ETag does not cover byte ranges."
+
+[[resources]]
+id = "hrrr_idx_sidecars"
+origin = "noaa_hrrr_pds"
+url = "https://noaa-hrrr-bdp-pds.s3.amazonaws.com/hrrr.<yyyymmdd>/conus/hrrr.t18z.wrfsfcf00.grib2.idx"
+type = "file"
+version = "same 92 days"
+access = "Anonymous HTTPS GET; must parse, carry d=<yyyymmdd>18 on every line, contain exactly one 'TCDC:entire atmosphere:anl' line, and reproduce the pinned offset and length."
+size_bytes = 830805
+sha256 = ""
+local_path = "downloads/noaa_hrrr_conus_tcdc_entire_atmosphere_pct_u8/idx/"
+notes = "170 lines each, ~9 KB; 830,805 bytes for the 92 files on 2026-12-20. Not hash-pinned (the pinned offset/length check is the contract)."
+
+[local_paths]
+downloads = "downloads/noaa_hrrr_conus_tcdc_entire_atmosphere_pct_u8/"
+filtered = "filtered/noaa_hrrr_conus_tcdc_entire_atmosphere_pct_u8/"
+index = "index/noaa_hrrr_conus_tcdc_entire_atmosphere_pct_u8/"
+samples = "samples/noaa_hrrr_conus_tcdc_entire_atmosphere_pct_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/noaa_hrrr_conus_tcdc_entire_atmosphere_pct_u8/samples.jsonl"
+summary = "Range-GET the 92 pinned 'TCDC:entire atmosphere:anl' GRIB2 messages, walk sections 0-8 with a pure-stdlib reader, undo template-5.3 complex packing (group references, widths and lengths, MSB-first packed values) and order-2 spatial differencing, and emit the 1,905,141 integer percent codes of each field as one uint8 sample in GRIB scan order. verify.sh re-derives every sample with an independent decoder."
+deterministic_notes = "Pinned date grid (every 4th day from 2024-01-01, 92 days, recomputed independently in verify), cycle t18z, forecast hour 0, and per-day byte ranges in scripts/plan.tsv; each .idx must reproduce the pinned range for the exact 'TCDC:entire atmosphere:anl' string. Every message layout property (centre 7, grid 3.30 1799x1059 with fixed projection and scan 0x40, product 4.0 cat 6 / param 1 / surfaces 10/255, DRS 5.3 with R=0 E=0 D=0, group splitting 1, missing management 0, order 2, 2 extra octets, bitmap 255) is asserted. Group-reference bit count, widths and lengths are read from section 5 per message (9 bits in all probes, not hardcoded). Samples are written in plan (date) order; index rows carry message sha256, sample sha256, R/E/D and per-field histogram summaries. Floor: 92 samples x 1,905,141 values (median 1,905,141)."
+
+[[series]]
+id = "tcdc_entire_atmosphere_pct_u8"
+description = "One complete HRRR CONUS total-cloud-cover (entire atmosphere) analysis field per sample, integer percent 0..100, uint8."
+semantic_meaning = "HRRR v4 analysis (f00, 18 UTC) of total cloud cover of the entire atmospheric column at each 3 km Lambert-conformal grid point, in integer percent (0 = clear sky, 100 = overcast). Physical value = (R + X * 2^E) / 10^D = X %. The fields show bimodal clear/overcast regimes with a continuum of partial cover along frontal, convective and orographic cloud edges."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The codes are the exact integers NOAA stores in the disseminated GRIB2 message: data template 5.3 with fixed R = 0, E = 0, D = 0 (1 % lattice), losslessly compressed by second-order spatial differencing and variable-width group packing. Undoing the packing and differencing recovers the integers exactly; nothing is rescaled or requantized. R, E and D are asserted identical in every message, so all samples share one code lattice. uint8 is the natural container for 0..100."
+source_resources = ["hrrr_tcdc_entire_atmosphere_messages", "hrrr_idx_sidecars"]
+source_format = "WMO GRIB edition 2 message, data representation template 5.3 (complex packing with spatial differencing), NOAA NCEP HRRR wrfsfc file"
+source_field = "'TCDC:entire atmosphere:anl' GRIB2 section 7 template-5.3 decoded integer X (total cloud cover = X %); discipline 0, category 6, number 1, first fixed surface 10 (entire atmosphere), second 255, HRRR CONUS grid 3.30"
+filtered_input_path = "filtered/noaa_hrrr_conus_tcdc_entire_atmosphere_pct_u8/field_stats.tsv"
+filtering = "Only the 'TCDC:entire atmosphere:anl' message of the t18z wrfsfcf00 file on each day of the fixed grid (every 4th day from 2024-01-01, 92 days, all seasons). No other cycles, forecast hours or fields: the boundary-layer, low, middle and high cloud layers and SNOWC are deliberately excluded."
+missing_value_policy = "The message has no bitmap (indicator 255) and missing-value management 0: every grid point carries a code, and 0 (clear) and 100 (overcast) are physical values, kept as stored. A grid day whose file was absent upstream when the plan was pinned is recorded as 'missing' in plan.tsv and dropped, never substituted with another day or cycle (none were missing on 2026-12-20). An invalid or changed message, a field outside 0..100, a field not spanning 0..100, or a field in which one code covers 80% or more of the grid is fatal in build.sh and verify.sh."
+conversion = "Walk GRIB2 sections 0-8 and assert the pinned layout; from section 7 read the sign-magnitude extra descriptors h1, h2, hmin (2 octets each), then NG group references (nbits from section 5, read per message), group widths (+reference) and group lengths (reference + k * increment, last group = true last length; sum asserted = 1,905,141), each array padded to a byte boundary; unpack each group's values MSB-first (width 0 = constant group), add hmin to entries 2.., set entries 0 and 1 to h1 and h2, and integrate X[i] = d[i] + 2 X[i-1] - X[i-2]. Assert 0 <= X <= 100 and write the codes in GRIB scan order as stored (scan mode 0x40: rows south to north, columns west to east, 1059 rows of 1799) as uint8, one raw file per day named <yyyymmdd>.bin."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array, row-major 1059 x 1799"
+sample_geometry = "conus_lambert_conformal_grid_2d"
+sample_rank = 2
+sample_axes = ["lambert_y_south_to_north", "lambert_x_west_to_east"]
+natural_record_kind = "grib2_message_hrrr_conus_total_cloud_cover_analysis_field_one_cycle"
+sample_count = 92
+total_size_bytes = 175272972
+output_path = "samples/noaa_hrrr_conus_tcdc_entire_atmosphere_pct_u8/tcdc_entire_atmosphere_pct_u8/"

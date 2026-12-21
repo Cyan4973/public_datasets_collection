@@ -1,0 +1,64 @@
+# lnresearch_gossip_channel_update_htlc_maximum_msat_u64
+
+- Date: 2026-12-20
+- Status: blocked
+- Candidate dataset: the lnresearch/topology Lightning Network gossip dump `gossip-20230924.gsp.bz2`. The series is the BOLT #7 `channel_update.htlc_maximum_msat` (millisatoshi), native uint64, with one sample per UTC day of the signed timestamp, 2019-2023.
+- Source:
+  - Data: https://storage.googleapis.com/lnresearch/gossip-20230924.gsp.bz2 (3,203,590,306 bytes, sha256 `b6298fea…8e78`, as listed in README.org).
+  - Repository: https://github.com/lnresearch/topology (README.org, LICENSE, the `lntopo` package).
+  - DOI: 10.5281/zenodo.4088530.
+- Why it looked promising:
+  - It is a new source and a new quantity: off-chain payment-channel routing-policy limits. Nothing comparable exists locally or downstream; the nearest families are on-chain blockchain values.
+  - The width is honest: a native wire u64, with 22.3% of values ≥ 2^32 and maxima of 9.9e11 msat.
+  - It is large and diverse: 937 days, 30.4M values and 163,684 distinct values.
+  - Strict v2 rates it OK: the nearest family is sec_fsd preferred-stock shares authorized, at fdist 0.2925, d_bf 0.484 and gap -2.7%.
+- Failure class: rights. No explicit license covers the exact data objects.
+- What happened:
+  - The builder produced a technically clean recipe, and gate.py passes.
+  - Rights fail positive evidence. The only license text is the repository `LICENSE`: "MIT License / Copyright (c) 2020 lnresearch". It is the standard "this software and associated documentation files (the "Software")" grant.
+  - The repository is not data-only:
+    - The repository root holds the `lntopo/` Python package, `setup.py`, `pyproject.toml` and `requirements.txt`.
+    - `setup.py` declares `description='Tools to work with lnresearch/topology datasets'` and `license='MIT'`.
+    - The dumps are hosted separately on GCS. Anonymous listing of the bucket is denied, so no LICENSE beside the objects can be shown.
+  - No statement by the rights holder covers the dumps:
+    - README.org lists the dumps with SHA256s and asks users to cite, but contains no data-license sentence.
+    - DataCite for 10.5281/zenodo.4088530 is `resourceTypeGeneral: Software` with rights "Open Access" only and no license URI.
+    - A GitHub issue/PR search for "license" returns 0 results.
+  - The only "MIT-licensed archive" claim is in Valko & Marx Gómez, Sci. Data 2025 (doi:10.1038/s41597-025-06413-7, PMC12698858): "it is distributed under an MIT license". That is a third-party description, not a grant by the rights holder.
+  - Precedents:
+    - Blocked on the same ground: kubric_movi_optical_flow_u16, deepmind_learning_to_simulate_particles_f32 and camels_cmd_illustristng_lh_mstar_map_f32. CAMELS was blocked today even though its MIT text sits on the dataset's own documentation site.
+    - Accepted recipes with off-GitHub data had explicit statements from the rights holder instead: CacheLib's "These traces are licensed under the same license as CacheLib", and the AWS ODR dataset License field for awsbc.
+- Evidence (judge checks, recorded so a retry need not redo them):
+  - **Mechanics:** gate PASS, no warnings. Values 30,388,687, bytes 243,109,496, 937 samples, median 28,724 values.
+  - **Reproducibility:**
+    - I ran `verify.sh` myself (22:53:39 to 22:58:08, exit 0). The dump sha256 is OK and the self-test passed (2,606 synthetic messages).
+    - The independent bzip2 CLI + per-message re-derivation matches every sample byte, every index field, the ingest stats and the manifest totals.
+    - `build.sh` is local-only.
+  - **Bytes** (8 samples decoded with `struct '<Q'`):
+    - Values are round capacity fractions (990000000, 99000000, 495000000, 1980000000, 4950000000) and implementation caps (4294967295, 16777215000).
+    - 94–99.5% of values are multiples of 1000.
+    - Per day, 6.8–39% of values are ≥ 2^32 and the top value fills 7–17%.
+    - There are no duplicate sample hashes.
+  - **Accounting:** the type-258 count closes exactly. 30,388,687 kept + 757,535 flagless (missing-value policy) + 92,874 in 327 dropped sub-1,000 days = 31,239,096.
+  - **Integrity:** 0 non-mainnet, 0 short and 0 flag-without-field updates.
+  - **Conversion:** the native wire field (bytes 130..138, big-endian) is stored as little-endian uint64. There are no container bytes. Day partitions follow the accepted xatu day-partition precedent.
+  - **Homogeneity:** one quantity, one unit, one network, one message type and one collector stream.
+  - **Volume:** 937 days, per year 141/305/273/127/91 (2019–2023). Collection gaps are an upstream property and are documented.
+  - **Novelty:**
+    - `novelty.py` ran through a `/tmp` wrapper, because the repo tool crashes on an unrelated malformed recipe URL ("Invalid IPv6 URL").
+    - The terms hit only the candidate. Type, instrument and archive give 0/0/0.
+  - **Safety:** no credentials in any script. Pubkeys, signatures and short_channel_ids are never emitted.
+- Logs:
+  - `.data/logs/lnresearch_gossip_channel_update_htlc_maximum_msat_u64/download.latest.log`
+  - `.data/logs/lnresearch_gossip_channel_update_htlc_maximum_msat_u64/build.latest.log`
+  - `.data/logs/lnresearch_gossip_channel_update_htlc_maximum_msat_u64/verify.latest.log`
+  - Judge scratch: `/tmp/autocollect/lnresearch_gossip_channel_update_htlc_maximum_msat_u64/`
+- Decision: blocked. Rights fail positive evidence for the exact data objects. The technical recipe is otherwise acceptable.
+- Retry conditions:
+  - Retry only if the lnresearch/topology maintainers publish an explicit license for the gossip dumps, for example:
+    - a README sentence such as "the datasets are released under MIT/CC-BY/CC0"
+    - a LICENSE beside the GCS objects
+    - a Zenodo/DataCite record with a data-license field
+  - A maintainer policy note ruling that a dataset-publication repository's license covers its linked dumps would also do.
+  - Do not infer rights from the software-worded MIT text, from setup.py, or from third-party papers.
+  - On retry, the recipe can be re-judged unchanged.

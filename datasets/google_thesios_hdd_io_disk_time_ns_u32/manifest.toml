@@ -1,0 +1,104 @@
+manifest_version = 1
+dataset_id = "google_thesios_hdd_io_disk_time_ns_u32"
+name = "Google Thesios Storage-Server HDD I/O Traces (16 TB HDD clusters 1-2): Request File Offset, UInt32"
+description = "One uint32 series from Google's Thesios I/O traces (ASPLOS'24, CC BY 4.0) of single-HDD Google distributed-storage servers, 16 TB HDD clusters cluster1_16TB and cluster2_16TB: file_offset, the byte offset within the local file targeted by every request (reads and writes, cache hits and misses). One sample per whole upstream CSV shard (a time-contiguous ~1/100 slice of a one-day trace, 77,424-177,222 requests per shard in arrival order) for 62 shards: every other day 2024-01-15..2024-03-15 (31 days) x 2 clusters, rotating through shards 00010/00030/00050/00070/00090 of the day. The dataset_id is historical: an earlier disk_time_ns_u32 series (measured HDD read time) was dropped because Strict v2 measured it as a clone of an existing corpus family."
+homepage = "https://github.com/google-research-datasets/thesios"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+evidence_url = "https://storage.googleapis.com/thesios-io-traces/README.md"
+evidence_quote = "## CC-BY License -- This work is licensed under the Creative Commons Attribution 4.0 International License. To view a copy of this license, visit http://creativecommons.org/licenses/by/4.0/ ... (bucket README.md, 4,550 bytes, md5Hash wZ/kqfltoUoZSEqmk0x+cQ==; the same text is in the GitHub repository README). The bucket also holds LICENSE (18,656 bytes, md5Hash Un3GytdyzLGH1b/lr3OCBA==), the full 'Attribution 4.0 International' legal text, next to the data."
+citation = "Phothilimthana, Kadekodi, Ghodrati, Moon, Maas. Thesios: Synthesizing Accurate Counterfactual I/O Traces from I/O Samples. ASPLOS '24. https://doi.org/10.1145/3620666.3651337 . Data: gs://thesios-io-traces (https://github.com/google-research-datasets/thesios)."
+notes = "download.sh re-fetches README.md and LICENSE from the bucket on every run and fails if the CC-BY notice, the CC BY 4.0 legal title, or the listing of file_offset (and disk_time) under the collected (not synthesized) fields disappear. Attribution: cite the ASPLOS'24 paper. Only file_offset is emitted."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Google Research public GCS bucket thesios-io-traces (anonymous JSON listing and GET; README says 'You can use gcloud, wget, curl ... to download files'). No mirrors."
+usage_notes = "Only file_offset is emitted. Filenames and application owners are already hashed by the publisher and are not written. The synthesized fields simulated_disk_start_time and simulated_latency are never used; the size columns (request/disk/response_io_size_bytes) and disk_time are not emitted. The dataset_id is historical: an earlier disk_time_ns_u32 series (measured HDD read time) was dropped because Strict v2 measured it as a clone of an existing corpus family."
+
+[[origins]]
+id = "thesios_gcs"
+name = "Google Thesios I/O traces GCS bucket"
+url = "https://storage.googleapis.com/storage/v1/b/thesios-io-traces/o?delimiter=/"
+type = "bucket"
+version = "objects uploaded 2024-04-29 (generations 17144...); traces 2024-01-15..2024-03-15"
+notes = "Prefixes cluster1_16TB/, cluster2_16TB/, cluster3_18TB/, each 61 day folders x 100 CSV shards (data-000NN-of-00100), storage class NEARLINE. cluster3_18TB (a different disk type) is deliberately excluded."
+
+[[resources]]
+id = "thesios_readme"
+origin = "thesios_gcs"
+url = "https://storage.googleapis.com/thesios-io-traces/README.md"
+type = "file"
+version = "generation 1714416312179469"
+access = "Direct public download; content-checked (CC-BY notice, field table, disk_time/file_offset among collected fields)."
+size_bytes = 4550
+sha256 = ""
+local_path = "downloads/google_thesios_hdd_io_disk_time_ns_u32/README.md"
+notes = "GCS md5Hash wZ/kqfltoUoZSEqmk0x+cQ== at probe time (2026-12-21); content-checked rather than hash-pinned."
+
+[[resources]]
+id = "thesios_license"
+origin = "thesios_gcs"
+url = "https://storage.googleapis.com/thesios-io-traces/LICENSE"
+type = "file"
+version = "generation 1710786645111084"
+access = "Direct public download; must begin 'Attribution 4.0 International' and contain the CC BY 4.0 public license title."
+size_bytes = 18656
+sha256 = ""
+local_path = "downloads/google_thesios_hdd_io_disk_time_ns_u32/LICENSE"
+notes = "GCS md5Hash Un3GytdyzLGH1b/lr3OCBA== at probe time; content-checked."
+
+[[resources]]
+id = "trace_shards"
+origin = "thesios_gcs"
+url = "https://storage.googleapis.com/thesios-io-traces/{cluster1_16TB,cluster2_16TB}/{yyyymmdd}/data-000NN-of-00100"
+type = "shard"
+version = "per-object generation pinned in scripts/shards.tsv"
+access = "62 whole-object GETs (curl -C - resume, stall detection, x-goog-if-generation-match on the pinned generation); each accepted only if size and GCS md5Hash match scripts/shards.tsv, the 17-column header is exact and every row parses."
+size_bytes = 1908272966
+sha256 = ""
+local_path = "downloads/google_thesios_hdd_io_disk_time_ns_u32/shards/"
+notes = "scripts/shards.tsv was produced by discover.sh from the anonymous GCS JSON listing: days 2024-01-15 + 2k (k = 0..30, every other day through 2024-03-15), shard index 10 + 20*(k mod 5), both 16 TB clusters. Whole upstream shards only; nothing is byte-range-cut or concatenated."
+
+[local_paths]
+downloads = "downloads/google_thesios_hdd_io_disk_time_ns_u32/"
+filtered = "filtered/google_thesios_hdd_io_disk_time_ns_u32/"
+index = "index/google_thesios_hdd_io_disk_time_ns_u32/"
+samples = "samples/google_thesios_hdd_io_disk_time_ns_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/google_thesios_hdd_io_disk_time_ns_u32/samples.jsonl"
+summary = "Fetch 62 pinned whole Thesios CSV shards (16 TB HDD clusters 1 and 2, every other day), and write per shard one uint32 sample of request file offsets (all rows), in upstream arrival order. The dataset_id is historical: an earlier disk_time_ns_u32 series (measured HDD read time) was dropped because Strict v2 measured it as a clone of an existing corpus family."
+deterministic_notes = "Inputs pinned by GCS generation, size and md5Hash (scripts/shards.tsv); download and build both run scripts/check_shard.py (size, md5, exact header, 17 fields per row, decimal file_offset, disk_time matching [0-9]+.[0-9]{1,9}). scripts/build_samples.py uses csv.reader, keeps every file_offset, fails on any value > 2^32-1, removes any stale disk_time_ns_u32 sample directory, and packs with array('I') (byteswapped on big-endian hosts). As a non-emitted input-integrity check it still parses disk_time exactly (int(sec)*10**9 + int(frac.ljust(9,'0'))) and requires that nonzero disk_time coincides with op_type=READ and cache_hit=0 (mismatch tolerance 0.01% of rows; realized 0). Index rows (62) carry cluster/day/shard/source object, source row count, min/max (from stored uint32), distinct count, mode value/share, zero count, counts above 65535 and 2^24, sha256. scripts/verify_samples.py re-derives every sample with a separate parser (bytes split on ',', struct '<I'), requires byte equality and matching index fields, >= 1,000 values, >= 256 distinct, mode share <= 0.5 and at least one value above 65535 per sample, no stray files or sample directories (a leftover disk_time_ns_u32 directory fails), repository floors, and manifest series set, sample_count and total_size_bytes."
+
+[[series]]
+id = "file_offset_u32"
+description = "Byte offset within the targeted local file of every I/O request (reads and writes) in one Thesios shard, in request arrival order."
+semantic_meaning = "file_offset: byte offset of the request within the storage server's local (hashed-name) file, a collected field. Measured over all 62 samples (7,620,453 values): zero share 9.34% (file-start requests); 18.4% equal to the preceding value; 28.1% nonzero multiples of 1,050,624 B (a 1 MiB + 2 KiB chunk lattice); 39.3% 4 KiB-aligned (zeros included); 89.8% above 65535; 0.52% above 2^24; max 267,909,120."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Decimal integer in the CSV stored unchanged as uint32; build and verify fail if any offset exceeds 2^32-1 (local files above 4 GiB)."
+source_resources = ["trace_shards"]
+source_format = "CSV with header, 17 columns (filename,file_offset,application,c_time,io_zone,redundancy_type,op_type,service_class,from_flash_cache,cache_hit,request_io_size_bytes,disk_io_size_bytes,response_io_size_bytes,start_time,disk_time,simulated_disk_start_time,simulated_latency), rows in start_time order"
+source_field = "file_offset (column 2, index 1)"
+filtered_input_path = "filtered/google_thesios_hdd_io_disk_time_ns_u32/ingest_stats.json"
+filtering = "All 62 pinned shards, every row (reads and writes, cache hits and misses), in file order."
+missing_value_policy = "No missing values observed; 0 is a legal offset and is kept. Non-decimal values, field counts other than 17, or offsets above 2^32-1 are fatal."
+conversion = "int(file_offset) -> raw little-endian uint32, rows in file order; one file per shard: samples/<id>/file_offset_u32/<cluster>_<yyyymmdd>_<shard>.u32."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "one_value_per_io_request"
+sample_rank = 1
+sample_axes = ["io_request_in_arrival_order"]
+natural_record_kind = "thesios_storage_server_trace_csv_shard"
+sample_count = 62
+total_size_bytes = 30481812
+output_path = "samples/google_thesios_hdd_io_disk_time_ns_u32/file_offset_u32/"

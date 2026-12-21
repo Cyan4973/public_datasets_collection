@@ -1,0 +1,115 @@
+manifest_version = 1
+dataset_id = "usda_rma_sobcov_county_crop_coverage_liability_usd_u32"
+name = "USDA RMA Federal Crop Insurance Summary of Business by State/County/Crop/Coverage Level: Liability (UInt32) and Indemnity (Int32), Commodity Years 1989-2025"
+description = "Insured liability and indemnity in whole US dollars for every published line of the USDA Risk Management Agency 'Summary of Business, State/County/Crop with Coverage Level' files. One line is one state x county x crop x insurance plan x coverage category x delivery type x coverage level. One commodity-year archive per sample, 1989-2025, in published row order."
+homepage = "https://www.rma.usda.gov/tools-reports/summary-of-business/state-county-crop-summary-business"
+
+[license]
+name = "US Government work, public domain (17 U.S.C. 105)"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.rma.usda.gov/tools-reports/summary-of-business/state-county-crop-summary-business"
+citation = "USDA Risk Management Agency, Summary of Business, State/County/Crop with Coverage Level (sobcov_YYYY), https://pubfs-rma.fpac.usda.gov/pub/Web_Data_Files/Summary_of_Business/state_county_crop/"
+notes = "A US federal agency (USDA RMA) publishes these files as open anonymous downloads, linked from its official .gov Summary of Business page. Works of the US federal government carry no copyright under 17 U.S.C. 105. RMA does not publish a separate license sentence for these files, so the rights basis is the statute, as for the accepted usda_fgis_export_grain_lot_weight_lb_u32 recipe."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official RMA downloads fetched directly from pubfs-rma.fpac.usda.gov. Rows are program aggregates by county, crop, plan and coverage level, not individual policyholders. Only the Liability Amount and Indemnity Amount columns are emitted."
+usage_notes = "RMA republishes the recent commodity years weekly while claims settle (2022 was re-posted on 2026-12-07; 2023-2025 on 2026-12-14). It also re-posts older years occasionally (1989, 2019 and 2020 on 2025-05-23; 2021 on 2025-11-24). The recipe pins byte size (checked by a HEAD request before transfer) and SHA-256 for every archive, and fails on drift. Commodity years 2026 and 2027 are in progress and are excluded."
+
+[[origins]]
+id = "rma_sob_state_county_crop"
+name = "USDA RMA Summary of Business, State/County/Crop"
+url = "https://pubfs-rma.fpac.usda.gov/pub/Web_Data_Files/Summary_of_Business/state_county_crop/"
+type = "data_portal"
+notes = "Apache directory listing with sobcov_1989.zip .. sobcov_2027.zip, sobtpu_1999..2027.zip and the layout documents. It is linked from the RMA 'State/County/Crop Summary of Business' page."
+
+[[resources]]
+id = "sobcov_1989_2025"
+origin = "rma_sob_state_county_crop"
+url = "https://pubfs-rma.fpac.usda.gov/pub/Web_Data_Files/Summary_of_Business/state_county_crop/sobcov_{1989..2025}.zip"
+type = "archive"
+version = "RMA publication as observed 2026-12-21 (Last-Modified per file in resources.tsv: 1990-2018 2025-04-09, 1989/2019/2020 2025-05-23, 2021 2025-11-24, 2022 2026-12-07, 2023-2025 2026-12-14)"
+access = "Direct public anonymous HTTPS download of 37 ZIP archives (Range supported). Exact names, byte sizes, Last-Modified and ETag are pinned in resources.tsv, SHA-256 digests in checksums.sha256."
+size_bytes = 80001729
+sha256 = "see checksums.sha256 (one digest per archive)"
+local_path = "downloads/usda_rma_sobcov_county_crop_coverage_liability_usd_u32/"
+notes = "Each ZIP holds exactly one deflated text member, named sobcovYY.txt for 1989-2015 and sobcov_YYYY.txt for 2016 on (checked). Members are 7.7 MB (1989) to 28.5 MB (2025) uncompressed. The text is pipe-delimited, CRLF, with no header row and 28 fields per row in every year. The layout is documented in SOB_State_County_Crop_with_Coverage_Level_1989_Forward.pdf (dated 5/28/2026)."
+
+[[resources]]
+id = "sobcov_layout_pdf"
+origin = "rma_sob_state_county_crop"
+url = "https://pubfs-rma.fpac.usda.gov/pub/Web_Data_Files/Summary_of_Business/state_county_crop/SOB_State_County_Crop_with_Coverage_Level_1989_Forward.pdf"
+type = "file"
+version = "5/28/2026 (Last-Modified 2026-06-01)"
+access = "Documentation only; not downloaded by download.sh."
+size_bytes = 84719
+sha256 = ""
+local_path = ""
+notes = "The record layout: element 21 is 'Liability Amount ($) 9(15): The maximum dollar amount of insurance for this crop unit line item' and element 27 is 'Indemnity Amount ($) S9(15): The total amount of the loss.'"
+
+[local_paths]
+downloads = "downloads/usda_rma_sobcov_county_crop_coverage_liability_usd_u32/"
+filtered = "filtered/usda_rma_sobcov_county_crop_coverage_liability_usd_u32/"
+index = "index/usda_rma_sobcov_county_crop_coverage_liability_usd_u32/"
+samples = "samples/usda_rma_sobcov_county_crop_coverage_liability_usd_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/usda_rma_sobcov_county_crop_coverage_liability_usd_u32/samples.jsonl"
+summary = "Download the 37 pinned sobcov_YYYY.zip archives (1989-2025). Decode the single pipe-delimited member of each and emit fields 21 (Liability Amount) as little-endian uint32 and 27 (Indemnity Amount) as little-endian int32 for every row in published order (except 45 blank-liability placeholder rows, which are skipped from the liability series only), one sample per commodity-year archive and series."
+deterministic_notes = "Pinned file list, sizes, Last-Modified, ETag and SHA-256. download.sh rejects size drift (HEAD before transfer), SHA-256 drift, non-ZIP payloads, unexpected member names, CRC errors, rows without 28 fields, Commodity Year different from the archive year, and non-integer liability or indemnity. build.sh (zipfile + str.split) and verify.sh (own ZIP central-directory reader + raw zlib + CRC + one anchored bytes regex) apply the same policy: every row is kept except the 45 blank-liability placeholder rows (blank Liability and Total Premium, indemnity 0; at most 10 per file, skipped from the liability series only), and any malformed value or out-of-range value (liability outside 0..2^32-1, indemnity outside int32) is fatal. verify.sh compares sample bytes, sha256, min, max, zero count and distinct count. For liability it rejects samples with fewer than 1,000 distinct non-zero values, max below 2^24, under 10% of values above 65535, or one value covering 60% or more. For indemnity it rejects samples with fewer than 500 distinct non-zero values, max |v| below 2^20, or one value covering 90% or more. It also checks manifest totals and the repository floors. Per-year statistics are written to filtered/<id>/ingest_stats.json."
+
+[[series]]
+id = "usda_rma_sobcov_county_crop_coverage_liability_usd_u32"
+description = "Federal crop insurance liability in whole USD for each state/county/crop/plan/coverage-category/delivery-type/coverage-level line, one commodity year per sample."
+semantic_meaning = "Liability Amount ($), layout element 21: 'The maximum dollar amount of insurance for this crop unit line item', summed by RMA over all policies in the line. Values are heavy-tailed, from 0 to hundreds of millions of dollars for large Corn Belt corn and soybean lines. Exact zeros (about 22-33% of rows in the 1990 and 2025 probes) are lines with policies sold but no premium-earning acreage, and are kept."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native non-negative whole-dollar integers (layout 9(15)), stored unchanged as uint32 after an explicit range check. In the realized output, 27-49% of values per year are above 65535. Yearly maxima run from 34.2 M (1990) to 382.1 M (2021), so the upper bytes of uint32 are used, with headroom below 2^32 (4.29e9). Premium, subsidy, acreage and count columns are other quantities and are not emitted."
+source_resources = ["sobcov_1989_2025"]
+source_format = "RMA Summary of Business sobcov pipe-delimited text (28 fields, CRLF, no header) inside a single-member ZIP"
+source_field = "Liability Amount ($) (element 21, zero-based field 20)"
+filtered_input_path = "filtered/usda_rma_sobcov_county_crop_coverage_liability_usd_u32/ingest_stats.json"
+filtering = "Every row of every pinned archive is kept (all states, counties including the 'All Other Counties' 999 lines, crops, insurance plans, coverage categories, delivery types and coverage levels), except 45 of 4,011,941 rows (1-6 per year, only in 2011-2025): RMA 'Not Reported' placeholder lines (nursery, clams, All Other Crops) whose Liability and Total Premium fields are blank and whose indemnity is 0. Those rows are skipped from this series only; the per-file count is recorded as rows_skipped_blank in the index. Commodity years 2026 and 2027 are not downloaded."
+missing_value_policy = "Blank liability is accepted only on placeholder rows whose Total Premium (element 22) is also blank and whose Indemnity is 0. Those rows are skipped, not zero-filled: at most 10 per file and 100 overall, none before 2011 (verify.sh enforces this). The realized total is 45. Any other blank, a non-digit, negative or >= 2^32 liability, a row whose field count is not 28, or a Commodity Year different from the archive year is fatal. Zeros are genuine values, kept and counted per year in the index (zero_count) and ingest_stats.json. No sentinel values appear in the output."
+conversion = "Inflate the single ZIP member, decode it as latin-1, split rows on LF and strip CR. Split fields on '|', strip field 21, parse it as a decimal integer, assert 0 <= v <= 2^32-1, and append it as little-endian uint32 in published row order. One sample per commodity-year archive, named sobcov_YYYY.u32le.bin. Years are never concatenated."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "summary_of_business_lines_in_published_row_order"
+sample_rank = 1
+sample_axes = ["state_county_crop_plan_coverage_line"]
+natural_record_kind = "rma_sobcov_commodity_year_file"
+sample_count = 37
+total_size_bytes = 16047584
+output_path = "samples/usda_rma_sobcov_county_crop_coverage_liability_usd_u32/usda_rma_sobcov_county_crop_coverage_liability_usd_u32/"
+
+[[series]]
+id = "usda_rma_sobcov_county_crop_indemnity_usd_i32"
+description = "Federal crop insurance indemnity (loss paid) in whole USD for the same lines, one commodity year per sample."
+semantic_meaning = "Indemnity Amount ($), layout element 27: 'The total amount of the loss', summed by RMA over all policies in the line. Values are signed (S9(15)): small negative values are net claim reversals. The series is zero-inflated (about 50% of rows in 1990 and 63% in a 2023 probe are 0, meaning no loss) and heavy-tailed up to tens of millions. It is a distinct quantity from liability (loss experience, not insured exposure)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native signed whole-dollar integers stored unchanged as int32 after an explicit range check. Zeros and negative values are kept."
+source_resources = ["sobcov_1989_2025"]
+source_format = "RMA Summary of Business sobcov pipe-delimited text (28 fields, CRLF, no header) inside a single-member ZIP"
+source_field = "Indemnity Amount ($) (element 27, zero-based field 26)"
+filtered_input_path = "filtered/usda_rma_sobcov_county_crop_coverage_liability_usd_u32/ingest_stats.json"
+filtering = "Every row of every pinned archive, in published order (4,011,941 values). This includes the 45 placeholder rows skipped from the liability series, which carry a valid indemnity of 0 here."
+missing_value_policy = "No indemnity value is blank in any pinned file. A blank or non-integer indemnity, or a value outside int32, is fatal. Zeros and negative values are genuine values, kept and counted. No sentinel values appear in the output."
+conversion = "Same decode as the liability series. Strip field 27, parse it as an optionally negative decimal integer, assert -2^31 <= v <= 2^31-1, and append it as little-endian int32 in published row order. One sample per commodity-year archive, named sobcov_YYYY.i32le.bin."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian int32 array"
+sample_geometry = "summary_of_business_lines_in_published_row_order"
+sample_rank = 1
+sample_axes = ["state_county_crop_plan_coverage_line"]
+natural_record_kind = "rma_sobcov_commodity_year_file"
+sample_count = 37
+total_size_bytes = 16047764
+output_path = "samples/usda_rma_sobcov_county_crop_coverage_liability_usd_u32/usda_rma_sobcov_county_crop_indemnity_usd_i32/"

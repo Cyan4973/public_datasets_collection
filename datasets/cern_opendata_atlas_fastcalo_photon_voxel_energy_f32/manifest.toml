@@ -1,0 +1,92 @@
+manifest_version = 1
+dataset_id = "cern_opendata_atlas_fastcalo_photon_voxel_energy_f32"
+name = "ATLAS Fast-Calorimeter-Simulation Photon Showers, Regular Voxelization (CERN Open Data 93941), Per-Shower Voxel Energies Float32"
+description = "Geant4 full-simulation single-photon showers in the ATLAS LAr barrel (plus presampler and first Tile layer), re-voxelized on the 2025 'regular' alpha x radius scheme: one shower per sample, 5 layers x 336 voxels = 1,680 native little-endian float32 normalised voxel energies, from row block 0 (showers 0..15831) of the validation file regular_dataset_full_val.hdf5."
+homepage = "https://opendata.cern.ch/record/93941"
+
+[license]
+name = "Creative Commons CC0 1.0 Universal (CERN Open Data Portal waiver)"
+spdx = "CC0-1.0"
+url = "https://opendata.cern.ch/docs/terms-of-use"
+citation = "ATLAS Collaboration, 'Photon showers in the ATLAS fast calorimeter simulation: A voxelized dataset with minimized information loss and improved ML models', CERN Open Data Portal (2025), DOI 10.7483/OPENDATA.ATLAS.8CT0.8CWA; and the accompanying PUB-NOTE ATL-SOFT-PUB-2025-003."
+notes = "Portal terms of use: 'All metadata and datasets in the CERN Open Data Portal are made available under the terms of the CC0 waiver.' Record 93941 is typed Dataset/Simulated and has no record-level license field, so the portal-wide dataset waiver applies. Record usage field: 'If this dataset is used in a publication, please cite this dataset record along with the accompanying PUB-NOTE ATL-SOFT-PUB-2025-003.'"
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official CERN Open Data Portal file (EOS public storage via the opendata.cern.ch HTTP gateway); Monte Carlo simulation of single photons, no human data."
+usage_notes = "Simulated detector energy deposits only; public CC0 dataset."
+
+[[origins]]
+id = "cern_opendata_93941"
+name = "CERN Open Data Portal record 93941 (ATLAS voxelization_3761)"
+url = "https://opendata.cern.ch/record/93941"
+type = "data_portal"
+notes = "Record API https://opendata.cern.ch/api/records/93941 lists four HDF5 files (default/regular x trn/val, 26.0 GB); only regular_dataset_full_val.hdf5 is used."
+
+[[resources]]
+id = "record_json"
+origin = "cern_opendata_93941"
+url = "https://opendata.cern.ch/api/records/93941"
+type = "api_query_result"
+version = "recid 93941, DOI 10.7483/OPENDATA.ATLAS.8CT0.8CWA"
+access = "Public anonymous JSON API."
+size_bytes = 0
+local_path = "downloads/cern_opendata_atlas_fastcalo_photon_voxel_energy_f32/record.json"
+notes = "Validated for recid, DOI, Dataset type, and the target file's size 9,098,336,249 and checksum adler32:e51b16d7."
+
+[[resources]]
+id = "regular_val_hdf5_ranges"
+origin = "cern_opendata_93941"
+url = "https://opendata.cern.ch/eos/opendata/atlas/software-2025/voxelization_3761/regular_dataset_full_val.hdf5"
+type = "other"
+version = "adler32:e51b16d7, last-modified 2025-11-14"
+access = "Public anonymous HTTP Range requests (206, Content-Range total 9,098,336,249). The full 9.1 GB file is never fetched."
+size_bytes = 9098336249
+local_path = "downloads/cern_opendata_atlas_fastcalo_photon_voxel_energy_f32/"
+notes = "Fetched: ~107 KB of 4 KiB metadata nodes (superblock, root symbol table, object headers, v1 chunk B-tree nodes) plus 6 coalesced ranges totalling 36,003,982 bytes that hold the 562 DEFLATE chunks of row block 0 (560 energy_layer_* column-strip chunks of 15,832 x 3 float32 and 2 incident_energy chunks of 7,916 float64). Chunk plan pinned: 35,977,822 compressed bytes, sha256 ea9ce788f3488bd9d10f1bc3f6ee8fd165152bd4c06a2b591b0c5610cad28933."
+
+[local_paths]
+downloads = "downloads/cern_opendata_atlas_fastcalo_photon_voxel_energy_f32/"
+filtered = "filtered/cern_opendata_atlas_fastcalo_photon_voxel_energy_f32/"
+index = "index/cern_opendata_atlas_fastcalo_photon_voxel_energy_f32/"
+samples = "samples/cern_opendata_atlas_fastcalo_photon_voxel_energy_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/cern_opendata_atlas_fastcalo_photon_voxel_energy_f32/samples.jsonl"
+summary = "Walk the HDF5 v0 metadata with small range fetches, fetch only the compressed chunks of row block 0 of the five energy_layer_* datasets, inflate them locally, transpose the 15,832 x 3 column strips back into per-shower rows, and write each shower's 1,680 float32 voxel energies in layer order 0, 1, 2, 3, 12."
+deterministic_notes = "Pinned: record identity, file size and adler32 string, root-group membership (27 links), datatypes (H5T_IEEE_F32LE / F64LE), shapes [4052848, 336], chunk shape [15832, 3], DEFLATE-9-only filter pipeline, the 562-chunk grid, total compressed bytes and the chunk-plan sha256. Every range is checked against its Content-Range header and length; every chunk must inflate to exactly 189,984 (or 63,328) bytes. build.sh uses array extended-slice transposition; verify.sh re-derives every shower with an independent per-row byte-copy transposition, compares sample bytes, index rows and ingest stats, and rejects non-finite values, constant showers, >1% duplicate showers and >=95% zero output. Index min/max come from the stored float32 values."
+
+[[series]]
+id = "atlas_photon_shower_voxel_energy_fraction_f32"
+description = "Per-voxel deposited energy of one Geant4-simulated photon shower in the ATLAS calorimeter, regular alpha x radius voxelization, 5 layers x 336 voxels."
+semantic_meaning = "Normalised energy deposited in each of the 1,680 voxels of one single-photon shower (sampling layers 0 presampler barrel, 1-3 EM barrel, 12 first Tile barrel layer; 336 alpha x radius voxels per layer in source column order). The values are dimensionless: the per-shower voxel sum is close to 1 independent of the incident energy (256 MeV to 4.2 TeV), i.e. fractions of the shower's deposited energy."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The HDF5 datasets store little-endian IEEE-754 float32. Words are copied bit-for-bit (no float64 round trip); only the chunk transposition back to row order is performed."
+source_resources = ["regular_val_hdf5_ranges"]
+source_format = "HDF5 v0 superblock file, chunked DEFLATE float32 datasets [4052848, 336]"
+source_field = "Root datasets energy_layer_0, energy_layer_1, energy_layer_2, energy_layer_3, energy_layer_12; one row (shower) of each"
+filtered_input_path = "filtered/cern_opendata_atlas_fastcalo_photon_voxel_energy_f32/ingest_stats.json"
+filtering = "Rows 0..15831 (HDF5 row block 0 of 256; rows are shuffled in incident energy upstream). All five layers kept for every shower. Not used: the default_* binning files, the trn split, center_eta, bin geometry arrays, and all later rows. incident_energy (float64 MeV) is read only to annotate index rows."
+missing_value_policy = "No voxel is dropped, imputed or clipped. Exact zeros are real empty voxels and are kept. Non-finite values, constant showers, chunk decode failures, layout/plan changes, or missing ranges are fatal. Negative values would be kept and counted in ingest stats (none seen at probe time)."
+conversion = "Inflate each 15,832 x 3 float32 column-strip chunk, place it at its column offset in a per-layer row-major [15832, 336] matrix, then write each shower's five 336-value layer rows back to back in layer order (0, 1, 2, 3, 12) as 1,680 little-endian float32."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 voxel-energy array"
+sample_geometry = "calorimeter_shower_voxels_layer_major"
+sample_rank = 2
+sample_shape = [5, 336]
+sample_axes = ["calorimeter_layer_0_1_2_3_12", "voxel_source_order"]
+natural_record_kind = "geant4_single_photon_calorimeter_shower"
+measurement_type = "sim_calorimeter_shower"
+instrument_line = "ATLAS LAr barrel Geant4 full simulation, AtlFast3 photon re-voxelization (regular alpha x radius binning, ATL-SOFT-PUB-2025-003)"
+archive_collection = "cern_open_data_portal"
+sample_count = 15832
+total_size_bytes = 106391040
+output_path = "samples/cern_opendata_atlas_fastcalo_photon_voxel_energy_f32/atlas_photon_shower_voxel_energy_fraction_f32/"

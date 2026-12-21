@@ -1,0 +1,101 @@
+manifest_version = 1
+dataset_id = "janelia_mouselight_wholebrain_2p_lowres_volume_u16"
+name = "Janelia MouseLight Whole-Brain Serial Two-Photon Low-Resolution Volumes (Channel 0) UInt16"
+description = "Ten complete whole mouse-brain fluorescence volumes from the Janelia MouseLight serial two-photon tomography pipeline, one per brain: the channel-0 low-resolution Horta octree rendering (images/<date>/default.0.tif, about 19 x 19 x 65 um voxels), decoded from multi-page uncompressed 16-bit TIFF into native little-endian uint16 z/y/x volumes. All ten brains come from one acquisition and rendering era (2018-04 to 2021-06)."
+homepage = "https://registry.opendata.aws/janelia-mouselight/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Janelia Research Campus MouseLight Project. Mouse Brain Anatomy: MouseLight Imagery, AWS Open Data Registry (arn:aws:s3:::janelia-mouselight-imagery). Associated publication: Winnubst J, et al. (2019) Reconstruction of 1,000 Projection Neurons Reveals New Cell Types and Organization of Long-Range Connectivity in the Mouse Brain. Cell 179(1):268-281."
+notes = "The AWS Open Data Registry entry (awslabs/open-data-registry datasets/janelia-mouselight.yaml) declares License: \"[Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/)\" for the bucket resource arn:aws:s3:::janelia-mouselight-imagery, which holds the imagery and the annotations. download.sh fetches the YAML and fails if the bucket ARN or that license line disappears. Preserve Janelia MouseLight attribution."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Janelia MouseLight AWS Open Data bucket, read anonymously over HTTPS; no mirrors. Cleared mouse brains with sparse viral labelling; no human data."
+usage_notes = "Only channel-0 voxel intensities are emitted. default.1.tif (second fluorophore channel), KTX tiles, tilebase caches, transforms, tracings and registration products are not downloaded."
+
+[[origins]]
+id = "janelia_mouselight_aws"
+name = "Janelia MouseLight Imagery (AWS Open Data)"
+url = "https://registry.opendata.aws/janelia-mouselight/"
+type = "bucket"
+notes = "Anonymous S3 bucket janelia-mouselight-imagery (us-east-1). The bucket README describes images/<date>/ as one brain each and default.0.tif as 'a TIFF format file containing single channel of entire image in low resolution used for 2-D viewer'."
+
+[[resources]]
+id = "registry_yaml"
+origin = "janelia_mouselight_aws"
+url = "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/janelia-mouselight.yaml"
+type = "file"
+version = "fetched at download time"
+access = "Anonymous HTTPS; must reference the bucket ARN and the CC BY 4.0 license line."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/janelia_mouselight_wholebrain_2p_lowres_volume_u16/janelia-mouselight.yaml"
+notes = "License evidence only; not used to build samples."
+
+[[resources]]
+id = "bucket_readme"
+origin = "janelia_mouselight_aws"
+url = "https://janelia-mouselight-imagery.s3.amazonaws.com/README.md"
+type = "file"
+version = "fetched at download time"
+access = "Anonymous HTTPS; must document default.0.tif."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/janelia_mouselight_wholebrain_2p_lowres_volume_u16/bucket_README.md"
+notes = "Format documentation only; not used to build samples."
+
+[[resources]]
+id = "default0_tif_selection"
+origin = "janelia_mouselight_aws"
+url = "https://janelia-mouselight-imagery.s3.amazonaws.com/images/"
+type = "file"
+version = "10 objects listed 2026-12-20 (S3 LastModified 2021-11-27 to 2022-04-28)"
+access = "Whole-object HTTPS GET of the 10 images/<date>/default.0.tif objects pinned in sources.tsv by key, byte size, S3 ETag (MD5 / multipart MD5, re-computed locally) and TIFF geometry (width, height, page count)."
+size_bytes = 699636864
+sha256 = ""
+local_path = "downloads/janelia_mouselight_wholebrain_2p_lowres_volume_u16/tif/"
+notes = "Per-file SHA-256 is recorded at download time in downloads/<id>/download_plan.tsv; the S3 ETag is the pinned content checksum. The bucket lists 58 default.0.tif objects (about 4.25 GB in total)."
+
+[local_paths]
+downloads = "downloads/janelia_mouselight_wholebrain_2p_lowres_volume_u16/"
+filtered = "filtered/janelia_mouselight_wholebrain_2p_lowres_volume_u16/"
+index = "index/janelia_mouselight_wholebrain_2p_lowres_volume_u16/"
+samples = "samples/janelia_mouselight_wholebrain_2p_lowres_volume_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/janelia_mouselight_wholebrain_2p_lowres_volume_u16/samples.jsonl"
+summary = "Fetch 10 pinned channel-0 default.0.tif volumes (699,636,864 bytes), walk every TIFF IFD, assert the uint16 single-sample uncompressed layout, and emit each brain's pages in file order as one raw little-endian uint16 z/y/x volume (10 samples, 349,614,080 values, 699,228,160 bytes)."
+deterministic_notes = "Cohort: the bucket lists 58 brains with default.0.tif. Excluded before selection: 2018-03-09 (Deflate-compressed, 16 strips per page); 2020-07-25 (byte-identical to 2020-11-26: same size and ETag); writer/era mismatches. Kept era: the 17 brains dated 2018-04-03 to 2021-06-06 written by the same renderer version (strip data before each IFD, PlanarConfiguration 1, PageNumber tags) whose middle page has a PMT baseline (nonzero 1st percentile) of about 10.8k to 12.9k. Outside that era: the 2015-2018 files from an older writer (IFD before data, PlanarConfiguration 2), the 2019-04-17 file (TiffImages.jl, 10-bit scale with max 1023), 2020-12-31, 2021-03-17 and 2021-04-10 (baseline offset about 32.4k), 2021-10-29 (baseline about 21k), and the 2021-09 to 2023 brains (baseline about 12.3k, saturation 65532 instead of 65520). Selection: 10 brains at even date-rank positions round(i*16/9), i = 0..9, of the 17-brain era list. Per file: download, build and verify check the byte size and the S3 ETag (single-part MD5, or multipart MD5 with an 8/5/16/15/32/64/100/128 MiB part size matching the part count). Then the whole IFD chain is walked: II byte order, magic 42, BitsPerSample [16], SamplesPerPixel 1, Compression 1, PlanarConfiguration 1, Predictor 1, SampleFormat 1, Photometric 1, FillOrder 1, no tiles, identical width and height on every page, a strip count consistent with RowsPerStrip (multi-strip pages are supported), every strip exactly rows*width*2 bytes, PageNumber equal to [page index, page count] when present, and width, height and page count equal to the pins. Each volume must have at least 1,000 distinct values, a maximum of at least 20,000, at most 70% zero padding, a nonzero 1st percentile in [8,000, 15,000] (era baseline band), a nonzero median in [10,000, 30,000], and a payload not shared with any other sample. verify.sh re-derives each volume with a separate minimal IFD reader, byte-compares every page against the sample, recomputes the index statistics and SHA-256, checks that the sample directory matches the index, and checks the manifest totals. A synthetic-TIFF self-test runs first in download, build and verify. It covers both IFD placements, single and multi-strip pages, absent PageNumber, and rejection of big-endian, 8-bit, 2-sample, compressed, planar-2, signed, size-changing and PageNumber-inconsistent files."
+
+[[series]]
+id = "mouselight_ch0_lowres_volume_u16"
+description = "Whole-brain channel-0 two-photon fluorescence intensity volumes at the lowest Horta octree level, one complete volume per brain."
+semantic_meaning = "Each value is the 16-bit two-photon fluorescence intensity of one voxel of a cleared, sparsely virally labelled whole mouse brain imaged by MouseLight serial two-photon tomography. The pipeline stitched the tiles and rendered them into the Horta octree; this is level 0, the coarsest level (about 19 x 19 um in-plane and about 65 um between pages, from transform.txt sx/sy/sz in nm). Imaged tissue sits on a PMT baseline of about 11-13k counts with narrow noise. Labelled axons and somata rise to the 65,520 saturation level. Voxels outside the rendered brain volume are 0."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The values are the stored uint16 voxels of the published level-0 octree rendering, copied unchanged (the source is already little-endian). This level is the project's own downsampled rendering, used by its 2-D viewer, not a local remap."
+source_resources = ["default0_tif_selection"]
+source_format = "multi-page uncompressed little-endian 16-bit grayscale TIFF (Horta 2-D octree level 0)"
+source_field = "page strip pixel arrays (uint16 grayscale voxel intensity, channel 0)"
+filtered_input_path = "filtered/janelia_mouselight_wholebrain_2p_lowres_volume_u16/build_stats.json"
+filtering = "Keep every page of each of the 10 selected default.0.tif files, unchanged and complete. default.1.tif is never fetched."
+missing_value_policy = "0 is the renderer's native padding value for voxels outside the imaged brain volume. It is kept as-is (no masking, no imputation), and the per-volume zero fraction is recorded in the index. build and verify both require the zero fraction to be at most 0.70 and apply the same baseline-band checks to nonzero voxels. A malformed TIFF, a layout or geometry mismatch, a checksum mismatch, or a degenerate or duplicate volume is fatal."
+conversion = "Concatenate each page's strips in StripOffsets order, and the pages in IFD-chain order, giving the z (page), y (row), x (column) order of the source. Values are copied unchanged: the source is little-endian uint16. There is one sample per brain, and its shape (pages, height, width) is recorded in the index as shape_zyx."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 3-D volume"
+sample_geometry = "whole_brain_volume_3d"
+sample_rank = 3
+sample_axes = ["z_page", "y_row", "x_column"]
+natural_record_kind = "complete_whole_brain_lowres_octree_volume_channel0"
+sample_count = 10
+total_size_bytes = 699228160
+output_path = "samples/janelia_mouselight_wholebrain_2p_lowres_volume_u16/mouselight_ch0_lowres_volume_u16/"

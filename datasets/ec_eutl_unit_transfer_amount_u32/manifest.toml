@@ -1,0 +1,82 @@
+manifest_version = 1
+dataset_id = "ec_eutl_unit_transfer_amount_u32"
+name = "EU ETS Union Registry / EUTL Public Transaction Log: Units Transferred per Transaction Line (AMOUNT, 1 unit = 1 tCO2e), Non-ESD Transactions Excluding Sovereign Kyoto AAU/RMU, One Transaction-Date Year per Sample (uint32)"
+description = "The AMOUNT column of the European Union Transaction Log public transaction extract (transactions_EUTL_PUBLIC_NOTESD_20261006.csv, extract date 2026-10-06): the number of EU ETS / Kyoto units (EUA, EUAA, CER, ERU, ...) moved by each line of every non-ESD registry transaction (issuance, allocation, transfer, surrender, deletion, ...), whole units of 1 tCO2e, excluding lines of sovereign Kyoto units (plain AAU without supplementary type, RMU; 8,950 of 2,210,346 lines, holding the only uint32 overflows). One sample per TRANSACTION_DATE year 2005-2023 (the public log lags by three years), rows in published file order within the year, stored as native little-endian uint32."
+homepage = "https://union-registry-data.ec.europa.eu/report/welcome"
+
+[license]
+name = "Creative Commons Attribution 4.0 International (European Commission reuse policy)"
+spdx = "CC-BY-4.0"
+url = "https://commission.europa.eu/legal-notice_en"
+citation = "European Commission, DG Climate Action, European Union Transaction Log (EUTL) public data, transactions extract of 2026-10-06 (transactions_eutl_2026.zip), via https://union-registry-data.ec.europa.eu/report/welcome. (c) European Union, 1995-2026."
+notes = "The European Commission legal notice (https://commission.europa.eu/legal-notice_en, fetched 2026-12-21) states: 'The Commission's reuse policy is implemented by the Commission Decision of 12 December 2011 on the reuse of Commission documents. Unless otherwise indicated (e.g. in individual copyright notices), content owned by the EU on this website is licensed under the Creative Commons Attribution 4.0 International (CC BY 4.0) licence. This means that reuse is allowed, provided appropriate credit is given and changes are indicated.' The zip is served from climate.ec.europa.eu (the Commission's DG CLIMA site) and linked from the Commission's Union Registry public website; no separate copyright notice is attached to the extract. The same notice says additional rights may need clearing when content depicts identifiable private individuals; this recipe emits only the AMOUNT column, never names or addresses. The climate.ec.europa.eu pages render client-side and are empty to curl, so the europa.eu-wide Commission notice is the rights evidence."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official European Commission download (climate.ec.europa.eu document store), URL obtained from the Commission's Union Registry public API (union-registry-data.ec.europa.eu/api/data-download)."
+usage_notes = "The source CSV also contains account holder names, account identifiers, addresses and installation details that the Commission publishes under the EU ETS Registry Regulation. Only AMOUNT (and the year of TRANSACTION_DATE, used to partition) is read into the output; the scripts never store, print or log any name, account or address field. The downloaded zip stays local under .data/downloads/."
+
+[[origins]]
+id = "union_registry_public"
+name = "European Commission Union Registry public website, data-download API"
+url = "https://union-registry-data.ec.europa.eu/api/data-download"
+type = "api"
+notes = "JSON list of public extracts; the entry named 'Transactions' carries the current transactions zip URL (it changes with each yearly extract). Fetched 2026-12-21: 3,674 bytes."
+
+[[origins]]
+id = "climate_ec_europa_eu"
+name = "European Commission DG CLIMA document store"
+url = "https://climate.ec.europa.eu/"
+type = "website"
+notes = "Hosts the transactions zip behind CloudFront; supports HTTP range requests (HEAD reports content-length 0, GET is correct)."
+
+[[resources]]
+id = "transactions_zip"
+origin = "climate_ec_europa_eu"
+url = "https://climate.ec.europa.eu/document/download/6be60240-c5ec-4389-a78a-b5a16d6b9849_en?filename=transactions_eutl_2026.zip"
+type = "archive"
+version = "EUTL PUBLIC extract of 2026-10-06 (member transactions_EUTL_PUBLIC_NOTESD_20261006.csv)"
+access = "Anonymous HTTPS GET with curl (resumable). download.sh first requires the api/data-download 'Transactions' URL to equal this URL."
+size_bytes = 41525361
+sha256 = "b19060b8df7c7053b4e8486f98e8fe47f67d4fc11bbb878ce145c4c4d273dcb2"
+local_path = "downloads/ec_eutl_unit_transfer_amount_u32/transactions_eutl_2026.zip"
+notes = "Three members, all zip method 14 (LZMA): README.txt (719 B, CRC32 b82d9848), transactions_EUTL_PUBLIC_ESD_20261006.csv (739,157 B, CRC32 3f9bced1; Effort Sharing Decision AEA lines, NOT used), transactions_EUTL_PUBLIC_NOTESD_20261006.csv (1,528,479,625 B uncompressed / 41,501,577 B compressed, CRC32 2da1d91b, 67 columns, README: 2,210,346 lines for 1,368,126 distinct transactions). Size, sha256 (from the 2026-12-21 driver download) and the central directory are pinned in scripts/pins.json and checked by download.sh and build.sh."
+
+[local_paths]
+downloads = "downloads/ec_eutl_unit_transfer_amount_u32/"
+index = "index/ec_eutl_unit_transfer_amount_u32/"
+samples = "samples/ec_eutl_unit_transfer_amount_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ec_eutl_unit_transfer_amount_u32/samples.jsonl"
+summary = "Resolve the Transactions zip URL from the Union Registry data-download API, require it to equal the pinned URL, fetch the zip, validate size, central directory and CRCs, then stream the LZMA NOTESD CSV member with zipfile + csv.reader, take AMOUNT and the TRANSACTION_DATE year by header name, skip sovereign Kyoto AAU (no supplementary unit type) and RMU lines, and write one little-endian uint32 array per year in published row order."
+deterministic_notes = "Pins (scripts/pins.json): zip URL, size 41,525,361, sha256, member names/methods/CRC32/sizes, README line-count sentence, extract date 2026-10-06 (also carried by the member name), 67 header columns, 2,210,346 data rows, excluded-line counts per rule (AAU/no-supplementary 8,751, RMU 199), year set 2005-2023. Every row must have 67 fields, TRANSACTION_DATE must match YYYY-MM-DD[ HH:MM:SS] with year in 2004-2026, AMOUNT must be empty (dropped and counted) or a plain decimal integer <= 4,294,967,295; anything else is fatal. Rows are not date-sorted upstream; output keeps file order within each year. build writes index/<id>/build_report.json with per-year rows, empties, zeros, median, max, distinct count, share above 65,535 and sha256, plus status/unit-type/transaction-type counts (no names). verify.sh re-derives everything with an independent reader (EOCD parse, raw LZMA1 decode, own CRC32) and checks bytes, index fields, year set, row count, constancy, < 80% single-value fill, >= 5% of values above 65,535, floors, the 1 GB cap and manifest totals."
+
+[[series]]
+id = "amount_u32"
+description = "Units moved by each line of every non-ESD EUTL transaction (excluding sovereign Kyoto AAU/RMU lines) with TRANSACTION_DATE in one calendar year, in published file order."
+semantic_meaning = "AMOUNT of one EUTL transaction line: the number of units (EU allowances EUA/EUAA or Kyoto units such as CER, ERU, AAU, tCER) moved from the transferring to the acquiring account, in whole units, 1 unit = 1 tonne CO2-equivalent. One transaction is split into several lines when it moves units of different originating registry, unit type, supplementary unit type, original period, LULUCF code, project, track or expiry date; each line carries its own amount. Values span single units (small trades, corrections) through round lots (1,000 / 5,000 / 10,000 / 100,000 recur heavily) to tens of millions (free allocation and issuance lines). Realized: 2,201,396 values over 19 years (2005-2023), per-year medians 6,772-14,838, per-year maxima 51,792,975-2,257,795,030; no empty or zero AMOUNT."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "AMOUNT is a decimal integer in the CSV; it is range-checked against uint32 and stored unchanged (the overflowing sovereign AAU lines are excluded by unit type before the check, never clipped). No scaling, sorting, differencing or deduplication."
+source_resources = ["transactions_zip"]
+source_format = "EUTL PUBLIC transactions CSV (UTF-8, quoted, 67 columns) inside an LZMA zip"
+source_field = "AMOUNT"
+filtering = "All lines of transactions_EUTL_PUBLIC_NOTESD_20261006.csv (all transaction types and statuses; all observed rows are Completed), partitioned by the year of TRANSACTION_DATE, EXCEPT lines whose UNIT_TYPE_DESCRIPTION is 'AAU - Assigned Amount Unit' with SUPP_UNIT_TYPE_DESCRIPTION 'No supplementary unit type' (8,751 lines: Kyoto assigned amount units held by states, e.g. CP1/CP2 national issuance, carry-over and retirement; the only uint32 overflows, 3 lines up to 15,813,089,338) or 'RMU - Removal Unit' (199 lines, Kyoto LULUCF removal units, also sovereign). These are a different regime (national Kyoto accounting) from what ETS participants move. Phase-2 EU allowances, labelled AAU with the supplementary type 'Allowance issued for the 2008-2012 period ... converted from an AAU' (1,046,480 lines, max 2,257,795,030), are kept. Kept unit types: EU/CH allowances (all phases) 1,818,465 lines, CER 328,288, ERU 54,401, tCER 242. Both exclusion counts are pinned. The ESD member (Effort Sharing Decision annual emission allocations between Member States) is excluded: a different unit (AEA) and mechanism."
+missing_value_policy = "Empty AMOUNT fields are dropped and counted per year in build_report.json and the verify log (none occur in the 2026-10-06 extract). Zero is kept as a reported value. A non-decimal, signed or fractional AMOUNT, an AMOUNT above 4,294,967,295, a malformed TRANSACTION_DATE, a year outside 2004-2026, a year set other than 2005-2023, excluded-line counts other than the pins, a row with a field count other than 67, or a total row count other than 2,210,346 is fatal in build.sh and verify.sh (no clipping, no widening)."
+conversion = "zipfile opens the method-14 member, io.TextIOWrapper(utf-8, newline='') feeds csv.reader; AMOUNT and TRANSACTION_DATE are looked up by header name; lines matching the pinned sovereign-unit rules are skipped; int(AMOUNT) is appended to an array('I') for its year; each year is written as samples/ec_eutl_unit_transfer_amount_u32/amount_u32/eutl_notesd_<YEAR>.bin (little-endian uint32)."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "transaction_lines_of_one_transaction_date_year_in_file_order"
+sample_rank = 1
+sample_axes = ["transaction_line"]
+natural_record_kind = "eutl_transaction_date_year"
+sample_count = 19
+total_size_bytes = 8805584
+output_path = "samples/ec_eutl_unit_transfer_amount_u32/amount_u32/"

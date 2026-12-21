@@ -1,0 +1,121 @@
+manifest_version = 1
+dataset_id = "cern_opendata_jade_jetc_jet_chamber_raw_hits_u16"
+name = "JADE (DESY PETRA) 1986 Raw Jet-Chamber Hits: Pulse Amplitude and Drift Time, UInt16, One Complete Run per Sample"
+description = "Real 1986 e+e- collision data from the JADE detector at PETRA (CERN Open Data record 26999, CC0). Raw jet-chamber JETC banks (format code 102), de-interleaved into a left-end pulse-amplitude ADC stream and a drift-time TDC stream per complete data-taking run."
+homepage = "https://opendata.cern.ch/record/26999"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "JADE collaboration (2024). Raw electron-positron collision event data from the JADE detector (DESY-PETRA). CERN Open Data Portal, record 26999 (oai:cernopendata.cern:26999); the record carries no DOI."
+notes = "The record API (https://opendata.cern.ch/api/records/26999) declares \"license\": {\"attribution\": \"CC0-1.0\"} for the whole raw-tape record; download.sh re-checks this on every run."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official CERN Open Data Portal copy of the recovered JADE raw event tapes, fetched over the public opendata.cern.ch/eos HTTPS path; no mirrors."
+usage_notes = "Detector readout words only (wire hit amplitudes and drift times). No personal information."
+
+[[origins]]
+id = "cern_opendata_record_26999"
+name = "CERN Open Data Portal record 26999: JADE raw e+e- collision event data"
+url = "https://opendata.cern.ch/record/26999"
+type = "data_portal"
+notes = "2,862 tape files in 165 tape indices (620.7 GB). File sizes and adler32 checksums are listed in metadata._file_indices of the record API."
+
+[[resources]]
+id = "record_26999_metadata"
+origin = "cern_opendata_record_26999"
+url = "https://opendata.cern.ch/api/records/26999"
+type = "api_query_result"
+version = "live record; license and pinned file entries re-validated on download"
+access = "Public JSON API, no credentials."
+size_bytes = 1100406
+sha256 = ""
+local_path = "downloads/cern_opendata_jade_jetc_jet_chamber_raw_hits_u16/record_26999.json"
+notes = "Used only for license/identity validation and to cross-check the pinned sizes/adler32/file_id values in selection.tsv; size can drift as portal metadata is edited."
+
+[[resources]]
+id = "jade_1986_raw_tape_files"
+origin = "cern_opendata_record_26999"
+url = "https://opendata.cern.ch/eos/opendata/jade/datasets/jadetapes/"
+type = "file"
+version = "JAD010/file003-004, JAD013/file005-006, JAD018/file002-003, JAD023/file003-004 (pinned in selection.tsv)"
+access = "Direct public HTTPS; resumable curl -C - with stall detection; adler32 from the record metadata is verified."
+size_bytes = 3399109560
+sha256 = ""
+local_path = "downloads/cern_opendata_jade_jetc_jet_chamber_raw_hits_u16/<tape>/<file>"
+notes = "Eight unique files (no adler32/size duplicate anywhere in the record; JAD027 duplicates JAD021 and was avoided). Each is a whole number of 6930-word FPACK physical records. Sizes/adler32: JAD010/file003 422591400 0a7b2a70; JAD010/file004 427331520 ccaee58c; JAD013/file005 404268480 e6618c92; JAD013/file006 421011360 75f5bd39; JAD018/file002 421926120 7226bbdc; JAD018/file003 442522080 606b6cc0; JAD023/file003 437726520 184f239c; JAD023/file004 421732080 a9627d63."
+
+[local_paths]
+downloads = "downloads/cern_opendata_jade_jetc_jet_chamber_raw_hits_u16/"
+filtered = "filtered/cern_opendata_jade_jetc_jet_chamber_raw_hits_u16/"
+index = "index/cern_opendata_jade_jetc_jet_chamber_raw_hits_u16/"
+samples = "samples/cern_opendata_jade_jetc_jet_chamber_raw_hits_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/cern_opendata_jade_jetc_jet_chamber_raw_hits_u16/samples.jsonl"
+summary = "Parse FPACK/BOS physical records (6930 big-endian words), reassemble logical records and banks split across records (NPREV continuation), decode the raw JETC bank of every physics event, and emit per complete run the left-end pulse amplitude and the drift time of every hit as little-endian uint16."
+deterministic_notes = "Files are processed as four contiguous two-file blocks in selection.tsv order. A run is emitted only if its first logical record is its begin record (event 0, HEAD record type 64) and another run follows it inside the same block; runs with < 1000 retained hits (calibration-only or aborted runs) are skipped. Fatal: HEAD period != 27, HEAD run/event != FPACK key, JETC bank number != 0, tag != 'B16 ', format code != 102. Skipped whole: runs with JETC banks in non-physics (HEAD type != 1) records (special runs; only run 29605). Skipped and counted: JETC banks with hw[1] != 0 (6,311 with value 1 and 82 with value 3, out of 700,917; cap 5%) and structurally malformed banks (cap 0.1%; none). Values are copied exactly, never filtered or remapped. Build stats: filtered/<id>/build_stats.json."
+
+[[series]]
+id = "jetc_hit_pulse_amplitude_left_u16"
+description = "JADE jet-chamber hit pulse amplitude measured at the left wire end (12-bit ADC counts), every retained hit of one complete 1986 data-taking run in event order and stored hit order."
+semantic_meaning = "Charge-division readout pulse height of a sense-wire hit at one wire end, raw ADC counts (observed 0..3,574, median ~280)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native big-endian 16-bit halfword of the raw JETC bank, byte-swapped to little-endian; no scaling."
+source_resources = ["jade_1986_raw_tape_files"]
+source_format = "JADE FPACK/BOS raw tape file, JETC bank NR 0, B16, format code 102"
+source_field = "JETC hit word 2 of 4 (amplitude, left wire end)"
+filtered_input_path = "filtered/cern_opendata_jade_jetc_jet_chamber_raw_hits_u16/build_stats.json"
+filtering = "Physics events (HEAD record type 1) of complete runs in the pinned 1986 tape files; hits from the 96 jet-chamber cell intervals of hw[1]=0 JETC banks. The right-end amplitude (symmetric sibling) and the wire code (channel address) are not emitted."
+missing_value_policy = "No sentinels exist in this format (no value >= 4096 observed); zero amplitudes (~3%) are genuine readout values and kept. Banks with hw[1] != 0 (0.91%; undocumented status values 1 and 3, many carrying a trailing non-hit interval after cell 96) and malformed banks (none) are skipped whole and counted; skipped runs are listed in build_stats.json."
+conversion = "Reassemble the JETC bank, read big-endian halfwords, take hw[101::4] for hits in hw[100 : 100+hw[99]-1], write uint16 little-endian. One file per run: run_<run>.bin."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array"
+sample_geometry = "per_hit_sequence"
+sample_rank = 1
+sample_axes = ["hit"]
+natural_record_kind = "jade_complete_data_taking_run_jet_chamber_hit_list"
+sample_count = 212
+total_size_bytes = 258546976
+output_path = "samples/cern_opendata_jade_jetc_jet_chamber_raw_hits_u16/jetc_hit_pulse_amplitude_left_u16/"
+measurement_type = "collider_drift_chamber_raw_hit_amplitude"
+instrument_line = "JADE cylindrical jet chamber (charge-division wire readout), PETRA e+e- ring, DESY, 1986"
+archive_collection = "cern_opendata_jade"
+
+[[series]]
+id = "jetc_hit_drift_time_u16"
+description = "JADE jet-chamber hit drift time (raw TDC counts, 1986 format), every retained hit of one complete data-taking run in event order and stored hit order, aligned 1:1 with the amplitude series."
+semantic_meaning = "Raw drift-time digitization of a sense-wire hit (observed 0..20,587, median ~4,250); consecutive hits along a track on adjacent wires form smooth drift-time runs."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native big-endian 16-bit halfword of the raw JETC bank, byte-swapped to little-endian; no scaling."
+source_resources = ["jade_1986_raw_tape_files"]
+source_format = "JADE FPACK/BOS raw tape file, JETC bank NR 0, B16, format code 102"
+source_field = "JETC hit word 4 of 4 (drift time)"
+filtered_input_path = "filtered/cern_opendata_jade_jetc_jet_chamber_raw_hits_u16/build_stats.json"
+filtering = "Same hits as the amplitude series (identical selection, same order)."
+missing_value_policy = "No sentinel codes in this format (max observed ~20,600 < 32768); zero drift times (0.5%) are genuine and kept. Same bank/run skipping as the amplitude series."
+conversion = "Reassemble the JETC bank, read big-endian halfwords, take hw[103::4] for hits in hw[100 : 100+hw[99]-1], write uint16 little-endian. One file per run: run_<run>.bin."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array"
+sample_geometry = "per_hit_sequence"
+sample_rank = 1
+sample_axes = ["hit"]
+natural_record_kind = "jade_complete_data_taking_run_jet_chamber_hit_list"
+sample_count = 212
+total_size_bytes = 258546976
+output_path = "samples/cern_opendata_jade_jetc_jet_chamber_raw_hits_u16/jetc_hit_drift_time_u16/"
+measurement_type = "collider_drift_chamber_raw_hit_drift_time"
+instrument_line = "JADE cylindrical jet chamber (charge-division wire readout), PETRA e+e- ring, DESY, 1986"
+archive_collection = "cern_opendata_jade"

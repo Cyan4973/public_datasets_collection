@@ -1,0 +1,117 @@
+manifest_version = 1
+dataset_id = "cern_opendata_atlas_powheg_ttbar_lhe_parton_mass_px_f64"
+name = "ATLAS 13 TeV POWHEG-BOX-V2 ttbar LHE Parton-Level Particle Mass M and Momentum PX Float64"
+description = "Per-particle generated mass M and momentum component PX (GeV) of every parton-level entry of 48 complete ATLAS POWHEG-BOX-V2 ttbar Les Houches Event files (CERN Open Data record atlas-160004), one float64 sample per LHE file per column."
+homepage = "https://opendata.cern.ch/record/atlas-160004"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "ATLAS Collaboration (2026). ATLAS 13TeV ttbar LHE data set. CERN Open Data Portal. DOI:10.7483/OPENDATA.ATLAS.2T7C.UBKU"
+notes = "Record API metadata declares \"license\": {\"attribution\": \"CC0-1.0\"}; download.sh re-checks it on every run. Citation of the data and acknowledgement of the ATLAS collaboration are requested."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official CERN Open Data Portal EOS HTTPS endpoint for ATLAS MC task TXT.14796725 (mc15_13TeV); files pinned by size and the portal-published adler32."
+usage_notes = "Monte Carlo event-generator output (simulation, no detector or personal data)."
+
+[[origins]]
+id = "cern_opendata_atlas_160004"
+name = "CERN Open Data Portal record atlas-160004 (ATLAS 13TeV ttbar LHE data set)"
+url = "https://opendata.cern.ch/record/atlas-160004"
+type = "data_portal"
+notes = "12000 files, 198,000,000 events, 405,930,824,210 bytes, all from ATLAS MC task TXT.14796725 (POWHEG-BOX-V2 hvq, NNPDF3.0 lhans 260000, 13 TeV)."
+
+[[resources]]
+id = "record_metadata"
+origin = "cern_opendata_atlas_160004"
+url = "https://opendata.cern.ch/api/records/atlas-160004"
+type = "api_query_result"
+version = "live; validated against pinned files.tsv"
+access = "Anonymous HTTPS JSON."
+size_bytes = 8270919
+sha256 = ""
+local_path = "downloads/cern_opendata_atlas_powheg_ttbar_lhe_parton_mass_px_f64/record_atlas-160004.json"
+notes = "Used only to validate license (CC0-1.0), DOI, the 12000-file listing and that every pinned key still has the pinned size and adler32. Size observed 2026-12-21; not pinned because the live JSON may be re-serialized."
+
+[[resources]]
+id = "lhe_tarballs"
+origin = "cern_opendata_atlas_160004"
+url = "https://opendata.cern.ch/eos/opendata/atlas/rucio/mc15_13TeV/TXT.14796725._NNNNNN.tar.gz.1"
+type = "file"
+version = "48 keys pinned in files.tsv (positions round(i*11999/47), i=0..47, of the key-sorted 12000-file listing; TXT.14796725._000001 ... _013227)"
+access = "Anonymous HTTPS with Range support (resumable curl -C -)."
+size_bytes = 1623709200
+sha256 = ""
+local_path = "downloads/cern_opendata_atlas_powheg_ttbar_lhe_parton_mass_px_f64/"
+notes = "Each file is a gzip stream holding one ustar member TXT.14796725._NNNNNN.events (plain LHE 3.0 text, ~162 MB, 16,500 events). Integrity: exact size + portal adler32 per file (files.tsv); semantic check: single member, POWHEG-BOX-V2 LHE 3.0 header, <event> blocks, closing </LesHouchesEvents>."
+
+[local_paths]
+downloads = "downloads/cern_opendata_atlas_powheg_ttbar_lhe_parton_mass_px_f64/"
+filtered = "filtered/cern_opendata_atlas_powheg_ttbar_lhe_parton_mass_px_f64/"
+index = "index/cern_opendata_atlas_powheg_ttbar_lhe_parton_mass_px_f64/"
+samples = "samples/cern_opendata_atlas_powheg_ttbar_lhe_parton_mass_px_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/cern_opendata_atlas_powheg_ttbar_lhe_parton_mass_px_f64/samples.jsonl"
+summary = "Stream each pinned LHE tarball (tarfile 'r|gz', nothing extracted to disk), walk every <event> block, read NUP particle lines and emit column 11 (M) and column 7 (PX) of every particle line, in file order, as little-endian float64; one sample per LHE file per column."
+deterministic_notes = "48 evenly spaced files of the single ATLAS task TXT.14796725, pinned by size and adler32. Parsing is deterministic text-to-double conversion (Python float, correctly rounded) of the %.9E decimals. All ISTUP values (-1 incoming, 2 intermediate t/W resonances, 1 final state) are kept in file order. verify.sh re-parses every member with an independent regex block split, byte-compares all samples, recomputes min/max from the stored float64, rejects non-finite, constant, <1000-value or >=80%-single-value samples and checks manifest totals."
+
+[[series]]
+id = "lhe_particle_mass_m_f64"
+description = "Generated mass M (GeV) of every LHE particle entry in one POWHEG ttbar LHE file."
+semantic_meaning = "Les Houches particle mass M (column 11) in GeV for every entry of every event: Breit-Wigner-sampled virtual masses of t, tbar, W+ and W-, small off-shell masses of real-emission partons, and the generator-assigned physical on-shell masses of the other species (0 for g/gamma/neutrinos, 0.32 u/d, 0.5 s, 1.55 c, 4.95 b, 0.00051 e, 0.1057 mu, 1.777 tau). These are physical masses in GeV written by POWHEG/decay reshuffling, not species codes."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Decimal text %.9E (10 significant digits) parsed to the nearest IEEE-754 double; no rescaling or remapping."
+source_resources = ["lhe_tarballs"]
+source_format = "Les Houches Event File 3.0 text (inside a single-member ustar in gzip)"
+source_field = "particle line column 11 M (generated mass, GeV)"
+filtered_input_path = "filtered/cern_opendata_atlas_powheg_ttbar_lhe_parton_mass_px_f64/ingest_stats.json"
+filtering = "All NUP particle lines of every <event> block; <rwgt>/<wgt> weight lines and '#' comment lines after the particle block are not part of the particle record and are skipped. No ISTUP filtering."
+missing_value_policy = "LHE has no missing values. Any malformed particle line (not 13 tokens, non-integer ID/status, ISTUP outside {-1,1,2}), non-finite value, truncated event block, unexpected tar member or missing closing tag is fatal in build and verify. No values are dropped or imputed."
+conversion = "float(token[10]) per particle line, packed '<d' in file order (event by event, particle by particle); one sample per LHE file."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "lhe_file_particle_entry_sequence"
+sample_rank = 1
+sample_axes = ["particle_entry_in_file_order"]
+natural_record_kind = "atlas_powheg_ttbar_lhe_event_file"
+sample_count = 48
+total_size_bytes = 82367584
+output_path = "samples/cern_opendata_atlas_powheg_ttbar_lhe_parton_mass_px_f64/lhe_particle_mass_m_f64/"
+
+[[series]]
+id = "lhe_particle_px_f64"
+description = "Momentum x-component PX (GeV) of every LHE particle entry in one POWHEG ttbar LHE file."
+semantic_meaning = "Les Houches particle momentum component PX (column 7) in GeV in the lab frame; exactly 0 for the two incoming partons (ISTUP=-1) and full 10-significant-digit kinematics for resonances and final-state partons/leptons."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Decimal text %.9E (10 significant digits) parsed to the nearest IEEE-754 double; no rescaling or remapping. PY (azimuthal sibling), PZ and E are deliberately not emitted (sibling / probed clones)."
+source_resources = ["lhe_tarballs"]
+source_format = "Les Houches Event File 3.0 text (inside a single-member ustar in gzip)"
+source_field = "particle line column 7 PX (momentum x-component, GeV)"
+filtered_input_path = "filtered/cern_opendata_atlas_powheg_ttbar_lhe_parton_mass_px_f64/ingest_stats.json"
+filtering = "All NUP particle lines of every <event> block; weight and comment lines skipped. No ISTUP filtering."
+missing_value_policy = "Same as lhe_particle_mass_m_f64: malformed or non-finite input is fatal; nothing dropped or imputed."
+conversion = "float(token[6]) per particle line, packed '<d' in file order; one sample per LHE file."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "lhe_file_particle_entry_sequence"
+sample_rank = 1
+sample_axes = ["particle_entry_in_file_order"]
+natural_record_kind = "atlas_powheg_ttbar_lhe_event_file"
+sample_count = 48
+total_size_bytes = 82367584
+output_path = "samples/cern_opendata_atlas_powheg_ttbar_lhe_parton_mass_px_f64/lhe_particle_px_f64/"

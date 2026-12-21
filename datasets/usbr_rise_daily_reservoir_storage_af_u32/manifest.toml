@@ -1,0 +1,104 @@
+manifest_version = 1
+dataset_id = "usbr_rise_daily_reservoir_storage_af_u32"
+name = "US Bureau of Reclamation RISE Daily Lake/Reservoir Storage, Whole Acre-Feet, Full Period of Record per Reservoir (California-Great Basin HAR and Lower Colorado hdb), UInt32"
+description = "Daily instantaneous reservoir storage volume (RISE parameter 'Lake/Reservoir Storage', parameterId 3, unit af) for the 7 large Reclamation reservoirs whose complete RISE record is published in whole acre-feet: Shasta, Trinity, Whiskeytown, Millerton and Berryessa (CVO/HAR), and Lake Mead and Lake Havasu (Lower Colorado lchdb2). Folsom, New Melones, Cachuma and Lake Mohave were downloaded but rejected whole because their records contain fractional values (4, 76, 1,064 and 1 rows). One sample per reservoir: its complete daily record from the start of the series (1937-1963) through the end of water year 2026 (2026-09-30), stored as little-endian uint32 acre-feet."
+homepage = "https://data.usbr.gov/"
+
+[license]
+name = "U.S. Government Work (Public Domain)"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.doi.gov/copyright"
+citation = "U.S. Bureau of Reclamation, Reclamation Information Sharing Environment (RISE), https://data.usbr.gov/, Lake/Reservoir Storage daily time series (catalog items listed in items.tsv), retrieved through /rise/api/result/download."
+notes = "Data produced by the Bureau of Reclamation (Department of the Interior) as part of its own water operations; 17 U.S.C. 105. The DOI Copyright, Restrictions and Permissions Notice states: 'Generally, materials produced by federal agencies are in the public domain and may be reproduced without permission.' download.sh fetches that page and fails if the sentence is missing. The RISE catalog disclaimer says the data are provisional and subject to revision; it imposes no use restriction."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Reclamation RISE API only, anonymous keyless access; no mirrors. Values are operational reservoir volumes at federal dams."
+usage_notes = "Public-domain hydrologic operations time series used as numeric compression training material."
+
+[[origins]]
+id = "usbr_rise_api"
+name = "Reclamation Information Sharing Environment (RISE) API"
+url = "https://data.usbr.gov/rise/api/"
+type = "api"
+notes = "Catalog enumerated with discover.sh on 2026-12-21: 90 sequential pages of /rise/api/catalog-item (8,930 items; the listing ignores parameterId filters). The server returns 'Empty reply from server' after request bursts, so all access is sequential with pauses and retries."
+
+[[resources]]
+id = "rise_storage_csv"
+origin = "usbr_rise_api"
+url = "https://data.usbr.gov/rise/api/result/download?type=csv&itemId=<item_id>&after=1900-01-01&before=2026-09-30&filename=rise_<item_id>&order=ASC"
+type = "api_query_result"
+version = "query window 1900-01-01..2026-09-30 (end of water year 2026), fetched 2026-12; per-item series row counts and series_sha256 pinned in items.tsv"
+access = "One anonymous GET per catalog item in items.tsv, sequential, 6 s pause between requests, curl --retry 5 --retry-all-errors plus up to 6 outer attempts with 90 s back-off on empty replies; gzip transfer encoding, stored decompressed."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/usbr_rise_daily_reservoir_storage_af_u32/rise_storage_af_<item_id>.csv"
+notes = "The CSV preamble carries the download date, so the whole-file hash changes daily; the pin is series_sha256 = SHA-256 of the bytes after the '#SERIES DATA#' line (column header plus rows). download.sh rejects a CSV without the series marker, with an unexpected header, location, parameter, unit/timestep/aggregation, non-decimal Result, non-increasing or out-of-window timestamps, fewer than 1,000 rows, or a series pin mismatch. download_inventory.jsonl records per-item rows, empty results, resultType counts, file and series hashes."
+
+[[resources]]
+id = "rise_catalog_item_json"
+origin = "usbr_rise_api"
+url = "https://data.usbr.gov/rise/api/catalog-item/<item_id>"
+type = "api_query_result"
+version = "fetched at download time"
+access = "One anonymous GET per item (Accept: application/vnd.api+json)."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/usbr_rise_daily_reservoir_storage_af_u32/catalog_item_<item_id>.json"
+notes = "Semantic check only: parameterId 3 'Lake/Reservoir Storage', unit af, timestep daily, transformation instant, isModeled false, pinned sourceCode and locationSourceCode."
+
+[[resources]]
+id = "doi_copyright_notice"
+origin = "usbr_rise_api"
+url = "https://www.doi.gov/copyright"
+type = "file"
+version = "fetched at download time"
+access = "Direct public download; validated for the public-domain sentence."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/usbr_rise_daily_reservoir_storage_af_u32/doi_copyright.html"
+notes = "License evidence only."
+
+[local_paths]
+downloads = "downloads/usbr_rise_daily_reservoir_storage_af_u32/"
+filtered = "filtered/usbr_rise_daily_reservoir_storage_af_u32/"
+index = "index/usbr_rise_daily_reservoir_storage_af_u32/"
+samples = "samples/usbr_rise_daily_reservoir_storage_af_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/usbr_rise_daily_reservoir_storage_af_u32/samples.jsonl"
+summary = "Fetch one RISE result CSV per pinned reservoir storage catalog item (full record to 2026-09-30), keep observed non-empty rows, drop zero placeholders (interior zero runs and lone edge zeros), reject any series with a non-integral, negative or uint16-range record, and write one little-endian uint32 acre-foot sample per reservoir in timestamp order."
+deterministic_notes = "items.tsv pins the 11 catalog items (all HAR and lchdb2 daily instant non-modeled 'Lake/Reservoir Storage' af items except the four afterbays Keswick 10794, Lewiston 10798, Natoma 10819 and Spring Creek 10837, whose capacity stays below 65,536 af); series_rows and series_sha256 are pinned per item from the 2026-12-21 download. Of the 11, build.py rejects 4 whole for fractional af (Mohave 6134: 1 row, 1509.6 on 2006-12-02, a mis-scaled 1,509,620; Folsom 10774: 4 rows; Cachuma 10787: 1,064 rows; New Melones 10843: 76 rows), leaving 7 samples. Excluded source systems: uchdb2 (57), GPHYDROMET (83) and CPNHydromet (66) publish fractional acre-feet (probes: Paonia 13,561 of 14,388 rows fractional; American Falls 402, Kachess 882, Grand Coulee 9 fractional rows), and UCHDB2 (4) items are modeled. The query window, row policy and series policy are fixed; series_decisions.tsv records every item's outcome; sample order follows items.tsv; verify.sh re-derives every sample with an independent parser."
+
+[[series]]
+id = "reservoir_storage_af_u32"
+description = "Daily instantaneous storage of one Reclamation reservoir over its full period of record, in whole acre-feet."
+semantic_meaning = "Volume of water held in the reservoir at the daily reading (RISE 'Lake/Reservoir Storage', aggregation instant), computed operationally by Reclamation from the measured pool elevation through the reservoir's area-capacity table and published in whole acre-feet (1 af = 1,233.48 m^3). Values range from 0 (empty pool at dam closure) and a few thousand af (first filling) to 29,904,000 af (Lake Mead, older area-capacity table); older decades are mostly on a 100-af or 10-af lattice, recent ones on 1-10 af, within the same unit."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source publishes integer acre-feet as decimal text; the integer is stored unchanged. Series with any fractional value are rejected whole, never rounded or rescaled."
+source_resources = ["rise_storage_csv"]
+source_format = "RISE result-download CSV (preamble, '#SERIES DATA#', columns Location,Parameter,Result,Units,Timestep,Aggregation,Datetime (UTC)[,timeStep,resultType])"
+source_field = "Result (Lake/Reservoir Storage, Units af, Timestep daily, Aggregation instant)"
+filtered_input_path = "filtered/usbr_rise_daily_reservoir_storage_af_u32/series_decisions.tsv"
+filtering = "Rows: Result empty -> dropped; resultType present and not 'observed' -> dropped; a maximal run of zeros with non-zero values on both sides -> dropped as a placeholder (Whiskeytown: 31 weekend/holiday zeros in May-Aug 1963 during first filling, e.g. 10,300, 0, 0, 13,800; Havasu: 1994-10-08/09 between 557,050 and 555,030); a lone zero at a series edge next to a non-zero value -> dropped (e.g. Shasta 2026-11-30, outside the pinned window); leading zero runs of length >= 2 (empty pool at dam closure: Berryessa 1957-01-09/10, Whiskeytown 1963-05-01/02) kept as published. Non-zero values are never altered, including two evident data-entry spikes in Havasu (1952-12-02 856,600 between 587,700 and 585,500; 1977-05-09 60,000 between 609,600 and 610,800). Series: rejected whole if any Result is non-integral, any value is negative or >= 2^32, fewer than 1,000 values or 100 distinct values remain, or the maximum is below 65,536 af."
+missing_value_policy = "Missing days (empty Result) and zero placeholders are dropped; gaps are not filled or interpolated, so a sample holds the retained daily values in timestamp order. Rejected series are omitted and listed with their reason in series_decisions.tsv. verify.sh applies the same rules with an independent parser."
+conversion = "Decimal text -> exact integer acre-feet -> uint32 little-endian, ascending Datetime (UTC) order; one file per reservoir named <item_id>_<locationSourceCode>.bin."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous uint32 time-series array"
+sample_geometry = "reservoir_period_of_record_daily_storage"
+sample_rank = 1
+sample_axes = ["daily_observation"]
+natural_record_kind = "rise_catalog_item_reservoir_daily_storage_series"
+measurement_type = "reservoir_storage_volume"
+instrument_line = "usbr_reservoir_operations_area_capacity_storage"
+archive_collection = "usbr_rise"
+sample_count = 7
+total_size_bytes = 785508
+output_path = "samples/usbr_rise_daily_reservoir_storage_af_u32/reservoir_storage_af_u32/"

@@ -1,0 +1,102 @@
+manifest_version = 1
+dataset_id = "physionet_bcn_sicu_intellivue_capnogram_co2_f32"
+name = "Hospital Clinic de Barcelona Surgical ICU: Philips IntelliVue Capnogram (CO2 waveform, mmHg, 62.5 Hz, native float32)"
+description = "Airway CO2 partial-pressure waveform (capnogram, mmHg) sampled at 62.5 Hz by Philips IntelliVue CO2 modules in the surgical ICU of Hospital Clinic de Barcelona, recorded with VitalRecorder. One native float32 series per ICU recording, the complete CO2 waveform track of 65 pinned, evenly spaced, CO2-active recordings from PhysioNet barcelona-sicu-signals 1.0.0 (CC BY 4.0)."
+homepage = "https://physionet.org/content/barcelona-sicu-signals/1.0.0/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Continuous high-density physiological signals from a surgical intensive care unit at Hospital Clinic de Barcelona (version 1.0.0). PhysioNet. https://physionet.org/content/barcelona-sicu-signals/1.0.0/ ; plus the standard PhysioNet citation: Goldberger A, et al. PhysioBank, PhysioToolkit, and PhysioNet. Circulation 101(23):e215-e220 (2000)."
+notes = "The project LICENSE.txt (sha256 9a78e7f2...fb2, listed in SHA256SUMS.txt) is the full text of the 'Creative Commons Attribution 4.0 International Public License'; the project README states 'Creative Commons Attribution 4.0 International (CC BY 4.0). The data may be freely used, shared and adapted, provided appropriate credit is given.' Files are served anonymously from physionet.org/files/ (open access, no credentialing). download.sh refuses to continue if LICENSE.txt is not the CC BY 4.0 text."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official PhysioNet open-access project files. Per the project README the recordings were pseudonymized and anonymization was completed for release: no absolute dates or times, no device or bed identifiers, no patient information, k-anonymity control (k >= 10) over published signals; ethics approval CEIm Hospital Clinic de Barcelona HCB/2026/0496."
+usage_notes = "Only the CO2 waveform samples are emitted, keyed by the publisher's anonymous recording file name. No demographics, metadata text or other tracks are collected."
+
+[[origins]]
+id = "physionet"
+name = "PhysioNet barcelona-sicu-signals 1.0.0"
+url = "https://physionet.org/files/barcelona-sicu-signals/1.0.0/"
+type = "repository"
+notes = "Open-access PhysioNet project file tree (nginx listing with exact byte sizes; SHA256SUMS.txt with per-file sha256)."
+
+[[resources]]
+id = "sha256sums"
+origin = "physionet"
+url = "https://physionet.org/files/barcelona-sicu-signals/1.0.0/SHA256SUMS.txt"
+type = "file"
+version = "1.0.0 (listing date 14-Oct-2026)"
+access = "Direct public download."
+size_bytes = 396308
+sha256 = "c1d517320128720779dcb6e4c1498896c5c22530c93f7dfe72a38f2ddc320af4"
+local_path = "downloads/physionet_bcn_sicu_intellivue_capnogram_co2_f32/SHA256SUMS.txt"
+notes = "Publisher checksum list; download.sh checks that every sha256 pinned in sources.tsv equals the entry here."
+
+[[resources]]
+id = "provenance_files"
+origin = "physionet"
+url = "https://physionet.org/files/barcelona-sicu-signals/1.0.0/{LICENSE.txt,README.md,metadata.json}"
+type = "file"
+version = "1.0.0"
+access = "Direct public download."
+size_bytes = 1313294
+sha256 = ""
+local_path = "downloads/physionet_bcn_sicu_intellivue_capnogram_co2_f32/"
+notes = "LICENSE.txt (14,842 B), README.md (6,222 B), metadata.json (1,292,230 B); each checked against SHA256SUMS.txt. Provenance only; not read by build.sh."
+
+[[resources]]
+id = "co2_recordings"
+origin = "physionet"
+url = "https://physionet.org/files/barcelona-sicu-signals/1.0.0/vitals/<filename>"
+type = "file"
+version = "65 .vital files pinned in sources.tsv (sha256 ed3412004ce139dbe528fa2bb37a74698dc1bd263db5c14273fba32ab554ef55)"
+access = "Direct public download, resumable (curl -C -), 3 parallel workers."
+size_bytes = 1192132246
+sha256 = ""
+local_path = "downloads/physionet_bcn_sicu_intellivue_capnogram_co2_f32/vitals/"
+notes = "sources.tsv pins filename, exact byte size (nginx listing), sha256 (SHA256SUMS.txt), CO2 track id, duration and waveform-track count for each file. Selection (scripts/discover.py, reproducible with discover.sh): metadata sessions with duration >= 60 min, >= 3 waveform tracks and file_size_mb <= 40 (1,803 files); of those, the 195 whose 16 KB partial-gunzipped head lists a CO2 track (rectype 1, float32, 62.5 Hz, gain 1, offset 0) together with an AWAY_CO2_ET track; then 65 evenly spaced by filename. Each file is rejected unless size, sha256, gzip VITA magic and the pinned CO2 + AWAY_CO2_ET header tracks all check out."
+
+[local_paths]
+downloads = "downloads/physionet_bcn_sicu_intellivue_capnogram_co2_f32/"
+filtered = "filtered/physionet_bcn_sicu_intellivue_capnogram_co2_f32/"
+index = "index/physionet_bcn_sicu_intellivue_capnogram_co2_f32/"
+samples = "samples/physionet_bcn_sicu_intellivue_capnogram_co2_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/physionet_bcn_sicu_intellivue_capnogram_co2_f32/samples.jsonl"
+summary = "Fetch the 65 pinned CO2-active .vital recordings, stream-gunzip each VitalDB packet stream with a stdlib parser, keep the record packets of the file's single CO2 waveform track, order them by timestamp, and write the stored float32 samples verbatim as one little-endian sample per recording; drop degenerate tracks by a pinned rule that verify.sh re-derives."
+deterministic_notes = "Files are processed in sources.tsv order (ascending filename). Within a file, CO2 rec packets are ordered by their f64 dt with a stable sort (file order on ties); a packet whose sample bytes equal an already kept packet at the same dt is an exact re-emission and is skipped (counted); same-dt packets with different bytes are kept (counted). No gap filling, resampling, scaling or rounding. Keep rule: no non-finite values, >= 112,500 values (30 min at 62.5 Hz), >= 20 distinct values, >= 5% of values >= 20 mmHg (an expiratory plateau exists), and the most frequent value below 80% of the sample. Per-file decode stats, lattice steps and drop reasons are in filtered/<id>/ingest_stats.json. verify.sh re-decodes every file with an independent reader and checks sample bytes, index rows (min/max from stored float32), drop counts, stray files and the manifest totals."
+
+[[series]]
+id = "co2_capnogram_mmhg_f32"
+description = "Airway CO2 partial pressure waveform (capnogram) in mmHg from the Philips IntelliVue CO2 module, 62.5 Hz, one series per ICU recording."
+semantic_meaning = "Instantaneous airway CO2 partial pressure in mmHg at 62.5 Hz: square-wave-like breath cycles with an inspiratory baseline (about 9-11 mmHg in these files), an expiratory plateau (typically 30-45 mmHg) and the up/down strokes between them, plus disconnection or suction episodes. Values lie on the module's code-to-mmHg lattice: a uniform step of 600/4095 = 0.14652 mmHg in some recordings and alternating steps of 700/4095 = 0.17094 and 800/4095 = 0.19536 mmHg in others, i.e. a few hundred distinct values per recording."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The publisher's README: 'Waveform samples are stored as 32-bit floats in physical units (e.g. mV for ECG, mmHg for pressures), so no gain/offset calibration is needed to read them.' The CO2 trkinfo declares recfmt 1 (float32), gain 1, offset 0, unit mmHg; the stored float32 bits are copied unchanged. The values are not float16-exact (0% in probes) and the lattice is non-binary, so float32 is the narrowest lossless native representation."
+source_resources = ["co2_recordings"]
+source_format = "VitalDB .vital (gzip-compressed VitalRecorder packet stream, format version 3)"
+source_field = "CO2 waveform track (rectype 1, recfmt 1 float32, 62.5 Hz, unit mmHg): the num float32 samples of every rec packet of that track"
+filtered_input_path = "filtered/physionet_bcn_sicu_intellivue_capnogram_co2_f32/ingest_stats.json"
+filtering = "Only the track named CO2 (exactly one per file, tid pinned per file) is read; AWAY_CO2_ET, AWP_WAV, FLOW_WAV, RESP and all other tracks are ignored. A recording is emitted only if its CO2 series passes the keep rule (no non-finite values, >= 112,500 values, >= 20 distinct values, >= 5% of values >= 20 mmHg, mode share < 0.8)."
+missing_value_policy = "No missing-value sentinels exist in the CO2 track; gaps between packets (monitor or recorder pauses) are not filled and timestamps are not emitted. Exact re-emitted packets (same dt, same bytes) are skipped and counted. A trailing incomplete packet at end of stream is ignored and counted. Non-finite values would drop the recording (none expected). Zeros and baseline values are kept as stored."
+conversion = "Stream gunzip; check 'VITA' magic; parse packets [u8 type][u32 len]; trkinfo (type 0) gives the CO2 tid and must read rectype 1, recfmt 1, 62.5 Hz, gain 1, offset 0, unit mmHg; rec packets (type 1) [u16 infolen][f64 dt][u16 tid] with data at 2+infolen = [u32 num][num x float32 LE]; CO2 packets ordered by dt (stable), exact duplicates skipped; sample bytes concatenated verbatim and written as one raw little-endian IEEE-754 float32 file per recording: samples/<id>/co2_capnogram_mmhg_f32/vitals_NNNNN_co2.bin. Index min/max are computed from the stored float32 values."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian IEEE-754 float32 array"
+sample_geometry = "per_recording_time_series"
+sample_rank = 1
+sample_axes = ["time_62p5hz"]
+natural_record_kind = "icu_recording_co2_waveform_track"
+sample_count = 64
+total_size_bytes = 223246848
+output_path = "samples/physionet_bcn_sicu_intellivue_capnogram_co2_f32/co2_capnogram_mmhg_f32/"

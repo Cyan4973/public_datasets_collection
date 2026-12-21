@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "ices_datras_hl_catch_category_weight_g_u32"
+name = "ICES DATRAS IBTS Otter-Trawl Survey Raw Per-Haul Recorded Catch Weight per Species (CatCatchWgt, Grams, Distinct Weights per Haul x Species) UInt32, One Survey-Quarter per Sample"
+description = "Raw per-haul recorded catch weights in whole grams (CatCatchWgt) from the ICES DATRAS HL exchange records of the IBTS-coordinated otter-trawl bottom-trawl surveys (NS-IBTS and the north-eastern Atlantic IBTS surveys), restricted to hauls whose HH DataType is R, S or P (weights as recorded per haul; DataType C per-hour-standardized hauls excluded). Each value is one distinct recorded weight per haul x species x SpecVal: the per-category weight where the lab weighs sex/size categories separately (IE, FR, GB, GB-NIR, DK, most NL), or the species total emitted once where the lab repeats it on every Sex or pseudocategory row (ES, NO, GB-SCT). Values in first-occurrence published row order, one survey-year-quarter (one published file; several national vessels for NS-IBTS) per sample, survey years up to 2025. Realized: 207 samples, 604,880 values."
+homepage = "https://www.ices.dk/data/data-portals/Pages/DATRAS.aspx"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://www.ices.dk/data/guidelines-and-policy/Pages/ICES-data-policy.aspx"
+citation = "ICES Database on Trawl Surveys (DATRAS), accessed 2026-12-20, ICES, Copenhagen, Denmark. https://datras.ices.dk"
+notes = "ICES Data Policy (revised and approved by ICES Council, October 2021): 'All public data are under the Creative Commons (CC BY 4.0) licence.' The DATRAS portal page lists under Data access 'ICES Data Policy' and 'CC BY 4.0 (for open access data)', and states that raw data 'can be freely downloaded according to the ICES Data policy'. The GetDATRAS download endpoint is anonymous; every file fetched here is open-access exchange data. Citation format taken from the DATRAS portal page."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ICES DATRAS download endpoint (datras.ices.dk), no mirrors. Rows identify national research vessels, hauls and species; no personal data. Only CatCatchWgt is emitted."
+usage_notes = "DATRAS is periodically reprocessed (DateofCalculation per row) and the server rebuilds each zip on request (byte sizes of the same quarter differ by ~100 bytes between requests), so byte identity is not pinned. download.sh validates every zip semantically and records size, sha256 and row count (plus max DateofCalculation for HL, DataType counts for HH) in downloads/<id>/inventory.tsv, downloads/<id>/inventory_hh.tsv and logs/<id>/inventory{,_hh}.<ts>.tsv."
+
+[[origins]]
+id = "ices_datras"
+name = "ICES DATRAS (Database of Trawl Surveys)"
+url = "https://datras.ices.dk/"
+type = "data_portal"
+notes = "Survey/year/quarter enumeration from the DATRAS XML web services https://datras.ices.dk/WebServices/DATRASWebService.asmx (getSurveyList, getSurveyYearList, getSurveyYearQuarterList), resolved by discover.sh into resources.tsv."
+
+[[resources]]
+id = "datras_hl_ibts_quarter_zips"
+origin = "ices_datras"
+url = "https://datras.ices.dk/Data_products/Download/GetDATRAS.aspx?recordtype=HL&survey={survey}&year={year}&quarter={quarter}"
+type = "api_query_result"
+version = "DATRAS state as of 2026-12-20 (per-row DateofCalculation recorded in inventory.tsv)"
+access = "Anonymous HTTPS GET, one call per survey-year-quarter listed in resources.tsv (488 calls), sequential with a 1 s delay and retries. Each returns application/zip with a single deflated Table.csv (UTF-8 with BOM, CRLF); HTTP 204 with an empty body when the quarter has no HL rows; HTTP 400 with the 11-byte body 'Bad Request' for an invalid request (rejected and retried)."
+size_bytes = 47092195
+sha256 = "not pinned: zips are regenerated per request and DATRAS is reprocessed; per-file sha256 recorded in downloads/<id>/inventory.tsv"
+local_path = "downloads/ices_datras_hl_catch_category_weight_g_u32/"
+notes = "HL_<survey>_<year>_Q<q>.zip. Surveys: NS-IBTS, EVHOE, FR-CGFS, IE-IGFS, NIGFS, PT-IBTS, ROCKALL, SCOROC, SCOWCGFS, SP-ARSA, SP-NORTH, SP-PORC, SWC-IBTS; years <= 2025. size_bytes is the realized total of the 453 non-empty quarter zips fetched 2026-12-20 (35 quarters returned HTTP 204); it drifts slightly between runs because zips are regenerated per request."
+
+[[resources]]
+id = "datras_hh_ibts_quarter_zips"
+origin = "ices_datras"
+url = "https://datras.ices.dk/Data_products/Download/GetDATRAS.aspx?recordtype=HH&survey={survey}&year={year}&quarter={quarter}"
+type = "api_query_result"
+version = "DATRAS state as of the download run (per-file sha256 and DataType counts recorded in inventory_hh.tsv)"
+access = "Anonymous HTTPS GET, one call per survey-year-quarter listed in resources.tsv (488 calls, interleaved with the HL calls), same throttle, retries, User-Agent, PK check and HTTP 204 handling as HL. Each returns application/zip with a single Table.csv of HH haul-header records."
+size_bytes = 3255040
+sha256 = "not pinned: zips are regenerated per request and DATRAS is reprocessed; per-file sha256 recorded in downloads/<id>/inventory_hh.tsv"
+local_path = "downloads/ices_datras_hl_catch_category_weight_g_u32/"
+notes = "HH_<survey>_<year>_Q<q>.zip. Only the haul key (Country, Ship, Gear, StNo, HaulNo) and DataType are used, to keep catch categories of R/S/P hauls. download.sh fails if a quarter has an HL zip but no HH zip, or if an HH haul key repeats. size_bytes is the realized total of the 488 HH zips fetched 2026-12-21 (every pinned quarter returned HH rows, including the 35 with no HL rows)."
+
+[local_paths]
+downloads = "downloads/ices_datras_hl_catch_category_weight_g_u32/"
+filtered = "filtered/ices_datras_hl_catch_category_weight_g_u32/"
+index = "index/ices_datras_hl_catch_category_weight_g_u32/"
+samples = "samples/ices_datras_hl_catch_category_weight_g_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ices_datras_hl_catch_category_weight_g_u32/samples.jsonl"
+summary = "Fetch the DATRAS HL and HH exchange zips per pinned IBTS survey-year-quarter, keep the first occurrence of each catch category's CatCatchWgt (HL repeats it on every length-class row), join each category to its HH haul by (Country, Ship, Gear, StNo, HaulNo) and keep only DataType R/S/P hauls (raw per-haul weights; C = per-hour CPUE dropped), drop invalid (SpecVal 0), missing (-9/-900/blank) and zero weights, keep only the first occurrence of each distinct weight per haul x species x SpecVal (labs that repeat one species total on every Sex/pseudocategory row), and emit one little-endian uint32 sample per survey-year-quarter."
+deterministic_notes = "resources.tsv pins the 488 (survey, year, quarter) triples resolved by discover.sh from the DATRAS XML services on 2026-12-20. download.sh rejects non-PK bodies (including the 11-byte 'Bad Request'), zips without exactly one Table.csv, headers missing required HL fields, rows whose RecordType/Survey/Year/Quarter differ from the request, and any non-integer CatCatchWgt; HH zips are rejected unless they hold one Table.csv with the HH fields (incl. DataType, HaulDur), only HH rows of the requested survey/year/quarter, and unique haul keys; a quarter with HL but no HH is fatal. Size/sha256/rows are recorded per zip, and the run fails if more than 30% of quarters have no HL rows. build.sh (csv.DictReader) and verify.sh (independent csv.reader re-derivation by header position, with its own HH parse and join and its own distinct-weight-per-group collapse) apply the same policy; a quarter where more than 1% of catch categories have no HH haul match, or a DataType outside R/S/P/C, is fatal. A quarter with fewer than 1,000 kept values is dropped and listed in filtered/<id>/ingest_stats.json (samples are never selected by their maximum). verify.sh compares bytes, sha256, min, max, counts and survey/year/quarter, rejects samples with fewer than 100 distinct values, any zero, or one value covering 50% or more, rejects any sample in which more than 10% of adjacent value pairs are equal (prints the series-level adjacent-equal fraction), requires at series level >= 1% of values above 65535 and >= 50% of samples with max above 65535, and checks the manifest totals and repository floors."
+
+[[series]]
+id = "ices_datras_hl_catch_category_weight_g_u32"
+description = "Raw recorded catch weight (whole grams, as recorded per haul), one value per distinct recorded weight per haul x species x SpecVal, in IBTS otter-trawl hauls of DataType R/S/P, one survey-year-quarter (one published file) per sample."
+semantic_meaning = "DATRAS HL CatCatchWgt of hauls whose HH DataType is R (raw), S (subsample) or P (pseudocategory sampling, Scotland only): a recorded weight in grams for one species code (and SpecVal) within one haul, as recorded during the cruise for the whole haul (GOV and other otter trawls, ~30 min tows) by national research vessels in the coordinated International Bottom Trawl Surveys. Hauls of DataType C are excluded because ICES defines C as 'CPUE (per hour) data; TotalNo and CatCatchWgt are adjusted per hour trawling', i.e. a per-hour-standardized quantity (g/h) rather than grams per haul; DataType is set per national lab, so C and R/P hauls coexist inside one NS-IBTS quarter. C weights are not un-standardized with HaulDur (that would be a derived value). HL nominally carries one CatCatchWgt per catch category (species x Sex x CatIdentifier), but labs differ: IE, FR, GB, GB-NIR, DK and most NL weigh sex/size categories separately, so a value there is a category weight; ES (SP-NORTH, SP-PORC, SP-ARSA), NO and GB-SCT record one species total and repeat it on every Sex row (and GB-SCT DataType P, 'Pseudocategory sampling' in the ICES TS_DataType vocabulary, repeats it across pseudocategory CatIdentifiers), so there the value is the species total. To avoid emitting that denormalized repeat, each distinct weight is emitted once per haul x species x SpecVal group. Side effect: in the labs that weigh sexes separately, genuinely equal per-sex weights are also collapsed (464 values: GB 151, FR 145, NL 143, IE 12, GB-NIR 10, DK 3, about 0.1% of their categories). Values are heavy-tailed, from 1 g to millions of grams; many national labs round to 10 g or 1 kg steps, which is preserved."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "CatCatchWgt is published as an integer gram count in the exchange format; it is stored unchanged as uint32. About 4% of values (3.97% realized) exceed 65535 and maxima reach millions of grams, so the upper bytes are used (series-level fractions reported by verify.sh). Other HL fields (TotalNo, SubWgt, LngtClass, HLNoAtLngt) are different quantities and are not emitted."
+source_resources = ["datras_hl_ibts_quarter_zips", "datras_hh_ibts_quarter_zips"]
+source_format = "DATRAS exchange-format HL CSV (Table.csv inside GetDATRAS zip, UTF-8 BOM, CRLF)"
+source_field = "CatCatchWgt"
+filtered_input_path = "filtered/ices_datras_hl_catch_category_weight_g_u32/ingest_stats.json"
+filtering = "Only the 13 IBTS-coordinated otter-trawl surveys are taken; beam-trawl surveys (BTS, BTS-VIII, BTS-GSA17, DYFS, SNS) sample a different catch regime (small flatfish/shrimp beam-trawl catches) and are excluded, as are the Baltic BITS and special-purpose surveys (Can-Mar, CODS-Q4, DWS, FR-WCGFS, IE-IAMS, IS-IDPS, NL-BSAS, NS-IDPS, NSSS, SE-SOUND, Test-DATRAS). Years > 2025 (in-progress uploads and the NS-IBTS 2027 placeholder) are excluded. Within each quarter file, rows are de-duplicated by catch-category key (Country, Ship, Gear, StNo, HaulNo, SpecCodeType, SpecCode, SpecVal, Sex, CatIdentifier) keeping the first occurrence in file order. Each category is then joined to its haul in the same quarter's HH file by (Country, Ship, Gear, StNo, HaulNo): DataType R/S/P kept; DataType C dropped (counted as datatype_c_dropped); no HH match or a DataType outside R/S/P/C dropped and counted, fatal above 1% of the quarter's categories (realized: 0 unmatched; 1 category in NS-IBTS 2014 Q3 whose haul has DataType '-9', dropped). This DataType filter is applied before the SpecVal/missing/zero rules. Categories with SpecVal 0 ('invalid information') are then dropped, followed by missing and zero weights (missing_value_policy). Finally, within each group G = (Country, Ship, Gear, StNo, HaulNo, SpecCodeType, SpecCode, SpecVal) only the first occurrence of each distinct integer weight is kept (later equal weights counted as repeat_weight_collapsed, per quarter and per Country in ingest_stats.json); realized 67,969 collapsed: ES 54,864, NO 7,778, GB-SCT 4,863, GB 151, FR 145, NL 143, IE 12, GB-NIR 10, DK 3. This step is applied before the 1,000-value minimum. Survey-quarters with fewer than 1,000 kept values are dropped and listed in ingest_stats.json. Realized: 207 of 453 non-empty quarters kept (NS-IBTS 39, NIGFS 31, SP-NORTH 34, EVHOE 27, SP-PORC 24, IE-IGFS 23, SCOWCGFS 23, SP-ARSA 6); FR-CGFS, PT-IBTS, ROCKALL and SWC-IBTS publish only DataType C hauls and contribute nothing, and no SCOROC quarter reaches 1,000 R/S/P values."
+missing_value_policy = "CatCatchWgt '-9' (DATRAS missing sentinel) or blank: dropped and counted. '-900' is the same sentinel after DATRAS's x100 conversion to grams of a lab that reported in 100 g units (only French rows, ships 35TH/35HT, in NS-IBTS 1991, 1992 and 1998 Q1; SubWgt is -9 on every such row and all other weights of those labs are multiples of 100): dropped and counted separately as missing_m900_dropped. In the realized build all 543 such catch categories lie in DataType C hauls and are removed by the DataType filter first (counted as m900_in_c_hauls = 543), so missing_m900_dropped is 0. Realized: 28,841 '-9'/blank categories dropped among R/S/P hauls. Zero: dropped and counted (no usable recorded weight). Any other negative value, any non-integer-formatted value, or a value above 2^32-1 is fatal in download.sh, build.sh and verify.sh. A later row of the same category with a different CatCatchWgt is counted as a weight conflict (first occurrence kept). No sentinel values appear in the output. Repeated equal weights within one haul x species x SpecVal group are not missing values; they are collapsed as described under filtering."
+conversion = "Decode Table.csv as UTF-8 with BOM, parse CatCatchWgt with int() after stripping, append as little-endian uint32 (array('I'), byteswapped on big-endian hosts). One sample per survey-year-quarter named <SURVEY>_<YEAR>_Q<Q>.u32le.bin, values in first-occurrence file order (first occurrence of each catch category, then first occurrence of each distinct weight per haul x species x SpecVal)."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "distinct_recorded_catch_weights_in_published_row_order"
+sample_rank = 1
+sample_axes = ["recorded_catch_weight"]
+natural_record_kind = "datras_survey_quarter_hl_exchange_records"
+sample_count = 207
+total_size_bytes = 2419520
+output_path = "samples/ices_datras_hl_catch_category_weight_g_u32/ices_datras_hl_catch_category_weight_g_u32/"

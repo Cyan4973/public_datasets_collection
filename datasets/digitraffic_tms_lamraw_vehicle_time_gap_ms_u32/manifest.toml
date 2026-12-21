@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "digitraffic_tms_lamraw_vehicle_time_gap_ms_u32"
+name = "Fintraffic Digitraffic Road TMS (LAM) Raw Per-Vehicle Same-Lane Time Gaps (uint32 ms, 60 stations x 4 days of 2024)"
+description = "Per-vehicle time gap in integer milliseconds between the rear of the previous vehicle and the front of this vehicle in the same lane, as recorded by Fintraffic's roadside dual-induction-loop traffic measurement stations (TMS / LAM), one uint32 sequence per station-day raw result file in passing order."
+homepage = "https://www.digitraffic.fi/en/road-traffic/lam/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Source: Fintraffic / digitraffic.fi, license CC 4.0 BY"
+notes = "https://www.digitraffic.fi/en/terms-of-service/ states: \"Fintraffic's open data is licensed under the Creative Commons 4.0 By license.\" (same evidence as the accepted digitraffic_rata_train_gps_speed_u8). Modification notice: only the 'time interval' field of valid rows is kept and serialized as uint32; per-lane epoch sentinels, the 99999 undefined-gap code and faulty rows are dropped."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Fintraffic open data served anonymously from tie.digitraffic.fi (S3 behind CloudFront). Anonymous vehicle detections from fixed roadside loops; no plates, identities or devices."
+usage_notes = "Only the time-gap field is emitted. Speed, length, class, lane and timestamps are not emitted."
+
+[[origins]]
+id = "digitraffic_tie"
+name = "Fintraffic Digitraffic road traffic open data (TMS / LAM)"
+url = "https://www.digitraffic.fi/en/road-traffic/lam/"
+type = "api"
+notes = "Raw per-vehicle files at https://tie.digitraffic.fi/api/tms/v1/history/raw/lamraw_<tmsNumber>_<yy>_<ordinal day>.csv; station list from https://tie.digitraffic.fi/api/tms/v1/stations (snapshot dataUpdatedTime 2026-12-18T05:09:57Z, 520 stations). No listing; unknown names return 403."
+
+[[resources]]
+id = "lamraw_2024_station_days"
+origin = "digitraffic_tie"
+url = "https://tie.digitraffic.fi/api/tms/v1/history/raw/"
+type = "file"
+version = "240 files lamraw_<tms>_24_<doy>.csv for 60 stations x doy 73/164/255/346 (2024-03-13, 2024-06-12, 2024-09-11, 2024-12-11); Last-Modified 2024, resolved 2026-12-20"
+access = "Anonymous HTTPS GET with a Digitraffic-User header; filename, size, single-part S3 ETag (MD5) and Last-Modified of every file are pinned in sources.tsv."
+size_bytes = 463923565
+sha256 = ""
+local_path = "downloads/digitraffic_tms_lamraw_vehicle_time_gap_ms_u32/"
+notes = "Semicolon CSV, no header, 16 fields per row. Selection is deterministic (scripts/select_sources.py over discover.sh HEAD results): stations with all four files, none modified more than 30 days after measurement, smallest file >= 600,000 bytes, 250 m de-duplication of co-located loggers, then 60 stations evenly spaced over the size ranking (201 eligible)."
+
+[local_paths]
+downloads = "downloads/digitraffic_tms_lamraw_vehicle_time_gap_ms_u32/"
+filtered = "filtered/digitraffic_tms_lamraw_vehicle_time_gap_ms_u32/"
+index = "index/digitraffic_tms_lamraw_vehicle_time_gap_ms_u32/"
+samples = "samples/digitraffic_tms_lamraw_vehicle_time_gap_ms_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/digitraffic_tms_lamraw_vehicle_time_gap_ms_u32/samples.jsonl"
+summary = "Fetch 240 pinned station-day raw CSVs, validate size/MD5/first row, parse every row with strict structural checks, drop faulty rows, per-lane epoch sentinels and the 99999 undefined-gap code, and write field 15 (time interval, ms) of every remaining vehicle as raw uint32 LE in file order."
+deterministic_notes = "Station-day selection is fixed in sources.tsv (see scripts/select_sources.py). Every row must have 16 fields, fields 1-3 equal to the filename's station/24/doy, a valid never-decreasing time of day, lane 1..20, direction 1|2, class 1..9, faulty flag 0|1 and a decimal field 15; any violation is fatal. Faulty rows are dropped. Valid rows with field 15 >= 2^32 must be epoch-ms values within one day of the file day (the per-lane first-vehicle sentinel) and are dropped; valid rows with field 15 == 99999 (undefined-gap code, see missing_value_policy) are dropped; all other values are 0 <= v < 2^32 and kept in file order. Station-days with < 5,000 kept values would be excluded whole (none expected). verify.sh re-derives every sample through csv.reader, requires identical values, requires >= 97% of kept gaps per sample to equal (same-lane timestamp difference - length/speed) within 15 ms, >= 95% of the 99999-coded rows to have a negative computed gap (realized 99.968%), >= 500 distinct values, mode share <= 5%, distinct sample hashes, at least one value > 65535, the repository floors, and manifest scope equal to the realized output. Index rows carry tms, date, source ETag, row/faulty/sentinel/undefined-code counts, min, max, share > 65535 and sha256."
+
+[[series]]
+id = "tms_vehicle_time_gap_ms_u32"
+description = "Per-vehicle same-lane time gap (ms) at Finnish road traffic measurement stations, one station-day per sample."
+semantic_meaning = "Time in integer milliseconds from the previous vehicle's passage timestamp in the same lane to the front of this vehicle, i.e. the empty time between consecutive vehicles in a lane (rear-to-front gap). Verified on probe files: field 15 equals the same-lane difference of the row timestamps (fields 4-7) minus this vehicle's occupancy time length/speed within 15 ms for 99.5-99.9% of valid rows. The provider documents the field only as 'time interval (technical)'."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Field 15 is already an unbounded non-negative integer in ms in the source CSV; it is stored unchanged as uint32. Realized values span 0..66,071,852 ms (26 bits); 1.99% of all kept values exceed 65,535 (per sample 0.36%..9.6%, median 2.19%; every sample has some), so uint16 would overflow."
+source_resources = ["lamraw_2024_station_days"]
+source_format = "Digitraffic TMS raw per-vehicle result CSV (lamraw_<tms>_<yy>_<doy>.csv, 16 semicolon-separated fields, no header)"
+source_field = "field 15 'time interval (technical)' in ms of each valid (faulty = 0) vehicle row"
+filtered_input_path = "filtered/digitraffic_tms_lamraw_vehicle_time_gap_ms_u32/build_stats.json"
+filtering = "All valid vehicle rows of the 240 pinned station-day files (60 stations, 2024-03-13/06-12/09-11/12-11). Faulty rows, per-lane epoch sentinels and the 99999 undefined-gap code are dropped; nothing else is filtered. Realized: 8,304,225 rows, 56,709 faulty, 1,061 sentinels, 44,255 undefined codes, 8,202,200 kept."
+missing_value_policy = "faulty = 1 rows are dropped. Valid rows whose field 15 is >= 2^32 are the first-vehicle-in-lane sentinel (Unix epoch ms, checked to be within one day of the file day) and are dropped. Valid rows whose field 15 is exactly 99999 carry the provider's undefined-gap code: 44,241 of 44,255 such rows have a same-lane headway shorter than the vehicle's own length/speed occupancy (the gap would be negative: overlapping detections; 83% class 1 cars, 9% class 5) and none equals a real 99999 ms gap (neighbouring values 99990..100010 occur 1-4 times each); they are dropped. No clipping, filling or interpolation. Structural problems (field count, station/year/day mismatch with the filename, invalid or decreasing time, lane/direction/class out of range, non-integer field 15, foreign epoch values) are fatal."
+conversion = "Parse each row, keep field 15 of valid rows that are neither epoch sentinels nor the 99999 code as a Python int (asserted 0 <= v < 2^32), and write them in file order (time of passage, lanes and both directions interleaved as recorded) as uint32 little-endian to samples/digitraffic_tms_lamraw_vehicle_time_gap_ms_u32/tms_vehicle_time_gap_ms_u32/lamraw_<tms>_24_<doy>.u32."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous uint32 time-gap array"
+sample_geometry = "passing_order_vehicle_event_sequence"
+sample_rank = 1
+sample_axes = ["vehicle_passage"]
+natural_record_kind = "tms_station_day_raw_vehicle_event_file"
+sample_count = 240
+total_size_bytes = 32808800
+output_path = "samples/digitraffic_tms_lamraw_vehicle_time_gap_ms_u32/tms_vehicle_time_gap_ms_u32/"

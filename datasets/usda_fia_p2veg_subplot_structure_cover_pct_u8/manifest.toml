@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "usda_fia_p2veg_subplot_structure_cover_pct_u8"
+name = "USDA FIA Phase-2 Understory Vegetation Structure Cover Percent per State Table (50 states) UInt8"
+description = "Field-crew ocular canopy-cover percent (COVER_PCT, integer 0-100) for each growth habit x height layer of each FIA Phase-2 subplot, from the USDA Forest Service FIA DataMart P2VEG_SUBP_STRUCTURE table; one uint8 sample per published state table, all 50 US states, published row order."
+homepage = "https://apps.fs.usda.gov/fia/datamart/datamart.html"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal (U.S. Forest Service public-domain dedication)"
+spdx = "CC0-1.0"
+url = "https://catalog.data.gov/dataset/forest-inventory-and-analysis-database"
+citation = "USDA Forest Service, Forest Inventory and Analysis Program. FIA DataMart, P2VEG_SUBP_STRUCTURE state tables (https://apps.fs.usda.gov/fia/datamart/CSV/)."
+notes = "The data.gov catalog record 'Forest Inventory and Analysis Database' (publisher U.S. Forest Service, metadata modified 2026-05-27) lists the distribution 'FIA Datamart' (accessURL https://apps.fs.usda.gov/fia/datamart/datamart.html) with license https://creativecommons.org/publicdomain/zero/1.0 and its rights field states verbatim: 'The U.S. Forest Service waives copyright and related rights in the work worldwide through the CC0 1.0 Universal Public Domain Dedication (which can be found at https://creativecommons.org/publicdomain/zero/1.0/).' Consistent with the accepted recipe usda_fia_ca_tree_measurements_f32 (U.S. Government public data). Preserve FIA attribution as a courtesy."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official USDA Forest Service FIA DataMart state CSV exports fetched directly from apps.fs.usda.gov; no mirrors. Rows describe vegetation on forest inventory subplots; public FIA plot identifiers are not emitted and DataMart coordinates are not part of this table."
+usage_notes = "Only the COVER_PCT column is emitted; IDs, codes, layer/growth-habit codes, dates and cycle fields are not emitted."
+
+[[origins]]
+id = "usda_fia_datamart"
+name = "USDA Forest Service FIA DataMart (CSV state tables)"
+url = "https://apps.fs.usda.gov/fia/datamart/CSV/"
+type = "data_portal"
+notes = "Official FIA download portal; one ZIP per state per FIADB table."
+
+[[resources]]
+id = "fia_p2veg_subp_structure_state_zips"
+origin = "usda_fia_datamart"
+url = "https://apps.fs.usda.gov/fia/datamart/CSV/{ST}_P2VEG_SUBP_STRUCTURE.zip"
+type = "archive"
+version = "DataMart exports with Last-Modified 2026-12-16 .. 2026-12-17 (per-file values in resources.tsv)"
+access = "Direct public anonymous HTTPS download of 50 state ZIPs; exact byte sizes pinned from HEAD on 2026-12-21, sha256 of all 50 ZIPs pinned from the validated 2026-12-21 download."
+size_bytes = 63887743
+sha256 = "per-file values in resources.tsv"
+local_path = "downloads/usda_fia_p2veg_subplot_structure_cover_pct_u8/"
+notes = "Each ZIP holds exactly one member {ST}_P2VEG_SUBP_STRUCTURE.csv (deflate) with header CN,PLT_CN,STATECD,UNITCD,COUNTYCD,PLOT,INVYR,SUBP,CONDID,GROWTH_HABIT_CD,LAYER,COVER_PCT,CREATED_DATE,MODIFIED_DATE,CYCLE,SUBCYCLE. download.sh rejects HTML/non-ZIP payloads, CRC failures, unexpected members, header drift, ragged rows, foreign STATECD, non-integral or out-of-range COVER_PCT and tables with < 1,000 values. Scope is the 50 US states. Not included: DC (URL returns HTTP 404 with an HTML body), PR and VI (253-byte header-only ZIPs), and AS, FM, GU, MH, MP, PW (33-142 KB ZIPs; US-affiliated island inventories outside the 50-state scope)."
+
+[local_paths]
+downloads = "downloads/usda_fia_p2veg_subplot_structure_cover_pct_u8/"
+filtered = "filtered/usda_fia_p2veg_subplot_structure_cover_pct_u8/"
+index = "index/usda_fia_p2veg_subplot_structure_cover_pct_u8/"
+samples = "samples/usda_fia_p2veg_subplot_structure_cover_pct_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/usda_fia_p2veg_subplot_structure_cover_pct_u8/samples.jsonl"
+summary = "Download the 50 pinned state P2VEG_SUBP_STRUCTURE ZIPs, read COVER_PCT by header name from the single CSV member, and write one uint8 byte per row in published row order, one sample per state table."
+deterministic_notes = "Pinned 50 URLs with exact sizes and sha256 in resources.tsv; FIA_ACCEPT_REFRESH=1 is the only way to accept an upstream re-export. No filtering, no reordering: every row of every state table is kept in file order (all growth habits, all five LAYER codes including layer 5 = aerial total, all inventory years). verify.sh re-derives every sample with csv.DictReader + Decimal and compares bytes, sha256 and all index fields, checks the sample inventory and manifest totals, and rejects samples with < 1,000 values, < 10 distinct values, or one value >= 80% of the sample."
+
+[[series]]
+id = "cover_pct_u8"
+description = "Ocular percent canopy cover of one growth habit in one height layer of one FIA Phase-2 subplot visit, every row of one state's P2VEG_SUBP_STRUCTURE table in published order."
+semantic_meaning = "FIADB P2VEG_SUBP_STRUCTURE.COVER_PCT: percent of the subplot area covered by the foliage of a growth habit within a height layer (LAYER 1-4 by height class, 5 = aerial view total across layers), estimated by the field crew to whole percent; values heap at 0/1/5/10/... typical of ocular estimates. Growth habits TT, NT, SH, FB, GR occur in all 50 states, FN in 24; minor codes DS (8 interior-west states), SS (AK, CA, OR, WA) and MB (HI). Grouped by (PLT_CN, SUBP, CONDID, GROWTH_HABIT_CD): 10,647,460 of 10,925,249 values (97.46%) are in complete LAYER 1-5 blocks; 276,053 (2.53%) are layer-5-only (aerial total) records: legacy PNW SH/FB/GR records CA 70,344 (INVYR 2001-2010), OR 126,198 (2001-2010), WA 66,414 (2002-2010), nearly zero-free and in early contiguous runs; AK 3,937 (2005-2011); HI 387 (2010); DS records 2019-2023 in AZ, CO, ID, MT, NM, NV, UT, WY (8,773 total); 1,736 (0.016%) are LAYER-1-only records (SS in AK/CA/OR/WA, MB in HI 2019). Block rows are not always contiguous in published order. All are the same column, unit, lattice and ocular estimate and are kept unfiltered."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Source integer percent written as decimal text; parsed and stored unchanged as uint8 (range 0-100)."
+source_resources = ["fia_p2veg_subp_structure_state_zips"]
+source_format = "ZIP-wrapped CSV, FIADB P2VEG_SUBP_STRUCTURE state table (FIA DataMart)"
+source_field = "COVER_PCT"
+filtered_input_path = "filtered/usda_fia_p2veg_subplot_structure_cover_pct_u8/ingest_stats.json"
+filtering = "All 50 US state tables; every row kept in published order. No row filtering by layer, growth habit, inventory year or cycle. Scope is the 50 US states: DC (HTTP 404 HTML), PR/VI (header-only ZIPs) and the US-affiliated island tables AS, FM, GU, MH, MP, PW are outside it (see resource notes). Layer-5-only and layer-1-only groups (2.5% of values) are kept, not filtered."
+missing_value_policy = "Blank COVER_PCT cells are skipped (no sentinel, no imputation) and counted per sample in the index field blank_skipped and in ingest_stats.json; none were observed in probed states. Non-integral values, values outside 0..100 and ragged rows are fatal in download, build and verify."
+conversion = "COVER_PCT looked up by header name; int(float(text)) with an exact-integrality check; one byte per row, little-endian uint8 (single byte), samples/<id>/cover_pct_u8/{ST}.bin."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array"
+sample_geometry = "table_column"
+sample_rank = 1
+sample_axes = ["p2veg_structure_row_in_published_order"]
+natural_record_kind = "fia_state_p2veg_subp_structure_table"
+sample_count = 50
+total_size_bytes = 10925249
+output_path = "samples/usda_fia_p2veg_subplot_structure_cover_pct_u8/cover_pct_u8/"

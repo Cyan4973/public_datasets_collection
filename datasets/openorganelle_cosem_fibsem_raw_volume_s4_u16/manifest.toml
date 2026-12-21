@@ -1,0 +1,111 @@
+manifest_version = 1
+dataset_id = "openorganelle_cosem_fibsem_raw_volume_s4_u16"
+name = "OpenOrganelle / Janelia COSEM Enhanced FIB-SEM Raw Cell Volumes, Published Multiscale Level s4 of N5 em/fibsem-uint16 (UInt16)"
+description = "Five whole Janelia enhanced FIB-SEM volumes of cultured cells from the COSEM project (HeLa x2, Jurkat T cell, macrophage, SUM159 breast cancer cell), one sample per volume: the source-published multiscale level s4 (16x mean-pooled; 64 nm in-plane, 52-84 nm in z) of each volume's N5 array em/fibsem-uint16. These are native uint16 SEM electron detector intensities (cell signal about 14k-47k, nonzero medians 17k-28k), with 0 in the zero-padded margins outside the imaged block. Decoded from 924 gzip N5 blocks into raw little-endian uint16 C-order (z, y, x) volumes."
+homepage = "https://openorganelle.janelia.org/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Cell Organelle Segmentation in Electron Microscopy (COSEM) on AWS, https://registry.opendata.aws/janelia-cosem (Janelia Research Campus). Heinrich L, Bennett D, Ackerman D, et al. Whole-cell organelle segmentation in volume electron microscopy. Nature 599, 141-146 (2021). Xu CS, Hayworth KJ, Lu Z, et al. Enhanced FIB-SEM systems for large-volume 3D imaging. eLife 2017;6:e25916."
+notes = "The AWS Open Data Registry entry for the bucket (source YAML awslabs/open-data-registry datasets/janelia-cosem.yaml) states 'License: CC-BY-4.0' and lists the resource 'Raw FIB-SEM datasets and derived data.' with ARN arn:aws:s3:::janelia-cosem-datasets, managed by Janelia Research Campus. download.sh fetches the YAML and fails if the license line or the ARN disappears. Keep the Janelia / COSEM attribution and cite the registry entry and papers."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Janelia public AWS Open Data bucket janelia-cosem-datasets (us-east-1), anonymous HTTPS; no mirrors. Electron microscopy of laboratory cell lines (HeLa, Jurkat, SUM159) and cultured macrophages; no personal or identifying data."
+usage_notes = "Only the s4 level of em/fibsem-uint16 for the five pinned volumes is fetched and emitted. Other pyramid levels, the uint8 contrast-adjusted arrays, segmentations, predictions and the other volumes of the bucket are not downloaded."
+
+[[origins]]
+id = "janelia_cosem_s3"
+name = "Janelia COSEM / OpenOrganelle AWS Open Data bucket"
+url = "https://janelia-cosem-datasets.s3.amazonaws.com/"
+type = "bucket"
+notes = "Public S3 bucket, ListObjectsV2 (list-type=2). Each volume <ds> has an N5 container <ds>/<ds>.n5 whose em/fibsem-uint16 group is a multiscale pyramid s0..s5 (s0 4 nm in-plane for these volumes; sN is 2^N mean-pooled)."
+
+[[origins]]
+id = "aws_open_data_registry"
+name = "AWS Open Data Registry entry janelia-cosem"
+url = "https://registry.opendata.aws/janelia-cosem/"
+type = "repository"
+notes = "License evidence; YAML source in github.com/awslabs/open-data-registry."
+
+[[resources]]
+id = "registry_yaml"
+origin = "aws_open_data_registry"
+url = "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/janelia-cosem.yaml"
+type = "file"
+version = "fetched at download time"
+access = "Anonymous HTTPS; must contain 'License: CC-BY-4.0' and the bucket ARN."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/openorganelle_cosem_fibsem_raw_volume_s4_u16/janelia-cosem.yaml"
+notes = "License evidence only; not used to build samples."
+
+[[resources]]
+id = "s4_metadata"
+origin = "janelia_cosem_s3"
+url = "https://janelia-cosem-datasets.s3.amazonaws.com/<ds>/<ds>.n5/em/fibsem-uint16/s4/attributes.json and https://janelia-cosem-datasets.s3.amazonaws.com/?list-type=2&prefix=<ds>/<ds>.n5/em/fibsem-uint16/s4/"
+type = "file"
+version = "Listing snapshot 2026-12-21; per volume dimensions, blockSize, block count, block byte total and SHA-256 of the sorted listing pinned in scripts/volumes.tsv"
+access = "Anonymous HTTPS; refreshed on every download run and compared with the pins."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/openorganelle_cosem_fibsem_raw_volume_s4_u16/<ds>/{attributes.json,listing.xml}"
+notes = "attributes.json must say dataType uint16, compression gzip with useZlib false, and the pinned dimensions/blockSize. The listing must not be truncated, must contain every block of the grid and only single-part (MD5) ETags."
+
+[[resources]]
+id = "s4_blocks"
+origin = "janelia_cosem_s3"
+url = "https://janelia-cosem-datasets.s3.amazonaws.com/<ds>/<ds>.n5/em/fibsem-uint16/s4/<ix>/<iy>/<iz>"
+type = "file"
+version = "Listing snapshot 2026-12-21 (scripts/volumes.tsv)"
+access = "Anonymous HTTPS GET of every listed block; size and ETag MD5 checked per block."
+size_bytes = 337527804
+sha256 = ""
+local_path = "downloads/openorganelle_cosem_fibsem_raw_volume_s4_u16/<ds>/s4/<ix>/<iy>/<iz>"
+notes = "924 N5 default-mode blocks (jrc_hela-2 168, jrc_hela-3 156, jrc_jurkat-1 270, jrc_macrophage-2 220 of 64^3; jrc_sum159-1 110 of 96^3). Edge blocks are stored at full blockSize with zero padding beyond the dataset bounds (seen on every probed edge block); the decoder also accepts spec-style truncated edge blocks."
+
+[local_paths]
+downloads = "downloads/openorganelle_cosem_fibsem_raw_volume_s4_u16/"
+filtered = "filtered/openorganelle_cosem_fibsem_raw_volume_s4_u16/"
+index = "index/openorganelle_cosem_fibsem_raw_volume_s4_u16/"
+samples = "samples/openorganelle_cosem_fibsem_raw_volume_s4_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/openorganelle_cosem_fibsem_raw_volume_s4_u16/samples.jsonl"
+summary = "Fetch the license YAML, the s4 attributes and S3 listing of 5 pinned COSEM volumes, and all 924 listed gzip N5 blocks (337,527,804 bytes); decode each block (big-endian uint16, x fastest), place its in-bounds part into the volume and write one raw little-endian uint16 C-order (z, y, x) volume per source volume (5 samples, 265,953,125 values, 531,906,250 bytes)."
+deterministic_notes = "Volume selection (authoring time, bucket metadata plus about 25 probe blocks): of the 107 bucket prefixes, 11 hold an N5 em/fibsem-uint16 pyramid (no N5 int16). Kept: the 5 whose interior s4 blocks sit in one high intensity band, nonzero median 17k-28k with 6.7k-14.2k distinct values over 3 probe blocks (jrc_hela-2 28.1k, jrc_hela-3 21.6k, jrc_jurkat-1 22.2k, jrc_macrophage-2 23.8k, jrc_sum159-1 17.3k), all at 64 nm in-plane. Excluded as different intensity regimes: jrc_hela-h89-1 and jrc_hela-h89-2 (medians about 1.7k and 1.8k, max 2.4k, about 1k distinct values, 128 nm in-plane at s4), jrc_mus-pancreas-3 (median about 0.8k, max 1.2k, s4 metadata claims 1.6 nm voxels), jrc_cos7-11 (0-510), jrc_mus-pancreas-1 (median about 8.7k, mouse tissue) and jrc_ctl-id8-1 (median about 13k; 347 MB at s4). The 22 zarr-only fibsem-uint16 arrays (zarr v2 zstd/blosc and zarr v3) are out of scope: different container and several are 0.9-6.8 GB at s4. Pins: scripts/volumes.tsv holds per volume the N5 dimensions (x, y, z), blockSize, block count, byte total and the SHA-256 of the sorted 'ix/iy/iz<TAB>size<TAB>md5' listing lines. download.sh refuses any drift, fetches only listed blocks (an HTTP error is fatal, never read as an absent block), checks size and MD5 per block, and validates every N5 header (mode 0, ndim 3, dims equal to either the in-bounds or the full block size) and gzip payload length. build.sh runs a synthetic self-test (truncated and zero-padded edge blocks on all three axes, an absent block, rejection of nonzero padding, varlength mode, ndim 2, zlib instead of gzip, wrong dims, short payload and short header), re-validates the download, then assembles each volume and fails if any block is absent, padding beyond the bounds is nonzero, the volume is not exactly 2 * X * Y * Z bytes, zero share > 0.70, modal value share >= 0.80, nonzero median outside [15000, 32000], fewer than 4000 distinct values, or two samples are identical. Index min/max/median are computed from the stored uint16 values. verify.sh re-decodes every block with a separate path (zlib wbits=31, struct big-endian unpack and little-endian repack), compares every in-bounds row with the sample bytes, checks padding is zero, recomputes statistics, the regime rules, sha256, index fields, the sample directory contents and the manifest totals."
+
+[[series]]
+id = "cosem_fibsem_raw_intensity_s4_u16"
+description = "Janelia enhanced FIB-SEM raw detector intensity volumes of whole cultured cells, source-published multiscale level s4 of em/fibsem-uint16, one whole volume per COSEM dataset."
+semantic_meaning = "Each value is the 16-bit SEM electron detector signal of one voxel of a resin-embedded, heavy-metal-stained cell imaged by Janelia enhanced focused-ion-beam scanning electron microscopy (FIB-SEM). The value is the source's mean of a 16 x 16 x 16 block of the 4 nm (x, y) x 3.24-5.24 nm (z) s0 voxels, as published at pyramid level s4 (64 nm in-plane; 83.84, 51.84, 55.04, 53.76 and 72.96 nm in z for hela-2, hela-3, jurkat-1, macrophage-2 and sum159-1, from attributes.json). Membranes and dense organelles are darker or brighter than cytosol and resin. 0 marks the zero-padded margins outside the milled block, which the source stores as part of the array."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Values are the source uint16 voxels of the published s4 array as stored; no rescale, clip or remap. s4 is a pyramid level computed and published by the provider (16x mean-pooled from s0). It is used as-is, as the natural bounded record per volume: s0 is about 240-690 GB per volume (uint16). No local downsampling is done."
+source_resources = ["s4_metadata", "s4_blocks"]
+source_format = "N5 dataset (uint16, gzip RFC1952 blocks, default block mode, 64^3 or 96^3 blocks, big-endian, x fastest) in an N5 multiscale group"
+source_field = "em/fibsem-uint16/s4 uint16 FIB-SEM detector intensity voxels"
+filtered_input_path = "filtered/openorganelle_cosem_fibsem_raw_volume_s4_u16/ingest_stats.json"
+filtering = "5 pinned volumes: jrc_hela-2 (x 750, y 100, z 398), jrc_hela-3 (775, 62, 750), jrc_jurkat-1 (625, 187, 535), jrc_macrophage-2 (625, 125, 692), jrc_sum159-1 (1000, 175, 477). Every in-bounds voxel of each s4 array is kept; nothing is cropped."
+missing_value_policy = "0 is the source padding value outside the imaged block and is preserved as stored (per-volume zero share is recorded in the index; it must be <= 0.70). No absent blocks exist in the pinned listings; an absent block would be all-zero by N5 convention, but the pins make it fatal. Voxels of full-size edge blocks beyond the dataset bounds are dropped and must be 0. Listing drift, size or MD5 mismatch, malformed headers or gzip streams, nonzero padding, constant, out-of-band or duplicate volumes are fatal."
+conversion = "Per block: parse the big-endian header (u16 mode = 0, u16 ndim = 3, 3 x u32 dims), gunzip the RFC1952 payload to 2 * prod(dims) bytes of big-endian uint16 with x fastest, byteswap to little-endian, and copy each in-bounds x row to (z0 + z, y0 + y, x0) of the volume. Write the volume as raw little-endian uint16, C order (z slowest, x fastest), to <ds>__s4_z<Z>_y<Y>_x<X>.u16."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 3D volume"
+sample_geometry = "volume_3d"
+sample_rank = 3
+sample_axes = ["z", "y", "x"]
+natural_record_kind = "cosem_fibsem_volume_published_s4_pyramid_level"
+sample_count = 5
+total_size_bytes = 531906250
+output_path = "samples/openorganelle_cosem_fibsem_raw_volume_s4_u16/cosem_fibsem_raw_intensity_s4_u16/"
+measurement_type = "sem_bse_image"
+instrument_line = "Janelia enhanced FIB-SEM (customized Zeiss SEM with Ga FIB column, COSEM acquisitions)"
+archive_collection = "janelia-cosem-datasets.s3.amazonaws.com (AWS Open Data janelia-cosem), N5 em/fibsem-uint16"

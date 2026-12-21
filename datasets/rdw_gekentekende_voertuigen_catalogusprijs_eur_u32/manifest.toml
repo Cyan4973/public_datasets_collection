@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "rdw_gekentekende_voertuigen_catalogusprijs_eur_u32"
+name = "RDW Open Data Gekentekende Voertuigen: Passenger-Car Catalog List Price (catalogusprijs, EUR) per First-Admission Year 2005-2025, UInt32"
+description = "Manufacturer catalog list price in whole euros (incl. VAT and BPM), as recorded in the Dutch national vehicle register (RDW kentekenregister), of every registered passenger car (voertuigsoort = 'Personenauto') whose first admission date (datum_eerste_toelating) falls in one calendar year, 2005-2025. One little-endian uint32 sample per year, values in registration-key (kenteken) order; cars without a recorded catalog price are skipped."
+homepage = "https://opendata.rdw.nl/Voertuigen/Open-Data-RDW-Gekentekende_voertuigen/m9d7-ebf2"
+
+[license]
+name = "Public Domain"
+spdx = "LicenseRef-Public-Domain"
+url = "https://opendata.rdw.nl/api/views/m9d7-ebf2.json"
+citation = "Open Data RDW: Gekentekende_voertuigen (Socrata view m9d7-ebf2), Team Open Data RDW, Rijksdienst voor het Wegverkeer (Netherlands Vehicle Authority), https://opendata.rdw.nl/"
+notes = "The Socrata view metadata of m9d7-ebf2 (fetched by download.sh into downloads/<id>/view_metadata.json and checked on every run) states \"license\": {\"name\": \"Public Domain\"}, \"licenseId\": \"PUBLIC_DOMAIN\", attribution \"Team Open Data RDW\". download.sh aborts if licenseId is no longer PUBLIC_DOMAIN. Attribution to RDW is given as a courtesy."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official RDW open-data portal (Socrata SODA API), anonymous access. The register holds vehicle attributes, not owner data. Registration plates (kenteken) are fetched only to order and page the query; they are never written to samples or the index. Only the catalog price is emitted."
+usage_notes = "Public-domain vehicle register attribute; no personal data in the output."
+
+[[origins]]
+id = "rdw_socrata"
+name = "RDW Open Data portal (Socrata), dataset m9d7-ebf2 'Open Data RDW: Gekentekende_voertuigen'"
+url = "https://opendata.rdw.nl/Voertuigen/Open-Data-RDW-Gekentekende_voertuigen/m9d7-ebf2"
+type = "api"
+notes = "SODA 2 endpoints https://opendata.rdw.nl/resource/m9d7-ebf2.csv and .json; view metadata at https://opendata.rdw.nl/api/views/m9d7-ebf2.json. The register is live and updated daily (rowsUpdatedAt 1797839681 = 2026-12-21T07:54:41Z when the recipe was authored)."
+
+[[resources]]
+id = "view_metadata"
+origin = "rdw_socrata"
+url = "https://opendata.rdw.nl/api/views/m9d7-ebf2.json"
+type = "api_query_result"
+version = "live; rowsUpdatedAt recorded per run"
+access = "Anonymous GET."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/rdw_gekentekende_voertuigen_catalogusprijs_eur_u32/view_metadata.json"
+notes = "Checked for view id, PUBLIC_DOMAIN license and column types (kenteken text, catalogusprijs number, voertuigsoort text, datum_eerste_toelating_dt calendar_date). rowsUpdatedAt is recorded before and after each year's fetch."
+
+[[resources]]
+id = "year_pages"
+origin = "rdw_socrata"
+url = "https://opendata.rdw.nl/resource/m9d7-ebf2.csv?$select=kenteken,catalogusprijs&$where=voertuigsoort='Personenauto' AND datum_eerste_toelating_dt >= 'YYYY-01-01T00:00:00' AND datum_eerste_toelating_dt < 'YYYY+1-01-01T00:00:00' AND kenteken > '<last>'&$order=kenteken&$limit=50000"
+type = "api_query_result"
+version = "live register; fetch time, rowsUpdatedAt, server counts and per-page sha256 recorded in downloads/<id>/<year>/year_summary.json and downloads/<id>/fetch_summary.tsv"
+access = "Anonymous SODA CSV query, URL-encoded by curl --get --data-urlencode; keyset paging, no $offset."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/rdw_gekentekende_voertuigen_catalogusprijs_eur_u32/<year>/page_NNNNN.csv"
+notes = "21 years x ~5-12 pages of 50,000 rows (~190 pages, ~9.3 M rows, ~140 MB). For each year the server count(*) and count(catalogusprijs) with the same $where are taken before and after paging; the fetched row and non-null counts must equal both or the year is refetched (3 attempts). Sizes and checksums change as the live register changes, so they are recorded, not pinned."
+
+[local_paths]
+downloads = "downloads/rdw_gekentekende_voertuigen_catalogusprijs_eur_u32/"
+filtered = "filtered/rdw_gekentekende_voertuigen_catalogusprijs_eur_u32/"
+index = "index/rdw_gekentekende_voertuigen_catalogusprijs_eur_u32/"
+samples = "samples/rdw_gekentekende_voertuigen_catalogusprijs_eur_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/rdw_gekentekende_voertuigen_catalogusprijs_eur_u32/samples.jsonl"
+summary = "Keyset-page kenteken + catalogusprijs of every passenger car per first-admission year 2005-2025 from the RDW SODA API, skip empty prices, and write one little-endian uint32 sample per year in kenteken order."
+deterministic_notes = "Scope: first-admission calendar years 2005-2025 (21 samples). 2026 is excluded as a partial year. Pre-2005 years are excluded because catalogusprijs is populated for under 1% of cars (2004: 1,031 of 172,598). 2005-2009 are partially populated (40-65%: 82,926 of 205,432 in 2005 up to 227,635 of 351,805 in 2009), 2010-2025 about 97-99.9%. Paging: $order=kenteken with kenteken > last key, $limit=50000, never $offset. Validation in download.sh: exact CSV header, two fields per row, kenteken ^[A-Z0-9]{1,10}$ strictly increasing, catalogusprijs empty or ^[0-9]+$ below 2^32, fetched rows == server count(*) and fetched non-empty == server count(catalogusprijs) both before and after the year's paging (else refetch, at most 3 attempts). The live register drifts daily, so verify.sh checks outputs against the counts and page sha256 values recorded by download.sh, not against hard-coded upstream counts. Build uses csv.reader, deduplicates on kenteken (a repeated key with a different price is fatal), skips empty cells, and packs int(catalogusprijs) as little-endian uint32 with no clipping (register errors such as 1 or 40 EUR and multi-million values are kept; per-year min/max are in the index). Verify re-derives every sample with an independent byte-level regex parser (no csv module), compares bytes and sha256, recomputes min/max from the stored uint32 values, checks null accounting against the recorded counts, and rejects samples with fewer than 10,000 values, fewer than 1,000 distinct values, or one value filling 50% or more. It also checks manifest sample_count and total_size_bytes."
+
+[[series]]
+id = "catalogusprijs_eur_u32"
+description = "Catalog list price (whole EUR, incl. VAT and BPM) of each registered passenger car with a first admission date in one calendar year, in kenteken order."
+semantic_meaning = "RDW register field catalogusprijs: the manufacturer's list price of the vehicle variant including VAT and BPM (Dutch registration tax), in whole euros, used for BPM and company-car tax purposes. One value per passenger car (voertuigsoort = 'Personenauto') that has a recorded catalog price and whose datum_eerste_toelating (first admission anywhere) falls in the sample's calendar year."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source publishes catalogusprijs as an integer number of euros (the server reports 0 non-integer values). Stored unchanged as uint32. At authoring time per-year maxima ranged from ~0.65 M (2005-2009) to 9.69 M EUR, and in the 2023 slice 13% of values exceed 65,535, so 32 bits is the native fit. Exact model-variant list prices repeat (the 2023 slice has 74,548 distinct values among 495,124 values, top value 44,882 x 9,738); this repetition is genuine register structure, not a widened code."
+source_resources = ["year_pages", "view_metadata"]
+source_format = "Socrata SODA 2 CSV query result (header \"kenteken\",\"catalogusprijs\"; values double-quoted, null price as an empty unquoted cell)"
+source_field = "catalogusprijs"
+filtered_input_path = "filtered/rdw_gekentekende_voertuigen_catalogusprijs_eur_u32/ingest_stats.json"
+filtering = "Rows with voertuigsoort = 'Personenauto' and datum_eerste_toelating_dt in [YYYY-01-01, YYYY+1-01-01) for YYYY in 2005..2025 (server-side $where). kenteken is used only for ordering and keyset paging and is never emitted. No other column is fetched."
+missing_value_policy = "Empty catalogusprijs cells (no catalog price recorded) are skipped and counted per year (index field null_skipped, ingest_stats.json). A non-empty cell that is not ^[0-9]+$ or is >= 2^32 is fatal. A repeated kenteken is dropped and counted; a repeat with a different price is fatal. No clipping, no imputation. Build and verify apply the same policy."
+conversion = "int(catalogusprijs) packed as little-endian uint32 (array('I'), byteswapped on big-endian hosts) in ascending kenteken order across the year's pages. One sample per first-admission year: samples/<id>/catalogusprijs_eur_u32/YYYY.bin."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "per_year_register_price_column"
+sample_rank = 1
+sample_axes = ["vehicle_record"]
+natural_record_kind = "register_first_admission_year_partition"
+sample_count = 21
+total_size_bytes = 34284192
+output_path = "samples/rdw_gekentekende_voertuigen_catalogusprijs_eur_u32/catalogusprijs_eur_u32/"

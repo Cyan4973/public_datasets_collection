@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "r2r_sallyride_ctd_winch_lci90i_wire_tension_i16"
+name = "R/V Sally Ride CTD Winch Wire Tension (LCI-90i, 20 Hz) Int16"
+description = "20 Hz load-cell wire tension (integer lbs) of the R/V Sally Ride Markey CAST-6-125 CTD winch, decoded from the LCI-90i 'RD' records of the raw daily hydro-winch-fwd logs in six Public-Domain-Mark R2R filesets (CalCOFI cruises SR1712, SR1717, SR2004, SR2008, SR2105, SR2211; 2017-2022), one int16 sample per daily log that contains at least one real cast."
+homepage = "https://www.rvdata.us/"
+
+[license]
+name = "Creative Commons Public Domain Mark 1.0"
+spdx = "PDM-1.0"
+url = "https://creativecommons.org/publicdomain/mark/1.0/"
+citation = "Rolling Deck to Repository (R2R) Program. Winch (Markey CAST-6-125 [CTD]) data as collected during R/V Sally Ride cruises SR1712, SR1717, SR2004, SR2008, SR2105, SR2211. doi:10.7284/133122, 10.7284/131950, 10.7284/140107, 10.7284/140194, 10.7284/145722, 10.7284/151205."
+notes = "Every pinned bag's bag-info.txt declares 'R2R-License: Creative Commons - Public Domain Mark 1.0'; download.sh and build.sh re-check this line in each bag and fail otherwise. Citation of the fileset DOIs is requested by R2R as courtesy."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official R2R fileset bags served by service.rvdata.us (303 redirect to the R2R Globus HTTPS endpoint). Only engineering winch telemetry; bag-info contributor names/emails are not emitted."
+usage_notes = "Only the integer tension field of the forward hydro (CTD) winch wire monitor is emitted. Speed, payout, timestamps and logger framing are not emitted."
+
+[[origins]]
+id = "r2r"
+name = "Rolling Deck to Repository (R2R)"
+url = "https://service.rvdata.us/api/fileset/?device_type=winch"
+type = "data_portal"
+notes = "The R2R fileset API (device_type=winch, 2078 filesets) lists, per Sally Ride cruise, separate filesets for 'Markey CAST-6-125 [CTD]', 'Markey CAST-6-125 [Aft hydro wire]' and the trawl winch. Only the [CTD] filesets are used."
+
+[[resources]]
+id = "sr_ctd_winch_bags"
+origin = "r2r"
+url = "https://service.rvdata.us/data/cruise/<cruise_id>/fileset/<fileset_id>"
+type = "archive"
+version = "R2R bags SR1712/133122 (bagged 2024-10-02), SR1717/131950, SR2004/140107, SR2008/140194, SR2105/145722, SR2211/151205; probed 2026-12-20"
+access = "Anonymous HTTPS; the fileset URL answers 303 to https://g-1e773d.99817a.0ec8.data.globus.org/<cruise>/<cruise>_<fileset>_winch.tar.gz. Six BagIt tar.gz files listed in sources.tsv with exact gz sizes; 105 member logs listed in members.tsv with size and md5 from each bag's file-info.txt."
+size_bytes = 1386218876
+sha256 = ""
+local_path = "downloads/r2r_sallyride_ctd_winch_lci90i_wire_tension_i16/"
+notes = "R2R publishes no checksum for the gz wrapper itself; integrity is enforced by exact gz size, gzip -t, Payload-Oxum, and md5 of every data member against the pinned table. download.sh records observed SHA-256 of each gz in SHA256SUMS.observed."
+
+[local_paths]
+downloads = "downloads/r2r_sallyride_ctd_winch_lci90i_wire_tension_i16/"
+filtered = "filtered/r2r_sallyride_ctd_winch_lci90i_wire_tension_i16/"
+index = "index/r2r_sallyride_ctd_winch_lci90i_wire_tension_i16/"
+samples = "samples/r2r_sallyride_ctd_winch_lci90i_wire_tension_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/r2r_sallyride_ctd_winch_lci90i_wire_tension_i16/samples.jsonl"
+summary = "Stream each pinned bag (tar 'r|gz', no extraction), check bag-info license/device and member md5, decode every checksum-valid LCI-90i RD record of each daily hydro-winch-fwd log, keep logs whose max |payout| reaches 100 m, and write the tension field as little-endian int16 in record order."
+deterministic_notes = "Pinned bags, member names, sizes and md5 values; strict fixed-width record grammar; LCI-90i checksum (decimal byte sum of 'NNRD,...,') validated per record; a member is kept iff it has >= 1000 valid records and max |payout| >= 100.0 m; a member with more than 1% unparsable RD tokens fails the build. Samples sorted by cruise and member name. verify.sh re-derives every sample with an independent line-based parser and compares SHA-256, index rows, degeneracy thresholds and manifest totals."
+
+[[series]]
+id = "sallyride_ctd_winch_wire_tension_i16"
+description = "R/V Sally Ride CTD winch wire tension, 20 Hz, integer lbs, one sample per daily logger file."
+semantic_meaning = "Load-cell wire tension of the Markey CAST-6-125 forward hydro (CTD) winch as reported by its LCI-90i wire-monitoring unit in integer pounds, every record (~50 ms) of one daily logger file, including idle/transit stretches between casts. Values include the load-cell zero offset (idle readings roughly -190..+100 lbs); casts to ~515 m show ~1,000-1,500 lbs with heave oscillation and deck-handling peaks up to ~5,000 lbs."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The LCI-90i emits tension as an 8-character signed decimal integer; it is stored exactly as int16 (no scaling, offset removal, clipping or re-zeroing)."
+source_resources = ["sr_ctd_winch_bags"]
+source_format = "SIO winch logger raw file (host epoch + LCI-90i 'NNRD,ISO-time,tension,speed,payout,checksum' ASCII records, CRLF)"
+source_field = "LCI-90i RD record field 3: wire tension (lbs)"
+filtered_input_path = "filtered/r2r_sallyride_ctd_winch_lci90i_wire_tension_i16/member_stats.jsonl"
+filtering = "All 105 data members of the six CTD-winch bags are decoded. A member is emitted iff it has >= 1000 valid records and its maximum absolute payout reaches 100 m (at least one real CTD cast); idle transit/port logs are excluded by this documented rule. Aft hydro wire and trawl winch filesets and the 2023+ lci90i_hydro_fwd .txt era are not used."
+missing_value_policy = "Lines without a well-formed RD record (logger framing, RR/RA command echoes, truncated or garbled lines), records whose checksum fails, and records whose tension is outside the int16 range are dropped and counted per member in member_stats.jsonl; no values are imputed. More than 1% unparsable RD tokens in a member is fatal. verify.sh applies the same grammar and checksum with an independent parser."
+conversion = "Decimal tension text -> Python int -> array('h') -> little-endian bytes, in logger record order; one .i16le.bin file per daily hydro-winch-fwd member."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian int16 tension array"
+sample_geometry = "time_series_1d"
+sample_rank = 1
+sample_axes = ["record_time_20hz"]
+natural_record_kind = "daily_ctd_winch_logger_file"
+sample_count = 86
+total_size_bytes = 285899180
+output_path = "samples/r2r_sallyride_ctd_winch_lci90i_wire_tension_i16/sallyride_ctd_winch_wire_tension_i16/"

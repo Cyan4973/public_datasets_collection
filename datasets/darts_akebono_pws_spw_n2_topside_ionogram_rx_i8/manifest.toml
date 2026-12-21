@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "darts_akebono_pws_spw_n2_topside_ionogram_rx_i8"
+name = "Akebono (EXOS-D) PWS/SPW Topside Sounder Ionograms, Mode n2, Gain -20 dB, Int8 Echo Intensity RX (ISAS/JAXA DARTS, 1989-08 to 1999-05)"
+description = "Native CDF_INT1 echo-intensity rasters (256 sounding-frequency steps 890 -> 20.47 kHz x 128 echo-delay samples, 5-dB lattice, 99.7% of cells on 25..75 dB) of the Akebono (EXOS-D) Plasma Waves and Sounder stimulated-plasma-wave (SPW) active sounder in mode n2 with receiver gain -20 dB, one sample per 16-s sounding, up to 8 evenly spaced soundings per observation day over 399 days from 1989-08 to 1999-05, corrupted telemetry frames removed, from the ISAS/JAXA DARTS archive."
+homepage = "https://darts.isas.jaxa.jp/datasets/darts:akebono-pws-spw-data"
+
+[license]
+name = "ISAS/JAXA Data Policy (open data; Government of Japan Standard Terms of Use 2.0, stated compatible with CC BY 4.0)"
+spdx = "LicenseRef-ISAS-JAXA-Data-Policy"
+url = "https://www.isas.jaxa.jp/en/researchers/data-policy/"
+citation = "Akebono/PWS data were provided through DARTS at the Institute of Space and Astronautical Science, JAXA in Japan. Origin: ISAS/JAXA. Oya, H., et al. (1990), Plasma wave observation and sounder experiments (PWS) using the Akebono (EXOS-D) satellite, J. Geomag. Geoelectr., 42, 411-442, doi:10.5636/jgg.42.411. Dataset creator: A. Kumamoto (Tohoku University)."
+notes = "The DARTS dataset page darts:akebono-pws-spw-data names ISAS/JAXA as Copyright Holder and links this data policy as its license. The policy (section 6) says open data 'can be used free of charge, either for commercial or non-commercial purposes. They may be copied, forwarded or modified', asks users to indicate the origin as 'ISAS/JAXA' and to state when and how data were modified, and says these rules 'are compatible with Creative Commons BY 4.0'. Modification made here: the RX variable is extracted from each CDF unchanged (same int8 bytes) and written as a raw int8 array; soundings are subset by mode n2, Gain -20 dB and a null/dominant-value/corrupt-frame keep rule. The CDF global attribute Rules_of_use (Tohoku PWS team) asks users to contact the PWS data manager before oral/poster presentations and publications and to send reprints; it is a scientific-courtesy request, not a restriction on use, and is recorded in README.md."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ISAS/JAXA DARTS anonymous HTTPS archive (data.darts.isas.jaxa.jp/pub/akebono/pws/SPW/); space-plasma radio-sounder measurements only."
+usage_notes = "Only the RX zVariable is emitted. Gain and Frequency are read only to filter soundings and validate the n2 sweep."
+
+[[origins]]
+id = "darts"
+name = "ISAS/JAXA DARTS Akebono PWS SPW archive"
+url = "https://data.darts.isas.jaxa.jp/pub/akebono/pws/SPW/"
+type = "data_portal"
+notes = "Apache directory listings per year/day; files ak_h1_pws_spw_<YYYYMMDD>_<hhmmss>_<n2|n3|h3>_v01.cdf (CDF 3, Generation_date 20170225). Dataset page: https://darts.isas.jaxa.jp/datasets/darts:akebono-pws-spw-data. Format readme: https://www.stp.isas.jaxa.jp/akebono/readme/readme.pws.txt."
+
+[[resources]]
+id = "spw_n2_soundings"
+origin = "darts"
+url = "https://data.darts.isas.jaxa.jp/pub/akebono/pws/SPW/<YYYY>/<YYYYMMDD>/ak_h1_pws_spw_<YYYYMMDD>_<hhmmss>_n2_v01.cdf"
+type = "file"
+version = "v01 CDF files (server Last-Modified 2017-02-24/25), 3,179 files pinned in sources.tsv on 2026-12-21"
+access = "Anonymous HTTPS GET of each pinned file, 4 parallel transfers in paced batches of 300."
+size_bytes = 232241845
+sha256 = ""
+local_path = "downloads/darts_akebono_pws_spw_n2_topside_ionogram_rx_i8/<YYYYMMDD>/<file>"
+notes = "Every n2 file in the archive is 73,055 bytes (listing size 71K for all 105,004 n2 files; HEAD confirmed); size_bytes = 3,179 x 73,055. Per-file sha256 cannot be pinned without downloading; download.sh writes downloads/<id>/SHA256SUMS after strict validation and verify.sh re-checks it. Selection rule in README.md and discover.sh."
+
+[local_paths]
+downloads = "downloads/darts_akebono_pws_spw_n2_topside_ionogram_rx_i8/"
+filtered = "filtered/darts_akebono_pws_spw_n2_topside_ionogram_rx_i8/"
+index = "index/darts_akebono_pws_spw_n2_topside_ionogram_rx_i8/"
+samples = "samples/darts_akebono_pws_spw_n2_topside_ionogram_rx_i8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/darts_akebono_pws_spw_n2_topside_ionogram_rx_i8/samples.jsonl"
+summary = "Fetch 3,179 pinned n2 sounding CDFs from DARTS, strictly decode them with a pure-stdlib CDF v3 reader, keep Gain -20 dB soundings that pass the null/dominant-value/corrupt-frame rule, and write each sounding's RX array (256 x 128 int8, frequency-major) unchanged as one raw sample."
+deterministic_notes = "Selection (discover.sh, 2026-12-21): of 784 day directories, the 487 listing at least one *_n2_v01.cdf; per day, the n2 files sorted by name and K = min(n, 8) taken at indices floor((2i+1)n/(2K)); each candidate's 256 Gain values read from a 664-byte range (Gain VXR+VVR at offset 30851, layout verified) and only all -20 dB candidates pinned (3,179 of 3,885; 704 were 0 dB, 2 were -30 dB). Files processed in sources.tsv order. Validation: size 73,055, magic cdf30001 0000ffff, CDF v3 encoding 6, RX CDF_INT1 dims [128] MaxRec 255, Gain INT1 all -20, Frequency REAL4 strictly decreasing 890000 -> 20468.75 Hz; refused features (compressed CVVR/VDR, CCR, other version/encoding, sparse records) skip the file with a logged reason (fatal if > 2%); any other structural error is fatal. Keep rule: every RX value on the lattice {0,5,...,80} (else fatal); drop if code 0 (null) > 25% of cells (mostly_null) or one code >= 80% of cells (dominant_value) or constant; then drop if big_jump_pairs > 1000 (corrupt_frame), where big_jump_pairs counts, over all 256 rows, adjacent echo-delay pairs (j, j+1), j = 1..126 (delay-0 transmitter-pulse column skipped), with both cells non-null and |difference| >= 25 dB. Realized: 3,100 kept, 55 mostly_null, 20 dominant_value, 4 corrupt_frame (19901025_162311 6,368; 19901102_150243 6,471; 19901102_150523 6,402; 20150110_105230 11,823; highest kept 129). The pinned 2015 file remains in sources.tsv/SHA256SUMS and is dropped by this rule. Decisions and big_jump_pairs in filtered/<id>/selection.tsv and the index. verify.sh re-walks every file with independent code, byte-compares every sample, checks index fields (including a recomputed big_jump_pairs) and sha256, SHA256SUMS, global distinct codes >= 8, global modal share <= 0.80, duplicate contents, floors and manifest totals, and reports the per-sounding ceiling (75) fraction. build.sh first runs a synthetic CDF v3 self-test."
+
+[[series]]
+id = "akebono_spw_n2_rx_i8"
+description = "Akebono PWS/SPW mode-n2 topside-sounder ionogram echo intensity RX of one 16-s sounding (receiver gain -20 dB)."
+semantic_meaning = "Received echo intensity after each sounder pulse, per (sounding frequency, echo delay) cell, in dB (CDF attributes: FIELDNAM 'Echo Intensity', CATDESC 'Echo Intensity', UNITS 'dB', VALIDMIN 0, VALIDMAX 80, DEPEND_0 Frequency, DEPEND_1 Delay, DISPLAY_TYPE spectrogram). Archived on a 5-dB lattice: in the realized output codes 25..75 carry 99.7% of cells (global shares 25 8.95%, 30 26.58%, 35 16.99%, 40 11.90%, 45 8.58%, 50 6.72%, 55 5.34%, 60 4.07%, 65 3.12%, 70 2.33%, 75 5.08%; 75 = the highest level, saturation), code 0 marks rows/cells without observation data (0.32%), and the remaining codes 5..20 are isolated cells (242 cells in 18 of 3,100 soundings). Soundings with the alternating telemetry-corruption signature (about 20/25 next to random codes in delay columns 32..127, or scattered bit-error spikes) are dropped as corrupt_frame. Rows are the 256 n2 frequency steps (890 kHz down to 20.47 kHz, as stored), columns the 128 echo-delay samples (0..15.6 ms; 18 km range resolution). RX is not gain-corrected (gain -20 dB soundings sit ~20 dB lower than 0 dB ones), so only one gain state is collected."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Upstream CDF_INT1 [128] per record x 256 records, row-major; bytes are copied unchanged (single-byte two's-complement elements need no byte swap)."
+source_resources = ["spw_n2_soundings"]
+source_format = "NASA CDF 3 (single file, uncompressed, IBM-PC encoding 6, row-major zVariables)"
+source_field = "zVariable 'RX' (CDF_INT1, dims [128], MaxRec 255; DEPEND_0 Frequency, DEPEND_1 Delay)"
+filtered_input_path = "filtered/darts_akebono_pws_spw_n2_topside_ionogram_rx_i8/selection.tsv"
+filtering = "Mode n2 files only (n3 and h3 excluded as different range resolution / frequency program); Gain -20 dB only (0 dB and -30 dB soundings excluded at discovery, re-checked at build); up to 8 evenly spaced soundings per day; soundings failing the keep rule (mostly_null, dominant_value, constant, corrupt_frame: more than 1000 adjacent-delay pairs at delays 1..127 with both cells non-null and a jump of 25 dB or more) dropped with the reason in selection.tsv."
+missing_value_policy = "Code 0 is the archive's null code for frequency rows/cells without observation data (readme.pws.txt: 'If there is no observation data, record of each data set is given with null code'); it is kept in place so the 256 x 128 geometry is preserved, and soundings with more than 25% null cells are dropped (mostly_null). Soundings where one code covers >= 80% of cells are dropped (dominant_value). Corrupted telemetry frames (big_jump_pairs > 1000; null cells never count toward a jump) are dropped (corrupt_frame). No other sentinel occurs (the CDF FILLVAL -1e15 cannot be represented in INT1). verify.sh applies the same rule independently."
+conversion = "Walk CDR -> GDR -> zVDR 'RX' -> VXR tree (VXR Last may exceed MaxRec for pre-allocated VVRs; only records 0..255 are kept) -> VVRs; concatenate records 0..255 (each 128 int8 delay samples) and write the 32,768 bytes as one .i8 file per sounding named <YYYYMMDD>_<hhmmss>.i8 (frequency-major [256][128], stored frequency order 890 -> 20.47 kHz)."
+numeric_kind = "int"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous int8 2-D raster, row-major [256 frequency steps][128 echo delays]"
+sample_geometry = "ionogram_frequency_by_echo_delay"
+sample_rank = 2
+sample_axes = ["frequency_step", "echo_delay"]
+natural_record_kind = "one_akebono_spw_n2_sounding"
+sample_count = 3100
+total_size_bytes = 101580800
+output_path = "samples/darts_akebono_pws_spw_n2_topside_ionogram_rx_i8/akebono_spw_n2_rx_i8/"

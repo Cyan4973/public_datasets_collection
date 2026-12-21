@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "magyp_estimaciones_agricolas_department_crop_production_t_u32"
+name = "Argentina MAGyP Estimaciones Agrícolas: Department x Crop Production in Whole Tonnes (UInt32), Crop Campaigns 1969/70-2024/25"
+description = "Official estimated harvested production (produccion_tm, whole metric tonnes) for every Argentine department x crop row of the MAGyP Dirección de Estimaciones Agrícolas department-level series (release 2026-03), one crop campaign per sample (56 campaigns), in published row order, with aggregate rows that duplicate their published components removed."
+homepage = "https://datos.gob.ar/dataset/agroindustria-agricultura---estimaciones-agricolas"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Ministerio de Agricultura, Ganadería y Pesca (MAGyP), Dirección de Estimaciones Agrícolas, 'Agricultura - Estimaciones agrícolas', resource 'Estimaciones agrícolas' (estimaciones-agricolas-2026-03.csv), https://datos.magyp.gob.ar/dataset/estimaciones-agricolas, published via datos.gob.ar."
+notes = "CKAN package metadata on datos.magyp.gob.ar (package_show id 9e1e77ba-267e-4eaa-a59f-3296e86b5f36, observed 2026-12-21): license_id 'CC-BY-4.0', license_title 'Creative Commons Attribution 4.0', isopen true; the CSV resource itself (id 95d066e6-8a0f-4a80-b59d-6f28f88eacd5) also carries license_id 'CC-BY-4.0'. The datos.gob.ar package_search mirror reports the same license for package 'agroindustria-agricultura---estimaciones-agricolas'. Attribution to MAGyP is required. (The separate 'Visualización Avanzada' link resource is ODbL-1.0 but is not used.)"
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official MAGyP upload on its own CKAN portal (datos.magyp.gob.ar), federated into the national portal datos.gob.ar. Rows are department-level crop statistics, not farms or persons."
+usage_notes = "MAGyP refreshes the file about twice a year under a new date-stamped name. The recipe pins the 2026-03 file by URL, size and SHA-256 and fails on drift; re-pin deliberately."
+
+[[origins]]
+id = "magyp_ckan"
+name = "datos.magyp.gob.ar CKAN (Ministerio de Agricultura, Ganadería y Pesca)"
+url = "https://datos.magyp.gob.ar/dataset/estimaciones-agricolas"
+type = "data_portal"
+notes = "package_show API: https://datos.magyp.gob.ar/api/3/action/package_show?id=9e1e77ba-267e-4eaa-a59f-3296e86b5f36 (used for advisory URL resolution). Mirror: https://datos.gob.ar/api/3/action/package_search?q=estimaciones+agricolas (datos.gob.ar package_show returned HTTP 500 while probing)."
+
+[[resources]]
+id = "estimaciones_csv"
+origin = "magyp_ckan"
+url = "https://datos.magyp.gob.ar/dataset/9e1e77ba-267e-4eaa-a59f-3296e86b5f36/resource/95d066e6-8a0f-4a80-b59d-6f28f88eacd5/download/estimaciones-agricolas-2026-03.csv"
+type = "table_export"
+version = "2026-03 release (CKAN last_modified 2026-03-05T16:10:49; HTTP Last-Modified Thu, 05 Mar 2026 16:10:49 GMT; ETag \"1772727049.88-15471639\")"
+access = "Direct public anonymous HTTPS download; the server ignores Range (returns 200 + whole file)."
+size_bytes = 15471639
+sha256 = "7a47a6d356258a69ce0010031f9b2f45ea4c873901d8f812c7c394d9946f9395"
+local_path = "downloads/magyp_estimaciones_agricolas_department_crop_production_t_u32/estimaciones-agricolas-2026-03.csv"
+notes = "UTF-8, CRLF. String fields are quoted; numeric fields are quoted integers on 158,499 rows and bare integers on the first 2,000 data rows; the 4 location fields of 8 rows are the bare token NULL. Header: cultivo, anio, campania, provincia, provincia_id, departamento, departamento_id, superficie_sembrada_ha, superficie_cosechada_ha, produccion_tm, rendimiento_kgxha. 160,499 data rows, 41 crops, 56 campaigns (1969/1970..2024/2025). Sorted by crop, then campaign, then province/department in published order."
+
+[local_paths]
+downloads = "downloads/magyp_estimaciones_agricolas_department_crop_production_t_u32/"
+filtered = "filtered/magyp_estimaciones_agricolas_department_crop_production_t_u32/"
+index = "index/magyp_estimaciones_agricolas_department_crop_production_t_u32/"
+samples = "samples/magyp_estimaciones_agricolas_department_crop_production_t_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/magyp_estimaciones_agricolas_department_crop_production_t_u32/samples.jsonl"
+summary = "Download the pinned 2026-03 CSV, drop the rows that would double count production (aggregate totals whose components are published for the same department-campaign, the 'trigo candeal' subset of the kept 'trigo total', 8 unlocated NULL rows), group the remaining rows by crop campaign in published order and emit produccion_tm as little-endian uint32, one sample per campaign."
+deterministic_notes = "Pinned URL, size 15,471,639 and SHA-256; CKAN lookups (magyp package_show, datos.gob.ar package_search fallback) are advisory and log drift. download.sh rejects size/SHA-256 drift, a license_id other than CC-BY-4.0, a changed header, rows without 11 fields, any blank/decimal/negative numeric cell, produccion_tm >= 2^32, a crop set other than the pinned 41, a campaign set other than 1969/1970..2024/2025, or a row count other than 160,499. build.sh (csv module) and verify.sh (independent anchored bytes regex, struct packing) apply the same drop policy from scripts/policy.py; verify.sh also checks that >= 97% of dropped totals equal their component sum within 1 t and that trigo candeal <= trigo total, re-derives every sample byte-for-byte, checks index fields (count, size, min, max, zeros, values > 65535, distinct, sha256), rejects samples with < 1,000 values, < 500 distinct values, one value >= 50%, max < 2^20 or < 1% of values above 65535, duplicate samples, manifest total drift, and the repository floors."
+
+[[series]]
+id = "magyp_estimaciones_agricolas_department_crop_production_t_u32"
+description = "Estimated harvested production in whole metric tonnes for each Argentine department x crop row of one crop campaign, in published row order."
+semantic_meaning = "produccion_tm: 'Cantidad de produccion en toneladas' (CKAN attribute description), the official MAGyP Dirección de Estimaciones Agrícolas estimate of a crop's harvested production in one department (partido/departamento) for one campaign. 41 field, industrial, fruit and vegetable crops (maíz, soja 1ra/2da, trigo, girasol, sorgo, cebada, citrus, caña de azúcar, yerba mate, papa, ...), 20-30 crops per campaign. Heavy-tailed: 0 t (failed or abandoned harvests, 8.8% of values) up to 8,620,000 t; 9.6% of values exceed 65,535."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native non-negative whole-tonne integers, stored unchanged as uint32 after a range check. Realized max 8,620,000 (< 2^24), so the top byte of uint32 is always zero; values above 65,535 occur in every campaign (2.0%-18% per sample). Planted area, harvested area and yield are not emitted: yield is derived (production/harvested area), harvested area is near-collinear with planted area, and planted area was left out to keep one quantity per recipe and avoid a Strict v2 sibling-clone series."
+source_resources = ["estimaciones_csv"]
+source_format = "MAGyP Estimaciones Agrícolas CSV (UTF-8, quoted strings, 11 columns)"
+source_field = "produccion_tm"
+filtered_input_path = "filtered/magyp_estimaciones_agricolas_department_crop_production_t_u32/ingest_stats.json"
+filtering = "All 160,499 rows are read; 7,996 are dropped so that every emitted row is a distinct, non-overlapping estimate: 6,492 'soja total' rows whose 'soja 1ra'/'soja 2da' rows exist for the same campaign-department (total = 1ra + 2da exactly in 6,401 of 6,492; over all 6,743 dropped soja/poroto totals, 6,727 equal their component sum within 1 t), 251 'poroto total' rows whose alubia/negro/otros components exist for the same key, 1,245 'trigo candeal' rows (durum wheat, a subset of the kept 'trigo total'; the complementary 'trigo pan' is not published, so the total is kept), and 8 rows with provincia_id/departamento_id 'NULL' (unlocated avena/centeno in 1979/80-1980/81, all 0 t). 'soja total' before 2000/01 and 'poroto total' before 2021/22 have no component rows and are kept; 'cebada total' (2016/17 on) never overlaps 'cebada cervecera'/'cebada forrajera' (to 2015/16), so all three are kept; 'papa total' and 'cebolla total' have no component rows in the file and are kept. 152,503 values remain."
+missing_value_policy = "The source has no blank, decimal or negative numeric cells; any such cell is fatal in download.sh, build.sh and verify.sh. Zeros (13,379 kept values) are genuine reported estimates and are kept. No sentinels; nothing is imputed."
+conversion = "Parse the CSV (UTF-8), apply the row-drop policy, group rows by 'campania' keeping file order within each campaign (crop blocks in published order, then province/department), parse produccion_tm as a decimal integer, assert 0 <= v <= 2^32-1, write as little-endian uint32. One sample per campaign, named campania_YYYY_YYYY.u32le.bin; campaigns are never concatenated or split."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "department_crop_rows_in_published_order"
+sample_rank = 1
+sample_axes = ["crop_department_row"]
+natural_record_kind = "argentine_crop_campaign_department_estimates"
+sample_count = 56
+total_size_bytes = 610012
+output_path = "samples/magyp_estimaciones_agricolas_department_crop_production_t_u32/magyp_estimaciones_agricolas_department_crop_production_t_u32/"

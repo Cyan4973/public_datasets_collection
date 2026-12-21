@@ -1,0 +1,98 @@
+manifest_version = 1
+dataset_id = "movebank_argos_ptt_calculated_transmit_frequency_f64"
+name = "Movebank Data Repository (CC0) Argos Animal-Tracking Studies: Per-Pass Argos Calculated PTT Transmitter Frequency (argos:calcul-freq, ~401.65 MHz uplink, 0.1 Hz lattice), One Tag Deployment per Sample, Float64 Hz"
+description = "For each satellite pass, CLS Argos Doppler processing reports the measured uplink frequency of the animal-borne platform transmitter terminal (PTT), argos:calcul-freq. This recipe reads 30 pinned CC0 Argos tracking data packages on the Movebank Data Repository whose published values lie on the 0.1 Hz lattice. 15 of them contribute kept deployments (13 bird species, loggerhead turtles, arctic and red fox; passes 1994-2020). One sample per tag deployment (study, tag-local-identifier, individual-local-identifier): the deployment's valid calculated frequencies in (timestamp, event-id) order, converted exactly to Hz and stored as little-endian IEEE-754 float64."
+homepage = "https://datarepository.movebank.org/"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal"
+spdx = "CC0-1.0"
+url = "http://creativecommons.org/publicdomain/zero/1.0/"
+citation = "Each data package has its own citation and DOI (scripts/studies.tsv lists all 30 DOIs, e.g. MPIAB Argos white stork tracking (1991-2017), doi:10.5441/001/1.k29d81dh; NYSDEC Raptor Tracking, doi:10.5441/001/1.s65q50j0). Cite the Movebank Data Repository packages used."
+notes = "Checked on every download and build (scripts/argos_freq.py check-meta): for every one of the 30 items the DSpace item metadata must have dc.rights exactly ['CC0 1.0 Universal'] and dc.rights.uri exactly ['http://creativecommons.org/publicdomain/zero/1.0/'], the pinned handle and DOI, and the pinned CSV bitstream (uuid, name, sizeBytes, MD5) in its ORIGINAL bundle. The study README.txt files carry the same terms ('This data file is licensed by the Creative Commons Zero (CC0 1.0) license', e.g. move.743). Items under Attribution-NonCommercial 4.0 (24 of the 313 'argos' search hits, e.g. move.333) or Attribution 4.0 (9) are not used. Movebank asks for citation as a scholarly norm, not a license condition."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Movebank Data Repository (DSpace 7) bitstreams fetched anonymously over HTTPS by bitstream uuid. Content is a radio-engineering diagnostic of animal-borne transmitters. Animal identifiers (tag numbers, individual names or ring codes) appear only in sample file names and auxiliary index metadata; the only people named are data authors."
+usage_notes = "Animal biologging transmitter diagnostics; no personal data. Cite the data packages."
+
+[[origins]]
+id = "movebank_dr"
+name = "Movebank Data Repository"
+url = "https://datarepository.movebank.org/"
+type = "repository"
+notes = "30 data packages (handles 10255/move.430 ... move.1547, listed with item uuid, bitstream uuid, size, MD5 and DOI in scripts/studies.tsv). Found through DSpace discover query=argos (313 items, 279 CC0), ORIGINAL-bundle CSV listings, 4 KB header ranges (43 CC0 CSVs carry argos:calcul-freq) and three 128 KB range probes per CSV (scripts/discover.sh, scripts/discover_classify.py)."
+
+[[origins]]
+id = "movebank_dr_api"
+name = "Movebank Data Repository DSpace REST API"
+url = "https://datarepository.movebank.org/server/api/core/"
+type = "api"
+notes = "Anonymous item and bundle JSON (license, DOI, bitstream uuids, sizes, MD5)."
+
+[[resources]]
+id = "item_and_bundle_json"
+origin = "movebank_dr_api"
+url = "https://datarepository.movebank.org/server/api/core/items/<item_uuid>[/bundles?embed=bitstreams&size=50]"
+type = "api_query_result"
+version = "live JSON, checked against scripts/studies.tsv"
+access = "Anonymous JSON GET, 60 requests (item + bundles for each of 30 items)."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/movebank_argos_ptt_calculated_transmit_frequency_f64/meta/move<N>.{item,bundles}.json"
+notes = "Not byte-pinned (live JSON, about 1 MB in total). License, handle, DOI and bitstream identity must equal the pinned values or download.sh and build.sh fail."
+
+[[resources]]
+id = "argos_csvs"
+origin = "movebank_dr"
+url = "https://datarepository.movebank.org/server/api/core/bitstreams/<bitstream_uuid>/content"
+type = "file"
+version = "30 Movebank Argos CSV exports pinned by DSpace bitstream uuid + sizeBytes + MD5 (scripts/studies.tsv, resolved 2026-12-20)"
+access = "Direct anonymous download, resumed with curl -C - and stall-based limits."
+size_bytes = 194933392
+sha256 = ""
+local_path = "downloads/movebank_argos_ptt_calculated_transmit_frequency_f64/csv/move<N>.csv"
+notes = "Each CSV is checked against its published DSpace MD5 and exact size on download and again in verify. Movebank CSV exports (UTF-8, one row per Argos location/pass; 24-37 columns including event-id, visible, timestamp, location-long/lat, argos:* diagnostics, sensor-type argos-doppler-shift, tag-local-identifier, individual-local-identifier). Largest: MPIAB Argos white stork tracking 53,576,363 B; NYSDEC Raptor Tracking 37,281,250 B; LBB gull navigation 23,093,527 B; osprey 22,515,810 B. download.sh then runs check-csv: every file must contain the required columns, under 0.1% wrong-width rows, and under 1% unparseable non-empty calcul-freq tokens."
+
+[local_paths]
+downloads = "downloads/movebank_argos_ptt_calculated_transmit_frequency_f64/"
+filtered = "filtered/movebank_argos_ptt_calculated_transmit_frequency_f64/"
+index = "index/movebank_argos_ptt_calculated_transmit_frequency_f64/"
+samples = "samples/movebank_argos_ptt_calculated_transmit_frequency_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/movebank_argos_ptt_calculated_transmit_frequency_f64/samples.jsonl"
+realized_scope = "Realized (build 2026-12-20): 150 samples (tag deployments), 378,960 float64 values, 3,031,680 bytes; values per sample min 1,001, median 2,108, max 12,681; stored range 401,630,312.0-401,679,988.4 Hz. 15 of the 30 downloaded studies contribute: move.817 (120,213 values), 743 (113,742), 494 (51,694), 736 (44,570), 1350 (13,676), 1243 (8,241), 1099 (5,695), 1083 (4,899), 446 (4,193), 1073 (3,072), 1043 (2,680), 1274 (2,630), 1040 (1,333), 783 (1,235), 1280 (1,087); the other 15 hold only deployments below the floors. Taxa (samples): Ciconia ciconia 41, Haliaeetus leucocephalus 39, Pandion haliaetus 19, Larus fuscus 18, Caretta caretta 10, Scolopax minor 6, Limosa limosa 4, Falco rusticolus 3, Aquila chrysaetos 2, Cuculus canorus 2, Larus argentatus 2, Pluvialis squatarola 1, Falco peregrinus 1, Vulpes lagopus 1, Vulpes vulpes 1. Passes 1994-08-06 to 2020-04-19. Row totals over the 30 studies: 743,437 rows, 105,830 placeholder 401.65 MHz, 3,982 empty, 22,186 out of range, 1,530 unparsed, 24,727 same-timestamp duplicates, 609,909 in-range kept rows before deployment rules. Of 1,015 deployments seen, 865 were excluded (206,222 values); reasons, one deployment can have several: below 1,000 values 858 (192,484 values), fewer than 10 distinct values 99, off the 0.1 Hz lattice / mixed with 0.01 Hz 26 (15,005 values), coarser than 0.1 Hz 23 (2,873 values). Only 7 excluded deployments had >= 1,000 values: 5 off-lattice (11,247 values), 2 coarser-lattice (2,491 values). No sample is fill-flagged (max mode share < 80%). Per-deployment and per-study detail: filtered/<id>/ingest_stats.json."
+summary = "Download 30 pinned CC0 Movebank Argos CSVs with item/bundle metadata. Stream each CSV with csv.reader, find columns by header name, parse argos:calcul-freq exactly (Decimal) into Hz, and drop and count empty tokens, the 401.65 MHz placeholder, values outside 401.620-401.680 MHz and unparseable tokens. Group rows by deployment (tag-local-identifier, individual-local-identifier), sort by (timestamp, event-id), and drop same-timestamp duplicates. Keep deployments whose values all lie on the 0.1 Hz lattice and that have >= 1,000 values, then write one float64 Hz sample per kept deployment."
+deterministic_notes = "Study selection (pinned in scripts/studies.tsv, documented by scripts/discover.sh): of 43 CC0 CSVs with argos:calcul-freq, excluded up front are 4 with the '401.' prefix stripped from the tokens (move.502, 821, 837, 1313; tokens like 653194.9), 1 on a 1 Hz lattice (move.1560, tokens like 4.01677488E8), 1 with garbage tokens (move.1376, 4.02E8), and 7 whose probes are dominated by the 0.01 Hz lattice (move.1077, 1271, 3440, 714, 1354, 237, 1604; the Bylot arctic fox file alone is 143 MB). Token form does not determine the lattice: 7-decimal MHz tokens and 10-significant-digit Java E-notation Hz tokens are both 0.1 Hz, so selection uses the achieved lattice, never the token form. Two kept studies (move.986, move.1412) are mostly 0.01 Hz in the probes and are downloaded only so the per-deployment rule can pick up any 0.1 Hz deployments they hold. Row rules (build: Decimal, verify: independent Fraction/integer parser): rows with the wrong field count, a malformed timestamp or event-id, or an empty tag are dropped as malformed (fatal above 0.1%). Rows with sensor-type other than argos-doppler-shift are dropped and counted. Tokens must be 401.d{1,10} (MHz) or 4.d{1,12}E8 (Hz). Others are dropped as unparsed (fatal above 1% of a study's non-empty tokens). Dropped and counted as missing: empty tokens, exactly 401,650,000 Hz (the nominal placeholder '401.65' / '4.0165E8'), and values outside [401,620,000, 401,680,000] Hz, the README range, applied as the screener specified. Deployment rules: key (tag-local-identifier, individual-local-identifier) within one study file, never concatenated across studies or deployments. Sort by (timestamp, event-id). Within one timestamp, a row whose value equals an already kept value of that timestamp is a duplicate (dropped, counted); distinct same-timestamp values are kept in event-id order. A deployment is kept only if (a) every kept value is a multiple of 0.1 Hz (any 0.01 Hz value excludes the whole deployment as off-lattice/mixed), (b) at least 80% of its values have a non-zero 0.1 Hz digit (expected about 90%; this rejects 1 Hz and coarser lattices), (c) it has >= 1,000 values and (d) >= 10 distinct values. Every exclusion with its reason is written to filtered/<id>/ingest_stats.json. Output: float(Decimal Hz) as '<d', one file move<N>__tag<tag>__<individual>.bin per deployment. The index carries the study handle and DOI, tag, individual, taxon, first and last timestamp, per-deployment drop counts, the 0.1 Hz digit share, distinct values, the mode share (fill_flag at >= 80%), and min/max from the stored doubles. verify.sh re-checks the MD5s, re-derives every sample independently (whole-file csv parse, Fraction tokens, int/10 doubles), compares the bytes and index fields, rejects degenerate samples, and checks the floors and the manifest totals."
+
+[[series]]
+id = "argos_calcul_freq_hz_f64"
+description = "One Argos tag deployment per sample: the per-pass Argos calculated transmitter frequency of the PTT, in Hz, in timestamp order."
+semantic_meaning = "Uplink carrier frequency of an animal-borne Argos PTT (nominal 401.65 MHz), as measured by CLS Argos Doppler processing for each satellite pass. A slowly drifting oscillator frequency, about 401.62-401.68 MHz depending on the tag's assigned channel, with temperature, ageing and battery driven drift, Doppler-fit noise at the 0.1-10 Hz level, step changes, and irregular pass-driven sampling."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Exact decimal-to-double conversion of the published token in a single canonical unit (Hz). MHz tokens are multiplied by 10^6 in exact decimal arithmetic before rounding to double; E-notation tokens are already Hz. No smoothing, resampling or gap filling. float32 spacing near 4e8 is 32 Hz, so float64 is the honest width for a 0.1 Hz lattice (10 significant digits)."
+source_resources = ["argos_csvs", "item_and_bundle_json"]
+source_format = "Movebank CSV export (Argos Doppler-shift sensor)"
+source_field = "argos:calcul-freq"
+filtered_input_path = "filtered/movebank_argos_ptt_calculated_transmit_frequency_f64/ingest_stats.json"
+filtering = "argos-doppler-shift rows of the 30 pinned studies with a parseable in-range non-placeholder calcul-freq; same-timestamp duplicates removed; deployments on the 0.1 Hz lattice with >= 1,000 values and >= 10 distinct values."
+missing_value_policy = "Empty calcul-freq tokens and the nominal placeholder 401.65 MHz (401,650,000 Hz, written for passes with no frequency calculation) are missing: dropped and counted, never filled. Values outside 401.620-401.680 MHz are dropped and counted (including edge-channel values of 401.6800-401.6815 MHz seen in probes). Unparseable tokens are dropped and counted (fatal above 1% per study). Malformed rows are dropped and counted (fatal above 0.1%). The same rules are applied independently in verify."
+conversion = "csv.reader on UTF-8 (BOM tolerated); columns located by header name; token -> Decimal (x10^6 for MHz tokens) -> float (correctly rounded) -> struct '<d'; per deployment sorted by (timestamp, event-id); one .bin per deployment."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw float64 little-endian"
+sample_geometry = "time_series"
+sample_rank = 1
+sample_axes = ["argos_pass"]
+natural_record_kind = "animal_tag_deployment_argos_pass_series"
+sample_count = 150
+total_size_bytes = 3031680
+output_path = "samples/movebank_argos_ptt_calculated_transmit_frequency_f64/argos_calcul_freq_hz_f64/"

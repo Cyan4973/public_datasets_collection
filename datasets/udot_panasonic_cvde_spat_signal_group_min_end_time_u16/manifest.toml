@@ -1,0 +1,101 @@
+manifest_version = 1
+dataset_id = "udot_panasonic_cvde_spat_signal_group_min_end_time_u16"
+name = "UDOT + Panasonic CVDE SAE J2735 SPaT: Per-Signal-Group minEndTime TimeMark (0.1 s of the UTC hour), One Intersection-Day x Signal Group Timeline per Sample, UInt16"
+description = "SAE J2735 Signal Phase and Timing (SPaT) messages broadcast at ~10 Hz by the roadside units of three adjacent signalized intersections on N State St, Orem, Utah (intersection_id 6308, 6311, 6313) in the UDOT + Panasonic Connected Vehicle Data Ecosystem program, 2025-02-02..2025-02-08 UTC (USDOT ITS DataHub, data.transportation.gov view iq8k-ytf6, CC0 1.0). For every SPaT message, the J2735 TimeMark minEndTime of each signal group's movement state (earliest time the current red / green / clearance state can end, in tenths of a second within the current UTC hour, 0..35999; 36001 = unknown, written when the state carries no timing) is taken, and each (intersection, UTC day, signal group) timeline in message order is one uint16 sample. Coordinated twin phases equal to an already kept group at >= 85 % of messages, and degenerate groups, are dropped per intersection-day."
+homepage = "https://data.transportation.gov/Automobiles/SPaT-from-UDOT-and-Panasonic-Connected-Vehicle-Dat/iq8k-ytf6"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal (Public Domain Dedication)"
+spdx = "CC0-1.0"
+url = "http://creativecommons.org/publicdomain/zero/1.0/legalcode"
+citation = "SPaT from UDOT and Panasonic Connected Vehicle Data Ecosystem Program. Provided by ITS DataHub through data.transportation.gov (U.S. Department of Transportation, ITS Joint Program Office). https://data.transportation.gov/d/iq8k-ytf6"
+notes = "View JSON https://data.transportation.gov/api/views/iq8k-ytf6.json (fetched 2026-12-21 and re-checked by download.sh on every run) gives \"licenseId\": \"CC0_10\" and \"license\": {\"name\": \"Creative Commons 1.0 Universal (Public Domain Dedication)\", \"termsLink\": \"http://creativecommons.org/publicdomain/zero/1.0/legalcode\"}. No attribution requirement; citation given as courtesy."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official USDOT ITS DataHub SODA API on data.transportation.gov, anonymous HTTPS. SPaT messages describe traffic-signal controller state (infrastructure broadcasts); they carry no vehicle, driver or device identifiers. Only tmstp_utc, msg_id (message hash) and intersection_states are downloaded."
+usage_notes = "Public-domain government connected-vehicle infrastructure data."
+
+[[origins]]
+id = "dot_its_datahub_soda"
+name = "US DOT ITS DataHub on data.transportation.gov (Socrata SODA API), view iq8k-ytf6"
+url = "https://data.transportation.gov/resource/iq8k-ytf6"
+type = "api"
+notes = "SPaT from UDOT and Panasonic Connected Vehicle Data Ecosystem Program. 17,676,329 rows; rowsUpdatedAt 1751878801 (2025-07-07); X-SODA2-Truth-Last-Modified Mon, 07 Jul 2025 11:34:37 GMT."
+
+[[resources]]
+id = "view_metadata"
+origin = "dot_its_datahub_soda"
+url = "https://data.transportation.gov/api/views/iq8k-ytf6.json"
+type = "file"
+version = "fetched at download time; licenseId and rowsUpdatedAt pinned"
+access = "Anonymous HTTPS GET."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/udot_panasonic_cvde_spat_signal_group_min_end_time_u16/view.json"
+notes = "Licence evidence and table-version pin: download.sh fails unless licenseId == CC0_10, termsLink is CC0 1.0 and rowsUpdatedAt == 1751878801. Not hash-pinned because Socrata rewrites view statistics."
+
+[[resources]]
+id = "day_counts"
+origin = "dot_its_datahub_soda"
+url = "https://data.transportation.gov/resource/iq8k-ytf6.json?$select=date_utc,intersection_id,count(*) as n&$group=date_utc,intersection_id&$order=date_utc,intersection_id&$limit=1000"
+type = "api_query_result"
+version = "live; must equal the 21 pinned per-intersection-day counts (scripts/pins.py)"
+access = "Anonymous SODA query."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/udot_panasonic_cvde_spat_signal_group_min_end_time_u16/day_counts.json"
+notes = "Server-side count(*) per (date_utc, intersection_id): 20 full days of 856,057..863,517 rows and 6308 / 2025-02-08 = 487,080 (00:00-14:01 UTC only); 17,676,329 rows in total."
+
+[[resources]]
+id = "spat_hour_shard_csv_gz"
+origin = "dot_its_datahub_soda"
+url = "https://data.transportation.gov/resource/iq8k-ytf6.csv?$select=tmstp_utc,msg_id,intersection_states&$where=intersection_id={iid} AND date_utc='{day}T00:00:00.000' AND tmstp_utc >= '{day}T{HH}:00:00' AND tmstp_utc < '{next hour}'&$order=tmstp_utc,msg_id&$limit=1000000"
+type = "api_query_result"
+version = "495 hourly shards (21 intersection-days x 24 UTC hours, 15 for 6308 / 2025-02-08); table rowsUpdatedAt 1751878801"
+access = "Anonymous SODA CSV export requested with 'Accept-Encoding: gzip' and stored gzip-compressed as received (never decompressed to disk)."
+size_bytes = 900000000
+sha256 = ""
+local_path = "downloads/udot_panasonic_cvde_spat_signal_group_min_end_time_u16/spat_{iid}_{day}_h{HH}.csv.gz"
+notes = "size_bytes is the approximate total (~0.8-2 MB per shard; ~65 MB of pretty-printed JSON per shard uncompressed, ~32 GB in total). Hourly row counts (804..36,013) were resolved with a $group on date_extract_hh(tmstp_utc) and are pinned in scripts/pins.py; each shard must contain exactly its pinned count (Socrata can end a response early with HTTP 200). Validated per shard: gzip magic, full decode, exact header, 3 fields per row, tmstp_utc non-decreasing inside the hour window, unique 32-hex msg_id, every intersection_states value parses as a JSON list of MovementState objects. SHA-256 of each shard in <file>.ok and downloads/<id>/SHA256SUMS."
+
+[local_paths]
+downloads = "downloads/udot_panasonic_cvde_spat_signal_group_min_end_time_u16/"
+filtered = "filtered/udot_panasonic_cvde_spat_signal_group_min_end_time_u16/"
+index = "index/udot_panasonic_cvde_spat_signal_group_min_end_time_u16/"
+samples = "samples/udot_panasonic_cvde_spat_signal_group_min_end_time_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/udot_panasonic_cvde_spat_signal_group_min_end_time_u16/samples.jsonl"
+summary = "Fetch 495 gzip SODA CSV hour shards with exact pinned row counts; per intersection-day read the shards in hour order, look up each MovementState by signalGroup, take state-time-speed[0].timing.minEndTime (36001 when timing is absent), drop degenerate groups and >= 85 %-equal coordinated twins, and write each remaining (intersection, day, signal group) timeline as little-endian uint16."
+deterministic_notes = "Pinned: view iq8k-ytf6, rowsUpdatedAt 1751878801, licenseId CC0_10, the 3-column projection, the hour-window $where / $order / $limit, the 495 hourly row counts, the TimeMark domain (0..35999, 36001 unknown) and the drop thresholds (scripts/pins.py). tmstp_utc is non-decreasing in each shard and across the shards of a day (checked in download, build and verify); msg_id is unique per intersection-day; the rare messages sharing one tmstp_utc (1 tie in the whole table: 6313 / 2025-02-08 16:30:00.020, two distinct msg_ids with identical content) are all kept in API order ($order=tmstp_utc,msg_id), so message order is fully determined, and ties are counted as tmstp_ties in build_stats.json. Each message carries exactly signal groups 1..8, each with exactly one state-time-speed entry; any deviation (missing / duplicate group, 0 or >= 2 entries, timing without minEndTime, minEndTime 36000 or > 36001) is fatal in build and verify. Drop policy per intersection-day: (1) a group with < 1000 values, a most-common value covering >= 80 % of messages, or < 64 distinct values is dropped as degenerate; (2) remaining groups are taken in ascending order and a group whose value equals an already kept group's value at >= 85 % of messages is dropped as a coordinated twin (byte-identical twins are the limit case). The threshold was lowered from 0.90 to 0.85 after the first full build: the coordinated 2/6 pair at 6308/6313 measured 0.8977..0.9531 over the 14 days, while every other pair was <= 0.77, so 0.85 sits in the empty gap (at 0.90 one day, 6313 / 2025-02-08 at 0.8977, kept its twin). Every decision, the full 8x8 pairwise equality matrix and the per-group eventState / timing-absent counts are written to filtered/<id>/build_stats.json. Samples are named i<iid>_<day>_sg<g>.bin and indexed sorted by path. verify.sh re-derives everything without the csv/json modules (regex-tiled quoted records, manual quote un-doubling, MovementState split on the signalGroup key, regex minEndTime), re-implements the drop policy, requires identical sample sets and bytes, and checks download SHA-256, index fields, stored-uint16 min/max, TimeMark domain, non-degeneracy, no byte-identical samples, and manifest totals. Floors: at least 10,000 primary values and median sample size at least 1,000 values (each sample is ~487k-864k values)."
+
+[[series]]
+id = "spat_min_end_time_u16"
+description = "One SPaT intersection for one UTC day for one signal group: the J2735 minEndTime TimeMark of that signal group's movement state in every SPaT message (~10 Hz), in tmstp_utc order."
+semantic_meaning = "J2735 TimeChangeDetails.minEndTime (DE_TimeMark): the earliest time at which the signal group's current movement state (stop-And-Remain, protected-Movement-Allowed, permissive-clearance, ...) may end, in units of 0.1 s within the current UTC hour (0..35999), as computed by the UDOT signal controller and broadcast by the Panasonic roadside unit. Re-broadcast every ~100 ms, so the timeline is a piecewise-constant staircase that holds during fixed intervals, steps on phase changes, ramps with actuated extensions, tracks the clock during rest-in-state (free operation at night) and wraps at each UTC hour boundary. 36001 is the J2735 'unknown' TimeMark, written when the movement state carries no timing object (eventState 'unavailable')."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native J2735 integer TimeMark copied exactly from the decoded message JSON (UPER-decoded by the provider into JSON text); no rescaling, unwrapping, smoothing or resampling. maxEndTime (same quantity, equal to minEndTime most of the time) is deliberately not emitted."
+source_resources = ["spat_hour_shard_csv_gz"]
+source_format = "Socrata SODA CSV export of the SPaT table; intersection_states is the J2735 IntersectionState.states (MovementList) as pretty-printed JSON text"
+source_field = "intersection_states[signalGroup=g].state-time-speed[0].timing.minEndTime"
+filtered_input_path = "filtered/udot_panasonic_cvde_spat_signal_group_min_end_time_u16/build_stats.json"
+filtering = "All 21 intersection-days (3 intersections x 2025-02-02..2025-02-08; 6308 / 2025-02-08 is partial, 487,080 messages) and all messages. Per intersection-day, signal groups failing the degenerate test or equal to an already kept group at >= 85 % of messages are dropped (counts and reasons in build_stats.json). Realized: group 6 is dropped as a twin of group 2 on all 14 days of 6308 and 6313 (day-level equality 0.8977..0.9531); 6311 keeps all 8 groups on all 7 days (largest pair 3/8 at 0.63..0.70); no group is degenerate. Kept pairs never exceed 0.77 equality."
+missing_value_policy = "A movement state without a timing object is kept as the J2735 'unknown' TimeMark 36001 (in probes this happens only with eventState 'unavailable', for all groups of a message at once, ~0-9 % of messages per hour); counts per group and eventState are recorded in build_stats.json and the index (unavailable_36001_count). No message is dropped or interpolated. Any other anomaly (missing signal group, multiple state-time-speed entries, timing without minEndTime, values 36000 or > 36001) is fatal."
+conversion = "value = int(minEndTime) for the MovementState whose signalGroup == g (lookup by key, never by array position); written as little-endian uint16, one file per (intersection_id, date_utc, signal_group). Index min/max computed from the stored uint16 values."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw little-endian uint16 array"
+sample_geometry = "spat_message_sequence"
+sample_rank = 1
+sample_axes = ["spat_message"]
+natural_record_kind = "spat_intersection_utc_day_signal_group_timeline"
+sample_count = 154
+total_size_bytes = 259493990
+output_path = "samples/udot_panasonic_cvde_spat_signal_group_min_end_time_u16/spat_min_end_time_u16/"

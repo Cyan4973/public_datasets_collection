@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "hf_batterydigitaltwin_lfp_ev_bms_cell_voltage_mv_u16"
+name = "BatteryDigitalTwin EV Fleet BMS Per-Cell Voltages (102-Cell LFP Packs, 10 s Frames), Millivolt UInt16, One Vehicle-Day per Sample"
+description = "Per-cell terminal voltages of 102-series-cell LFP traction packs reported by the BMS of 30 electric vehicles (vehicle11..vehicle40) at about 10 s cadence (2 s on some days of vehicles 23 and 38), from the Hugging Face dataset BatteryManagerX/BatteryDigitalTwin. Each sample is one complete calendar day of one vehicle: its valid frames in time order, flattened frame-major as 102 cell voltages per frame, stored as native millivolt codes in little-endian uint16. A 40 MB byte window from the middle of each vehicle CSV is used (2025-04..2025-08 data); 284 vehicle-days from 28 vehicles."
+homepage = "https://huggingface.co/datasets/BatteryManagerX/BatteryDigitalTwin"
+
+[license]
+name = "Apache License 2.0"
+spdx = "Apache-2.0"
+url = "https://www.apache.org/licenses/LICENSE-2.0"
+citation = "BatteryManagerX, BatteryDigitalTwin (Hugging Face dataset), revision db92286f67df66a7af5ef80684991f09eaf395d1. https://huggingface.co/datasets/BatteryManagerX/BatteryDigitalTwin"
+notes = "The dataset card README.md at the pinned revision is exactly the front matter '---\\nlicense: apache-2.0\\n---' (28 bytes, sha256 98b45ea8...4b74); the HF API cardData reports {'license': 'apache-2.0'} and the tag 'license:apache-2.0'. The uploader (repository created 2026-10-09) states no upstream origin, collector or vehicle operator; this recipe does not claim one. The field names (cell_battery_voltage, cell_battery_total, chargeable_energy_storage_temperature_probe_values, vehicle_status, charge_state) resemble the Chinese GB/T 32960 EV remote-monitoring message fields; that is an observation about the schema, not a sourcing claim."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Anonymous HTTPS byte-range downloads from the Hugging Face dataset at a pinned commit. Vehicles are identified only as vehicle11..vehicle40; the CSVs carry no GPS, VIN, plate or driver fields. Only the per-cell voltage array is emitted."
+usage_notes = "Apache-2.0 per the dataset card. Upstream provenance is not stated by the uploader."
+
+[[origins]]
+id = "hf_batterydigitaltwin"
+name = "Hugging Face dataset BatteryManagerX/BatteryDigitalTwin"
+url = "https://huggingface.co/datasets/BatteryManagerX/BatteryDigitalTwin"
+type = "repository"
+notes = "30 files vehicle11.csv .. vehicle40.csv (696,910,252 .. 4,365,897,390 bytes, 39.5 GB total) plus a 28-byte README.md, at commit db92286f67df66a7af5ef80684991f09eaf395d1."
+
+[[resources]]
+id = "dataset_card"
+origin = "hf_batterydigitaltwin"
+url = "https://huggingface.co/datasets/BatteryManagerX/BatteryDigitalTwin/resolve/db92286f67df66a7af5ef80684991f09eaf395d1/README.md"
+type = "file"
+version = "db92286f67df66a7af5ef80684991f09eaf395d1"
+access = "Direct public download."
+size_bytes = 28
+sha256 = "98b45ea81164d1e1a1dd82255207053b15cd6c69d922a1c5cf3387ce604d4b74"
+local_path = "downloads/hf_batterydigitaltwin_lfp_ev_bms_cell_voltage_mv_u16/README.md"
+notes = "License evidence (front matter 'license: apache-2.0')."
+
+[[resources]]
+id = "vehicle_csv_windows"
+origin = "hf_batterydigitaltwin"
+url = "https://huggingface.co/datasets/BatteryManagerX/BatteryDigitalTwin/resolve/db92286f67df66a7af5ef80684991f09eaf395d1/"
+type = "file"
+version = "db92286f67df66a7af5ef80684991f09eaf395d1"
+access = "HTTP byte-range GETs (206 with Content-Range total equal to the pinned file size required) of [offset, offset + 40,000,000) per vehicleNN.csv; offset = largest MiB multiple <= file_size/2. File sizes, LFS sha256, offsets and lengths are pinned in scripts/windows.tsv."
+size_bytes = 1200000000
+sha256 = "see scripts/windows.tsv"
+local_path = "downloads/hf_batterydigitaltwin_lfp_ev_bms_cell_voltage_mv_u16/windows/"
+notes = "The full-file LFS sha256 cannot check a partial window, so download.sh checks the HF tree listing (sizes and LFS oids) at the pinned commit, the Content-Range of every response, and the window's CSV structure (validate_window.py), then writes SHA256SUMS. The window sha256 column of windows.tsv is pinned from the first download and enforced thereafter."
+
+[local_paths]
+downloads = "downloads/hf_batterydigitaltwin_lfp_ev_bms_cell_voltage_mv_u16/"
+extracted = "extracted/hf_batterydigitaltwin_lfp_ev_bms_cell_voltage_mv_u16/"
+filtered = "filtered/hf_batterydigitaltwin_lfp_ev_bms_cell_voltage_mv_u16/"
+index = "index/hf_batterydigitaltwin_lfp_ev_bms_cell_voltage_mv_u16/"
+samples = "samples/hf_batterydigitaltwin_lfp_ev_bms_cell_voltage_mv_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/hf_batterydigitaltwin_lfp_ev_bms_cell_voltage_mv_u16/samples.jsonl"
+summary = "Range-fetch one 40 MB mid-file window per vehicle CSV, parse the BMS frame rows with csv.reader (the cell array is a quoted multi-line field), keep valid 102-cell frames, group by calendar day, drop the window's two edge days and near-constant or short days, and write one little-endian uint16 millivolt sample per vehicle-day."
+deterministic_notes = "Pinned commit, file sizes, LFS oids and window offsets in scripts/windows.tsv; windows sorted by vehicle number; samples ordered by vehicle then date and named vehicleNN_YYYY-MM-DD.bin; frames inside a day are deduplicated on exact row content (all fields but the pandas index) and stably sorted by acqtime. Policy constants: valid cell = 0 or 2000..4000 mV; day kept if >= 360 frames, >= 20 distinct mV values and the most common value < 50 % of values. verify.sh re-derives every sample through a separate decode path (byte-level row cutting, hand-written quote-aware field splitter, float() conversion with a 1e-6 lattice residual check), byte-compares, and checks index fields, dropped-day list, policy, degeneracy (< 80 % single value) and manifest totals, and prints the zlib ratio spread."
+
+[[series]]
+id = "cell_voltage_mv_u16"
+description = "BMS-reported terminal voltage of each of the 102 series cells of an LFP traction pack, frame-major (102 cells of frame 1, then frame 2, ...), one complete vehicle-day per sample."
+semantic_meaning = "Individual series-cell voltage in millivolts as reported by the vehicle battery management system in each telemetry frame (column cell_battery_voltage, volts with 3 decimals, i.e. a 1 mV lattice; GB/T 32960-style single-cell voltage). Values sit on the LFP plateau (about 2.9-3.65 V) and move with charge, discharge and rest; 0 marks a missing cell reading."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source prints volts with at most 3 decimals; mV = exact decimal-string conversion (int(round(v*1000)) is asserted exact). uint16 is the natural width of a 0.001 V/bit cell-voltage word."
+source_resources = ["vehicle_csv_windows", "dataset_card"]
+source_format = "CSV (pandas export) with a quoted numpy-style multi-line list in cell_battery_voltage"
+source_field = "cell_battery_voltage (102-element list per row; rows with cell_battery_total == 102)"
+filtered_input_path = "filtered/hf_batterydigitaltwin_lfp_ev_bms_cell_voltage_mv_u16/"
+filtering = "Text before the first row start and the last (possibly truncated) row of each window are discarded. A frame is kept if it has 17 fields, cell_battery_total == 102.0, exactly 102 cell tokens, and every cell is 0 or within 2000..4000 mV; this rejects blank rows (index + acqtime only), 1-cell rows and the misdecoded frames found in some files, whose slots 0..7 hold protocol header words (e.g. 0x0066, 0x4848 = 18.504 V). Frames on the first and last calendar day of each window are dropped (partial days). A vehicle-day is dropped (listed in dropped_days.tsv) if it has < 360 frames, < 20 distinct mV values, or one value covering >= 50 % of its values (mostly parked at rest). Temperatures, pack voltage, current, SOC, speed and mileage are not emitted."
+missing_value_policy = "A 0 mV cell reading (the source's missing reading) is kept natively as 0 and counted per sample (zero_count). Blank and structurally invalid frames are dropped whole and counted in ingest_stats.json; nothing is imputed. Time gaps (vehicle off) are not filled: a sample holds only the frames that exist."
+conversion = "Per kept frame, each cell token is converted to integer millivolts by exact decimal arithmetic (fatal if an in-range frame is off the 1 mV lattice) and packed as little-endian uint16; frames of a day are concatenated in acqtime order (102 values per frame) into samples/<id>/cell_voltage_mv_u16/vehicleNN_YYYY-MM-DD.bin. Index min/max are from the stored integers."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array"
+sample_geometry = "frame_major_cell_voltage_frames"
+sample_rank = 1
+sample_axes = ["frame_then_cell"]
+natural_record_kind = "bms_vehicle_day_cell_voltage_frames"
+sample_count = 284
+total_size_bytes = 259350504
+output_path = "samples/hf_batterydigitaltwin_lfp_ev_bms_cell_voltage_mv_u16/cell_voltage_mv_u16/"

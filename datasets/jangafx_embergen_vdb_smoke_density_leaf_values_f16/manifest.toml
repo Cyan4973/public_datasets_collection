@@ -1,0 +1,85 @@
+manifest_version = 1
+dataset_id = "jangafx_embergen_vdb_smoke_density_leaf_values_f16"
+name = "JangaFX EmberGen Ground Explosion OpenVDB Smoke Density Leaf Voxels (binary16)"
+description = "Smoke density voxel values of a GPU sparse-fluid ground-explosion simulation (JangaFX EmberGen, CC0), decoded from the OpenVDB v224 'Tree_float_5_4_3_HalfFloat' density grid: all leaf-node 8x8x8 voxel bricks of one simulation frame per sample, as stored native IEEE binary16 words. 42 frames evenly spaced through the active part of the 200-frame simulation."
+homepage = "https://jangafx.com/software/embergen/download/free-vdb-animations"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal (public domain dedication)"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "VDB sets created with EmberGen by JangaFX LLC (https://jangafx.com), free VDB animations page."
+notes = "Landing page: 'These free VDB simulations are licensed as CC0 (Public Domain) so you are free to use them however you want!'. README.txt inside the zip: 'You are free to use these VDBs in any project however you please, both commercially and non-commercially, and we've licensed them under CC0 - Public Domain (read more in LICENSE.txt).' LICENSE.txt inside the zip carries the CC0 1.0 legal text. download.sh fetches and checks both members and the landing page statement."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official JangaFX free VDB pack linked from the vendor's own download page and hosted on the vendor's MediaFire account; the object is pinned by MediaFire get_info size and SHA-256 plus the zip central-directory SHA-256."
+usage_notes = "Synthetic fluid simulation output; no personal content."
+
+[[origins]]
+id = "jangafx_free_vdb"
+name = "JangaFX EmberGen free VDB animations"
+url = "https://jangafx.com/software/embergen/download/free-vdb-animations"
+type = "website"
+notes = "Vendor page listing 15 CC0 VDB packs (9 zip, 6 rar) with MediaFire links."
+
+[[origins]]
+id = "mediafire"
+name = "MediaFire public file page and file-info API"
+url = "https://www.mediafire.com/file/vm64xg0vta64qgl/GroundExplosionVDB.zip/file"
+type = "website"
+notes = "Public file page yields an expiring downloadNNNN.mediafire.com direct link that honours HTTP Range; api/1.5/file/get_info.php returns size and SHA-256 anonymously."
+
+[[resources]]
+id = "ground_explosion_zip_members"
+origin = "mediafire"
+url = "https://www.mediafire.com/file/vm64xg0vta64qgl/GroundExplosionVDB.zip/file"
+type = "range_extracted_zip_members"
+version = "GroundExplosionVDB.zip uploaded 2022-04-13 11:25:53 (MediaFire created), EmberGen 0.7.5.7 export"
+access = "Scrape the public file page for the expiring direct link (Cloudflare challenge = transient, retry later), then fetch the zip tail (central directory) and 44 pinned member byte ranges."
+size_bytes = 694118838
+sha256 = "47c2c1d352b3c0dce31e462d09ede9f8bc95b5333ca9764564073b02113dc7b9"
+local_path = "downloads/jangafx_embergen_vdb_smoke_density_leaf_values_f16/ground_explosion_VDB/"
+notes = "size_bytes/sha256 describe the whole zip as reported by get_info (checked, not re-hashed, because only ranges are fetched). Central directory: 206 entries, 29,572 bytes at offset 694,089,244, SHA-256 22c98fa0198a5b0c02e1480db2b1827e35cb1a1c6852f6e01c83e60bb1c0ef4e. scripts/members.tsv pins name, CRC32, compressed/uncompressed size and exact byte range of the 42 frame members (ground_explosion_0010 .. ground_explosion_0174, step 4) plus LICENSE.txt and README.txt; 171,784,954 range bytes in total, inflating to 329,584,007 bytes."
+
+[local_paths]
+downloads = "downloads/jangafx_embergen_vdb_smoke_density_leaf_values_f16/"
+filtered = "filtered/jangafx_embergen_vdb_smoke_density_leaf_values_f16/"
+index = "index/jangafx_embergen_vdb_smoke_density_leaf_values_f16/"
+samples = "samples/jangafx_embergen_vdb_smoke_density_leaf_values_f16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/jangafx_embergen_vdb_smoke_density_leaf_values_f16/samples.jsonl"
+summary = "Range-fetch 42 pinned GroundExplosion VDB frames, parse the OpenVDB v224 density grid tree (root, InternalNode<5>, InternalNode<4>, LeafNode<3>) with a pure-stdlib reader, and emit each frame's leaf voxel buffers in file order as raw little-endian binary16."
+deterministic_notes = "Frame selection is fixed in scripts/members.tsv: frames 10..174 step 4 of 200, which skips the near-empty ignition frames 0-9 and the dissipation/empty frames 175-199 (frames 188-199 are 1.7 KB empty files). download.sh checks get_info identity, central-directory SHA-256, every pinned member's local header, inflated size and CRC32, and that each frame parses as a v224 density HalfFloat grid. build.sh additionally requires embergen_version 0.7.5.7, compression flags 0, is_saved_as_half_float, every per-node metadata byte = 6, topology ending exactly at block_pos, block_pos + leaves*1089 = end_pos, buffer leaf masks identical to topology masks, active leaf voxels + active InternalNode<4> tile voxels = file_voxel_count metadata and active-voxel bounding box (leaves + tile extents) = file_bbox_min/max metadata. verify.sh re-derives every sample by independent fixed-stride slicing of the buffer block and byte-compares."
+
+[[series]]
+id = "embergen_ground_explosion_density_f16"
+description = "Per-frame smoke density leaf voxels of the EmberGen ground explosion simulation."
+semantic_meaning = "Dimensionless EmberGen smoke density per voxel (1 world unit voxels, sim grid up to 287x287x319) for one simulation timestep; values are non-negative, 0 in inactive voxels, roughly 0-1.75 in active smoke (realized range 0 to 1.746)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "EmberGen saved the grid with is_saved_as_half_float = true and no file compression, so the leaf buffers already hold IEEE 754 binary16 words; they are copied unchanged (no float32 round trip)."
+source_resources = ["ground_explosion_zip_members"]
+source_format = "OpenVDB file format v224 (library 8.1), grid type Tree_float_5_4_3_HalfFloat, uncompressed"
+source_field = "grid 'density': LeafNode<float,3> voxel value buffers (512 binary16 values per leaf, x-major/z-fastest within leaf, leaves in tree order)"
+filtered_input_path = "filtered/jangafx_embergen_vdb_smoke_density_leaf_values_f16/ingest_stats.json"
+filtering = "Only the 'density' grid; the 'flames' grid in the same files is excluded. Internal-node tile value arrays and root tiles are not emitted; this includes the active constant 8^3 tiles OpenVDB pruned from uniform bricks in frames 0154-0174 (5 to 450 tiles per frame, values ~0.002-0.011), which are stored as single tile values rather than leaf buffers. All leaves of each selected frame are kept."
+missing_value_policy = "OpenVDB has no missing-value sentinel; inactive voxels inside leaves hold the background value 0.0 and are kept as stored. Any non-finite (Inf/NaN) or negative nonzero half value is fatal in build.sh and verify.sh; nothing is dropped or imputed."
+conversion = "Inflate the zip member, walk the OpenVDB topology to validate node layout and count leaves, then for each leaf buffer (64-byte value mask, 1 metadata byte = 6, 512 x 2-byte values) append the 1024 value bytes in file order. One sample per frame; bytes are little-endian binary16 as written by OpenVDB on x86."
+numeric_kind = "float"
+bit_width = 16
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian IEEE binary16 array"
+sample_geometry = "openvdb_leaf_brick_sequence"
+sample_rank = 2
+sample_axes = ["leaf_node_in_tree_order", "voxel_in_8x8x8_brick"]
+natural_record_kind = "embergen_simulation_frame_vdb_density_grid"
+sample_count = 42
+total_size_bytes = 247523328
+output_path = "samples/jangafx_embergen_vdb_smoke_density_leaf_values_f16/embergen_ground_explosion_density_f16/"

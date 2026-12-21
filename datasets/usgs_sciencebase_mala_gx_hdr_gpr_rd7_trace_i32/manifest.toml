@@ -1,0 +1,103 @@
+manifest_version = 1
+dataset_id = "usgs_sciencebase_mala_gx_hdr_gpr_rd7_trace_i32"
+name = "USGS Los Planes (Baja California Sur) MALA GX450 HDR Raw 32-bit GPR Profiles"
+description = "Raw native little-endian int32 ground-penetrating-radar traces (MALA GX controller, GX450 HDR 450-MHz shielded antenna, .rd7 32-bit high-dynamic-range files) from the CC0 USGS depth-to-bedrock data release near Los Planes, BCS, Mexico; one complete survey profile per sample."
+homepage = "https://www.sciencebase.gov/catalog/item/68264839d4be024c53ba49a7"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "White, E.A., Sorenson, J.R., Mack, T.J., Cassassuce, F., Lim, C., and Lane, J.W. Jr., 2025, Ground-Penetrating Radar for Depth to Bedrock in Select Watersheds near Los Planes in Southern Baja California Sur, Mexico: U.S. Geological Survey data release, https://doi.org/10.5066/P15NWH3K."
+notes = "ScienceBase item JSON 'rights': 'This work is marked with the Creative Commons Zero v1.0 Universal (CC0-1.0) public domain dedication'. FGDC metadata useconst: 'These data are marked with a Creative Common CC0 1.0 Universal License. These data are in the public domain and do not have any use constraints.' download.sh re-checks both."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official USGS data release on ScienceBase; raw geophysical radar traces of arroyo subsurface. OPERATOR/CUSTOMER/SITE header fields are '_' and are not emitted anyway."
+usage_notes = "Only RD7 radar amplitude matrices are emitted. RAD headers, COR GNSS positions, MRK markers, SRD files, and the 16-bit RD3 copies are excluded."
+
+[[origins]]
+id = "sciencebase_68264839"
+name = "USGS ScienceBase data release doi:10.5066/P15NWH3K"
+url = "https://www.sciencebase.gov/catalog/item/68264839d4be024c53ba49a7"
+type = "data_portal"
+notes = "Published 2025-09-25; data collected 2022-12 to 2023-04 in four watersheds near Los Planes, BCS."
+
+[[resources]]
+id = "raw_450mhz_gpr_zip"
+origin = "sciencebase_68264839"
+url = "https://www.sciencebase.gov/catalog/file/get/68264839d4be024c53ba49a7?f=__disk__c1%2Fe0%2F3b%2Fc1e03b6b296392c3459d22c75a2ce9e4da0c5bee"
+type = "archive"
+version = "item lastUpdated 2025-12-04"
+access = "Direct public download; server ignores HTTP Range so the file is fetched whole and MD5-checked."
+size_bytes = 118009894
+md5 = "be1cf7803eab3c11aa11d351e91b694c"
+sha256 = ""
+local_path = "downloads/usgs_sciencebase_mala_gx_hdr_gpr_rd7_trace_i32/raw_450-MHz_GPR_near_LosPlanes_BCS_MX.zip"
+notes = "Size and MD5 from the ScienceBase item JSON. Contains per profile DAT_NNNN.{cor,mrk,rad,rd3,rd7,srd} under WS* watershed folders; 32 RD7 profiles."
+
+[[resources]]
+id = "fgdc_metadata_xml"
+origin = "sciencebase_68264839"
+url = "https://www.sciencebase.gov/catalog/file/get/68264839d4be024c53ba49a7?f=__disk__d2%2F2a%2Fed%2Fd22aed5e999725f81156b740e7dac58e19e7ed8f"
+type = "file"
+version = "metd 20250925"
+access = "Direct public download."
+size_bytes = 17474
+md5 = "46c8724b8d3c7725b1de2fbf6d0e7e88"
+sha256 = ""
+local_path = "downloads/usgs_sciencebase_mala_gx_hdr_gpr_rd7_trace_i32/fgdc_metadata.xml"
+notes = "License (useconst CC0) and acquisition/processing evidence only; not emitted."
+
+[[resources]]
+id = "item_json"
+origin = "sciencebase_68264839"
+url = "https://www.sciencebase.gov/catalog/item/68264839d4be024c53ba49a7?format=json"
+type = "api_query_result"
+version = "live"
+access = "Public JSON; bytes not pinned (lastUpdated drifts). download.sh checks DOI, CC0 rights, and the raw zip size/MD5 entry."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/usgs_sciencebase_mala_gx_hdr_gpr_rd7_trace_i32/item.json"
+notes = "Metadata only; not emitted."
+
+[local_paths]
+downloads = "downloads/usgs_sciencebase_mala_gx_hdr_gpr_rd7_trace_i32/"
+filtered = "filtered/usgs_sciencebase_mala_gx_hdr_gpr_rd7_trace_i32/"
+index = "index/usgs_sciencebase_mala_gx_hdr_gpr_rd7_trace_i32/"
+samples = "samples/usgs_sciencebase_mala_gx_hdr_gpr_rd7_trace_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/usgs_sciencebase_mala_gx_hdr_gpr_rd7_trace_i32/samples.jsonl"
+summary = "Fetch the pinned raw 450-MHz GPR zip, validate every RAD/RD7 pair (GX450 HDR antenna, RD7 size = 4*SAMPLES*LAST TRACE, one acquisition geometry), and emit each complete RD7 profile as a raw little-endian int32 traces x samples matrix."
+deterministic_notes = "Zip size/MD5 pinned and re-checked by verify.sh. Profiles are sorted by zip member path; sample files are named <WS folder>_<DAT_NNNN>.i32. LAST TRACE is the trace count (checked: DAT_0651 482 samples x 2381 traces x 4 B = 4,590,568 B = member size). The RAD SHORT FLAG:1 describes the RD3 sibling sharing the header and is not used. RD3 equals RD7 >> 16 exactly (probe), so only RD7 is emitted. Index min/max are computed from the stored int32 values; verify re-reads each member from the zip, requires byte equality, recomputes stats, rejects constant profiles/traces, <90% distinct traces, peaks below 2^24, duplicate samples, and manifest/realized mismatches."
+
+[[series]]
+id = "gx450_hdr_gpr_raw_trace_i32"
+description = "Complete MALA GX450 HDR raw 32-bit GPR survey profiles over arroyos near Los Planes, BCS."
+semantic_meaning = "Raw received radar amplitude (digitizer counts, no gain, no dewow, no time-zero correction) at 482 two-way-travel-time samples (94.14 ns window, 5120 MHz sampling) for every 10-cm encoder-wheel trace along one profile."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "MALA GX HDR controllers record 32-bit signed samples in headerless .rd7 files (trace-major, little-endian int32). Values span the full 32-bit range (direct-wave peaks near +/-2^31, with some INT32_MIN clipping) decaying to ~1e5 late in each trace; low bits are genuine (rd3 is the truncated top 16 bits)."
+source_resources = ["raw_450mhz_gpr_zip"]
+source_format = "MALA rd7 (GX HDR 32-bit raw radar data) with RAD text header"
+source_field = "raw trace amplitude counts"
+filtered_input_path = "filtered/usgs_sciencebase_mala_gx_hdr_gpr_rd7_trace_i32/ingest_stats.json"
+filtering = "Keep all 32 RD7 profiles of the release, every trace and every sample. Exclude RAD, COR, MRK, SRD and RD3 members and zip framing."
+missing_value_policy = "No values are dropped, clipped or imputed; INT32_MIN samples (receiver saturation) are kept as recorded. Missing RAD siblings, non-GX450-HDR antennas, RD7 size mismatches, mixed geometry, constant profiles or traces, duplicate profiles, or changed source checksums fail the recipe."
+conversion = "Decompress each RD7 member, interpret it as SAMPLES x LAST_TRACE little-endian int32 values (trace-major), and write those values unchanged as little-endian int32 (byte-identical to the member)."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian int32 GPR radargram"
+sample_geometry = "2d_gpr_trace_time_sample_radargram"
+sample_rank = 2
+sample_axes = ["survey_trace", "two_way_travel_time_sample"]
+natural_record_kind = "complete_gpr_survey_profile"
+sample_count = 32
+total_size_bytes = 106523928
+output_path = "samples/usgs_sciencebase_mala_gx_hdr_gpr_rd7_trace_i32/gx450_hdr_gpr_raw_trace_i32/"

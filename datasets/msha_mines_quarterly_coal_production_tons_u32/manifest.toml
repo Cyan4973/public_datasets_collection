@@ -1,0 +1,75 @@
+manifest_version = 1
+dataset_id = "msha_mines_quarterly_coal_production_tons_u32"
+name = "US MSHA Mines Employment/Production (Quarterly), 2000-2025: Per Coal Mine x Extraction Subunit x Quarter Coal Production (short tons), One Calendar Year per Sample (uint32)"
+description = "Quarterly coal production in whole short tons, as reported by coal-mine operators to the Mine Safety and Health Administration on Form 7000-2, for every coal mine x extraction subunit (underground, strip/quarry/open pit, auger, culm bank/refuse pile, dredge) x calendar quarter row of the MSHA Open Government Data file MinesProdQuarterly.txt, stored as native little-endian uint32. One sample per calendar year 2000-2025, rows ordered by (MINE_ID, SUBUNIT_CD, CAL_QTR) within the year (the key order upstream itself uses for 2000-2002; 2003-2026 are published in unordered export order)."
+homepage = "https://arlweb.msha.gov/OpenGovernmentData/OGIMSHA.asp"
+
+[license]
+name = "U.S. Government Work (public domain, 17 U.S.C. 105)"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.dol.gov/general/aboutdol/copyright"
+citation = "U.S. Department of Labor, Mine Safety and Health Administration, Open Government Data: Mines Employment/Production Data Set (Quarterly), https://arlweb.msha.gov/OpenGovernmentData/OGIMSHA.asp"
+notes = "MSHA is an agency of the U.S. Department of Labor. DOL copyright page (fetched 2026-12-21): 'Materials created by the federal government are generally part of the public domain and may be used, reproduced and distributed without permission. Therefore, content on this website which is in the public domain may be used without the prior permission of the U.S. Department of Labor (DOL). However, such materials may not be used in a manner that implies any affiliation or endorsement by the DOL ...' The MSHA Open Government Data page publishes the dataset for anonymous bulk download and states no restrictive terms. The values are operator-submitted reports compiled and published by MSHA."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official MSHA download host arlweb.msha.gov. Rows are per mine (a business establishment identified by MSHA mine ID and mine name) and carry no personal data; mine names and IDs are not emitted."
+usage_notes = "Only COAL_PRODUCTION is emitted. AVG_EMPLOYEE_CNT and HOURS_WORKED are other quantities and are not collected. The separate Contractor Employment/Production (Quarterly) dataset is a different reporting stream and is not used."
+
+[[origins]]
+id = "msha_ogd"
+name = "MSHA Open Government Data (OGI) data sets"
+url = "https://arlweb.msha.gov/OpenGovernmentData/OGIMSHA.asp"
+type = "data_portal"
+notes = "Lists 'Employment/Production Data Set (Quarterly)': 'employment and coal production reported by mine operators for each quarter in a calendar year, by subunit and mine ID beginning on 1/1/2000', with subunit codes (01) Underground; (02) Surface at underground; (03) Strip, quarry, open pit; (04) Auger; (05) Culm bank/refuse pile; (06) Dredge; (12) Other mining; (17) Independent shops or yards; (30) Mill operation/preparation plant; (99) Office workers at mine site. Field definitions: https://arlweb.msha.gov/OpenGovernmentData/DataSets/MineSProdQuarterly_Definition_File.txt (COAL_PRODUCTION: 'Quarterly coal production, in tons, reported by the operator for the applicable subunit. May be zero or null values.')."
+
+[[resources]]
+id = "mines_prod_quarterly_zip"
+origin = "msha_ogd"
+url = "https://arlweb.msha.gov/OpenGovernmentData/DataSets/MinesProdQuarterly.zip"
+type = "archive"
+version = "Weekly refresh; authored against Last-Modified Fri, 18 Dec 2026 09:16:42 GMT"
+access = "Direct anonymous HTTPS download (resumable curl)."
+size_bytes = 54398003
+sha256 = ""
+local_path = "downloads/msha_mines_quarterly_coal_production_tons_u32/MinesProdQuarterly.zip"
+notes = "Upstream replaces this file weekly and publishes no checksum, so no sha256 can be pinned. At authoring (Last-Modified 2026-12-18 09:16:42 GMT, 54,398,003 bytes, sha256 c62ff5de1f61b27262ace887cec7d1cb3ddec6231308fd8d1711cc788a41c962) the zip held one deflated member MinesProdQuarterly.txt (263,983,147 bytes, CRC32 a0b2874e, 2,784,773 data lines: 346,014 coal 'C', 2,438,759 metal/non-metal 'M'). download.sh records the served Last-Modified/ETag/Content-Length (downloads/<id>/upstream_headers.txt) and the local sha256 (downloads/<id>/SHA256SUMS); build.sh copies them into index/<id>/build_report.json. Validation instead of a pin: single member name, full CRC inflate, exact header, > 2,000,000 lines, the full row policy, and 1,500-12,000 kept rows for every year 2000-2025."
+
+[local_paths]
+downloads = "downloads/msha_mines_quarterly_coal_production_tons_u32/"
+index = "index/msha_mines_quarterly_coal_production_tons_u32/"
+samples = "samples/msha_mines_quarterly_coal_production_tons_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/msha_mines_quarterly_coal_production_tons_u32/samples.jsonl"
+summary = "Download MinesProdQuarterly.zip, stream its single pipe-delimited member with stdlib zipfile, keep coal (COAL_METAL_IND 'C') rows of extraction subunits 01/03/04/05/06/12 for CAL_YR 2000-2025, sort each year's rows by (MINE_ID, SUBUNIT_CD, CAL_QTR), and write COAL_PRODUCTION as little-endian uint32, one sample per calendar year."
+deterministic_notes = "File layout: header MINE_ID|CURR_MINE_NM|STATE|SUBUNIT_CD|SUBUNIT|CAL_YR|CAL_QTR|FISCAL_YR|FISCAL_QTR|AVG_EMPLOYEE_CNT|HOURS_WORKED|COAL_PRODUCTION|COAL_METAL_IND, CRLF line ends, string fields double-quoted. Upstream row order is not uniform: CAL_YR 2000-2002 (first ~296k lines) are sorted by (MINE_ID, SUBUNIT_CD, CAL_QTR), about 70% of adjacent kept rows sharing a mine-subunit, while CAL_YR 2003-2026 follow in an unordered export order (0.0-0.2% adjacent same mine-subunit, MINE_ID non-decreasing only ~50% of the time) that carries no information and may change with weekly refreshes. Each year's kept rows are therefore sorted by the upstream key (MINE_ID, SUBUNIT_CD, CAL_QTR), compared numerically (MINE_ID must be all digits; it is 7 digits, SUBUNIT_CD 2, CAL_QTR 1). The key is unique per year (duplicates are fatal), so the order is total and deterministic; sorting is a no-op on 2000-2002 and gives every year the same per mine-subunit quarterly-block serialization (adjacent same mine-subunit 0.68-0.73 in every year after sorting). Values are not deduplicated or altered; each year's multiset of values is unchanged. build_report.json records per year file_order_equals_key_order (true for 2000-2002 only at authoring) and the pre-/post-sort adjacent same mine-subunit fractions. Rows with CAL_YR outside 2000-2025 (the partial current year 2026: 2,057 extraction rows at authoring) are dropped. Every line must have 13 fields; indicator must be C or M; quarter 1-4; subunit a documented code; production blank or plain digits <= 2^32-1; coal keys (mine, subunit, year, quarter) unique; anything else is fatal. Per-year accounting (values, zeros, min/max/median, count above 65,535) and the source provenance go to index/<id>/build_report.json. verify.sh re-derives every sample independently (whole-member read, own CRC32 check, byte-level field split, own per-year key sort with a strictly-increasing key assertion) and checks bytes, index fields including stored-dtype min/max, the exact year set, per-year bounds 1,500-12,000, constancy, < 80% single-value fill, >= 100 distinct values per sample, at least one value above 65,535, floors, the 1 GB cap and the manifest totals. Because upstream refreshes weekly and MSHA may revise historical rows, a later download can shift counts slightly; the manifest totals then need updating from build_report.json."
+
+[[series]]
+id = "coal_production_tons_u32"
+description = "MSHA operator-reported quarterly coal production (short tons) of every coal mine x extraction subunit x quarter row of one calendar year, ordered by (MINE_ID, SUBUNIT_CD, CAL_QTR)."
+semantic_meaning = "Coal produced during one calendar quarter by one extraction subunit of one MSHA-registered coal mine, in whole short tons, as reported by the operator on MSHA Form 7000-2 (Quarterly Mine Employment and Coal Production Report). Rows are ordered by (MINE_ID, SUBUNIT_CD, CAL_QTR), so each mine-subunit contributes a block of up to four consecutive quarter values, blocks running in ascending mine ID then subunit code. Zeros are genuine non-producing quarters of an extraction subunit (idle, development, closing). Authoring build (file of 2026-12-18): 147,900 values over 26 years (2,902 in 2025 to 7,616 in 2009; median 6,571); per-year zero fraction 0.265-0.526 (0.390 overall); 23.8% of values above 65,535 (35,145); per-year max 16,198,237 (2022) to 31,354,008 (2010); kept rows by subunit 01 underground 53,586, 03 strip/quarry/open pit 71,654, 04 auger 12,018, 05 culm bank/refuse pile 9,938, 06 dredge 704, 12 other mining 0."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The pipe-delimited cell is a non-negative whole number of short tons (Oracle NUMBER(9)); stripped of quotes/whitespace, int() parsed, range-checked against uint32 and stored unchanged. No scaling, differencing or deduplication. Within each CAL_YR the rows are ordered by (MINE_ID, SUBUNIT_CD, CAL_QTR): upstream already uses this order for 2000-2002 but emits 2003-2026 in unordered export order, so the build sorts every year by the upstream key to give all years the same serialization."
+source_resources = ["mines_prod_quarterly_zip"]
+source_format = "MSHA Open Government Data pipe-delimited text table MinesProdQuarterly.txt (single member of MinesProdQuarterly.zip)"
+source_field = "COAL_PRODUCTION"
+filtering = "Rows with COAL_METAL_IND = 'C' (coal operators) and SUBUNIT_CD in the extraction set 01 underground, 03 strip/quarry/open pit, 04 auger, 05 culm bank/refuse pile, 06 dredge, 12 other mining, for CAL_YR 2000-2025. Dropped: metal/non-metal rows ('M'; those operators are not required to report production), coal rows of non-extraction subunits 02 surface at underground, 17 independent shops/yards, 30 mill/preparation plant, 99 office workers (195,057 rows at authoring), and the partial year 2026."
+missing_value_policy = "Non-extraction subunits never carry a positive tonnage anywhere in the file: at authoring 0 of their 195,057 coal rows are positive; they are blank (22,577 rows) in 2000-2002 and a structural 0 from 2003. They are therefore a not-applicable marker, not production, and are dropped in every year so the series does not switch from 'absent' to 'structural zero' in 2003; a positive value on such a row is counted and fatal above 50 rows. Extraction-subunit rows are never blank at authoring; a blank there (allowed by the definition file) would be dropped and counted, and is fatal above 1% of a year. Zeros on extraction subunits are real and kept. Non-integer, negative or > 2^32-1 values, malformed lines, unknown indicators/subunits/quarters and duplicate coal keys are fatal. verify.sh applies the identical rule independently."
+conversion = "zipfile.open streamed line by line, latin-1 decode, split on '|', strip whitespace/quotes/CR, filter as above, int() each kept COAL_PRODUCTION, collect (MINE_ID, SUBUNIT_CD, CAL_QTR, value) per CAL_YR, sort each year by (MINE_ID, SUBUNIT_CD, CAL_QTR) numerically, write the values in that order as little-endian bytes to samples/msha_mines_quarterly_coal_production_tons_u32/coal_production_tons_u32/cal_yr_<YYYY>.bin."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "coal_extraction_subunit_quarter_rows_of_one_calendar_year_sorted_by_mine_subunit_quarter"
+sample_rank = 1
+sample_axes = ["mine_subunit_quarter_row"]
+natural_record_kind = "msha_calendar_year_partition_of_mine_subunit_quarter_rows"
+sample_count = 26
+total_size_bytes = 591600
+output_path = "samples/msha_mines_quarterly_coal_production_tons_u32/coal_production_tons_u32/"

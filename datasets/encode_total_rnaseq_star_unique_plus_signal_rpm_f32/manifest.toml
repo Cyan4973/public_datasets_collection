@@ -1,0 +1,85 @@
+manifest_version = 1
+dataset_id = "encode_total_rnaseq_star_unique_plus_signal_rpm_f32"
+name = "ENCODE total RNA-seq STAR plus-strand unique-read RPM signal, chr22 (float32 bigWig values)"
+description = "Native float32 RPM-normalized plus-strand coverage of uniquely mapped reads on chr22 from 217 ENCODE4 total RNA-seq 'plus strand signal of unique reads' bigWig tracks (one replicate track per experiment, one experiment per distinct biosample term), range-fetched from the public ENCODE S3 bucket and decoded from bigWig bedGraph sections."
+homepage = "https://www.encodeproject.org/"
+
+[license]
+name = "ENCODE Data Use Policy for External Users (no restrictions)"
+spdx = "LicenseRef-ENCODE-Data-Use-Policy"
+url = "https://www.encodeproject.org/help/citing-encode/"
+citation = "ENCODE Project Consortium. Expanded encyclopaedias of DNA elements in the human and mouse genomes. Nature 583, 699-710 (2020); Luo et al., New developments on the Encyclopedia of DNA Elements (ENCODE) data portal, Nucleic Acids Res 48, D882-D889 (2020). Cite the file accessions in sources.tsv."
+notes = "The citing-encode page states: 'External data users may freely download, analyze and publish results based on any ENCODE data without restrictions.' download.sh re-fetches the page JSON and fails if this sentence is absent. This is a policy statement, not a CC licence; the same ENCODE policy backs the accepted encode_atac_fold_change_signal_f32, encode_methylation_pct_u8 and encode_rnaseq_star_bam_template_length_i32 recipes."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Processed, public ENCODE signal tracks (released, open-access); the payload is aggregate normalized read coverage per genomic interval, not reads, sequences or genotypes. Biosamples include donor tissues, primary cells and cell lines, but coverage tracks carry no individual-level identifying sequence."
+usage_notes = "Only float32 RPM values are emitted; interval coordinates, zoom levels and metadata are used for validation only."
+
+[[origins]]
+id = "encode_portal"
+name = "ENCODE Portal search API"
+url = "https://www.encodeproject.org/search/?type=File&file_format=bigWig&assay_title=total+RNA-seq&output_type=plus+strand+signal+of+unique+reads&assembly=GRCh38&status=released&lab.title=ENCODE+Processing+Pipeline"
+type = "api"
+notes = "Used once by discover.sh (2026-12-21) to resolve and freeze sources.tsv: 1236 matching files -> 881 ENCODE4 signal-step files (355 older ENCODE3 GRCh38 V24 files dropped) -> 607 experiments -> 217 distinct biosample terms -> all 217 kept."
+
+[[origins]]
+id = "encode_public_s3"
+name = "ENCODE public S3 bucket (AWS Open Data)"
+url = "https://encode-public.s3.amazonaws.com/"
+type = "bucket"
+notes = "Anonymous HTTPS; each file's cloud_metadata.url from the ENCODE file object. Byte ranges served with HTTP 206 and Content-Range."
+
+[[resources]]
+id = "rnaseq_plus_unique_bigwig_chr22_ranges"
+origin = "encode_public_s3"
+url = "https://encode-public.s3.amazonaws.com/"
+type = "file"
+version = "217 ENCFF accessions pinned in sources.tsv (file_size + md5sum frozen 2026-12-21)"
+access = "Per file: byte range [0, fullDataOffset+8) (header, zoom headers, chrom B+ tree, data count), the full-resolution R-tree index [fullIndexOffset, first zoom dataOffset) sized from the header, and the contiguous chr22 data-block span located by the R-tree. Every response must be HTTP 206 with Content-Range 'bytes a-b/<pinned file_size>'."
+size_bytes = 629488278
+sha256 = ""
+local_path = "downloads/encode_total_rnaseq_star_unique_plus_signal_rpm_f32/"
+notes = "Whole files are 20.6 MB - 737 MB (34.5 GB for the 217); about 1.8% is fetched (realized 629,488,278 bytes over 651 range parts, 2026-12-21). The whole-file md5sum cannot validate a partial fetch, so download.sh checks Content-Range totals, parses the header/chrom tree/R-tree, requires every data block to tile the data section with single-chromosome blocks, decompresses every chr22 block checking chromId, section type 1 (bedGraph), itemCount vs payload length and monotone non-overlapping intervals, and requires the decoded values to fit one per-file RPM lattice. Per-part sha256 values are recorded in download_plan.tsv."
+
+[local_paths]
+downloads = "downloads/encode_total_rnaseq_star_unique_plus_signal_rpm_f32/"
+filtered = "filtered/encode_total_rnaseq_star_unique_plus_signal_rpm_f32/"
+index = "index/encode_total_rnaseq_star_unique_plus_signal_rpm_f32/"
+samples = "samples/encode_total_rnaseq_star_unique_plus_signal_rpm_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/encode_total_rnaseq_star_unique_plus_signal_rpm_f32/samples.jsonl"
+summary = "Range-fetch header, R-tree index and the chr22 block span of 217 pinned ENCODE4 total RNA-seq plus-strand unique-read signal bigWigs; zlib-decompress every chr22 bedGraph section and emit its float32 item values in genomic order, one sample per file."
+deterministic_notes = "Selection (scripts/select_files.py, frozen in sources.tsv): released GRCh38 total RNA-seq bigWig, output_type 'plus strand signal of unique reads', lab ENCODE Processing Pipeline; analysis step bulk-rna-seq-star-signal-generation-step-v-1-0 only (ENCODE4 pipeline v1.1.0/v1.2.1/v1.2.3/v1.2.4, one analysis step version: STAR --outWigNorm RPM + bedSort + bedGraphToBigWig; ENCODE3 lrna-*-star-signal-step tracks dropped); one file per experiment (lowest biological replicate, technical replicate, accession); one experiment per biosample term name (lowest ENCSR); all 217 representatives kept. 'Signal of all reads' tracks, the minus strand (a symmetric sibling), and polyA/small RNA/eCLIP/PRO-cap assays are out of scope. Chromosome fixed to chr22 for every file. Only type-1 (bedGraph) sections are accepted. verify.sh re-derives every sample with an independent parser (top-down R-tree overlap query + struct.iter_unpack), compares bytes, sha256, counts, min/max and mode fraction, re-fits the RPM lattice with its own algorithm, and rejects constant, degenerate or duplicate samples."
+
+[[series]]
+id = "rnaseq_plus_unique_rpm_chr22_f32"
+description = "ENCODE total RNA-seq plus-strand coverage of uniquely mapped reads, RPM-normalized, chr22, per bedGraph interval."
+semantic_meaning = "Reads-per-million-normalized pile-up depth of uniquely mapped reads on the plus strand for each consecutive constant-coverage interval of chr22 (count x 1e6 / N_unique), one ENCODE4 total RNA-seq replicate track per sample."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "STAR (--outWigType bedGraph --outWigNorm RPM) writes each interval value as %.5f text of count x 1e6/N_unique; bedGraphToBigWig parses that text to IEEE-754 binary32, and these stored binary32 values are emitted unchanged. Values are therefore binary32 renderings of 5-decimal-rounded multiples of a per-library step, not exact multiples: every value lies within 0.5e-5 + half a binary32 spacing of k x step (k >= 1 integer), which download.sh, build.sh and verify.sh all check. The step (1e6/N_unique, about 0.0026-0.06 in probes) differs per library."
+source_resources = ["rnaseq_plus_unique_bigwig_chr22_ranges"]
+source_format = "UCSC bigWig v4 (zlib-compressed bedGraph data sections, R-tree indexed)"
+source_field = "bedGraph section item value (float32) of the full-resolution data blocks for chromId(chr22)"
+filtered_input_path = "filtered/encode_total_rnaseq_star_unique_plus_signal_rpm_f32/ingest_stats.json"
+filtering = "Keep all full-resolution items of chr22 from each of the 217 pinned files; zoom-level summaries, other chromosomes, and interval start/end coordinates are not emitted."
+missing_value_policy = "bigWig has no missing-value sentinel; STAR writes only covered intervals, so uncovered bases are simply absent (covered_bp is recorded per sample). Zero, negative, NaN or infinite values, off-lattice values, non-bedGraph sections, wrong chromId, itemCount/payload mismatches, overlapping or out-of-order intervals, or blocks outside the planned span are fatal; nothing is dropped or imputed."
+conversion = "zlib-decompress each chr22 data block in file-offset (= genomic) order, read the 24-byte section header, read itemCount <IIf records and keep the float; write the values as little-endian float32, one file per bigWig."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 array"
+sample_geometry = "genomic_interval_signal_1d"
+sample_rank = 1
+sample_axes = ["chr22_bedgraph_interval"]
+natural_record_kind = "encode_total_rnaseq_plus_unique_rpm_bigwig_chromosome_track"
+sample_count = 217
+total_size_bytes = 411466188
+output_path = "samples/encode_total_rnaseq_star_unique_plus_signal_rpm_f32/rnaseq_plus_unique_rpm_chr22_f32/"

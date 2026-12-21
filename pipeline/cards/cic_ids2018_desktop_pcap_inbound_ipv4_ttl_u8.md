@@ -1,0 +1,26 @@
+# CSE-CIC-IDS2018 Original Network Traffic (UNB CIC + CSE, AWS Open Data cse-cic-ids2018): Native 8-bit IPv4 Time-to-Live (hop budget remaining on arrival) of Every Inbound IPv4 Packet Captured on the Windows Desktop Hosts (tcpdump, Ethernet linktype 1), Capture Order, One Desktop Host Full-Day pcap per Sample, UInt8
+
+- Candidate id: `cic_ids2018_desktop_pcap_inbound_ipv4_ttl_u8`
+- Width: uint8
+- Quantity: IPv4 header TTL byte (remaining hop budget: initial 64/128/255 minus router hops traversed) of each IPv4 packet whose destination address is the capturing desktop host, in capture order. Outbound packets (constant initial TTL 128 from Windows) are excluded so the series is one physical quantity: arrival hop budget from remote peers.
+- Source: https://registry.opendata.aws/cse-cic-ids2018/
+- Resources: https://cse-cic-ids2018.s3.ca-central-1.amazonaws.com/Original%20Network%20Traffic%20and%20Log%20data/Wednesday-14-02-2018/pcap.zip, https://cse-cic-ids2018.s3.ca-central-1.amazonaws.com/?list-type=2&prefix=Original%20Network%20Traffic%20and%20Log%20data/, https://www.unb.ca/cic/datasets/ids-2018.html
+- License: CSE-CIC-IDS2018 custom attribution licence (redistribution, republication and mirroring permitted with citation), LicenseRef-CSE-CIC-IDS2018, already accepted for cic_ids2018_cicflowmeter_flow_duration_us_i32
+- License evidence: https://www.unb.ca/cic/datasets/ids-2018.html
+- License quote: You may redistribute, republish, and mirror the CSE-CIC-IDS2018 dataset in any form. However, any use or redistribution of the data must include a citation to the CSE-CIC-IDS2018 dataset and a link to this page in AWS
+- Natural record: One Windows desktop host's full-day packet capture = one zip member 'pcap/capDESKTOP-<name>-<ip>' of a day's pcap.zip (77 desktop members on Wednesday-14-02-2018, 36-789 MB compressed each).
+- Estimated samples: 35
+- Estimated primary values: 2,800,000
+- Estimated download bytes: 4,000,000,000
+- Estimated primary bytes: 2,800,000
+- Decode path: Fetch the zip64 central directory with one tail range GET (last 2 MB; EOCD64 gives 450 entries, CD at offset 39,913,295,876). For each selected capDESKTOP member, range-GET local header + deflated data (method 8) by offset and compressed size, pin size and CRC-32. Inflate with zlib.decompressobj(-15) streaming; parse classic pcap (magic a1b2c3d4 LE, linktype 1): 16-byte record headers, Ethernet ethertype (handle 0x8100 VLAN), IPv4 header byte 8 = TTL, bytes 16-19 = dst IP; keep TTL when dst IP equals the host IP in the member name. Pure stdlib; verify CRC-32 of the inflated member.
+- Novelty kind: new_modality
+- Measurement type: ip_packet_ttl
+- Instrument line: tcpdump full-packet captures on CSE-CIC-IDS2018 AWS testbed Windows desktop hosts
+- Archive collection: cse-cic-ids2018
+- Novelty evidence: novelty.py --url on the pcap.zip: no URL matches; terms 'time to live'/'hop limit' match nothing; measurement_type ip_packet_ttl has 0 families at any width and archive cse-cic-ids2018 has no breadth-key entries. The only CIC recipe (cic_ids2018_cicflowmeter_flow_duration_us_i32) uses the processed CICFlowMeter CSVs, which carry no TTL; the raw PCAP zips have never been downloaded. Existing packet_capture_fields families are Modbus registers u16 and TCP sequence u32 (zeroswarm).
+- Homogeneity: Only Windows desktop hosts (capDESKTOP-*) of the benign user-profile population, only inbound IPv4 packets, one field (TTL), one capture tool and linktype. Server (capEC2AMAZ), PC1/WIN and UCAP members are excluded, so DoS-flood TTL constants do not enter. Samples may span several of the 10 capture days, but each sample is one host-day.
+- Risks: (1) Thin kept signal behind a large download: ~780 B per packet, so ~4 GB of compressed pcaps yields only ~2.5-3 M inbound TTL values (~3 MB); screener may cite the aggregate-vs-raw-volume rule (no leaner permissive header-only trace exists: MAWI research-only, CAIDA AUP). (2) A header field from packet captures could draw the 'packet bytes are not numeric' objection, though TTL is a decoded hop-count quantity. (3) Testbed (AWS) traffic: remote-peer path lengths may cluster on a few values per host; Strict v2 outcome unknown, but the multi-lattice motif structure (near 105, 46/40/35, 240/238, 255, 1) is unlike existing u8 families. (4) Members must be chosen to stay under the 5 GB download cap.
+- Probe evidence: Anonymous S3 ListObjectsV2 shows 10 day prefixes, each with logs.zip and pcap.zip (Wednesday-14-02-2018/pcap.zip = 39,913,353,098 B). 2 MB tail range GET parsed: zip64 EOCD, 450 entries: 77 capDESKTOP, 215 capEC2AMAZ, 76 capPC1, 75 capWIN, 6 UCAP; desktop compressed sizes min 36.3 / median 115.2 / max 789.2 MB (11.6 GB total). 2 MB range of member capDESKTOP-AN3U28N-172.31.64.115 (offset 113,110,720) inflated: pcap magic a1b2c3d4, linktype 1, 2,955 packets over 180 s, 2,932 IPv4 (TCP 2,828, UDP 101); TTL counts 128:1164 (outbound), 105:1142, 240:98, 103:79, 46:78, 255:76, 40:49, 99:44, 238:30, 102:28, 98:23, 35:13, 1:9, i.e. a multi-modal hop-decremented lattice once the outbound 128s are removed.
+
+Proposed by the autocollect scout on 2026-12-21 (transcript `.data/pipeline/logs/scout_8bit/scout.20261221_073814_375789.jsonl`).

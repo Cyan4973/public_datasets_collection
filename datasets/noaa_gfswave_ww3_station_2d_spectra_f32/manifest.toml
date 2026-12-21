@@ -1,0 +1,81 @@
+manifest_version = 1
+dataset_id = "noaa_gfswave_ww3_station_2d_spectra_f32"
+name = "NOAA GFS-Wave (WAVEWATCH III, GFSv16) Point Output: 2-D Directional Wave Energy Spectra E(f,theta) at Ocean Output Stations, Float32"
+description = "Modelled 2-D directional wave variance density E(f,theta) (m^2/Hz/rad, 50 frequencies 0.035-0.964 Hz x 36 directions) from the operational NCEP GFS-Wave model (WAVEWATCH III multi-grid, GFSv16), as written to the per-station spectral point-output files gfswave.<station>.spec on the NOAA NODD bucket noaa-gfs-bdp-pds. 61 station-cycles (61 distinct stations across 10 ocean regions, 55 distinct cycles from 2021-06 to 2025-12, all four synoptic cycles), each the full 0-384 h hourly forecast (385 spectra), stored as little-endian float32 in native file order, one sample per station-cycle file."
+homepage = "https://registry.opendata.aws/noaa-gfs-bdp-pds/"
+
+[license]
+name = "NOAA Open Data Dissemination (NODD) open data terms"
+spdx = "LicenseRef-NOAA-NODD-Open-Data"
+url = "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/noaa-gfs-bdp-pds.yaml"
+citation = "NOAA National Centers for Environmental Prediction (NCEP), Global Forecast System (GFS) GFS-Wave point output, NOAA Open Data Dissemination Program, https://registry.opendata.aws/noaa-gfs-bdp-pds/"
+notes = "Registry License field (verbatim): 'NOAA data disseminated through NODD are open to the public and can be used as desired. NOAA makes data openly available to ensure maximum use of our data, and to spur and encourage exploration and innovation throughout the industry. NOAA requests attribution for the use or dissemination of unaltered NOAA data. However, it is not permissible to state or imply endorsement by or affiliation with NOAA. If you modify NOAA data, you may not state or imply that it is original, unaltered NOAA data.' The GFS output is also a U.S. federal government work (17 U.S.C. 105). The float32 samples are a re-encoding of the published 3-significant-digit values; do not describe them as unaltered NOAA files."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA NODD public S3 bucket (anonymous HTTPS), no mirrors."
+usage_notes = "Numerical ocean-wave model output at fixed geographic points; no personal data."
+
+[[origins]]
+id = "noaa_nodd_gfs"
+name = "NOAA Global Forecast System (GFS) on the AWS Open Data Registry (NODD)"
+url = "https://noaa-gfs-bdp-pds.s3.amazonaws.com/"
+type = "bucket"
+notes = "Public anonymous S3 bucket; layout gfs.YYYYMMDD/HH/wave/station/bulls.tHHz/gfswave.<station>.spec. Each cycle holds 4,036 .spec files: 918 full-length (0-384 h, 7,753,730 bytes) station files and 3,118 shorter 0-180 h coastal point files (3,645,782 bytes, not used), plus .bull/.cbull text bulletins (not used)."
+
+[[resources]]
+id = "gfswave_station_spec_files"
+origin = "noaa_nodd_gfs"
+url = "https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.{date}/{cycle}/wave/station/bulls.t{cycle}z/gfswave.{station}.spec"
+type = "file"
+version = "61 pinned (date, cycle, station) objects, 2021-06-01 .. 2025-12-15; list in scripts/pinned_spec_files.tsv"
+access = "Direct anonymous HTTPS GET of each pinned S3 object with curl (resumable)."
+size_bytes = 472977530
+sha256 = ""
+local_path = "downloads/noaa_gfswave_ww3_station_2d_spectra_f32/"
+notes = "Every object is exactly 7,753,730 bytes. The S3 ETag of each object is a single-part MD5 and is pinned per file (md5_etag column, read from HEAD responses on 2026-12-20); download.sh fails on size or MD5 mismatch, on a 985-byte header (tag line + frequency and direction tables) whose sha256 differs from fec718980cfcd0e2b106f566fa975a7dae50f5f97bb99af5ce6344c0befcf40f, on a first time line other than the pinned cycle time, or on a station line not naming the pinned station; it records sha256 for every file in downloads/<id>/SHA256SUMS, which build and verify re-check."
+
+[local_paths]
+downloads = "downloads/noaa_gfswave_ww3_station_2d_spectra_f32/"
+filtered = "filtered/noaa_gfswave_ww3_station_2d_spectra_f32/"
+index = "index/noaa_gfswave_ww3_station_2d_spectra_f32/"
+samples = "samples/noaa_gfswave_ww3_station_2d_spectra_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/noaa_gfswave_ww3_station_2d_spectra_f32/samples.jsonl"
+summary = "Download 61 pinned GFS-Wave station spectral files, parse the WW3 'WAVEWATCH III SPECTRA' text in pure Python (header 50 36 1, frequency/direction tables checked identical, 385 hourly blocks each with a time line, a skipped station line and exactly 1,800 E-notation values), and write each file's 693,000 values as one little-endian float32 sample in native order."
+deterministic_notes = "Pinned objects with size, MD5 (S3 ETag) and header digest; sha256 recorded at download. Build: tag line must be \"'WAVEWATCH III SPECTRA' 50 36 1 'spectral resolution for points'\"; 50 frequencies (0.035 .. 0.964 Hz, strictly increasing) and 36 directions must equal those of the first file; then exactly 385 blocks whose time lines are the cycle time + 0..384 h, whose station line starts with the quoted, 10-character padded pinned station name (the line is skipped whole and never tokenized, since lat/lon can run together and it carries depth, wind and current), each followed by exactly 1,800 tokens matching d.dddE+/-dd; any deviation is fatal. Nonzero values must be normal float32 (fatal otherwise). Files that are all zero, have < 1,000 distinct float32 values, or whose most common value is >= 80% of the sample are excluded as degenerate (expected none: the first block of every pinned file was screened on 2026-12-20 with 1,460-1,630 distinct values among 1,800 and top share <= 0.007). Samples are written in pinned-list order to samples/<id>/gfswave_station_spectrum_efth_f32/<date>_<cycle>z_<station>.f32. verify.sh re-decodes every file with an independent fixed-width byte parser (7 x 11-character fields per line), checks byte equality, the 3-significant-digit round trip of every stored float32, degeneracy, index fields and manifest totals. Floors: 693,000 values per sample, 61 samples."
+
+[[series]]
+id = "gfswave_station_spectrum_efth_f32"
+description = "GFS-Wave (WW3) 2-D directional wave energy spectrum E(f,theta) at one output station, every hour of one 0-384 h forecast cycle, m^2/Hz/rad."
+semantic_meaning = "Wave variance (energy) density per unit frequency and direction, E(f,theta) in m^2/Hz/rad, at a fixed output point (NDBC buoy locations and named offshore/coastal sites), from the operational NCEP GFS-Wave model (WAVEWATCH III multi-grid, GFSv16 package). One sample holds 385 hourly spectra (forecast hours 0..384 of one cycle); each spectrum is 36 direction rows x 50 frequencies (0.035-0.964 Hz, geometric factor ~1.07), frequency fastest, exactly as written by WW3. Values are positive, span roughly 1e-24 to 1e2 and carry 3 significant digits."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source writes each value as a 3-significant-digit E-format decimal (e.g. 0.425E-14); float() then IEEE-754 single-precision rounding is the only conversion. 3 significant digits round-trip uniquely through float32 (verify checks '%.2e' of every stored value reproduces the source token), so no information is lost and none is invented. The order is the native file order (time block, then direction row, then frequency); nothing is transposed, normalized or log-transformed. The frequency and direction tables are identical in every file (recorded in filtered/<id>/ingest_stats.json) and are not emitted as a series."
+source_resources = ["gfswave_station_spec_files"]
+source_format = "WAVEWATCH III ww3_outp spectral point-output text (gfswave.<station>.spec, 'WAVEWATCH III SPECTRA' 50 36 1)"
+source_field = "E(f,theta) spectral density values of every time block (the 1,800 values following each time line and station line)"
+filtered_input_path = "filtered/noaa_gfswave_ww3_station_2d_spectra_f32/ingest_stats.json"
+filtering = "Only the 61 pinned full-length (0-384 h) GFSv16 station files; all 385 blocks and all 1,800 values per block are kept. Station lines (lat, lon, depth, wind speed/direction, current speed/direction), time lines and the frequency/direction header tables are not part of the payload. Coastal 0-180 h point files, .bull/.cbull bulletins and GEFS-wave members are not used. Degenerate files (all zero, < 1,000 distinct values, or one value >= 80%) would be excluded; none expected."
+missing_value_policy = "WW3 point spectra have no missing-value sentinel; every one of the 1,800 x 385 values must be a well-formed d.dddE+/-dd token, otherwise the build fails. Exact zeros (0.000E+00), if present, are real values and kept. build.sh and verify.sh apply the same policy."
+conversion = "Per file: skip the header (tag line + 50 frequencies + 36 directions); for each of the 385 blocks skip the 'YYYYMMDD HHMMSS' line and the station line, parse the next 1,800 tokens with float() and append; pack all 693,000 values with struct '<f' (little-endian IEEE-754 float32). Index min/max are computed from the stored float32 values."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 array"
+sample_geometry = "time x direction x frequency spectral cube (385 x 36 x 50), frequency fastest"
+sample_rank = 3
+sample_axes = ["forecast_hour", "direction", "frequency"]
+natural_record_kind = "gfswave_station_cycle_spectral_point_output_file"
+sample_count = 61
+total_size_bytes = 169092000
+output_path = "samples/noaa_gfswave_ww3_station_2d_spectra_f32/gfswave_station_spectrum_efth_f32/"
+measurement_type = "ocean_wave_directional_spectrum_model"
+instrument_line = "NCEP GFS-Wave (WAVEWATCH III multi-grid) GFSv16 operational point output"
+archive_collection = "noaa-gfs-bdp-pds"

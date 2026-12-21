@@ -1,0 +1,80 @@
+manifest_version = 1
+dataset_id = "ices_datras_ca_otolith_age_rings_i8"
+name = "ICES DATRAS Otter-Trawl Survey Otolith-Read Fish Age (CA AgeRings, Integer Years, -9 = Not Aged) per Biological Record in Published Row Order, Int8, One Survey-Year-Quarter per Sample"
+description = "Otolith-read ages in whole years (DATRAS CA field AgeRings, the count of annual growth rings in sagittal otoliths) of the individually sampled fish (or age-length groups) recorded in the ICES DATRAS CA exchange records of the ICES-coordinated otter-trawl bottom-trawl surveys: the 13 IBTS surveys (NS-IBTS and the north-eastern Atlantic IBTS surveys) and the Baltic BITS. Every CA row contributes its AgeRings value in published row order (haul > species > length class); -9, the DATRAS exchange-format missing code for 'not aged' (fish measured, sexed or staged but not aged), is kept as the native code. One survey-year-quarter (one published file, all national vessels) per sample, survey years up to 2025. Realized output: 332 samples (survey-year-quarters across all 14 in-scope surveys), 3,277,331 int8 values (3,277,331 bytes), median 5,158.5 values per sample; series-level -9 share 0.260."
+homepage = "https://www.ices.dk/data/data-portals/Pages/DATRAS.aspx"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://www.ices.dk/data/guidelines-and-policy/Pages/ICES-data-policy.aspx"
+citation = "ICES Database on Trawl Surveys (DATRAS), accessed 2026-12-21, ICES, Copenhagen, Denmark. https://datras.ices.dk"
+notes = "ICES Data Policy page (fetched 2026-12-21): 'ICES Data Policy was revised and approved by ICES Council in October 2021, this replaces all previous versions.' and 'All public data are under the Creative Commons (CC BY 4.0) licence'. The DATRAS portal page lists 'CC BY 4.0 (for open access data)' and states that raw data can be freely downloaded according to the ICES Data policy. The GetDATRAS download endpoint is anonymous; every file fetched here is open-access exchange data. Same license basis as the accepted ices_datras_hl_catch_category_weight_g_u32 recipe."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ICES DATRAS download endpoint (datras.ices.dk), no mirrors. Rows identify national research vessels, hauls, species and individual fish specimens; no personal data. Only AgeRings is emitted."
+usage_notes = "DATRAS is periodically reprocessed (DateofCalculation per row) and the server rebuilds each zip on request, so byte identity is not pinned. download.sh validates every zip semantically and records size, sha256, row count, -9 count, blank/NA count, out-of-range count, max AgeRings and max DateofCalculation in downloads/<id>/inventory.tsv and logs/<id>/inventory.<ts>.tsv."
+
+[[origins]]
+id = "ices_datras"
+name = "ICES DATRAS (Database of Trawl Surveys)"
+url = "https://datras.ices.dk/"
+type = "data_portal"
+notes = "Survey/year/quarter enumeration from the DATRAS XML web services https://datras.ices.dk/WebServices/DATRASWebService.asmx (getSurveyList, getSurveyYearList, getSurveyYearQuarterList), resolved by discover.sh into resources.tsv (573 triples, 2026-12-21). Field semantics from the ICES DATRAS field description workbook https://www.ices.dk/data/Documents/DATRAS/DATRAS_Field_descriptions_and_example_file_September2026.xlsx ('Age of specimen in years'; 'For the fields with no information but header, please submit -9')."
+
+[[resources]]
+id = "datras_ca_quarter_zips"
+origin = "ices_datras"
+url = "https://datras.ices.dk/Data_products/Download/GetDATRAS.aspx?recordtype=CA&survey={survey}&year={year}&quarter={quarter}"
+type = "api_query_result"
+version = "DATRAS state as of the download run (per-file sha256 and max DateofCalculation recorded in inventory.tsv)"
+access = "Anonymous HTTPS GET, one call per survey-year-quarter listed in resources.tsv (573 calls), sequential with a 1 s delay and retries. Each returns application/zip with a single deflated Table.csv (UTF-8 with BOM, CRLF); HTTP 204 with an empty body when the quarter has no CA rows; HTTP 400 with the 11-byte body 'Bad Request' for an invalid request (rejected and retried). The server ignores range requests."
+size_bytes = 23152983
+sha256 = "not pinned: zips are regenerated per request and DATRAS is reprocessed; per-file sha256 recorded in downloads/<id>/inventory.tsv"
+local_path = "downloads/ices_datras_ca_otolith_age_rings_i8/"
+notes = "CA_<survey>_<year>_Q<q>.zip. Surveys: NS-IBTS, EVHOE, FR-CGFS, IE-IGFS, NIGFS, PT-IBTS, ROCKALL, SCOROC, SCOWCGFS, SP-ARSA, SP-NORTH, SP-PORC, SWC-IBTS, BITS; years <= 2025. size_bytes is an estimate from probes (7 KB to 370 KB per zip); it is replaced by the realized total after the first download."
+
+[local_paths]
+downloads = "downloads/ices_datras_ca_otolith_age_rings_i8/"
+filtered = "filtered/ices_datras_ca_otolith_age_rings_i8/"
+index = "index/ices_datras_ca_otolith_age_rings_i8/"
+samples = "samples/ices_datras_ca_otolith_age_rings_i8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ices_datras_ca_otolith_age_rings_i8/samples.jsonl"
+summary = "Fetch the DATRAS CA exchange zip per pinned survey-year-quarter, read the AgeRings column of every CA row in published order, drop blank/NA cells and negative values other than -9 (neither is a DATRAS code nor a valid age; counted), keep -9 (DATRAS missing code, fish not aged) as the native value, and emit one int8 sample per survey-year-quarter, dropping files with fewer than 1,000 values or with a -9 share of 80% or more."
+deterministic_notes = "resources.tsv pins the 573 (survey, year, quarter) triples resolved by discover.sh from the DATRAS XML services on 2026-12-21. download.sh rejects non-PK bodies (including the 11-byte 'Bad Request' and HTML pages served with HTTP 200), zips without exactly one Table.csv, headers missing required CA fields, rows whose RecordType/Survey/Year/Quarter differ from the request, and any AgeRings cell that is neither blank/NA nor an integral number; it fails the run if any triple still fails after retries or if more than 50% of triples return no CA rows. build.sh (csv.DictReader, int(float()) parse) and verify.sh (independent csv.reader re-derivation by header position with a regex integer parse) apply the same policy. Negative AgeRings other than -9 (2,324 rows: ES hake '-1' in SP-NORTH 2021/2022/2025 Q4 and SP-PORC 2021 Q3, PL '-5' and '-95' in BITS 2023 Q1) are dropped and counted; any non-integral AgeRings or any value above 127 is fatal. A file with fewer than 1,000 values or with -9 covering 80% or more of its values is dropped and listed in filtered/<id>/ingest_stats.json (files are never selected by content otherwise). verify.sh compares bytes, sha256, stored-int8 min/max, counts and survey/year/quarter, rejects samples with fewer than 3 distinct values, any single value covering 80% or more, or no positive age, and checks the manifest totals and repository minimum sizes."
+
+[[series]]
+id = "ices_datras_ca_otolith_age_rings_i8"
+description = "Otolith-read fish age in whole years (DATRAS CA AgeRings; -9 = not aged), one value per CA biological record in published row order, one survey-year-quarter per sample, ICES-coordinated otter-trawl surveys (13 IBTS surveys + BITS)."
+semantic_meaning = "DATRAS CA AgeRings: 'Age of specimen in years' (ICES DATRAS field descriptions), determined by counting annual growth rings (annuli) in otoliths of individually sampled fish (AgeSource/AgePrepMet give the reading method where reported). Each CA row is one biological sample record: usually one fish (CANoAtLngt = 1), sometimes an age-length group of several fish with identical length/sex/maturity/age (CANoAtLngt > 1); the series records the row-level value as published and is not expanded by CANoAtLngt. Rows come ordered by haul, then species, then ascending length class, so ages form stepped, mostly non-decreasing runs inside each species block. Where PlusGr is '+', the value is the plus-group age (that age or older) as published. -9 is the DATRAS exchange-format missing code ('For the fields with no information but header, please submit -9'): the fish was measured and possibly sexed, weighed or maturity-staged but not aged; national labs age only target species or subsamples, so -9 blocks alternate with aged blocks. Typical ages 0 to about 30 years."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "AgeRings is a small integer in the exchange format; it is stored unchanged as signed int8 (the native code -9 needs the sign). DWS (deep-water survey, ages above 100) is not in scope, so values stay well inside int8. Other CA fields (LngtClass, IndWgt, CANoAtLngt, Maturity) are different quantities and are not emitted."
+source_resources = ["datras_ca_quarter_zips"]
+source_format = "DATRAS exchange-format CA CSV (Table.csv inside GetDATRAS zip, UTF-8 BOM, CRLF)"
+source_field = "AgeRings"
+filtered_input_path = "filtered/ices_datras_ca_otolith_age_rings_i8/ingest_stats.json"
+filtering = "Scope rule, applied identically to every survey: the ICES-coordinated otter-trawl bottom-trawl surveys, i.e. the 13 IBTS surveys coordinated by IBTSWG (NS-IBTS, EVHOE, FR-CGFS, IE-IGFS, NIGFS, PT-IBTS, ROCKALL, SCOROC, SCOWCGFS, SP-ARSA, SP-NORTH, SP-PORC, SWC-IBTS) plus the Baltic International Trawl Survey BITS (WGBIFS, TV3 otter trawls), survey years <= 2025. Excluded: beam-trawl surveys (BTS, BTS-VIII, BTS-GSA17, DYFS, SNS: different gear and catch regime), DWS (deep-water species, ages can exceed 100, a different regime), Test-DATRAS, and the special-purpose surveys (Can-Mar, CODS-Q4, FR-WCGFS, IE-IAMS, IS-IDPS, NL-BSAS, NS-IDPS, NSSS, SE-SOUND). Within each file every CA row is kept in published order, except rows whose AgeRings cell is blank or 'NA' (none in this run) or a negative value other than -9 (2,324 rows; dropped and counted). Per-file fill rule: a survey-year-quarter whose values number fewer than 1,000, or whose -9 share is 80% or more (including files where nothing was aged), is dropped and listed with its reason in ingest_stats.json."
+missing_value_policy = "-9 is the documented DATRAS exchange-format missing code (fish not aged) and is kept as the native value; its per-sample share is below 80% by the fill rule and is reported per sample (missing_frac) and at series level by build.sh and verify.sh. Blank or 'NA' AgeRings cells are not a documented DATRAS code: they are dropped and counted (blank_or_na_dropped). Negative values other than -9 are neither valid ages nor a documented code (ES Spanish-lab hake '-1' for unaged/unvalidated fish, 2,320 rows in 4 SP-NORTH/SP-PORC quarters; PL typos '-5' and '-95'): they are dropped and counted (invalid_negative_dropped = 2,324), never remapped to -9. Non-integral values (e.g. '2.5') and values above 127 are fatal in build.sh and verify.sh; integral float strings such as '2.0' are read as integers. Published in-range values are not edited: 54 values of 99 (DK cod in BITS 2007-2012, likely a national 'unreadable' code) and one 53 are kept as published."
+conversion = "Decode Table.csv as UTF-8 with BOM, parse AgeRings with int(float()) after stripping (integral values only), append as int8 (array('b'); one byte per value, so endianness is moot). One sample per survey-year-quarter named <SURVEY>_<YEAR>_Q<Q>.i8.bin, values in published row order."
+numeric_kind = "int"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous int8 array"
+sample_geometry = "otolith_ages_in_published_ca_row_order"
+sample_rank = 1
+sample_axes = ["ca_biological_record"]
+natural_record_kind = "datras_survey_quarter_ca_exchange_records"
+sample_count = 332
+total_size_bytes = 3277331
+output_path = "samples/ices_datras_ca_otolith_age_rings_i8/ices_datras_ca_otolith_age_rings_i8/"
+measurement_type = "fish_otolith_age_reading"
+instrument_line = "otolith_annual_ring_count_age_reading"
+archive_collection = "ices_datras"

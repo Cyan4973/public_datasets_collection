@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "gnomad_v301_genomes_coverage_total_dp_u32"
+name = "gnomAD v3.0.1 Genomes Per-Base Cohort Summed Read Depth (total_DP), Fixed 1.25 Mb Window of chr1-chr22 and chrX, UInt32"
+description = "Per-base total sequencing depth summed over all 71,702 gnomAD v3.0.1 genomes (coverage summary column total_DP, GRCh38), for the fixed window of reference positions 31,000,001..32,250,000 on each of chr1..chr22 and chrX; one uint32 vector per chromosome in coordinate order."
+homepage = "https://gnomad.broadinstitute.org/downloads#v3-coverage"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal (public domain dedication)"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "gnomAD v3.0 / v3.0.1 genomes (Genome Aggregation Database), Broad Institute; release announcement https://gnomad.broadinstitute.org/news/2019-10-gnomad-v3-0/. Requested acknowledgement: link to https://gnomad.broadinstitute.org/."
+notes = "The gnomAD terms of use (source: https://raw.githubusercontent.com/broadinstitute/gnomad-browser/main/browser/about/policies/terms.md, retrieved 2026-12-20, sha256 d04bcf050eed4f4d78c571b59670d446bdae793c2d14d269dd6030ffba5e27ec; rendered at https://gnomad.broadinstitute.org/terms) state: 'The primary data from the gnomAD exomes and genomes are available free of restrictions under the Creative Commons Zero Public Domain Dedication. This means that you can use it for any purpose without legally having to give attribution.' Attribution is requested, not required. The only restricted annotations named there (SpliceAI, CC BY-NC) are not part of the coverage table. The terms also say 'All users of gnomAD data agree to not attempt to reidentify participants'; this recipe emits only cohort-level sums."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official gnomAD release object on the public, non-requester-pays AWS Open Data bucket gnomad-public-us-east-1 (anonymous HTTPS, Accept-Ranges: bytes). total_DP is a sum over 71,702 genomes per reference base; no individual-level data, sample IDs or phenotypes are present in the source table or the output."
+usage_notes = "Cohort-level per-base summed read depth. Do not attempt re-identification (gnomAD terms). Acknowledge gnomAD where possible."
+
+[[origins]]
+id = "gnomad_public_aws"
+name = "gnomAD public release bucket (AWS Open Data, us-east-1)"
+url = "https://gnomad-public-us-east-1.s3.amazonaws.com/release/3.0.1/coverage/genomes/"
+type = "bucket"
+notes = "ListObjectsV2 on release/3.0.1/coverage/genomes/ (2026-12-20) shows the summary TSV (80,942,872,512 B) next to the Hail table gnomad.genomes.r3.0.1.coverage.ht. No tabix index is published for the TSV (.tbi returns 404)."
+
+[[resources]]
+id = "coverage_header_block"
+origin = "gnomad_public_aws"
+url = "https://gnomad-public-us-east-1.s3.amazonaws.com/release/3.0.1/coverage/genomes/gnomad.genomes.r3.0.1.coverage.summary.tsv.bgz"
+type = "other"
+version = "gnomAD v3.0.1 genomes coverage summary; S3 ETag \"e1f6d6b8417662cb09bb9eb44b6e6055-9650\", version id zY3ldjiF9fYdalSfFPvqThbCiMYaowyc, Last-Modified 2020-12-16T16:34:39Z"
+access = "HTTP Range bytes=0-27219 (the first BGZF block)."
+size_bytes = 27220
+sha256 = "130b8ef0fdb434b48ec9c34df7080157be39911c97001b6b0f07d947bc7afab7"
+local_path = "downloads/gnomad_v301_genomes_coverage_total_dp_u32/header_block_0_27219.bgzf"
+notes = "Decodes to the header line 'locus mean median_approx total_DP over_1 over_5 over_10 over_15 over_20 over_25 over_30 over_50 over_100' (tab-separated) followed by rows from chr1:10001. Used only to pin the column layout."
+
+[[resources]]
+id = "coverage_window_ranges"
+origin = "gnomad_public_aws"
+url = "https://gnomad-public-us-east-1.s3.amazonaws.com/release/3.0.1/coverage/genomes/gnomad.genomes.r3.0.1.coverage.summary.tsv.bgz"
+type = "other"
+version = "gnomAD v3.0.1 genomes coverage summary; object size 80,942,872,512 B and ETag checked by download.sh before any range request"
+access = "23 HTTP Range requests, one per chromosome chr1..chr22, chrX, with byte bounds pinned in windows.tsv. Each range starts one BGZF block before the block holding the row <chrom>:31000001 and ends one block after the block holding the row <chrom>:32250001."
+size_bytes = 817314365
+sha256 = "see windows.tsv (per-range sha256 and row count, pinned from the first driver download)"
+local_path = "downloads/gnomad_v301_genomes_coverage_total_dp_u32/ranges/"
+notes = "Bounds were found by discover.py (2026-12-20, about 50 MB of range probes): interpolation search on a linear GRCh38 coordinate with 96 KB probes that resync on the BGZF magic, then a block walk at each target row. download.sh validates that each range tiles exactly into CRC-valid BGZF blocks and that the pinned edge-row transitions (<chrom>:31000000 -> 31000001 at the start, <chrom>:32250000 -> 32250001 at the end) appear in its edge blocks."
+
+[local_paths]
+downloads = "downloads/gnomad_v301_genomes_coverage_total_dp_u32/"
+filtered = "filtered/gnomad_v301_genomes_coverage_total_dp_u32/"
+index = "index/gnomad_v301_genomes_coverage_total_dp_u32/"
+samples = "samples/gnomad_v301_genomes_coverage_total_dp_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/gnomad_v301_genomes_coverage_total_dp_u32/samples.jsonl"
+summary = "Fetch 23 pinned byte ranges of the BGZF-compressed gnomAD v3.0.1 genome coverage summary TSV, each covering GRCh38 positions 31,000,001..32,250,000 of one chromosome, decode the BGZF blocks with pure-stdlib zlib, and emit the total_DP column of each window as one uint32 little-endian vector in coordinate order."
+deterministic_notes = "Window rule, identical on every chromosome: GRCh38 positions 31,000,001..32,250,000 inclusive. A fixed mid-chromosome offset was chosen instead of each chromosome's leading loci because the leading loci of the acrocentric chromosomes (chr13/14/15/21/22) are pericentromeric satellite and rDNA-adjacent sequence with extreme pileups; 31 Mb lies past the centromere of every acrocentric chromosome and of chr20 (centromere ends near 30.04 Mb), past chr17/chr19's centromeres, and before the centromeres of all other chromosomes. chrY is excluded (sex-dependent depth: about half of the 71,702 genomes contribute nothing outside the PARs). Object size, ETag, header-block sha256, range bounds, edge loci, per-range sha256s and per-window row counts are pinned. build.sh rejects: rows of any other contig inside a range, loci that are not strictly increasing, a range that does not start before or end after the window, non-integer total_DP, total_DP >= 2^32 (upstream Hail type is int64), any row where mean * 71,702 differs from total_DP by more than the 5-significant-digit rounding of mean, and first/last window loci that differ from the pins. Position gaps inside a window are counted and logged (not filled). verify.sh re-decodes each range with Python's gzip multi-member reader and an independent regex row parser, compares bytes, and rejects degenerate samples (fewer than 500,000 values or 10,000 distinct values, fewer than half of adjacent values differing, median or max <= 65535, zero fraction > 0.2) and an aggregate share of values above 65535 below 50%."
+
+[[series]]
+id = "gnomad_v301_genomes_coverage_total_dp_u32"
+description = "gnomAD v3.0.1 genomes per-base total read depth summed over all 71,702 genomes, positions 31,000,001..32,250,000 of one chromosome, in coordinate order."
+semantic_meaning = "total_DP is the sum over the 71,702 gnomAD v3.0.1 genomes (PCR-free Illumina WGS, GRCh38) of each sample's read depth at one reference base, computed by the gnomAD coverage pipeline (the summary's mean column equals total_DP / 71,702). Typical values are 1.5-2.6 million (about 30x per genome); the track has base-to-base fluctuation of hundreds to tens of thousands of reads, dips at low-mappability or GC-extreme bases, and pileups in repeats. chrX values sit lower (XY genomes carry one copy). One sample = one chromosome's fixed window; element i is total_DP at the i-th listed base (listed bases are strictly increasing positions; gaps, if any, are logged in the index)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "total_DP is a native non-negative integer column in the source TSV (Hail int64); the decimal token is stored unchanged as uint32 after a range check. Values are typically in the millions (21-22 bits), with repeat pileups up to 131,882,077 (27 bits, chr20), so uint32 is the native fitting width."
+source_resources = ["coverage_window_ranges", "coverage_header_block"]
+source_format = "BGZF-compressed TSV (Hail export), columns locus, mean, median_approx, total_DP, over_1, over_5, over_10, over_15, over_20, over_25, over_30, over_50, over_100"
+source_field = "total_DP column (sum of per-sample DP at the base)"
+filtered_input_path = "filtered/gnomad_v301_genomes_coverage_total_dp_u32/ingest_stats.json"
+filtering = "Rows of chr1..chr22 and chrX with 31,000,001 <= position <= 32,250,000, every listed base kept, no value filtering. The mean column is used only to cross-check total_DP; median_approx and the over_N fraction columns are not emitted. Rows just outside the window that the block-aligned ranges include are used only as completeness evidence and are discarded. chrY is excluded."
+missing_value_policy = "The source has no missing marker for total_DP: 0 is a real value (no reads). Any empty or non-integer total_DP, any value >= 2^32, any malformed or foreign-contig row, any mean/total_DP inconsistency and any incomplete window is fatal. Absent positions (gaps) are not imputed; they are counted in the index (gap_count, missing_positions)."
+conversion = "Decompress the BGZF blocks of each range (CRC32/ISIZE checked), skip the partial first line, parse each '<chrom>:pos<TAB>mean<TAB>median_approx<TAB>total_DP<TAB>9 fractions' row, keep rows with 31,000,001 <= pos <= 32,250,000 and write int(total_DP) as '<I'. One file per chromosome window; no concatenation across chromosomes. Index min/max are computed from the stored uint32 values."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw uint32 little-endian vector, one value per listed base"
+sample_geometry = "per_base_vector_in_coordinate_order"
+sample_rank = 1
+sample_axes = ["reference_position"]
+natural_record_kind = "chromosome_window_coverage_track"
+sample_count = 23
+total_size_bytes = 114536664
+output_path = "samples/gnomad_v301_genomes_coverage_total_dp_u32/gnomad_v301_genomes_coverage_total_dp_u32/"

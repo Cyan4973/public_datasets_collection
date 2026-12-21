@@ -1,0 +1,72 @@
+# xonotic_q3map2_bsp_drawvert_x_f32
+
+- Date: 2026-12-21
+- Status: blocked
+- Candidate dataset: Xonotic official maps, latest master-branch q3map2 build of each map from the Xonotic map compile server. The series are the Quake-3 IBSP v46 lump 10 (drawverts) `xyz[0]` and `xyz[2]` as native little-endian float32, one map per sample (28 maps).
+- Source:
+  - Data: https://beta.xonotic.org/autobuild-bsp/: 28 BSP-only pk3s, 190,912,184 bytes. Each is pinned in `sources.tsv` by commit-hash filename, size, central-directory sha256 and BSP CRC32.
+  - Licence evidence: https://gitlab.com/xonotic/xonotic/-/raw/master/COPYING (2,383 B, sha256 `9c6d680a…cc4bc`).
+- Why it looked promising:
+  - It is a new source: no local, registry or downstream hit for xonotic, q3map2, ibsp or autobuild-bsp.
+  - It is compiled game-level brush geometry: grid-snapped, low-cardinality lattice floats, unlike the scanned and CAD meshes already in the corpus.
+  - Strict v2 rates it STRONG:
+    - x: best_bf 6.57, top op `tokenize_numeric`, gap -7.0%. Nearest is modelnet10_off_mesh_vertices_f32 at fdist 0.213, d_bf 0.139, c_top3 0.157, so not a clone.
+    - z: best_bf 11.95, top op `range_pack`, gap -9.2%. Nearest is gdelt goldstein at fdist 0.460.
+- Failure class: rights. The licence is copyleft (GPL-3.0-or-later) and not permissive, and its stated scope does not name the exact data objects.
+- What happened:
+  - The builder produced a clean recipe:
+    - gate.py passes with no warnings.
+    - The driver's verify.sh run and mine both pass.
+    - Output: 2 primary series × 28 samples, 1,616,277 values each, 6,465,108 bytes each, 12,930,216 bytes in total, median 53,480.5 values per sample.
+  - The builder flagged the licence as the open question itself.
+  - COPYING (xonotic/xonotic master) scopes "Official Xonotic releases" and "The Team Xonotic-owned branches … of the repositories on git://git.xonotic.org/xonotic/ including all their ancestor commits".
+    - It grants: "All source files (as defined by the respective license) in scope of this document are under the GPL version 3 or any later version".
+    - It adds: "Team Xonotic does not make any guarantees for licensing or legal status of any content not distributed as part of official Xonotic releases or Team Xonotic-owned branches".
+  - Why that fails:
+    1. **Not permissive.** Protocol rule 10 requires permissive licensing. GPL-3.0+ is a copyleft software licence. Conveying object code, which a compiled BSP is, carries a Corresponding Source obligation.
+    2. **Corpus practice excludes GPL-only data.**
+       - The corpus accepts CC BY-SA (about 31 manifests), but no accepted recipe relies on GPL-only data.
+       - thingi10k_binary_stl_facet_vertex_z_f32 explicitly excluded its "GPL/LGPL" files.
+       - supertux_level_solid_tilemap_tile_ids_u16 took the CC BY-SA 3.0 option of its dual "GPL 2+ / CC-by-sa 3.0" levels.
+       - figshare_macular_hole_sdoct_bscans_u8 recorded LGPL-3.0 as a rights problem.
+       - The scout card's claim that supertux and supertuxkart are "GPL game asset" precedents is false: both were accepted under CC licences.
+    3. **The exact objects are out of the stated scope.** The compile-server pk3s are build artifacts on beta.xonotic.org, neither an official release nor content of a Team-owned git branch. GPL status reaches them only by inference from the master-branch `.map` sources.
+  - Admitting GPL data would be a corpus-level rights-policy change, so it is left to the owner.
+- Evidence (judge checks, recorded so a retry need not redo them):
+  - **Mechanics:** gate PASS: values=3,232,554, bytes=12,930,216, samples=56, median 53,480.5, widths [32]. No warnings.
+  - **Reproducibility:**
+    - verify.sh → `verify_ok`, aggregate sha256 `ae1c709efce3f6752af4f5e8fe13e10d96087e8595b753d1d78c9987c2403110`.
+    - Verify uses an independent decode path: stdlib zipfile plus `struct.iter_unpack('<11I')`.
+    - The build reads only local pinned pk3s, with no network calls and no credentials.
+  - **Bytes** (all 56 samples inspected with struct):
+    - x range is about -6432..11648 (xoylent ±28672 outer box). z is smaller with floor plateaus.
+    - Integer share is 61.8% (x) and 64.8% (z), plus 1/8-grid and 0.2/0.4/0.6 lattice fractions.
+    - Exponents span 2^2..2^12, so the width is honest f32.
+    - Distinct values per map: 85–30,978.
+    - Max single-value share is 13.0% (nexballarena z = 0.0).
+    - No NaN, inf or -0.0.
+    - Worst cross-map xyz-triple containment is 2.2% (nexballarena in glowplant). runningman (94.6% contained in runningmanctf) is excluded.
+  - **Conversion:**
+    - Bit-exact copy of record offsets 0 and 8 of the 44-byte drawVert_t records.
+    - The zip is fully decoded, with a CRC32 check.
+    - IBSP v46 magic/version and the lump-length %44 check are enforced.
+    - The 28-map scope is realized.
+  - **Novelty:**
+    - `novelty.py --terms` hits only this candidate.
+    - `--type`/`--instrument`/`--archive` give 0/0/0.
+    - `--url` crashes on the known "Invalid IPv6 URL" tool bug, so I grepped the repo by hand: no other hit.
+    - mesh_geometry already exists at 32 bits, so this is a new source in a known modality (`new_source`), not a new modality.
+  - **Homogeneity:** one project, compiler, format and unit, master builds only; one component per series. y is omitted as x's symmetric sibling.
+  - **Licence:** the COPYING I fetched is byte-identical to the recipe's download. The scope and grant sentences are as quoted above.
+- Logs:
+  - `.data/logs/xonotic_q3map2_bsp_drawvert_x_f32/download.latest.log`
+  - `.data/logs/xonotic_q3map2_bsp_drawvert_x_f32/build.latest.log`
+  - `.data/logs/xonotic_q3map2_bsp_drawvert_x_f32/verify.latest.log`
+  - Judge scratch: `/tmp/autocollect/xonotic_q3map2_bsp_drawvert_x_f32/` (`inspect.py`, `lic/COPYING.live`)
+- Decision: blocked. Rights lack positive evidence of a permissive grant for the exact data objects. The technical recipe is otherwise acceptable.
+- Retry conditions:
+  - Retry only if one of these happens:
+    - The corpus owner records a policy note that explicitly admits GPL-3.0-or-later (copyleft software-licence) data, including compiled game-map object code, as training material.
+    - Team Xonotic or the map authors publish an explicit permissive or CC grant (CC0, CC BY or CC BY-SA) naming the map data or compiled BSPs.
+  - On retry the recipe can be re-judged unchanged. Re-run `discover.sh` first if pinned builds have been pruned from the compile server.
+  - Do not cite supertux or supertuxkart as GPL precedents: both were accepted under CC licences.

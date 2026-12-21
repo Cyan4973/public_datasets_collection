@@ -1,0 +1,26 @@
+# Westermo Test System Performance Data Set (Strandberg & Marklund 2023, Westermo Network Technologies; CC BY 4.0): Prometheus node_exporter Linux Host Memory Gauges sys-mem-available and sys-mem-cache (bytes, exact 4096-byte page lattice) at 30 s for about one Month on Each of 19 Nightly-Test Servers, One Server per Sample, UInt64
+
+- Candidate id: `westermo_testsys_node_mem_available_cache_bytes_u64`
+- Width: uint64
+- Quantity: Kernel memory accounting gauges in bytes from /proc/meminfo via node_exporter. MemAvailable (series 1) and page-cache bytes (series 2), sampled every 30 s. All values are exact multiples of 4096 and range about 1e8 to 1.7e10, so they genuinely use the upper bytes. The dynamics are slowly varying with nightly-test bursts. The cache series is run-heavy (46% zero deltas); the available series changes almost every sample.
+- Source: https://github.com/westermo/test-system-performance-dataset
+- Resources: https://raw.githubusercontent.com/westermo/test-system-performance-dataset/main/data/system-1.csv, https://raw.githubusercontent.com/westermo/test-system-performance-dataset/main/data/system-19.csv, https://raw.githubusercontent.com/westermo/test-system-performance-dataset/main/LICENSE, https://raw.githubusercontent.com/westermo/test-system-performance-dataset/main/README.md
+- License: CC-BY-4.0
+- License evidence: https://raw.githubusercontent.com/westermo/test-system-performance-dataset/main/README.md
+- License quote: README section 9, License: 'This data set is licensed with the Creative Commons Attribution 4.0 International.' The repository LICENSE file is the full 'Attribution 4.0 International' legal code, and the GitHub API reports spdx_id CC-BY-4.0.
+- Natural record: One test-system server CSV (data/system-N.csv, N=1..19, about 86k rows at 30 s, about 30 days). Each sample is that server's full sys-mem-available column (series 1) or sys-mem-cache column (series 2) in timestamp order. Constant columns (sys-mem-total, swap-total) and the sibling sys-mem-free are excluded.
+- Estimated samples: 19
+- Estimated primary values: 3,270,000
+- Estimated download bytes: 380,000,000
+- Estimated primary bytes: 26,000,000
+- Decode path: download.sh: curl the 19 pinned CSVs from raw.githubusercontent.com at a pinned commit (about 20 MB each; verify sha256 and the header line). build: stdlib csv. Locate columns by header name, int() the decimal-integer text, check that each value is a multiple of 4096 and that the timestamp column is monotonic, then write little-endian uint64. Empty cells are dropped and counted; none were seen in the probe.
+- Novelty kind: new_quantity
+- Measurement type: host_memory_gauge_bytes
+- Instrument line: prometheus_node_exporter_linux_meminfo
+- Archive collection: github.com/westermo/test-system-performance-dataset
+- Novelty evidence: novelty.py --terms westermo node_exporter mem-available: no matches in any layer. --type host_memory_gauge_bytes and --archive github.com/westermo: 0 matches. The closest corpus material is cumulative traffic-byte counters (orfeo_hpc_net_interface_cumulative_bytes_recv_u64 proposed, cesnet_ts24 institution bytes): those are monotonic counters or rate aggregates, not page-quantized gauges. VM telemetry families (azure_vm2019 cpu f64, google 2011 task_usage f32) are utilization fractions. No host memory-accounting family exists at any width.
+- Homogeneity: Two series, each a single quantity in bytes from the same node_exporter collector on the same 19-server fleet over the same month. The available and cache series are kept separate rather than interleaved because their regimes differ (zero-delta share 0.1% vs 46%). Excluded: sys-mem-free (roughly available minus cache, so redundant), constants, and the float rate columns. Machines differ in installed RAM, but unit, lattice and process are identical.
+- Risks: 1) Modest volume: about 26 MB of primary behind about 380 MB of CSV. That clears the floors (median about 86k values per sample), but the extraction ratio is poor; no leaner source exists. 2) Only 19 natural records (the whole release); that is in the 'acceptable when limited' band. 3) Strict v2 could find a slowly varying large-integer gauge close to a cumulative-counter family. The 4096 lattice and the run-heavy cache series argue against that. 4) README says data were 'anonymized, obfuscated'. The probe shows memory values on an exact page lattice with realistic totals (sys-mem-total 16,662,700,032), so obfuscation appears limited to timestamps and host identity; the builder should confirm across all files.
+- Probe evidence: HEAD on data/system-1/5/12/19.csv returns 200 with 19.9-20.5 MB. A range GET of the first 4 MB of system-7.csv (17,475 rows) gives: sys-mem-available min 5,900,263,424, max 7,192,776,704, 100% multiples of 4096, 13,213 distinct, zero-delta 0.1%, zlib 3.11x, xz 4.39x. sys-mem-cache: 100% multiples of 4096, 8,946 distinct, zero-delta 45.8%, zlib 5.98x, xz 9.25x. No empty or non-integer cells. The system-1.csv header and integer byte values were confirmed. LICENSE and the README license section were fetched.
+
+Proposed by the autocollect scout on 2026-12-21 (transcript `.data/pipeline/logs/scout_64bit/scout.20261221_042305_322764.jsonl`).

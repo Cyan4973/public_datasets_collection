@@ -1,0 +1,130 @@
+manifest_version = 1
+dataset_id = "nrel_oedi_eagle_hpc_job_wallclock_runtime_s_u32"
+name = "NREL Eagle Supercomputer Jobs (OEDI 5860): Slurm Requested Wall-Clock Limit and Measured Run Time per Job, Seconds, UInt32"
+description = "Per-job Slurm accounting values from the NREL Eagle HPC system (11M+ jobs submitted Nov 2018 - Feb 2023, OEDI submission 5860, CC BY 4.0). Two primary uint32 series in integer seconds: the user-requested wall-clock limit (wallclock_req) and the measured job run time (run_time). One sample per series per calendar submit month, values in source-file (job_id) order."
+homepage = "https://data.openei.org/submissions/5860"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+evidence_url = "https://data.openei.org/submissions/5860"
+evidence_quote = "Submission page JSON-LD: \"name\": \"NREL Eagle supercomputer jobs\", \"license\": \"https://creativecommons.org/licenses/by/4.0/\", \"identifier\": \"https://data.openei.org/submissions/5860\"; the page shows a 'Creative Commons Attribution 4.0' badge. The OEDI catalog https://data.openei.org/data.json lists the same license for this identifier. Description: 'The data are sufficiently anonymized and do not include sensitive user or project data.'"
+citation = "Dmitry Duplyakin, Kevin Menear (National Renewable Energy Laboratory). NREL Eagle supercomputer jobs. Open Energy Data Initiative (OEDI), submission 5860, published 2023-02-28. https://data.openei.org/submissions/5860"
+notes = "download.sh re-fetches the submission page on every run and fails if the CC BY 4.0 JSON-LD license line, the title, the anonymization statement or the link to eagle_data.csv.bz2 disappears."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official OEDI file host data.openei.org (NREL / US DOE). Single pinned file, size 115,605,724 bytes (Last-Modified 2023-06-13, ETag 6e400dc-5fe08360d9ea8); sha256 bbe92544cd1de97d000bd550adc2083848407f55b1ce23c77faa4f0c8325a456 (pinned from the first fetch 2026-12-20)."
+usage_notes = "Only wallclock_req, submit_time (month partition), state (run_time eligibility) and run_time are read. The publisher-pseudonymized text columns (user, account, partition, name, work_dir, submit_line) and all other columns are discarded; no personal data reaches the output."
+
+[[origins]]
+id = "oedi_5860"
+name = "Open Energy Data Initiative (OEDI) submission 5860: NREL Eagle supercomputer jobs"
+url = "https://data.openei.org/submissions/5860"
+type = "data_portal"
+version = "published 2023-02-28; data file last modified 2023-06-13"
+notes = "Also offers eagle_data.parquet (253,083,944 B, same table); the bzip2 CSV is used because it is smaller and decodes with the stdlib. Field documentation: READ_ME.txt and https://github.com/openEDI/documentation/blob/eagle-jobs/eagle-jobs.md."
+
+[[resources]]
+id = "eagle_csv"
+origin = "oedi_5860"
+url = "https://data.openei.org/files/5860/eagle_data.csv.bz2"
+type = "file"
+version = "Last-Modified 2023-06-13 19:55:03 GMT, ETag 6e400dc-5fe08360d9ea8"
+access = "Direct public download; curl -L -C - into .part with stall detection (--speed-limit 1024 --speed-time 120), up to 20 attempts; size and pinned sha256 checked; whole bzip2 stream decoded to check the 18-column header, >= 11M data rows and the 2018-11..2023-02 submit span."
+size_bytes = 115605724
+sha256 = "bbe92544cd1de97d000bd550adc2083848407f55b1ce23c77faa4f0c8325a456"
+local_path = "downloads/nrel_oedi_eagle_hpc_job_wallclock_runtime_s_u32/eagle_data.csv.bz2"
+notes = "Single bzip2 stream of a UTF-8 CSV with header job_id,user,account,partition,qos,wallclock_req,nodes_req,processors_req,gpus_req,mem_req,submit_time,start_time,end_time,run_time,state,name,work_dir,submit_line. Numeric columns are written as decimals with a '.0' suffix. Rows run roughly in job_id order; the trace ends at submit time 2023-02-21."
+
+[[resources]]
+id = "readme"
+origin = "oedi_5860"
+url = "https://data.openei.org/files/5860/READ_ME.txt"
+type = "file"
+version = "as published"
+access = "Direct public download; content-checked for the wallclock_req (seconds), run_time (seconds) and state definitions."
+size_bytes = 1311
+sha256 = ""
+local_path = "downloads/nrel_oedi_eagle_hpc_job_wallclock_runtime_s_u32/READ_ME.txt"
+notes = "Field definitions and units."
+
+[[resources]]
+id = "submission_page"
+origin = "oedi_5860"
+url = "https://data.openei.org/submissions/5860"
+type = "file"
+version = "live page"
+access = "Direct public download; content-checked for the CC BY 4.0 JSON-LD license."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/nrel_oedi_eagle_hpc_job_wallclock_runtime_s_u32/submission_5860.html"
+notes = "License and description evidence."
+
+[local_paths]
+downloads = "downloads/nrel_oedi_eagle_hpc_job_wallclock_runtime_s_u32/"
+filtered = "filtered/nrel_oedi_eagle_hpc_job_wallclock_runtime_s_u32/"
+index = "index/nrel_oedi_eagle_hpc_job_wallclock_runtime_s_u32/"
+samples = "samples/nrel_oedi_eagle_hpc_job_wallclock_runtime_s_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nrel_oedi_eagle_hpc_job_wallclock_runtime_s_u32/samples.jsonl"
+summary = "Fetch the pinned bzip2 CSV, stream it once, and for each calendar submit month write the jobs' wallclock_req and (for jobs in a final Slurm state) run_time as two raw little-endian uint32 samples in file order."
+deterministic_notes = "scripts/build_eagle.py streams bz2 + csv.reader, requires the exact 18-column header, partitions rows by submit_time[:7] (submit_time must match YYYY-MM-DD HH:MM:SS) and keeps file order (no sorting). Numbers are parsed with decimal.Decimal; values are classified blank / nonfinite / negative / nonintegral / overflow (> 2^32-1) / ok, and every non-ok class is counted per month and series in the index ('skipped') and in filtered/<id>/ingest_stats.json, never silently dropped. Series are filtered independently: wallclock_req is kept for every row with a valid value (the request exists from submission); run_time is kept only for rows whose state (first token, so 'CANCELLED by N' -> CANCELLED) is a final Slurm state (COMPLETED, FAILED, CANCELLED, TIMEOUT, OUT_OF_MEMORY, NODE_FAIL, PREEMPTED, BOOT_FAIL, DEADLINE); RUNNING rows (partial elapsed time at the export snapshot, no end_time) and PENDING rows (no start_time, run_time 0.0) are excluded and counted as state_<STATE>; final-state rows with a blank end_time are excluded from run_time and counted as no_end_time. Months whose row count is below 0.05 x the median month row count (true stubs only; none in the realized build) are dropped for both series (recorded in ingest_stats dropped_months). Malformed rows (field count != 18, including blank lines) or unparseable submit_time above 1e-5 of rows are fatal; unparseable numeric text is fatal. Samples below 1,000 values, constant samples, or > 1e9 primary bytes are fatal. Index rows carry submit_month, source_rows_in_month, skipped, min/max/distinct/mode_value/mode_fraction/values_above_u16 (computed from the stored u32 values) and sha256. scripts/verify_eagle.py re-derives everything with a different decoder (bzip2 -dc CLI, byte splitting, regex/float parsing, struct '<I'), requires byte equality, re-checks every index field, the month retention, ingest_stats totals, manifest sample_count/total_size_bytes and absence of stray files."
+
+[[series]]
+id = "wallclock_req_s_u32"
+description = "User-requested Slurm wall-clock time limit of each job, in seconds, for the jobs submitted in one calendar month."
+semantic_meaning = "The time limit (seconds) the submitting user requested for the job (Slurm --time), i.e. the user's estimate of how long the job will run. A low-cardinality round-number lattice (hundreds of distinct values; dominant modes such as 172,800 s = 48 h, 14,400 s = 4 h, 86,400 s = 24 h, 3,600 s) with about 25% above 65,535; per-month maximum 864,000 s (10 days) except one 31,536,000 s (365 days) request in 2018-11."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native integer seconds as published (decimal text with a '.0' suffix); no rescaling."
+source_resources = ["eagle_csv", "readme"]
+source_format = "bzip2-compressed UTF-8 CSV (18 columns, one row per Slurm job)"
+source_field = "wallclock_req (seconds)"
+filtered_input_path = "filtered/nrel_oedi_eagle_hpc_job_wallclock_runtime_s_u32/ingest_stats.json"
+filtering = "Every job row of a kept submit month whose wallclock_req is a valid integral value in [0, 2^32-1], regardless of state (PENDING and RUNNING jobs also carry a fixed request). No other column is emitted."
+missing_value_policy = "Blank, non-finite, negative, non-integral or > 2^32-1 wallclock_req values are dropped and counted per month in the index field 'skipped'. No sentinel is written. Unparseable numeric text is fatal."
+conversion = "Decimal(text) -> int, range-checked to [0, 2^32), stored as raw little-endian uint32 in source-file order; one file per submit month: samples/<id>/wallclock_req_s_u32/YYYY-MM.u32."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "one_value_per_job_submitted_in_one_calendar_month"
+sample_rank = 1
+sample_axes = ["job_record_in_file_order"]
+natural_record_kind = "eagle_slurm_job_accounting_submit_month"
+sample_count = 52
+total_size_bytes = 44121080
+output_path = "samples/nrel_oedi_eagle_hpc_job_wallclock_runtime_s_u32/wallclock_req_s_u32/"
+
+[[series]]
+id = "run_time_s_u32"
+description = "Measured run time of each finished job, in seconds, for the jobs submitted in one calendar month."
+semantic_meaning = "Elapsed time (seconds) the job ran on Eagle as recorded by Slurm accounting, for jobs in a final state. Heavy-tailed: a large mass at 0-4 s (failed or cancelled jobs), a median of a few minutes, spikes just above requested limits from TIMEOUT jobs, and a tail beyond 65,535 s (about 3.3% of values; maximum 1,123,230 s)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native integer seconds as published (decimal text with a '.0' suffix); no rescaling."
+source_resources = ["eagle_csv", "readme"]
+source_format = "bzip2-compressed UTF-8 CSV (18 columns, one row per Slurm job)"
+source_field = "run_time (seconds)"
+filtered_input_path = "filtered/nrel_oedi_eagle_hpc_job_wallclock_runtime_s_u32/ingest_stats.json"
+filtering = "Job rows of a kept submit month whose state is a final Slurm state (COMPLETED, FAILED, CANCELLED, TIMEOUT, OUT_OF_MEMORY, NODE_FAIL, PREEMPTED, BOOT_FAIL, DEADLINE) and whose run_time is a valid integral value in [0, 2^32-1]. Rows with a blank end_time are excluded (counted as no_end_time). Filtered independently of wallclock_req."
+missing_value_policy = "RUNNING rows (partial elapsed time at the export snapshot) and PENDING rows (never started, run_time 0.0) are excluded and counted as state_RUNNING / state_PENDING; any other non-final state is likewise excluded and counted. Final-state rows with a blank end_time are excluded and counted as 'no_end_time' (exactly 2 FAILED rows in 2018-12 whose run_time is ~639 days, an elapsed-to-snapshot artifact, not a measured completion). Blank, non-finite, negative, non-integral or > 2^32-1 run_time values are dropped and counted per month in 'skipped'. Zero run times of finished jobs are kept as published. No sentinel is written."
+conversion = "Decimal(text) -> int, range-checked to [0, 2^32), stored as raw little-endian uint32 in source-file order; one file per submit month: samples/<id>/run_time_s_u32/YYYY-MM.u32."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "one_value_per_finished_job_submitted_in_one_calendar_month"
+sample_rank = 1
+sample_axes = ["job_record_in_file_order"]
+natural_record_kind = "eagle_slurm_job_accounting_submit_month"
+sample_count = 52
+total_size_bytes = 44059184
+output_path = "samples/nrel_oedi_eagle_hpc_job_wallclock_runtime_s_u32/run_time_s_u32/"

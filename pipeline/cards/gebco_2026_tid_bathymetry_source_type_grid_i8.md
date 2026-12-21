@@ -1,0 +1,26 @@
+# GEBCO_2026 Grid Type Identifier (TID) Grid (BODC/IHO-IOC GEBCO, OGL v3): Per-Cell Native Int8 Source-Type Codes of the 15-arc-second Global Terrain Model (0 land; 10 singlebeam, 11 multibeam, 12 seismic, 13 isolated sounding, 14 ENC, 15 lidar, 16 optical, 17 combination; 40 satellite-gravity predicted, 41 interpolated, 42 digital contours, 43 track charts, 44 pre-generated grid, 45 unknown, 46 steering points; 70-72 pre-generated/unknown/model; GDAL nodata 127), One Complete 90x90-degree 21600x21600 GeoTIFF Tile per Sample (2 northern tiles: n90 s0 w-90 e0 and n90 s0 w-180 e-90), Int8
+
+- Candidate id: `gebco_2026_tid_bathymetry_source_type_grid_i8`
+- Width: int8
+- Quantity: Categorical bathymetry source-type identifier per 15-arc-second grid cell (which kind of measurement or interpolation produced the cell's depth/elevation)
+- Source: https://www.gebco.net/data-products/gridded-bathymetry-data
+- Resources: https://dap.ceda.ac.uk/bodc/gebco/global/gebco_2026/type_identifier_grid/geotiff/gebco_2026_tid_geotiff.zip, https://dap.ceda.ac.uk/bodc/gebco/global/gebco_2026/type_identifier_grid/geotiff/gebco_2026_tid_n90.0_s0.0_w-90.0_e0.0_geotiff.tif, https://dap.ceda.ac.uk/bodc/gebco/global/gebco_2026/type_identifier_grid/geotiff/gebco_2026_tid_n90.0_s0.0_w-180.0_e-90.0_geotiff.tif, https://dap.ceda.ac.uk/bodc/gebco/global/gebco_2026/00README_catalogue_and_licence.txt
+- License: Open Government Licence v3.0 (UK); GEBCO terms of use (attribution/citation requested)
+- License evidence: https://dap.ceda.ac.uk/bodc/gebco/global/gebco_2026/00README_catalogue_and_licence.txt
+- License quote: Use of these data is covered by the following licence(s): http://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/ When using these data you must cite them correctly using the citation given on the catalogue record.
+- Natural record: One GEBCO-issued 90x90-degree TID GeoTIFF tile (21600 x 21600 cells at 15 arc-seconds). GEBCO publishes the TID only as 8 such tiles or as one global grid, so the tile is the smallest issued record.
+- Estimated samples: 2
+- Estimated primary values: 933,120,000
+- Estimated download bytes: 96,150,976
+- Estimated primary bytes: 933,120,000
+- Decode path: Download either the 96 MB zip (all 8 tiles) and read the 2 chosen members with stdlib zipfile, or download the 2 individual .tif files (466,699,830 bytes each). The TIFF is classic little-endian, IFD at offset 8: 21600x21600, BitsPerSample 8, Compression 1 (none), SampleFormat 2 (signed), RowsPerStrip 1, 21600 StripOffsets (LONG) and StripByteCounts (SHORT, 21600 each), GDAL_NODATA '127'. Parse the IFD with struct and concatenate the strips in order. The raw bytes are the int8 codes; verify that every value is in the documented code set {0,10-17,40-46,70-72,127}.
+- Novelty kind: new_modality
+- Measurement type: bathymetry_source_type_identifier
+- Instrument line: GEBCO compilation (multibeam/singlebeam/ENC/lidar/satellite-gravity sources)
+- Archive collection: CEDA/BODC GEBCO global grid
+- Novelty evidence: novelty.py --terms gebco / 'type identifier' finds nothing in recipes, registry, ledger, downstream or downstream_registry. No manifest or download.sh references dap.ceda.ac.uk/bodc/gebco. measurement_type bathymetry_source_type_identifier: --type and --archive return 0, and the vocabulary has no data-provenance/source-type grid. Existing bathymetry families (BlueTopo f32, EM300/EM304 soundings, CSB tracks) hold depth values, not source-type codes. novelty.py --url crashed on a bracketed-netloc URL in an existing recipe (tool bug), so host and path were checked by grep.
+- Homogeneity: One product, one release (GEBCO_2026), one code table, one 15-arc-second grid. Both tiles are the same TID raster of the same compilation. Each is dominated by very long runs of 40 (gravity-predicted) and 0 (land), crossed by narrow ship-track ribbons of 10/11 and coastal patches of 14/15/44. The zip deflates each 466 MB tile to 10-18 MB (about 26-47x), an extremely run-heavy regime unlike the corpus's dense u8 imagery.
+- Risks: (1) Only 2 samples: the 1 GB cap allows at most 2 of the 8 natural 466 MB tiles, so the soft ~5-sample guidance is not met. The natural records are simply very large; the recipe must document why only 2 tiles were taken and must not tile them. (2) A very high single-value share (code 40 or 0) may raise the Strict v2 fill warning (>=80%) on some tiles. (3) Categorical codes: magnitude has no meaning, though order groups direct (10s), indirect (40s) and pre-generated (70s) sources. Precedents for accepted categorical families: hydrosheds D8, GeoTOP lithoclass, cloud genus.
+- Probe evidence: HEAD of the 2026 TID zip returned HTTP 200, content-length 96,150,976. HEAD of the n90 s0 w-90 e0 tif returned 200, content-length 466,699,830. A 64 KB range read parsed the IFD: II*, 21600x21600, 8-bit, Compression 1, SampleFormat 2, 21600 one-row strips of 21600 bytes, GDAL_NODATA '127'. The central directory of the 2024 zip (64 KB tail range) lists 8 tifs of 466,697,782 bytes, deflated to 9.99-18.1 MB each. The CEDA listings for gebco_2019 through gebco_2026 are live. The licence comes from 00README_catalogue_and_licence.txt.
+
+Proposed by the autocollect scout on 2026-12-21 (transcript `.data/pipeline/logs/scout_8bit/scout.20261221_030529_614527.jsonl`).

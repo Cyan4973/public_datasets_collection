@@ -1,0 +1,110 @@
+manifest_version = 1
+dataset_id = "usgs_hytest_conus404_hourly_mlcape_f32"
+name = "CONUS404 4-km WRF Reanalysis Hourly Mixed-Layer CAPE Fields Float32"
+description = "Complete hourly mixed-layer convective available potential energy (MLCAPE, J/kg) fields of the NCAR/USGS CONUS404 4-km WRF long-term regional hydroclimate reanalysis, one native float32 1015 x 1367 domain field per sampled hour, every 6th hour (00/06/12/18 UTC) of three 144-hour blocks in different decades (19-24 June 1985, 22-27 May 2004, 2-7 September 2021): 72 fields."
+homepage = "https://www.sciencebase.gov/catalog/item/6372cd09d34ed907bf6c6ab1"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Rasmussen, R.M., Chen, F., Liu, C., Ikeda, K., Prein, A., Kim, J., et al., 2023, CONUS404: Four-kilometer long-term regional hydroclimate reanalysis over the conterminous United States (ver. 3.0, June 2026): U.S. Geological Survey data release, https://doi.org/10.5066/P9PHPK4F. NCAR GDEX d559000, doi:10.5065/ZYY0-Y036. Rasmussen et al. (2023), CONUS404: The NCAR-USGS 4-km long-term regional hydroclimate reanalysis over the CONUS, BAMS, doi:10.1175/BAMS-D-21-0326.1."
+notes = "NCAR GDEX d559000 (https://gdex.ucar.edu/datasets/d559000/), 'Four-kilometer long-term regional hydroclimate reanalysis over the conterminous United States (CONUS)': 'Data License: This work is licensed under a Creative Commons Attribution 4.0 International License.' The USGS ScienceBase release of the same data (doi:10.5066/P9PHPK4F) states use constraints 'None.' The OSN bucket is the USGS HyTEST cloud mirror (zarr re-chunking) of that release; attribute NCAR and USGS."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "USGS HyTEST public Open Storage Network (OSN) bucket, anonymous HTTPS GETs; objects pinned by size and MD5 (= S3 ETag, checked)."
+usage_notes = "Gridded numerical-model atmospheric diagnostic; no personal content."
+
+[[origins]]
+id = "hytest_osn"
+name = "USGS HyTEST CONUS404 hourly zarr store on OSN"
+url = "https://usgs.osn.mghpcc.org/hytest/conus404/conus404_hourly.zarr/"
+type = "bucket"
+notes = "Consolidated zarr v2 store of the CONUS404 2-D hourly output (time 394488 hours from 1979-10-01 00 UTC to 2024-09-30 23 UTC, y 1015, x 1367). Ceph RGW; ETag equals content MD5 for these single-part objects."
+
+[[origins]]
+id = "gdex_d559000"
+name = "NCAR GDEX d559000 (license of record)"
+url = "https://gdex.ucar.edu/datasets/d559000/"
+type = "data_portal"
+notes = "Official NCAR distribution of CONUS404 with the CC BY 4.0 data license."
+
+[[resources]]
+id = "zmetadata"
+origin = "hytest_osn"
+url = "https://usgs.osn.mghpcc.org/hytest/conus404/conus404_hourly.zarr/.zmetadata"
+type = "file"
+version = "Last-Modified 2026-10-13 (140,213 bytes, ETag d71efd548844473eb166f304807c70bf when pinned)"
+access = "Anonymous HTTPS GET."
+size_bytes = 140213
+sha256 = ""
+local_path = "downloads/usgs_hytest_conus404_hourly_mlcape_f32/zmetadata.json"
+notes = "Validated semantically (MLCAPE and time .zarray/.zattrs equal the pinned layout, WRF grid attributes) rather than by checksum, because the store-wide file changes whenever variables are added."
+
+[[resources]]
+id = "time_chunks"
+origin = "hytest_osn"
+url = "https://usgs.osn.mghpcc.org/hytest/conus404/conus404_hourly.zarr/time/{1,4,7}"
+type = "file"
+version = "pinned 2026-12-21 (size + MD5 in sources.tsv)"
+access = "Anonymous HTTPS GET."
+size_bytes = 140299
+sha256 = ""
+local_path = "downloads/usgs_hytest_conus404_hourly_mlcape_f32/time/"
+notes = "int64 'hours since 1979-10-01 00:00:00' coordinate chunks covering the selected blocks; checked hourly-contiguous (value == index)."
+
+[[resources]]
+id = "mlcape_chunks"
+origin = "hytest_osn"
+url = "https://usgs.osn.mghpcc.org/hytest/conus404/conus404_hourly.zarr/MLCAPE/<block>.<cy>.<cx>"
+type = "file"
+version = "pinned 2026-12-21 (size + MD5 per object in sources.tsv)"
+access = "Anonymous HTTPS GET of the 144 chunk objects of blocks 348, 1500 and 2552 (6 x 8 spatial chunks each)."
+size_bytes = 1265735237
+sha256 = ""
+local_path = "downloads/usgs_hytest_conus404_hourly_mlcape_f32/MLCAPE/"
+notes = "Each object is one zstd-9 frame holding a full (padded) 144 x 175 x 175 little-endian float32 chunk (17,640,000 bytes decompressed). Total pinned download incl. time chunks 1,265,875,536 bytes plus the 140,213-byte .zmetadata."
+
+[local_paths]
+downloads = "downloads/usgs_hytest_conus404_hourly_mlcape_f32/"
+index = "index/usgs_hytest_conus404_hourly_mlcape_f32/"
+samples = "samples/usgs_hytest_conus404_hourly_mlcape_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/usgs_hytest_conus404_hourly_mlcape_f32/samples.jsonl"
+summary = "Fetch the pinned MLCAPE zarr chunks of three 144-hour blocks, decompress each with the zstd CLI, and stitch every 6th hour of each block into one complete 1015 x 1367 row-major (south_north, west_east) float32 field, cropping the zarr edge-chunk padding."
+deterministic_notes = "Blocks b = 348, 1500, 2552 (hours 144b..144b+143 since 1979-10-01 00 UTC: 1985-06-19..24, 2004-05-22..27, 2021-09-02..07; warm/transition season, different decades) and hour offsets 0, 6, ..., 138 (00/06/12/18 UTC alternating diurnal phases) are fixed in scripts/conus404_common.py; 147 objects pinned in sources.tsv by size and MD5. download.sh checks size + MD5 per object, validates the .zmetadata layout (dtype <f4, chunks [144,175,175], zstd level 9, filters null, fill NaN, order C, shape [394488,1015,1367]; units J kg-1), decompresses every chunk to exactly 17,640,000 bytes, checks the time coordinate is hourly-contiguous, and prunes unpinned objects. build.sh runs a synthetic stitching self-test, then rejects any NaN/inf (would indicate leaked padding or fill), negative value, field with > 95% zeros or < 10,000 distinct values, a series zero fraction >= 80%, and duplicate fields. Index rows carry valid_time, block, hour offset, min/max (from the stored float32), zero fraction, distinct count and sha256. verify.sh re-derives every field band-wise with a separate assembly routine and the stdlib compression.zstd decoder (zstd CLI fallback), byte-compares, recomputes all statistics and checks index and manifest totals."
+
+[[series]]
+id = "mlcape_f32"
+description = "One complete CONUS404 hourly mixed-layer CAPE field (1015 x 1367 grid points) at one valid hour."
+semantic_meaning = "Mixed-layer convective available potential energy (WRF diagnostic 'MIXED-LAYER CAPE', J/kg) on the CONUS404 4-km Lambert-conformal grid (centre 39.1N 97.9W, true latitudes 30/50N), instantaneous at the valid hour, from the ERA5-driven, spectrally nudged WRF v3.9.1.1 reanalysis run. Exact 0.0 marks grid points with no mixed-layer buoyancy (stable air); positive values are heavy-tailed up to several thousand J/kg."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "MLCAPE is stored in the zarr store as little-endian IEEE float32 ('<f4') with zstd compression and no filters; values are copied bit-for-bit (only the zarr edge-chunk padding is cropped). No requantisation or unit change."
+source_resources = ["zmetadata", "time_chunks", "mlcape_chunks"]
+source_format = "zarr_v2_zstd_float32_chunks"
+source_field = "conus404_hourly.zarr/MLCAPE (time, y, x)"
+filtering = "Only the MLCAPE variable (no other CONUS404 variables). Only blocks 348, 1500, 2552 and every 6th hour within them (24 of 144 hours per block). Every grid point of the 1015 x 1367 domain is kept."
+missing_value_policy = "The zarr fill_value is NaN and is used only for edge-chunk padding (rows >= 140 of chunk row 5, columns >= 142 of chunk column 7), which is cropped. Any NaN or infinite value inside the domain is fatal (none expected), as is any negative value. Exact 0.0 values are genuine (no CAPE) and are kept as data. A field with > 95% zeros or < 10,000 distinct values, or a series zero fraction >= 80%, is rejected."
+conversion = "zstd -d each chunk to 144*175*175 little-endian float32 (C order time, y, x; edge chunks are stored full-size with NaN padding). For hour offset k, copy row r (r < 140 in chunk row 5, else < 175) of plane k of chunk (cy, cx), first 175 (142 in chunk column 7) values, to field row cy*175+r, columns cx*175..; write the 1015 x 1367 row-major (south_north, west_east) field as raw little-endian float32, one file per valid hour."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 array"
+sample_geometry = "raster_2d_south_north_west_east"
+sample_rank = 2
+sample_axes = ["south_north", "west_east"]
+natural_record_kind = "conus404_hourly_mlcape_domain_field"
+sample_count = 72
+total_size_bytes = 399601440
+output_path = "samples/usgs_hytest_conus404_hourly_mlcape_f32/mlcape_f32/"
+measurement_type = "sim_atmos_field"
+instrument_line = "ncar_wrf_4km_conus404_reanalysis"
+archive_collection = "usgs.osn.mghpcc.org/hytest/conus404"

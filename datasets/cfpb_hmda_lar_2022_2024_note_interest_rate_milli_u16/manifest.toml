@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "cfpb_hmda_lar_2022_2024_note_interest_rate_milli_u16"
+name = "HMDA 2022 + 2024 Snapshot Public LAR Per-Loan Note Interest Rate, Milli-Percent UInt16"
+description = "Per-loan mortgage note interest rate (HMDA interest_rate) from the FFIEC/CFPB HMDA 2022 and 2024 snapshot national loan-level public LAR, parsed exactly from decimal text into integer milli-percent (6.875% -> 6875) and stored as uint16, one sample per (activity year, state) for the 50 states, DC and PR."
+homepage = "https://ffiec.cfpb.gov/data-publication/snapshot-national-loan-level-dataset/2024"
+
+[license]
+name = "Public domain (U.S. federal government statutory data release, CFPB/FFIEC)"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.consumerfinance.gov/privacy/website-privacy-policy/"
+citation = "Consumer Financial Protection Bureau / Federal Financial Institutions Examination Council, HMDA 2022 and 2024 Snapshot National Loan-Level Datasets, https://ffiec.cfpb.gov/data-publication/snapshot-national-loan-level-dataset/2024"
+notes = "CFPB legal notice: 'Information created by the CFPB is in the public domain ... you may reproduce, publish, or otherwise use it without the Bureau's permission. Please consider appropriate citation to the Bureau as the source.' The public LAR is compiled and released by CFPB on behalf of the FFIEC under the Home Mortgage Disclosure Act (12 U.S.C. 2801 et seq.) and Regulation C (12 CFR 1003.5(c)), which require public disclosure. The extracted values are factual interest rates. There is no per-file license document, so the grant rests on the CFPB site notice and the statutory public-release status (same basis as the accepted cfpb_hmda2023_lar_closing_costs_f64)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official FFIEC/CFPB static-data host. The files are the privacy-modified public LAR (Regulation C public-disclosure modifications already applied by CFPB): no names, addresses, application dates or loan identifiers. Only interest_rate, state_code (partitioning), activity_year (consistency check) and action_taken (counted in stats only) are read. No LEI, census tract, demographic or other quasi-identifier field is emitted."
+usage_notes = "Cite CFPB/FFIEC HMDA as the source. Only the numeric interest rate is emitted."
+
+[[origins]]
+id = "ffiec_hmda_snapshot"
+name = "FFIEC HMDA Platform: Snapshot National Loan-Level Dataset"
+url = "https://ffiec.cfpb.gov/data-publication/snapshot-national-loan-level-dataset/2024"
+type = "data_portal"
+notes = "Official HMDA data-publication pages (one per year: .../2022 and .../2024). The static file host is files.ffiec.cfpb.gov."
+
+[[resources]]
+id = "hmda2022_public_lar_zip"
+origin = "ffiec_hmda_snapshot"
+url = "https://files.ffiec.cfpb.gov/static-data/snapshot/2022/2022_public_lar_csv.zip"
+type = "archive"
+version = "2022 snapshot (object Last-Modified 2025-11-21T18:27:49Z, ETag 510b4d90b1979c71faaeac129faaed47-34)"
+access = "Direct anonymous HTTPS download. download.sh checks the exact zip size and runs hmda_rate.py validate: exactly one member with the pinned name, uncompressed size and CRC-32 (verified by streaming the full member), and the SHA-256 of the pinned 99-column CSV header."
+size_bytes = 877742261
+sha256 = "df7ad5b544fe8dc7ca05de58a1975fd8970b829136f1538cea83882773e759d4"
+local_path = "downloads/cfpb_hmda_lar_2022_2024_note_interest_rate_milli_u16/2022_public_lar_csv.zip"
+notes = "Single Deflate member 2022_public_lar_csv.csv, 6,058,473,013 bytes uncompressed (zip64 extra field, data descriptor flag 0x8), CRC-32 1375731785, pinned from the central directory on 2026-12-21. The zip SHA-256 was pinned from the first full download (2026-12-21)."
+
+[[resources]]
+id = "hmda2024_public_lar_zip"
+origin = "ffiec_hmda_snapshot"
+url = "https://files.ffiec.cfpb.gov/static-data/snapshot/2024/2024_public_lar_csv.zip"
+type = "archive"
+version = "2024 snapshot (object Last-Modified 2025-11-21T18:27:51Z, ETag 086bfba8d9c79b73925bfb5476b0b9ec-26)"
+access = "Direct anonymous HTTPS download. download.sh checks the exact zip size and runs hmda_rate.py validate (single member, pinned name, size, CRC-32 over the full stream, header SHA-256)."
+size_bytes = 664242987
+sha256 = "9383890f38c2ae1ef46942e72e1a2a211aa0b979c0e46db5fd6d7eb8669f22c1"
+local_path = "downloads/cfpb_hmda_lar_2022_2024_note_interest_rate_milli_u16/2024_public_lar_csv.zip"
+notes = "Single Deflate member 2024_public_lar_csv.csv, 4,625,405,352 bytes uncompressed (zip64 extra field, data descriptor flag 0x8), CRC-32 2535746951, pinned from the central directory on 2026-12-21. The zip SHA-256 was pinned from the first full download (2026-12-21)."
+
+[local_paths]
+downloads = "downloads/cfpb_hmda_lar_2022_2024_note_interest_rate_milli_u16/"
+filtered = "filtered/cfpb_hmda_lar_2022_2024_note_interest_rate_milli_u16/"
+index = "index/cfpb_hmda_lar_2022_2024_note_interest_rate_milli_u16/"
+samples = "samples/cfpb_hmda_lar_2022_2024_note_interest_rate_milli_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/cfpb_hmda_lar_2022_2024_note_interest_rate_milli_u16/samples.jsonl"
+summary = "Stream each pinned national public LAR CSV out of its zip once (never extracted to disk). Take the interest_rate, state_code and activity_year column indexes from each file's header. Parse every reported rate exactly into integer milli-percent, then write one little-endian uint16 sample per (year, state) for the 50 states, DC and PR. That is 104 samples, with values in source row order."
+deterministic_notes = "Pinned zip sizes, member CRC-32s, uncompressed sizes and header hash. Missing-value policy (identical in build and verify): rate tokens '', 'NA' and 'Exempt' are missing. A kept token must match ^[0-9]+(\\.[0-9]+)?$. Tokens with up to 3 fraction digits are kept; tokens with more fraction digits are kept only when every digit after the third is 0 (exact, e.g. 6.5000), and are otherwise dropped and counted as sub-milli. No rounding is ever applied. Negative and malformed tokens are dropped and counted, and more than 0.1% of the kept count is fatal. Values above 65535 (65.535%) are dropped and counted, and more than 0.01% is fatal. Rows with state_code NA or blank are dropped and counted. Rows with GU/VI/AS/MP state codes are dropped and counted per code. The build fails if any of the 104 (year, state) samples has fewer than 1,000 values. Within a sample, rows keep the national file's order. Samples are named <year>_<STATE>.u16le.bin. verify.sh re-inflates each member with its own local-header parse and raw zlib (checking the CRC-32 and size independently), splits lines itself, and parses with decimal.Decimal. It then cross-checks every drop count against filtered/.../ingest_stats.json and compares every sample byte for byte."
+
+[[series]]
+id = "hmda_note_interest_rate_milli_u16"
+description = "HMDA interest_rate: note interest rate of each reported covered loan, in thousandths of a percentage point."
+semantic_meaning = "The interest rate on the covered loan or application (Regulation C 12 CFR 1003.4(a)(21)), as reported in the public LAR, for loans and applications in one state in one activity year. Units: 0.001 percentage point (6875 = 6.875%)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source publishes the rate as decimal percent text with 0 to 3 fraction digits for >99.9% of values (e.g. 6.99, 6.125, 6.500, 7). The stored integer is exactly rate*1000 (string split, zero-padded fraction; verify re-derives it with decimal.Decimal). '6.5', '6.50' and '6.500' all map to 6500. The ~0.06% of tokens with nonzero 4th/5th fraction digits are dropped, never rounded. No offset, clipping or rescaling is applied. Milli-percent values of about 2000-13000 use both bytes of the uint16."
+source_resources = ["hmda2022_public_lar_zip", "hmda2024_public_lar_zip"]
+source_format = "HMDA public LAR CSV (99 columns) inside a zip64 archive"
+source_field = "interest_rate"
+filtered_input_path = "filtered/cfpb_hmda_lar_2022_2024_note_interest_rate_milli_u16/ingest_stats.json"
+filtering = "All LAR rows of the 2022 and 2024 files with a kept interest_rate token and a state_code among the 50 states, DC and PR, whatever the action_taken value. Rates appear for originated loans (1), approved-but-not-accepted applications (2), purchased loans (6) and approved preapprovals (8); per-action counts are logged in ingest_stats.json."
+missing_value_policy = "'', 'NA', 'Exempt' skipped and counted. Negative or malformed tokens are skipped and counted (>0.1% fatal). Sub-milli tokens are dropped and counted, never rounded. Values above 65.535% are dropped and counted (>0.01% fatal). Exact zeros are genuine reported rates and are kept. No imputation."
+conversion = "token -> int(whole)*1000 + int(fraction[:3].ljust(3,'0')) (only when digits beyond the third are all 0), array('H') little-endian, in source row order within each (year, state), one file per (year, state)."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array"
+sample_geometry = "per_year_state_loan_record_column"
+sample_rank = 1
+sample_axes = ["loan_record"]
+natural_record_kind = "hmda_lar_year_state_interest_rate_column"
+sample_count = 104
+total_size_bytes = 35391134
+output_path = "samples/cfpb_hmda_lar_2022_2024_note_interest_rate_milli_u16/hmda_note_interest_rate_milli_u16/"

@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "ps1_gpc1_ipp_warp_mask_bitfield_u16"
+name = "Pan-STARRS1 GPC1 IPP r-band Warp Mask Bitfields UInt16"
+description = "Native 16-bit per-pixel IPP data-quality mask words of 12 single-epoch Pan-STARRS1 3pi r-band GPC1 exposures warped onto 12 distinct rings.v3 skycells, decoded from GZIP_1 tile-compressed FITS served by MAST."
+homepage = "https://ps1images.stsci.edu/"
+
+[license]
+name = "Public domain / CC0 1.0 per the MAST Data Use Policy (Pan-STARRS1 not among the listed exceptions)"
+spdx = "CC0-1.0"
+url = "https://archive.stsci.edu/publishing/data-use"
+citation = "Chambers, K. C., et al. 2016, The Pan-STARRS1 Surveys, arXiv:1612.05560; Magnier, E. A., et al. 2016, The Pan-STARRS Data Processing System, arXiv:1612.05240; Waters, C. Z., et al. 2016, Pan-STARRS Pixel Processing: Detrending, Warping, Stacking, arXiv:1612.05245; Flewelling, H. A., et al. 2016, The Pan-STARRS1 Database and Data Products, arXiv:1612.05243."
+notes = "MAST Data Use Policy: 'Most data hosted at MAST are in the public domain. Per NASA policy, they are licensed under CC0 and therefore do not have restrictions on use.' The listed exceptions are exclusive-access data, HLSPs (CC BY 4.0), and GSC/DSS products; Pan-STARRS1 images are not among them. No PS1-specific license sentence exists. The MAST Mission Acknowledgements page asks PS1 users to include the Pan-STARRS1 acknowledgement paragraph (reproduced in README.md) and cite the papers above."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official MAST Pan-STARRS1 image server (ps1images.stsci.edu, PS1 DR2 rings.v3 skycell warps, IPP tag ipp-pv3-20140717). Astronomical survey pixel masks; no people or personal data."
+usage_notes = "Public anonymous HTTPS download; keep the PS1 acknowledgement and citations with derived material."
+
+[[origins]]
+id = "mast_ps1images"
+name = "MAST Pan-STARRS1 image server (rings.v3 skycells)"
+url = "https://ps1images.stsci.edu/"
+type = "data_portal"
+notes = "Files were resolved with https://ps1images.stsci.edu/cgi-bin/ps1filenames.py?ra=..&dec=..&filters=r&type=warp.mask (see scripts/discover.py). Static files are served by Apache with Accept-Ranges: bytes."
+
+[[resources]]
+id = "ps1_rings_v3_r_warp_masks"
+origin = "mast_ps1images"
+url = "https://ps1images.stsci.edu/rings.v3.skycell/"
+type = "file"
+version = "PS1 DR2 rings.v3 warps, IPP ipp-pv3-20140717 (files last modified 2014)"
+access = "Direct public download of 12 whole FITS files; URL, Content-Length, sha256, ZNAXIS1/2, MJD-OBS, EXPTIME and decoded sha256 of each are pinned in sources.tsv."
+size_bytes = 43179840
+sha256 = "per-file, see sources.tsv"
+local_path = "downloads/ps1_gpc1_ipp_warp_mask_bitfield_u16/"
+notes = "Selection: 16 fixed sky positions spread in declination (-25 to +70 deg) and Galactic latitude (plane to poles); at each, up to 6 r-band warps spread over the MJD list were screened from ~196 sampled rows; the warp kept was the one with the highest estimated good-pixel fraction while both the 0 and the 8192 (CONV.BAD) fractions stayed below 0.70. 12 of the 16 positions were kept to stay under the 1 GB cap (dropped: cosmos_150p02, draco_240p60, dra_270p66, vir_200p10)."
+
+[local_paths]
+downloads = "downloads/ps1_gpc1_ipp_warp_mask_bitfield_u16/"
+filtered = "filtered/ps1_gpc1_ipp_warp_mask_bitfield_u16/"
+index = "index/ps1_gpc1_ipp_warp_mask_bitfield_u16/"
+samples = "samples/ps1_gpc1_ipp_warp_mask_bitfield_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ps1_gpc1_ipp_warp_mask_bitfield_u16/samples.jsonl"
+summary = "Fetch 12 pinned PS1 r-band warp-mask FITS files, decode the GZIP_1 one-row-per-tile compressed image, apply BZERO=32768, and emit each full skycell mask as one row-major little-endian uint16 array."
+deterministic_notes = "sources.tsv pins every URL, byte size, file sha256, image geometry, MJD-OBS and the sha256 of the decoded little-endian output. download.sh validates size, sha256 and the FITS/tile-table structure. build.sh decodes with a byte-slicing path; verify.sh re-decodes with an independent signed-arithmetic path, byte-compares every sample, re-checks hashes, distinct exposures and skycells, fill limits (no single value >= 75%), at least 32 distinct codes per file, and manifest totals."
+
+[[series]]
+id = "ps1_warp_mask_r_u16"
+description = "IPP per-pixel data-quality mask word of one r-band GPC1 exposure resampled onto one rings.v3 skycell."
+semantic_meaning = "OR-combined bit flags from the IPP mask table declared in every file header (MSKNAMnn/MSKVALnn): DETECTOR=1, FLAT=2, DARK=4, BLANK=8, CTE=16, SAT=32, LOW=64, SUSPECT/BURNTOOL=128, CR=256, SPIKE=512, GHOST=1024, STREAK=2048, STARCORE=4096, CONV.BAD=8192, CONV.POOR=16384, MARK.VALUE=32768. 0 means a good pixel; 8192 alone is mostly sky outside the exposure footprint or chip gaps after warping."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The FITS image is ZBITPIX=16 with BZERO=32768, BSCALE=1, i.e. the standard FITS encoding of unsigned 16-bit integers. Adding BZERO (equivalently flipping bit 15 of the stored two's-complement word) restores the native IPP uint16 mask word; no other transform."
+source_resources = ["ps1_rings_v3_r_warp_masks"]
+source_format = "FITS tile-compressed image (BINTABLE, ZIMAGE=T, ZCMPTYPE=GZIP_1, ZTILE = ZNAXIS1 x 1, 1PB heap descriptors)"
+source_field = "first-extension compressed image (COMPRESSED_DATA tiles) = IPP warp mask plane, uint16 via BZERO=32768"
+filtered_input_path = "filtered/ps1_gpc1_ipp_warp_mask_bitfield_u16/ingest_stats.json"
+filtering = "r-band warp masks only (FPA.FILTER r.00000), one warp per skycell, 12 distinct skycells and exposures (MJD 55201-56616). No stack masks, no other filters, no non-mask planes."
+missing_value_policy = "Mask words have no missing-value sentinel; every pixel of the ZNAXIS1 x ZNAXIS2 image is emitted, including off-footprint pixels flagged 8192. Non-gzip tiles, quantization keywords, fallback columns, wrong tile geometry, mask-table changes, truncated files or hash mismatches are fatal."
+conversion = "Parse primary and extension headers to END; for each row read the big-endian (nelem, offset) descriptor, gunzip the heap tile (wbits=31) to ZNAXIS1 big-endian int16 values, add 32768, and write the rows in file order as row-major little-endian uint16. One sample per FITS file, shape ZNAXIS2 x ZNAXIS1 (6240-6365 per axis)."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 skycell mask image"
+sample_geometry = "survey_skycell_pixel_mask_2d"
+sample_rank = 2
+sample_axes = ["skycell_row", "skycell_column"]
+natural_record_kind = "ps1_rings_v3_single_exposure_warp_mask_fits_file"
+sample_count = 12
+total_size_bytes = 945445116
+output_path = "samples/ps1_gpc1_ipp_warp_mask_bitfield_u16/ps1_warp_mask_r_u16/"

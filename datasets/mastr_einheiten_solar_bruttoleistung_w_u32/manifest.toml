@@ -1,0 +1,101 @@
+manifest_version = 1
+dataset_id = "mastr_einheiten_solar_bruttoleistung_w_u32"
+name = "MaStR Solar Unit Gross Capacity (Bruttoleistung, watts) UInt32"
+description = "Gross installed capacity (Bruttoleistung) of every commissioned photovoltaic generation unit (EinheitSolar) in the German Marktstammdatenregister, pinned Gesamtdatenexport of 2026-10-01, stored exactly as uint32 watts, one sample per commissioning year."
+homepage = "https://www.marktstammdatenregister.de/MaStR/Datendownload"
+
+[license]
+name = "Datenlizenz Deutschland – Namensnennung – Version 2.0"
+spdx = "DL-DE-BY-2.0"
+url = "https://www.govdata.de/dl-de/by-2-0"
+citation = "Datenlizenz Deutschland – Namensnennung – Version 2.0, Bundesnetzagentur, Marktstammdatenregister (Gesamtdatenexport, Stichtag 01.10.2026)."
+notes = "The Datendownload page lists the Gesamtdatenauszug vom 01.10.2026 with 'Lizenz: Datenlizenz Deutschland – Namensnennung – Version 2.0' and links the terms to https://www.govdata.de/dl-de/by-2-0. DL-DE-BY-2.0 permits commercial and non-commercial use, redistribution and modification with source attribution."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Bundesnetzagentur bulk export of the public energy-market master data register; fetched directly from download.marktstammdatenregister.de by HTTP byte ranges."
+usage_notes = "Only the numeric Bruttoleistung field (plus the commissioning year used as the sample key) is emitted. Operator identifiers, unit names, municipalities, postcodes and every other text field are discarded at parse time and never written."
+
+[[origins]]
+id = "bnetza_mastr"
+name = "Bundesnetzagentur Marktstammdatenregister Datendownload"
+url = "https://www.marktstammdatenregister.de/MaStR/Datendownload"
+type = "data_portal"
+notes = "Quarterly Stichtag snapshots plus a daily export; the recipe pins the 2026-10-01 Stichtag snapshot."
+
+[[resources]]
+id = "gesamtdatenexport_20261001_central_directory"
+origin = "bnetza_mastr"
+url = "https://download.marktstammdatenregister.de/Stichtag/Gesamtdatenexport_20261001_26.1.zip"
+type = "other"
+version = "Stichtag 2026-10-01, export version 26.1, Last-Modified 2026-10-01T01:30:10Z, zip 3,218,297,640 bytes"
+access = "HTTP Range bytes=3218251631-3218297639 (ZIP central directory + EOCD, 440 entries). URL re-resolved from the Datendownload page because older Stichtag exports get a _<hash> suffix."
+size_bytes = 46009
+sha256 = "7f2fa3f2aa8689b0189fed295f0d77ddb12c8c7feadf936a758c54ca05641f2d"
+local_path = "downloads/mastr_einheiten_solar_bruttoleistung_w_u32/central_directory_tail.bin"
+notes = "Pins name, CRC32, compressed and uncompressed size and offset of every member."
+
+[[resources]]
+id = "gesamtdatenexport_20261001_einheiten_solar_range"
+origin = "bnetza_mastr"
+url = "https://download.marktstammdatenregister.de/Stichtag/Gesamtdatenexport_20261001_26.1.zip"
+type = "other"
+version = "Stichtag 2026-10-01, export version 26.1"
+access = "HTTP Range bytes=673446492-1772179752 fetched in 64 MiB 206-validated pieces appended to a .part file (resumable). Covers exactly the 66 contiguous DEFLATE members EinheitenSolar_1.xml..EinheitenSolar_66.xml (1,098,729,904 compressed / 22,358,148,758 uncompressed bytes of UTF-16LE XML)."
+size_bytes = 1098733261
+sha256 = ""
+local_path = "downloads/mastr_einheiten_solar_bruttoleistung_w_u32/einheiten_solar_range.bin"
+notes = "Integrity: local headers checked against the pinned central directory by download.sh; per-member CRC32 and uncompressed size checked by build.sh and verify.sh while inflating."
+
+[[resources]]
+id = "dokumentation_gesamtdatenexport_20261001"
+origin = "bnetza_mastr"
+url = "https://download.marktstammdatenregister.de/Stichtag/Dokumentation%20MaStR%20Gesamtdatenexport%2001-10-2026.zip"
+type = "archive"
+version = "Stichtag 2026-10-01"
+access = "Direct public download."
+size_bytes = 1495943
+sha256 = "1ee07d343075c0cdc4ae023da5b127849b43ac2bd9ae92d228d916418fdfd26a"
+local_path = "downloads/mastr_einheiten_solar_bruttoleistung_w_u32/dokumentation_gesamtdatenexport_2026-10-01.zip"
+notes = "Export description PDF and XSD schemas; build.sh checks EinheitenSolar.xsd still declares Bruttoleistung as a required xs:float and Inbetriebnahmedatum as optional xs:date."
+
+[local_paths]
+downloads = "downloads/mastr_einheiten_solar_bruttoleistung_w_u32/"
+filtered = "filtered/mastr_einheiten_solar_bruttoleistung_w_u32/"
+index = "index/mastr_einheiten_solar_bruttoleistung_w_u32/"
+samples = "samples/mastr_einheiten_solar_bruttoleistung_w_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/mastr_einheiten_solar_bruttoleistung_w_u32/samples.jsonl"
+summary = "Range-fetch the 66 EinheitenSolar members of the pinned 2026-10-01 MaStR export, stream-inflate and parse each <EinheitSolar> element, convert Bruttoleistung (kW, exactly 3 decimals) exactly to integer watts, and emit one little-endian uint32 sample per commissioning year in publisher file order."
+deterministic_notes = "Pinned snapshot (Stichtag 2026-10-01, zip size, central-directory SHA-256, member CRC32s). Members processed in publisher numbering 1..66, elements in file order. Exclusions: units without Inbetriebnahmedatum (planning stage), commissioning years with fewer than 1,000 units, and malformed elements (capped at 0.01% else fatal); all counted in filtered/<id>/ingest_stats.json. verify.sh re-derives every sample independently at the UTF-16LE byte level and compares byte-for-byte."
+
+[[series]]
+id = "solar_bruttoleistung_w_u32"
+description = "Gross installed capacity of each commissioned German PV generation unit, in watts."
+semantic_meaning = "Bruttoleistung (gross nameplate / module peak capacity) of one EinheitSolar registered in the Marktstammdatenregister, published in kW with exactly three decimals and stored exactly as integer watts; one value per unit, all units commissioned in one calendar year per sample."
+role = "primary"
+representation_class = "derived_operational_numeric"
+representation_notes = "The register publishes kW as fixed-point decimal text with exactly 3 decimals (resolution 1 W). Multiplying by 1000 is an exact, lossless change of unit to the integer watt lattice the register actually resolves; float32 kW cannot hold 1 W resolution above ~8.4 MW, and uint16 would truncate the 2.46% of values above 65,535 W (max 162,262,200 W)."
+source_resources = ["gesamtdatenexport_20261001_central_directory", "gesamtdatenexport_20261001_einheiten_solar_range", "dokumentation_gesamtdatenexport_20261001"]
+source_format = "MaStR Gesamtdatenexport UTF-16LE XML (EinheitenSolar_N.xml, root EinheitenSolar, record EinheitSolar)"
+source_field = "EinheitSolar/Bruttoleistung"
+filtered_input_path = "filtered/mastr_einheiten_solar_bruttoleistung_w_u32/ingest_stats.json"
+filtering = "All EinheitSolar elements of the 66 EinheitenSolar members that carry an Inbetriebnahmedatum; grouped by commissioning year; years with >= 1,000 units kept. Nettonennleistung, inverter power, storage and other unit types are not read."
+missing_value_policy = "Units without Inbetriebnahmedatum (in planning; Bruttoleistung is a plan value) are excluded and counted by EinheitBetriebsstatus. Elements with Bruttoleistung count != 1, Bruttoleistung text not matching [0-9]+.[0-9]{3}, more than one or malformed Inbetriebnahmedatum are excluded and counted; > 0.01% of units is fatal. Values above 2^32-1 W are fatal. Zero values are kept as published and counted. No imputation."
+conversion = "Stream-inflate each member (raw DEFLATE), check CRC32/size, decode UTF-16, split on </EinheitSolar>, watts = int(Decimal(text) * 1000), group by year of Inbetriebnahmedatum preserving member order 1..66 and element order, write array('I') little-endian per year."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array of per-unit gross capacity in watts"
+sample_geometry = "register_unit_attribute_1d"
+sample_rank = 1
+sample_axes = ["unit_in_register_file_order"]
+natural_record_kind = "mastr_pv_unit_commissioning_year_cohort"
+sample_count = 30
+total_size_bytes = 25852020
+output_path = "samples/mastr_einheiten_solar_bruttoleistung_w_u32/solar_bruttoleistung_w_u32/"

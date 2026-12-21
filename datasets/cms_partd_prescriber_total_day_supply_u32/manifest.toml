@@ -1,0 +1,101 @@
+manifest_version = 1
+dataset_id = "cms_partd_prescriber_total_day_supply_u32"
+name = "CMS Medicare Part D Prescribers by Provider, Tot_Day_Suply UInt32 (DY2013-DY2024)"
+description = "Per-prescriber annual total days' supply of all Medicare Part D prescription fills (Tot_Day_Suply, integer days) from the CMS Medicare Part D Prescribers - by Provider table; one sample per data year (DY2013-DY2024, 12 samples, 14,636,994 values), rows in published file order, stored as little-endian uint32."
+homepage = "https://data.cms.gov/provider-summary-by-type-of-service/medicare-part-d-prescribers/medicare-part-d-prescribers-by-provider"
+
+[license]
+name = "U.S. Government Works (public domain, 17 U.S.C. 105)"
+spdx = "LicenseRef-US-Government-Work"
+url = "https://www.usa.gov/government-works"
+citation = "Centers for Medicare & Medicaid Services, Office of Enterprise Data and Analytics. Medicare Part D Prescribers - by Provider, data years 2013-2024 (v20 re-release, modified 2026-08-03). data.cms.gov."
+notes = "In the data.cms.gov DCAT-US 3.0 catalog (https://data.cms.gov/data.json, catalog accessRights 'public'), every distribution (CSV and API) of each of the 12 pinned 'Medicare Part D Prescribers - by Provider : <year>' datasets declares \"license\": \"https://www.usa.gov/government-works\", and each dataset declares accessLevel 'public' and publisher 'Office of Enterprise Data and Analytics (OEDA)', a sub-organization of CMS. Works of the US federal government carry no copyright (17 U.S.C. 105). download.sh re-fetches the catalog on every run, fails if any pinned year lacks that license or the public access level, and writes the extracted records to downloads/<id>/catalog_evidence.json."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official CMS host data.cms.gov: the DCAT catalog, the data-api v1 JSON endpoint of each pinned data-year dataset, and 128 KB head/tail byte ranges of the pinned official CSVs (used only to prove the row order). No mirrors."
+usage_notes = "The source table identifies prescribers by NPI with their public NPPES name and practice address (provider identities, not patients). CMS suppresses beneficiary-level cells and publishes a prescriber row only with at least 11 claims. The API request projects only Prscrbr_NPI and Tot_Day_Suply: no names or addresses are downloaded. NPI stays in the local download cache, where it is used only for the uniqueness and order checks, and is never emitted. The emitted samples hold only the anonymous Tot_Day_Suply integers, which cannot be linked back to a row without the source table. Hence contains_sensitive_data = false and contains_personal_data = false."
+
+[[origins]]
+id = "data_cms_gov"
+name = "data.cms.gov (CMS Office of Enterprise Data and Analytics)"
+url = "https://data.cms.gov/data.json"
+type = "data_portal"
+notes = "DCAT-US 3.0 catalog of every data.cms.gov dataset, with titles, identifiers, temporal coverage, accessLevel, per-distribution license, API accessURL and CSV downloadURL. The 'by Provider and Drug' and 'by Geography and Drug' series of the same program are excluded on purpose (a different aggregation level)."
+
+[[resources]]
+id = "dcat_catalog"
+origin = "data_cms_gov"
+url = "https://data.cms.gov/data.json"
+type = "api_query_result"
+version = "fetched at download time"
+access = "Public JSON. It is mutable and is not checksum-pinned. It is used only for identity and license validation."
+size_bytes = 18446327
+sha256 = ""
+local_path = "downloads/cms_partd_prescriber_total_day_supply_u32/data.json"
+notes = "Size as probed on 2026-12-20."
+
+[[resources]]
+id = "partd_by_provider_api_pages"
+origin = "data_cms_gov"
+url = "https://data.cms.gov/data-api/v1/dataset/<uuid>/data?size=5000&offset=<k*5000>&column=Prscrbr_NPI,Tot_Day_Suply"
+type = "api_query_result"
+version = "12 pinned data-year datasets (v20 re-release, catalog modified 2026-08-03); UUIDs and found_rows are in scripts/years.tsv: DY2013 b220b86f-30f6-4196-ab70-72fc209aae94 (1,049,299 rows), DY2014 f342f282-97d5-4c96-bc8a-7e8987c2e379 (1,072,978), DY2015 d3e63361-723e-45ae-a8c5-c4de4ca0152a (1,102,253), DY2016 5ca8ef44-a61c-496b-b82a-424851316264 (1,131,550), DY2017 1233b56f-b7b2-4ee0-9d9c-94b74b7fdc79 (1,162,898), DY2018 0b4a3f5a-9cc0-4f61-a2a9-34945b85d84b (1,204,935), DY2019 1f0bef67-2dae-460d-ac47-02866bb3a4bb (1,240,595), DY2020 265b3d0b-495d-424c-a204-5e3b86e4e6d0 (1,255,175), DY2021 838f7a4c-0423-4370-8227-588ce9b94b93 (1,287,454), DY2022 adcdaca6-0c9c-485f-af21-1abc16104d6c (1,332,309), DY2023 42888afe-3b85-4a61-a4ee-091f00bd62bc (1,380,665), DY2024 14d8e8a9-7e9b-4370-a044-bf97c46b4b44 (1,416,883)."
+access = "Public anonymous JSON API with offset paging, 5,000 rows per page and 2,933 pages in total. /data/stats must return the pinned found_rows. Every page must hold exactly min(5000, found_rows - offset) records, and a probe at offset = found_rows must return []."
+size_bytes = 762000000
+sha256 = ""
+local_path = "downloads/cms_partd_prescriber_total_day_supply_u32/api/dy<YYYY>/p<offset:07d>.json"
+notes = "About 52 bytes per row on disk (curl --compressed shrinks the transfer about 8x). Prscrbr_NPI is projected along with Tot_Day_Suply, which roughly doubles the bytes, because the API has no documented sort guarantee. Per-year NPI uniqueness detects duplicated or skipped rows from unstable offset paging, and the NPI sequence lets the API order be matched against the published CSV head and tail."
+
+[[resources]]
+id = "partd_by_provider_csv_ranges"
+origin = "data_cms_gov"
+url = "https://data.cms.gov/sites/default/files/2026-08/<file-uuid>/mup_dpr_ry<RR>_p04_v20_dy<YY>_npi.csv"
+type = "file"
+version = "Pinned CSV URLs and total sizes are in scripts/years.tsv (563,829,008 to 786,130,236 bytes, 7.97 GB for all 12 years)"
+access = "Only bytes 0-131071 and the last 131,072 bytes of each file are fetched. The Content-Range total must equal the pinned size."
+size_bytes = 3145728
+sha256 = ""
+local_path = "downloads/cms_partd_prescriber_total_day_supply_u32/api/dy<YYYY>/csv_{head,tail}.bin"
+notes = "Evidence that the API order equals the published file order. The first ~110 and last ~110 complete CSV rows (NPI, Tot_Day_Suply) must equal the first and last API rows of the same year. The full CSVs are not downloaded: they total ~8 GB, mostly names, addresses and 80 other columns."
+
+[local_paths]
+downloads = "downloads/cms_partd_prescriber_total_day_supply_u32/"
+filtered = "filtered/cms_partd_prescriber_total_day_supply_u32/"
+index = "index/cms_partd_prescriber_total_day_supply_u32/"
+samples = "samples/cms_partd_prescriber_total_day_supply_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/cms_partd_prescriber_total_day_supply_u32/samples.jsonl"
+summary = "Validate the 12 pinned data-year datasets against the data.cms.gov DCAT catalog. Page each year's data-api endpoint with the projection Prscrbr_NPI,Tot_Day_Suply in published row order, and emit each year's Tot_Day_Suply column as one little-endian uint32 sample."
+deterministic_notes = "UUIDs, found_rows, CSV URLs and CSV sizes are pinned in scripts/years.tsv. Page k of a year is offset k*5000, and pages are concatenated in offset order without re-sorting. The published order is NPI-ascending within long runs, with a rotated start: for example DY2023 starts at NPI 1174668826 and ends at 1992999874. download.sh keeps a page only after it validates: a JSON array of exactly the expected count, a 10-digit NPI, Tot_Day_Suply a plain integer in 11..2^32-1. After all pages of a year it requires stats found_rows == pinned, an empty page at offset found_rows, unique NPIs, and an exact NPI+value match against the published CSV head and tail ranges. build and verify re-check the counts and the value bound. verify uses a separate regex parser that must reproduce each page byte-for-byte, compares the sample bytes exactly, and rejects series with fewer than 1,000 distinct values, one value filling >= 5%, or less than 1% of values above 65,535. Index min/max come from the stored uint32 values."
+
+[[series]]
+id = "tot_day_suply_u32"
+description = "Total days' supply of all Part D prescription fills written by one prescriber NPI in one data year, for every prescriber row of the by-Provider table."
+semantic_meaning = "Tot_Day_Suply: the aggregate number of days of drug supply over all Medicare Part D Prescription Drug Event claims (original prescriptions plus refills) that one prescriber NPI wrote in the data year. Integer days. Only prescribers with at least 11 Part D claims are published. Realized range 11 to 7,528,400 days (per-year max 4.3M-7.5M), with 18.3-20.3% of values above 65,535."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The API serves the column as plain base-10 integer strings (the CSV writes the same integers with a trailing '.0'). Each is parsed to an exact integer and stored as uint32. The realized maximum (7,528,400) needs 23 bits and is far below 2^32. A sizeable share of values is above 65,535, so uint16 is too narrow and uint32 is the native width."
+source_resources = ["partd_by_provider_api_pages"]
+source_format = "CMS MUP Part D Prescribers by Provider table (v20 schema, 84 columns), served as data.cms.gov data-api v1 JSON pages"
+source_field = "Tot_Day_Suply"
+filtered_input_path = "filtered/cms_partd_prescriber_total_day_supply_u32/build_stats.json"
+filtering = "All rows of each pinned data year, in published order. Only Tot_Day_Suply is emitted. Excluded on purpose: Tot_Clms, Tot_Benes, Tot_30day_Fills (decimal), Tot_Drug_Cst (dollars with cents), the GE65_/Brnd_/Gnrc_/Opioid_ and other sub-totals (suppressed cells and different quantities), and the 'by Provider and Drug' table (a different aggregation level)."
+missing_value_policy = "None tolerated. At the provider level Tot_Day_Suply is never suppressed. A blank, non-integer or out-of-range (< 11 or > 2^32-1) value, a short or empty page, a row count that differs from the pinned found_rows, or a duplicate NPI is fatal in download.sh (after 3 page attempts) and again in build.sh and verify.sh. No rows are dropped, so value_count equals found_rows for every year."
+conversion = "Parse each page with json.loads in offset order, int() each Tot_Day_Suply string, and write struct.pack('<%dI') of the year's values to samples/<id>/tot_day_suply_u32/dy<YYYY>_tot_day_suply.bin. There is one sample per data year (natural record = one annual by-Provider release)."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "one data-year release of the by-Provider table, prescriber rows in published order"
+sample_rank = 1
+sample_axes = ["prescriber_row"]
+natural_record_kind = "annual_partd_prescriber_by_provider_release_data_year"
+sample_count = 12
+total_size_bytes = 58547976
+output_path = "samples/cms_partd_prescriber_total_day_supply_u32/tot_day_suply_u32/"

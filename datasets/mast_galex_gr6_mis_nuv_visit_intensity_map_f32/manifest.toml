@@ -1,0 +1,94 @@
+manifest_version = 1
+dataset_id = "mast_galex_gr6_mis_nuv_visit_intensity_map_f32"
+name = "GALEX GR6 Medium Imaging Survey NUV Single-Visit Photon-Counting Intensity Maps (-nd-int, float32 counts/s per pixel)"
+description = "16 complete 3840 x 3840 native float32 near-UV intensity maps (<tile>_0001-nd-int.fits.gz primary HDU) from 16 distinct GALEX Medium Imaging Survey tiles, first visit only, GR6 pipeline tree on the anonymous MAST stpubdata S3 bucket. Each pixel is an integer photon count divided by the per-pixel high-resolution relative response (effective exposure, s)."
+homepage = "https://archive.stsci.edu/missions-and-data/galex"
+
+[license]
+name = "Creative Commons Zero 1.0 / public domain (NASA mission data hosted at MAST)"
+spdx = "CC0-1.0"
+url = "https://archive.stsci.edu/publishing/data-use"
+citation = "Based on observations made with the NASA Galaxy Evolution Explorer (GALEX). GALEX is operated for NASA by the California Institute of Technology under NASA contract NAS5-98034. Data obtained from the Mikulski Archive for Space Telescopes (MAST) at the Space Telescope Science Institute."
+notes = "MAST Data Use Policy (https://archive.stsci.edu/publishing/data-use, fetched 2026-12-21, 81,970 bytes): 'Most data hosted at MAST are in the public domain. Per NASA policy, they are licensed under CC0 and therefore do not have restrictions on use.' The page's exceptions are HLSPs (CC BY 4.0) and DSS/GSC; GALEX pipeline products are neither. Acknowledgement of GALEX and MAST is expected (citation above). download.sh re-fetches the page as evidence; a fetched page that no longer contains 'licensed under CC0' is fatal, a transport failure only warns."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official MAST public S3 bucket (stpubdata, AWS Open Data, anonymous HTTPS, not requester-pays), GALEX GR6 pipeline tree galex/GR6/pipe/01-vsn/. Ultraviolet sky images; no personal data."
+usage_notes = "Only the primary HDU intensity image is emitted. Index rows carry tile, visit, exposure time, pipeline release, observation date, pointing, galactic coordinates, hashes and value statistics."
+
+[[origins]]
+id = "mast_stpubdata_galex_gr6"
+name = "MAST stpubdata bucket, GALEX GR6 pipeline tree"
+url = "https://stpubdata.s3.amazonaws.com/galex/GR6/pipe/"
+type = "bucket"
+notes = "Anonymous S3 ListObjectsV2 (discover.sh). 01-vsn/ holds 5,777 tile directories, 3,479 of them MIS-family tiles (2026-12-21); AIS tiles sit in 02-vsn/ and are never considered. A separate galex/GR7/ tree exists; only GR6 keys are pinned, so no GR7 duplicate of a visit can enter. Objects are pinned by key, size and ETag (multipart ETags, so not MD5s) and fetched with If-Match."
+
+[[resources]]
+id = "galex_gr6_mis_nuv_nd_int_visits"
+origin = "mast_stpubdata_galex_gr6"
+url = "https://stpubdata.s3.amazonaws.com/galex/GR6/pipe/01-vsn/<dir>/d/00-visits/0001-img/07-try/<tile>_0001-nd-int.fits.gz"
+type = "file"
+version = "GALEX GR6 (GRELEASE ops-v7_0_1 / ops-v7_0_2), S3 Last-Modified 2022-01/02; 16 objects pinned in sources.tsv (resolved 2026-12-21)"
+access = "Anonymous HTTPS GET with If-Match on the pinned ETag; resumable with curl -C -, stall-bounded (--speed-limit 1024 --speed-time 120)."
+size_bytes = 255582680
+sha256 = ""
+local_path = "downloads/mast_galex_gr6_mis_nuv_visit_intensity_map_f32/nd_int/"
+notes = "Each object is a gzip-compressed single-HDU FITS file (14.4-17.8 MB compressed): a 20,160-byte primary header plus a 58,982,400-byte BITPIX -32 3840 x 3840 data unit. sources.tsv pins key, URL, ETag, object size, Last-Modified, tile, visit, EXPTIME, GRELEASE, OBS-DATE, RA/Dec centre, galactic l/b, header length and the SHA-256 of the decompressed header bytes (from discovery's 64 KiB gzip-prefix read). The SHA-256 of each whole .gz is recorded in download_plan.tsv at download time and enforced by build and verify."
+
+[[resources]]
+id = "mast_data_use_policy"
+origin = "mast_stpubdata_galex_gr6"
+url = "https://archive.stsci.edu/publishing/data-use"
+type = "file"
+version = "fetched at download time (best effort)"
+access = "Anonymous HTTPS; checked for the CC0 sentence when reachable."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/mast_galex_gr6_mis_nuv_visit_intensity_map_f32/evidence/mast_data_use.html"
+notes = "Rights evidence only; not a sample source."
+
+[local_paths]
+downloads = "downloads/mast_galex_gr6_mis_nuv_visit_intensity_map_f32/"
+filtered = "filtered/mast_galex_gr6_mis_nuv_visit_intensity_map_f32/"
+index = "index/mast_galex_gr6_mis_nuv_visit_intensity_map_f32/"
+samples = "samples/mast_galex_gr6_mis_nuv_visit_intensity_map_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/mast_galex_gr6_mis_nuv_visit_intensity_map_f32/samples.jsonl"
+summary = "Fetch 16 pinned GALEX GR6 MIS NUV first-visit -nd-int.fits.gz objects, gunzip, validate the FITS header regime, and emit each complete 3840 x 3840 big-endian float32 primary image as one little-endian float32 sample, bit-exact."
+deterministic_notes = "discover.sh pages galex/GR6/pipe/01-vsn/, keeps the 3,479 directories whose survey name starts with MIS, sorts them, and for slot k = 0..15 starts at position floor((2k+1)N/32) and advances until a tile has exactly one 0001-img <tile>_0001-nd-int.fits.gz key whose header passes the regime (SIMPLE T, BITPIX -32, NAXIS 2, NAXIS1 = NAXIS2 = 3840, BSCALE 1, BZERO 0, no BLANK, BAND 1 = NUV, DIRECT 1, GRISM 0, MPSTYPE MIS, VISIT 1, TILE/OBJECT consistent with the key, GRELEASE ops-v7*, 1300 s <= EXPTIME <= 1800 s) and whose centre is >= 1.5 deg from earlier picks. Short MIS visits (the 88-1296 s ones seen during discovery, mostly in MISWZN09 and early MISDR1) are skipped, so lattice step and count depth stay comparable. Realized: 16 tiles from 13 MIS programmes, EXPTIME 1308.05-1705.0 s, galactic latitude -64.1 to +60.2 deg (two low-latitude tiles at +9.9 and -14.8), obs dates 2003-2010. download.sh validates size, complete gzip CRC, header regime and header SHA-256, and requires zero fraction <= 0.80. build.py rejects any image with zero fraction > 0.80, non-finite fraction > 1%, negative fraction > 1%, < 10,000 distinct bit patterns, min == max, or a duplicate. verify.py re-decompresses with zlib, re-walks the header with a regex card parser, byte-swaps by slice interleave, byte-compares every sample, recomputes zero count, distinct bit patterns, non-finite count, min/max from the stored float32, re-checks the index, tile distinctness, both galactic hemispheres and these manifest counts. scripts/selftest.py (run by build.sh) checks both header walkers, both decoders, the gzip-prefix header path, regime rejections and the bit statistics on a synthetic multi-block FITS file."
+
+[[series]]
+id = "galex_gr6_mis_nuv_visit_intensity_f32"
+description = "Complete GALEX NUV single-visit intensity maps (counts per second per pixel) of 16 Medium Imaging Survey tiles, native float32, 3840 x 3840 per visit."
+semantic_meaning = "Near-ultraviolet (NUV, ~1771-2831 A) sky intensity from the GALEX NUV microchannel-plate photon-counting detector for one MIS visit (~1300-1700 s), projected onto a 1.5 arcsec/pixel gnomonic grid (CDELT 4.1667e-4 deg) centred on the tile. Each pixel value is k / rrhr: the integer number of detected photons k assigned to that sky pixel divided by the per-pixel high-resolution relative response rrhr (effective exposure in seconds, which the pipeline quantizes to 0.25 s steps and which includes flat field, dither coverage and dead-time). Authoring probe on MISDR1_24278_0266 (not shipped): int * rrhr equalled the matching -nd-cnt integer count within 1e-3 on 200,000 random pixels with no exceptions; k is 0-14 for almost all pixels; rrhr inside the field is ~900-1480 s. Outside the 1.2 deg circular field of view rrhr is negative/zero and the intensity is exactly 0 (~55% of the square image); inside the field ~1.7% of pixels are exact zeros (no photon). The result is a sparse, rational-lattice float field: per-pixel lattices of small integers over a slowly varying exposure surface, plus stars, galaxies and diffuse Galactic UV background."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "FITS stores the primary array as BITPIX -32 (IEEE-754 big-endian float32) with BSCALE 1 / BZERO 0. The recipe only reverses byte order; every 32-bit pattern is preserved. No rescaling, masking, cropping, tiling or re-quantization; the zeros outside the circular field are native pipeline output, not recipe fill."
+source_resources = ["galex_gr6_mis_nuv_nd_int_visits"]
+source_format = "gzip-compressed single-HDU FITS (GALEX GR6 pipeline <tile>_<visit>-nd-int.fits.gz)"
+source_field = "primary HDU data unit: NUV intensity map (counts/s per pixel = cnt / rrhr), NAXIS1 = 3840 columns (RA---TAN) x NAXIS2 = 3840 rows (DEC--TAN)"
+filtered_input_path = "filtered/mast_galex_gr6_mis_nuv_visit_intensity_map_f32/ingest_stats.json"
+filtering = "NUV (-nd-) only; FUV (-fd-), count (-cnt), relative response (-rr/-rrhr), background, weight, intbgsub, movie and catalogue products are excluded. MIS-family tiles only (AIS, DIS, NGA, GI and other programmes excluded); first visit (0001-img) of each tile only, so no tile contributes two samples; no coadds; 1300-1800 s exposures only; GR6 tree only."
+missing_value_policy = "No values are dropped or imputed. Exact zeros (outside the field of view and photon-free pixels inside it) are preserved as native data. Non-finite and negative values are preserved bit-exact if present and counted in the index (nonfinite_count, negative_count); an image with > 1% of either, > 80% zeros, < 10,000 distinct bit patterns, min == max, a duplicate, or failing any size, ETag, SHA-256 or header-regime check fails the recipe rather than being skipped."
+conversion = "Gunzip the pinned object, walk the 2,880-byte primary header blocks to END (20,160 bytes for every pin), take the next 3840*3840*4 = 58,982,400 bytes (an exact multiple of 2,880), byte-swap each big-endian float32 to little-endian, and write the whole image in FITS axis order (column fastest, then row) to samples/mast_galex_gr6_mis_nuv_visit_intensity_map_f32/galex_gr6_mis_nuv_visit_intensity_f32/<tile>_0001-nd-int.f32; one sample per visit."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 GALEX NUV intensity map"
+sample_geometry = "fixed_3840x3840_galex_tangent_plane_sky_image"
+sample_rank = 2
+sample_shape = [3840, 3840]
+sample_axes = ["image_row_dec", "image_column_ra"]
+natural_record_kind = "galex_mis_tile_single_visit_nuv_intensity_map"
+measurement_type = "calibrated_sky_image"
+instrument_line = "galex_nuv_mcp_photon_counting"
+archive_collection = "stpubdata.s3.amazonaws.com/galex"
+sample_count = 16
+total_size_bytes = 943718400
+output_path = "samples/mast_galex_gr6_mis_nuv_visit_intensity_map_f32/galex_gr6_mis_nuv_visit_intensity_f32/"

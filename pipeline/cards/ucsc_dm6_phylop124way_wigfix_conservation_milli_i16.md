@@ -1,0 +1,26 @@
+# UCSC Genome Browser dm6 phyloP124way (PHAST phyloP on the 124-Insect Multiz Whole-Genome Alignment, Drosophila melanogaster reference): Per-Base Evolutionary-Conservation Scores from the Native 3-Decimal wigFix Text, Exact Milli-Unit Lattice (-6,021..20,000, clip at 20.000) as Int16, One Contiguous fixedStep Aligned Section (or One Main Chromosome Arm) per Sample
+
+- Candidate id: `ucsc_dm6_phylop124way_wigfix_conservation_milli_i16`
+- Width: int16
+- Quantity: phyloP per-base conservation/acceleration score (-log10 p-value, signed) x 1000, exact integer from the 3-decimal wigFix values
+- Source: https://hgdownload.soe.ucsc.edu/goldenPath/dm6/phyloP124way/
+- Resources: https://hgdownload.soe.ucsc.edu/goldenPath/dm6/phyloP124way/dm6.124way.phyloP/chr2L.phyloP124way.wigFix.gz, https://hgdownload.soe.ucsc.edu/goldenPath/dm6/phyloP124way/dm6.124way.phyloP/chr2R.phyloP124way.wigFix.gz, https://hgdownload.soe.ucsc.edu/goldenPath/dm6/phyloP124way/dm6.124way.phyloP/chr3L.phyloP124way.wigFix.gz, https://hgdownload.soe.ucsc.edu/goldenPath/dm6/phyloP124way/dm6.124way.phyloP/chr3R.phyloP124way.wigFix.gz, https://hgdownload.soe.ucsc.edu/goldenPath/dm6/phyloP124way/dm6.124way.phyloP/chr4.phyloP124way.wigFix.gz, https://hgdownload.soe.ucsc.edu/goldenPath/dm6/phyloP124way/dm6.124way.phyloP/chrX.phyloP124way.wigFix.gz, https://hgdownload.soe.ucsc.edu/goldenPath/dm6/phyloP124way/dm6.124way.phyloP/chrY.phyloP124way.wigFix.gz, https://hgdownload.soe.ucsc.edu/goldenPath/dm6/phyloP124way/md5sum.txt, https://hgdownload.soe.ucsc.edu/goldenPath/dm6/phyloP124way/README.txt
+- License: UCSC Genome Browser free-use statement (no SPDX; same basis as the accepted ucsc_hg38_phylop100way_wib_conservation_codes_u8)
+- License evidence: https://hgdownload.soe.ucsc.edu/goldenPath/dm6/phyloP124way/README.txt
+- License quote: All the files in this directory are freely available for public use.
+- Natural record: One contiguous wigFix 'fixedStep chrom=... start=... step=1' aligned section of at least 1,000 bases. This follows the hg38 8-bit precedent, which also used contiguous aligned sections; dm6 chr2L has 16 sections in its first 92k bases. The alternative is one main chromosome (2L, 2R, 3L, 3R, 4, X, Y): 7 large samples.
+- Estimated samples: 3,000
+- Estimated primary values: 140,000,000
+- Estimated download bytes: 252,600,000
+- Estimated primary bytes: 280,000,000
+- Decode path: curl the seven main-chromosome wigFix.gz files (pin sizes and the md5sum.txt entries). Python gzip, line parse: 'fixedStep' header lines start a new section; each other line is a decimal with exactly 3 fractional digits, converted exactly to int by stripping the '.' (int(s.replace('.',''))) and range-checked against -32768..32767. Pack little-endian int16 with array('h'). Pure stdlib.
+- Novelty kind: new_source
+- Measurement type: evolutionary_conservation_score
+- Instrument line: PHAST phyloP on UCSC multiz124way insect whole-genome alignment (dm6)
+- Archive collection: hgdownload.soe.ucsc.edu/goldenPath/dm6
+- Novelty evidence: There is no evolutionary_conservation_score family at 16 bits. The existing ones are hg38 phyloP100way and phastCons100way as UCSC 7-bit per-block-scaled .wib codes (u8), and Ensembl Compara 65-fish GERP as f32. This is a different alignment (124 insects, dm6), a different source file (wigFix text, not .wib) and the exact 3-decimal lattice, which needs a 16-bit width. novelty.py --terms dm6/phyloP124way/drosophila: no matches. No downstream 16-bit conservation family.
+- Homogeneity: One alignment (multiz124way), one phyloP model (dm6.phyloP124way.mod), one 0.001 lattice, one reference assembly. Only the 7 main chromosome sequences; random/Un scaffolds and chrM are excluded. The probes show the same regime on chr4 and chr2L: 3 decimals everywhere, min -5.553 / -6.021, a hard clip at 20.000 (11.6% of chr4-head values, 3.6% of chr2L-head values), 8.7k-11.3k distinct values per 30k-92k bases, and plateau values that repeat (e.g. 15.955 and 0.579).
+- Risks: (1) A judge might read it as a width mirror of the 8-bit hg38 phyloP. It is not: different genome, alignment, file and quantization (exact milli lattice vs 7-bit per-block codes), and the 16-bit range is really used (-6021..20000). (2) Strict v2: a near-iid signed lattice with a saturation spike at +20000. No existing 16-bit family is known to share that shape, but this is unverified. (3) Total bases covered are estimated from gz size (~1.8 gz bytes per value on chr4); the builder should confirm. Taking all 7 chromosomes gives about 280 MB; a few arms may suffice.
+- Probe evidence: Directory listing 2026-12-21: chr2L 46M, chr2R 45M, chr3L 51M, chr3R 60M, chr4 2.4M, chrX 45M, chrY 3.2M (2018-12-21), bigWig 448M, md5sum.txt present. Range GET 0-65535 of chr4 and 0-200000 of chr2L wigFix.gz decompressed with zlib: 'fixedStep chrom=chr4 start=1 step=1', 29,815 values, all with 3 decimals, range -5.553..20.000, top value '20.000' x3457. chr2L: 92,177 values, 11,295 distinct, range -6.021..20.000, lag-1 repeat 3.2%. README fetched; the free-use sentence is present. One-byte range GET on chrX returns 200 via the proxy.
+
+Proposed by the autocollect scout on 2026-12-21 (transcript `.data/pipeline/logs/scout_16bit/scout.20261221_061204_522235.jsonl`).

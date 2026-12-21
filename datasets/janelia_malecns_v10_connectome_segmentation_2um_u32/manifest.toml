@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "janelia_malecns_v10_connectome_segmentation_2um_u32"
+name = "Janelia FlyEM Male CNS v1.0 Proofread Body-ID Segmentation, 2048 nm Level (uint32, losslessly narrowed from stored uint64)"
+description = "Tissue-bearing complete z-sections (>= 5% labelled voxels) of the Janelia FlyEM Male CNS v1.0 proofread neuron body-ID segmentation volume (Drosophila male brain + ventral nerve cord, FIB-SEM connectome) at the published 2048 nm pyramid level (368 x 306 x 526 voxels), one uint32 label plane per sample. Labels are stored upstream as uint64 whose upper 32 bits are never used (publisher statement, asserted voxel-by-voxel by build and verify)."
+homepage = "https://male-cns.janelia.org/download/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Janelia FlyEM / Male CNS connectome project, Male CNS v1.0 release (https://male-cns.janelia.org/). Cite the Male CNS connectome publication listed on the project site and credit Janelia FlyEM."
+notes = "The official download page https://male-cns.janelia.org/download/ states 'The Male CNS dataset is licensed under CC-BY.' with the link https://creativecommons.org/licenses/by/4.0/ (fetched 2026-12-20). The same page lists 'gs://flyem-male-cns/v1.0/segmentation - The v1.0 proofread neuron segmentation. 8nm isotropic resolution. Voxels are stored as uint64, but the upper 32 bits are never used.' Preserve Janelia FlyEM attribution."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Janelia FlyEM public Google Cloud Storage release bucket gs://flyem-male-cns, anonymous HTTPS; no mirrors. Fruit-fly nervous tissue, no human data."
+usage_notes = "Only the v1.0 body segmentation at the 2048 nm scale is used. Other scales, v0.9/v1.0.1 copies, nuclei segmentation, ROI volumes, meshes, skeletons and connectivity tables are excluded."
+
+[[origins]]
+id = "flyem_malecns_gcs"
+name = "Janelia FlyEM Male CNS release bucket"
+url = "https://storage.googleapis.com/flyem-male-cns/README_RELEASE_BUCKET.md"
+type = "bucket"
+notes = "Public bucket gs://flyem-male-cns (prefixes v0.9, v1.0, v1.0.1, ...). Documented on https://male-cns.janelia.org/download/. This recipe pins v1.0/segmentation; the v1.0.1 2048 nm shard has the identical size and MD5."
+
+[[resources]]
+id = "v10_segmentation_info"
+origin = "flyem_malecns_gcs"
+url = "https://storage.googleapis.com/flyem-male-cns/v1.0/segmentation/info"
+type = "file"
+version = "v1.0; GCS generation 1791987116078109; updated 2026-10-14T14:11:56Z"
+access = "Direct public HTTPS download."
+size_bytes = 7606
+sha256 = "3d0f462e994d05dcbc022d7af2feaf5ef260d71a299caa791a25eafd66766be9"
+local_path = "downloads/janelia_malecns_v10_connectome_segmentation_2um_u32/info"
+notes = "Neuroglancer precomputed multiscale metadata: uint64 segmentation, one channel, compressed_segmentation 8^3 blocks, 64^3 chunks, 11 scales 8 nm .. 4096 nm. The 2048 nm scale (key 2048x2048x2048) has size [368,306,526], voxel_offset [0,0,0] and sharding neuroglancer_uint64_sharded_v1 {hash identity, preshift_bits 9, minishard_bits 1, shard_bits 0, gzip data and minishard index}. MD5 fbb0954aa9cbc273ec1c46a210c3f3c6 (GCS md5Hash +7CVSqnLwnPsHEaiEMPzxg==)."
+
+[[resources]]
+id = "v10_segmentation_2048nm_shard"
+origin = "flyem_malecns_gcs"
+url = "https://storage.googleapis.com/flyem-male-cns/v1.0/segmentation/2048x2048x2048/0.shard"
+type = "shard"
+version = "v1.0; GCS generation 1775792580675169; last-modified 2026-04-10T03:43:00Z"
+access = "Direct public HTTPS download."
+size_bytes = 10628468
+sha256 = "88e884532edee0a5035d2edff82028e1f093b8ccc9df671d673b5b43cfe0e43e"
+local_path = "downloads/janelia_malecns_v10_connectome_segmentation_2um_u32/0.shard"
+notes = "The single shard of the 2048 nm level. MD5 a9e872bcb9b2f8e5d225212879dcf1db (x-goog-hash md5=qehyvLmy+OXSJSEoedzx2w==), SHA-256 checked by build and verify; download.sh checks size, MD5, and that the two gzip minishard indices list 109 + 4 chunks. 113 of the 6 x 5 x 9 = 270 grid chunks are present; the 157 absent chunks lie outside the tissue and are background 0."
+
+[local_paths]
+downloads = "downloads/janelia_malecns_v10_connectome_segmentation_2um_u32/"
+filtered = "filtered/janelia_malecns_v10_connectome_segmentation_2um_u32/"
+index = "index/janelia_malecns_v10_connectome_segmentation_2um_u32/"
+samples = "samples/janelia_malecns_v10_connectome_segmentation_2um_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/janelia_malecns_v10_connectome_segmentation_2um_u32/samples.jsonl"
+summary = "Validate the pinned info and 2048 nm shard, decode the neuroglancer uint64 sharded container (two minishards) and gzip'd compressed_segmentation chunks with a pure-stdlib decoder, assert every decoded uint64 label has a zero upper word, assemble the full 368 x 306 x 526 body-ID volume, and write every z-section with at least 5% labelled voxels (>= 5631 of 112,608; tissue-extent rule) as one raw little-endian uint32 plane (x fastest, then y)."
+deterministic_notes = "Pinned URLs, sizes and MD5s (plus the shard SHA-256). Chunk ids are neuroglancer compressed Morton codes over the (6,5,9) chunk grid (bits 3,3,4); identity hash with preshift 9 puts the gz=8 layer in minishard 1, which both decoders check. Edge chunks are truncated to 48 x 50 x 14 at the 368/306/526 bounds; chunks absent from the minishard indices are background 0 and listed in ingest_stats.json. Narrowing guard: the fast decoder rejects any referenced LUT entry >= 2^32 and the reference decoder checks the upper word of every voxel; either aborts the build/verify. Sample rule (tissue extent, precedent bossdb_microns_minnie65_static_segmentation_2um_u64): a z-section is emitted only if nonzero_voxels >= 5631 (integer comparison; ceil of 5% of 112,608). Realized: 352 planes, brain z=46..169 and VNC z=266..493; the 12 all-background planes z=0..11 are listed in ingest_stats.json dropped_all_background_z and the 162 sub-threshold planes (z=12..45, the neck z=170..265, z=494..525) in dropped_below_tissue_threshold_z. verify re-applies the rule independently and fails on any emitted plane below it or any qualifying plane missing. build.sh first runs a synthetic self-test of both decoders (encoded_bits 0/1/2/4/8/16/32, labels up to 2^32-1, high-word rejection, real edge remainders, Morton codes over (6,5,9) and unequal grids, synthetic shards with minishard_bits 1 and absent chunks, wrong-minishard rejection). verify.sh re-decodes the shard with an independent per-voxel reference decoder and compares every sample byte for byte, re-checks index min/max/zero fraction/distinct counts, hashes, duplicate and constant samples, id-width statistics for both the emitted planes and the whole volume (max id, distinct ids, labelled voxels, fraction of nonzero voxels above 65,535 and 2^24), the per_slice kept flags and dropped-z lists, and manifest totals."
+
+[[series]]
+id = "malecns_v10_body_id_2048nm_u32"
+description = "Male CNS v1.0 proofread neuron body-ID label planes at 2048 nm isotropic voxels."
+semantic_meaning = "Per-voxel proofread agglomerated body (neuron / neurite fragment / glia) identifier of the FlyEM Male CNS v1.0 reconstruction (brain + ventral nerve cord), as published in the FlyEM-downsampled 2048 nm pyramid level; 0 is background/unlabelled. A spatially coherent, piecewise-constant label field whose IDs span 10,001 .. 1,571,857,248 and fit in 32 bits."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Values are the source body IDs, unchanged. The source stores them as uint64 with the upper 32 bits documented as never used; the recipe asserts that every decoded upper word is zero and stores the lower word as uint32 (lossless narrowing, precedent: ibl_bwm_pykilosort_spike_sample_index_u32). IDs are categorical labels; the material is a volumetric segmentation label map."
+source_resources = ["v10_segmentation_info", "v10_segmentation_2048nm_shard"]
+source_format = "neuroglancer precomputed uint64 sharded (neuroglancer_uint64_sharded_v1) volume with gzip'd compressed_segmentation chunks"
+source_field = "v1.0/segmentation uint64 body-ID label voxels, scale 2048x2048x2048 (lower 32-bit word; upper word asserted zero)"
+filtered_input_path = "filtered/janelia_malecns_v10_connectome_segmentation_2um_u32/ingest_stats.json"
+filtering = "All 526 z-sections are decoded. Tissue-extent rule (as in the same-regime MICrONS 2 um recipe): a z-section is emitted only if at least 5% of its 112,608 voxels are labelled (nonzero_voxels >= 5631). Kept: 352 planes, brain z=46..169 (124) and VNC z=266..493 (228), holding 5,840,316 of the volume's 6,149,165 labelled voxels (95.0%). Dropped: 12 all-background planes (z=0..11) and 162 sub-threshold planes (z=12..45, z=170..265 spanning the cervical connective, z=494..525), listed in ingest_stats.json dropped_all_background_z / dropped_below_tissue_threshold_z. Per-slice zero fractions, distinct counts, id-width counts and kept flags are listed in ingest_stats.json."
+missing_value_policy = "0 is the source background label and is preserved. Chunks absent from the shard's minishard indices are background 0 (Neuroglancer semantics) and listed. Any label >= 2^32, malformed shard/minishard index, wrong-minishard chunk, invalid encoded_bits, out-of-range LUT or value offsets, size/MD5 mismatch, constant or duplicate planes are fatal."
+conversion = "gzip-decompress each chunk, decode compressed_segmentation (per 8^3 block: 24-bit LUT offset, 8-bit encoded_bits, value offset; LSB-first bit-packed indices in little-endian uint32 words; LUT entries are uint64 as two little-endian uint32 words, the high word asserted zero), place the low word into the global x-fastest uint32 volume, then write each kept z-plane (306 rows x 368 columns, x fastest) as raw little-endian uint32."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 2D label plane"
+sample_geometry = "volume_z_section_2d"
+sample_rank = 2
+sample_axes = ["y", "x"]
+natural_record_kind = "malecns_v10_segmentation_2048nm_complete_z_section"
+sample_count = 352
+total_size_bytes = 158552064
+output_path = "samples/janelia_malecns_v10_connectome_segmentation_2um_u32/malecns_v10_body_id_2048nm_u32/"

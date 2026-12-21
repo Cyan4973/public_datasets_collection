@@ -1,0 +1,107 @@
+manifest_version = 1
+dataset_id = "alphafold_db_v6_long_protein_plddt_centi_u16"
+name = "AlphaFold DB v6 Long Swiss-Prot Protein Per-Residue pLDDT Profiles (UInt16 centi-pLDDT)"
+description = "Complete per-residue pLDDT confidence profiles of every AlphaFold DB v6 single-model (F1) prediction for reviewed UniProtKB/Swiss-Prot proteins of 1,000-2,700 residues, stored as exact uint16 hundredths of a pLDDT point, one protein per sample."
+homepage = "https://alphafold.ebi.ac.uk/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Varadi M et al. AlphaFold Protein Structure Database in 2024: providing structure coverage for over 214 million protein sequences. Nucleic Acids Research 52:D368-D375 (2024). Jumper J et al. Highly accurate protein structure prediction with AlphaFold. Nature 596:583-589 (2021)."
+notes = "The live AlphaFold DB application bundle (main-4KOEGYQV.js at authoring time, 458,555 bytes, sha256 47af18f18e8546cb8ab5baf28934907daec1c3cf7cc5aeada6460336c184543e) states: 'AlphaFold data are available under the Creative Commons Attribution 4.0 International license (CC BY 4.0), except AlphaFold Kinome data, which are available under the Creative Commons Attribution-NonCommercial 4.0 International license (CC BY-NC 4.0)'. Kinome, AlphaMissense (CC BY-NC-SA) and AlphaFold 3 material are not used. download.sh re-resolves the bundle from the homepage (its filename changes on each deploy) and checks those phrases by content. Attribute AlphaFold DB, EMBL-EBI and Google DeepMind; keep UniProt accessions and the AFDB v6 entry IDs."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official AlphaFold DB file service (alphafold.ebi.ac.uk/files) for computational protein-structure predictions; accession list from the official UniProt REST API."
+usage_notes = "Model-derived per-residue confidence scores; no personal or participant data."
+
+[[origins]]
+id = "alphafold_db"
+name = "AlphaFold Protein Structure Database (EMBL-EBI / Google DeepMind)"
+url = "https://alphafold.ebi.ac.uk/"
+type = "website"
+version = "AlphaFold DB v6 (2025-09-15 release, UniProt 2025_03, AlphaFold Monomer v2.0 pipeline)"
+notes = "Per-entry versioned files AF-<accession>-F1-confidence_v6.json."
+
+[[origins]]
+id = "uniprot"
+name = "UniProt Knowledgebase REST API"
+url = "https://rest.uniprot.org/"
+type = "api"
+version = "UniProt release 2026_04"
+notes = "Only used once, by discover.sh, to pin the accession list committed as accessions.tsv."
+
+[[resources]]
+id = "accession_list"
+origin = "uniprot"
+url = "https://rest.uniprot.org/uniprotkb/stream?query=reviewed:true+AND+length:%5B1000+TO+2700%5D&format=tsv&fields=accession,length,organism_id,sequence_version,date_sequence_modified,fragment&sort=accession+asc"
+type = "api_query_result"
+version = "UniProt 2026_04; 18,250 rows, 18,111 after dropping fragment entries"
+access = "Committed in the recipe as accessions.tsv (resolved by discover.sh); not re-fetched by download.sh."
+size_bytes = 563606
+local_path = "accessions.tsv (recipe directory)"
+notes = "Reviewed Swiss-Prot entries, sequence length 1000..2700, all organisms (2,700 taxa; human 2,193, mouse 1,940, Arabidopsis 804, rat 669, fly 538, yeast 517, ...)."
+
+[[resources]]
+id = "plddt_confidence_documents"
+origin = "alphafold_db"
+url = "https://alphafold.ebi.ac.uk/files/AF-{accession}-F1-confidence_v6.json"
+type = "file"
+version = "AlphaFold DB v6"
+access = "Direct public HTTPS download, one JSON per accession; a non-default User-Agent is required (the host returns 403 to an empty agent). 404 = no AFDB v6 model for that accession, recorded and skipped."
+size_bytes = 328931833
+local_path = "downloads/alphafold_db_v6_long_protein_plddt_centi_u16/json/"
+notes = "Realized 2026-12-21: 16,799 documents present (328,931,833 bytes), 1,312 accessions 404 (no AFDB v6 model). Per-document bytes, SHA-256, residue counts and the 404 set are committed in pins.tsv (sha256 17a909635720bf96da4e51a217ad761b41e9ad8cacbbe4b52210f862d3bf8827); download.sh (finalize), build.sh and verify.sh enforce it."
+
+[[resources]]
+id = "license_evidence"
+origin = "alphafold_db"
+url = "https://alphafold.ebi.ac.uk/main-4KOEGYQV.js"
+type = "file"
+version = "bundle resolved from https://alphafold.ebi.ac.uk/ at download time"
+size_bytes = 458555
+sha256 = "47af18f18e8546cb8ab5baf28934907daec1c3cf7cc5aeada6460336c184543e"
+local_path = "downloads/alphafold_db_v6_long_protein_plddt_centi_u16/license/"
+notes = "Validated by licence-phrase content rather than byte hash because the bundle name rotates on deploy."
+
+[local_paths]
+downloads = "downloads/alphafold_db_v6_long_protein_plddt_centi_u16/"
+filtered = "filtered/alphafold_db_v6_long_protein_plddt_centi_u16/"
+index = "index/alphafold_db_v6_long_protein_plddt_centi_u16/"
+samples = "samples/alphafold_db_v6_long_protein_plddt_centi_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/alphafold_db_v6_long_protein_plddt_centi_u16/samples.jsonl"
+summary = "Fetch the AFDB v6 F1 confidence JSON for each of 18,111 pinned reviewed long-protein accessions, skip 404s, and emit each complete per-residue pLDDT profile as one little-endian uint16 centi-pLDDT sample."
+deterministic_notes = "Accession list pinned in accessions.tsv (UniProt 2026_04). Per-document bytes/SHA-256 and the 404 set pinned in pins.tsv. Every JSON is validated for its exact key set, residueNumber == 1..L, equal array lengths, scores in 0..100 on the exact 0.01 lattice, and confidenceCategory consistent with the D<50<=L<70<=M<90<=H bands. Documents whose length differs from the pinned UniProt length are excluded and counted. verify.sh re-parses each JSON with exact Decimal arithmetic, byte-compares every sample, re-checks index fields, duplicates, constant samples, floors and the manifest totals."
+
+[[series]]
+id = "alphafold_plddt_centi_u16"
+description = "Per-residue AlphaFold2 pLDDT confidence profile of one complete long protein, in hundredths of a pLDDT point."
+semantic_meaning = "Predicted local distance difference test (lDDT-Calpha) score, 0-100, for each residue in sequence order from N- to C-terminus of one AlphaFold DB v6 F1 model."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "AFDB publishes pLDDT as JSON decimals with exactly two fractional digits; value*100 is an exact integer in 0..10000, so uint16 hundredths is a lossless re-expression of the published lattice. The published values are themselves IEEE binary16 values rounded to 0.01 (fp16 spacing 1/16 on [64,100], 1/32 on [32,64), 1/64 on [16,32), finer below 16), which shows up as a small set of recurring centi fractions; the published 0.01 lattice is kept as is."
+source_resources = ["plddt_confidence_documents", "accession_list", "license_evidence"]
+source_format = "AlphaFold DB confidence JSON (residueNumber, confidenceScore, confidenceCategory)"
+source_field = "confidenceScore"
+filtered_input_path = "filtered/alphafold_db_v6_long_protein_plddt_centi_u16/ingest_stats.json"
+filtering = "Reviewed Swiss-Prot, non-fragment, sequence length 1000..2700 (the AFDB single-model ceiling, so every record is one full-length F1 model). Accessions with no AFDB v6 model (HTTP 404) and documents whose residue count differs from the pinned UniProt length are excluded and counted in ingest_stats.json. residueNumber and confidenceCategory are validated but not emitted."
+missing_value_policy = "No missing values inside a profile: any non-numeric, non-finite, out-of-range or off-lattice score, numbering gap, array length mismatch or category inconsistency rejects the document (download refetches, then fails). 404 accessions are skipped, never imputed."
+conversion = "k = round(confidenceScore * 100) (exact; |score*100 - k| <= 1e-6 enforced; verify re-derives with Decimal), written as uint16 little-endian in residue order, one file per protein."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array"
+sample_geometry = "protein_residue_sequence_profile"
+sample_rank = 1
+sample_axes = ["residue"]
+natural_record_kind = "alphafold_db_f1_model_per_residue_plddt_profile"
+sample_count = 16739
+total_size_bytes = 46380606
+output_path = "samples/alphafold_db_v6_long_protein_plddt_centi_u16/alphafold_plddt_centi_u16/"

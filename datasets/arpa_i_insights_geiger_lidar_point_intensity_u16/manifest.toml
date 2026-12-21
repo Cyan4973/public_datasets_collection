@@ -1,0 +1,81 @@
+manifest_version = 1
+dataset_id = "arpa_i_insights_geiger_lidar_point_intensity_u16"
+name = "ARPA-I INSIGHTS Geiger-Mode Aerial LiDAR (USDOT ARPA-I / MIT Lincoln Laboratory, June 2025, Salt Lake City and Denver): Per-Point Return Intensity UInt16"
+description = "Native LAS uint16 Intensity of every point in 68 complete L3 COPC tiles (4 per sortie, all 17 sorties) of the ARPA-I INSIGHTS Geiger-mode (single-photon APD) airborne lidar collection, one little-endian uint16 array per tile in stored point order. The values sit on a discrete, non-power-of-two lattice (47, 94, 140, 186, ...; steps of 46 or 47) of up to about 250 levels."
+homepage = "https://registry.opendata.aws/arpa-i-insights/"
+measurement_type = "laser_range_return_intensity"
+instrument_line = "geiger_mode_apd_airborne_lidar_arpa_i_insights_2025"
+archive_collection = "AWS Open Data arpa-i-insights (s3://arpa-i-insights, us-west-2), lidar/v1"
+novelty_kind = "new_source"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/arpa-i-insights.yaml"
+citation = "Liu, J., Kuczynski, J., Gervin, R., McDaniel, E., Aldridge, J. (2026). INSIGHTS: a High-Density, Multi-Metropolitan-Scale Aerial LiDAR Dataset for Transportation Digital Twins. arXiv:2612.17098. ARPA-I INSIGHTS Dataset, MIT Lincoln Laboratory / U.S. DOT ARPA-I, https://registry.opendata.aws/arpa-i-insights/"
+notes = "AWS Open Data Registry entry arpa-i-insights.yaml: 'License: CC-BY-4.0'. Official documentation repository https://github.com/VolpeUSDOT/ARPA-I_INSIGHTS_Documentation README: '**License:** CC-BY-4.0 (data), MIT (code)' and 'Everything is public and requires no AWS credentials'. Attribution: cite the paper and dataset as above. The emitted arrays are one extracted field of the tiles."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official distribution in the public AWS Open Data bucket arpa-i-insights (anonymous HTTPS, not requester-pays), managed by MIT Lincoln Laboratory for the U.S. DOT ARPA-I INSIGHTS project."
+usage_notes = "Airborne lidar return intensities over freeway corridors and urban areas of Salt Lake City and Denver; no personal data. Only the per-point Intensity field is emitted; coordinates are not."
+
+[[origins]]
+id = "aws_arpa_i_insights"
+name = "ARPA-I INSIGHTS-LiDAR v1, tile-level COPC LAZ (Dissemination/L3_laz)"
+url = "https://arpa-i-insights.s3.us-west-2.amazonaws.com/index.html"
+type = "bucket"
+notes = "lidar/v1/data/<sortie>/Dissemination/L3_laz/: 82,429 COPC tiles, 861.0 GB, in 17 sorties (DRCOG, FrontRange, I15South, I25N, I25S2, I70A, I70BC, I70D-I, I80East, I80P1, I80P2, SLC). Twin uncompressed LAS 1.4 PDRF 3 tiles sit in L3_las/ and are not used. Object LastModified 2026-06-03..; listing taken 2026-12-21."
+
+[[resources]]
+id = "insights_l3_copc_tiles"
+origin = "aws_arpa_i_insights"
+url = "https://arpa-i-insights.s3.us-west-2.amazonaws.com/lidar/v1/data/"
+type = "file"
+version = "lidar/v1, S3 objects as listed 2026-12-21; pinned per tile in sources.tsv"
+access = "Direct anonymous HTTPS GET of the 68 exact keys listed in sources.tsv; resumable curl."
+size_bytes = 560203263
+sha256 = ""
+local_path = "downloads/arpa_i_insights_geiger_lidar_point_intensity_u16/tiles/"
+notes = "sources.tsv pins each tile's byte size, single-part S3 ETag (the content MD5, checked by download.sh via scripts/check_payload.py) and header point count; download.sh records the SHA-256 of every tile in downloads/<id>/download_plan.tsv. Selection: scripts/select_tiles.py (4 tiles per sortie among the 6-10 MB tiles, evenly spaced in key order). Vetting: scripts/probe_decode.py (range-request decode of 5 chunks per tile; 68/68 OK, no replacements; report in probe.tsv)."
+
+[local_paths]
+downloads = "downloads/arpa_i_insights_geiger_lidar_point_intensity_u16/"
+filtered = "filtered/arpa_i_insights_geiger_lidar_point_intensity_u16/"
+index = "index/arpa_i_insights_geiger_lidar_point_intensity_u16/"
+samples = "samples/arpa_i_insights_geiger_lidar_point_intensity_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/arpa_i_insights_geiger_lidar_point_intensity_u16/samples.jsonl"
+summary = "Download 68 pinned INSIGHTS L3 COPC tiles (4 per sortie), decode every LASzip chunk with tools/laz/laszip.py, and copy each PDRF-7 record's Intensity (bytes 12-13) unchanged into one little-endian uint16 array per tile."
+deterministic_notes = "discover.sh resolved the tile list from the 2026-12-21 S3 listing. sources.tsv pins, per tile: sortie, key, size, ETag, LastModified, URL and header point count. download.sh checks size, ETag (MD5), the LAS 1.4 / PDRF 7 / 36-byte layout, the COPC and LASzip VLRs and the point count, and records SHA-256. build.sh is local-only and multiprocess (JOBS env, default min(16, cpus)). It checks the decoded point count, the 15 points-by-return counts and the X/Y/Z bounds against each header. It rejects tiles with < 40 distinct values, a value above 50%, or a value off the empirical intensity lattice (scripts/lattice.py). It preserves stored point order and values and writes ingest_stats.json. verify.sh re-decodes every tile and re-extracts Intensity through a different code path (struct per record). It byte-compares every sample and re-checks the lattice, the index fields, sha256/min/max, stray files, floors, the cap and the manifest totals."
+
+[[series]]
+id = "insights_geiger_intensity_u16"
+description = "LAS Intensity of every point of one INSIGHTS L3 dissemination tile, in stored COPC order."
+semantic_meaning = "Per-point return intensity of a Geiger-mode (single-photon avalanche photodiode array) airborne lidar, as written by the producer into the LAS Intensity field. The values are discrete levels: 47, 94, 140, 186, 233, ... Consecutive levels are 46 or 47 apart (mean step about 46.37), and some levels appear as two adjacent integers (325/326, 464/465, ...). Up to about 250 levels occur. Their physical meaning is presumably a scaled photon-detection count from coincidence processing, but the public documentation does not state it."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "LAS 1.4 point data record format 7 stores Intensity as an unsigned 16-bit little-endian integer at record offset 12. The bytes are copied unchanged. The lattice scaling is the producer's; this recipe applies no remap or rescale. Per-tile maxima are 3,200..11,961 in the full build, so the high byte is used. The information content is low: 79-289 distinct values per tile in the full build, i.e. roughly 6-8 bits. This is the producer's native u16 field, not a local widening. Every other per-point field is constant in these tiles: return byte 0x11, classification 0, flags, user data, scan angle and point source id 0, GPS time 0.0 and RGB 0. None of them is emitted."
+source_resources = ["insights_l3_copc_tiles"]
+source_format = "COPC LAZ (LAS 1.4 point data record format 7, LASzip compressor 3, PDAL writer)"
+source_field = "Intensity"
+filtered_input_path = "filtered/arpa_i_insights_geiger_lidar_point_intensity_u16/ingest_stats.json"
+filtering = "All point records of the 68 pinned tiles; no class, return, flag or value filtering. Only the INSIGHTS-LiDAR product is used (no GIS or manual label products). Every field other than Intensity is not emitted."
+missing_value_policy = "Intensity is a required PDRF-7 field and no sentinel exists. Every point is emitted. Any of these fails the build, and no tile is skipped: a decode error, a point-count, points-by-return or bounds mismatch, or an off-lattice value."
+conversion = "laszip.iter_chunks decodes each tile's chunks into 36-byte LAS records. Bytes 12 and 13 of every record are concatenated in stored order into a raw little-endian uint16 array, one .bin per tile named <sortie>__<tile>.bin."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 LAS intensity array"
+sample_geometry = "las_point_attribute_stream"
+sample_rank = 1
+sample_axes = ["point"]
+natural_record_kind = "copc_lidar_tile"
+sample_count = 68
+total_size_bytes = 182901568
+output_path = "samples/arpa_i_insights_geiger_lidar_point_intensity_u16/insights_geiger_intensity_u16/"

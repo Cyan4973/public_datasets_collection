@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "smhi_lightning_archive_stroke_time_ns_u64"
+name = "SMHI Lightning Archive (Swedish lightning location system, TLP processor): Per-Stroke Discharge Time in UTC Nanoseconds since 1970, Published Row Order, One UTC Day per Sample, 256-ns-Lattice Era 2021-03-01..2026-11-30, UInt64"
+description = "Time of every located lightning return stroke in the SMHI open-data lightning archive (Blixtdata, UALF fields year..seconds + nanoseconds) recombined exactly into uint64 nanoseconds since the Unix epoch, one sample per UTC day with at least 1,000 strokes, in published file order, restricted to the era in which the nanoseconds field sits on an exact 256 ns lattice (first such day with data 2021-03-01; the archive's last 1-ns-resolution day with data is 2021-01-31, and February 2021 is empty)."
+homepage = "https://opendata.smhi.se/lightning/archive"
+
+[license]
+name = "Creative Commons Attribution 4.0 (Creative Commons Erkännande 4.0 SE)"
+spdx = "CC-BY-4.0"
+url = "https://www.smhi.se/data/om-smhis-data/villkor-for-anvandning"
+citation = "Swedish Meteorological and Hydrological Institute (SMHI), Blixtdata (lightning archive) open data, https://opendata-download-lightning.smhi.se/api/version/latest, days 2021-03-01..2026-11-30, accessed 2026-12. Licensed under CC BY 4.0 (Erkännande 4.0 SE)."
+notes = "SMHI terms page (updated 2026-06-15): 'Med våra öppna data följer licensvillkoren Creative commons Erkännande 4.0 SE. Licensvillkoren innebär att du har tillstånd att kopiera och distribuera våra öppna data samt skapa bearbetningar. Detta är tillåtet även för kommersiella ändamål. Du ska ange SMHI som källa och även ange om du har ändrat i licensmaterialet.' The dataset's ISO 19139 record (https://opendata-catalog.smhi.se/md/976ce831-f136-4ace-9b2e-826f1bce9625) states: 'I och med att du laddar ned data så accepterar du följande licensvillkor, https://www.smhi.se/data/om-smhis-data/villkor-for-anvandning. Ange om möjligt SMHI som källa.' Attribution: name SMHI as the source and state that the material was changed (column extraction and integer recombination; see README 'Modification notice')."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official SMHI open-data lightning download service (opendata-download-lightning.smhi.se), anonymous HTTPS, no mirrors."
+usage_notes = "Physical event times of atmospheric electrical discharges located by a national sensor network; no personal content. Keep the SMHI attribution."
+
+[[origins]]
+id = "smhi_lightning_api"
+name = "SMHI Open Data lightning archive download API (version latest)"
+url = "https://opendata-download-lightning.smhi.se/api/version/latest.json"
+type = "api"
+version = "version 'latest', walked 2026-12"
+notes = "Hierarchical JSON listings year -> month -> day; each day resource links data.csv/.json/.xml. Every calendar day is listed, including header-only days."
+
+[[resources]]
+id = "listings"
+origin = "smhi_lightning_api"
+url = "https://opendata-download-lightning.smhi.se/api/version/latest/year/<Y>.json and .../year/<Y>/month/<M>.json"
+type = "api_query_result"
+version = "Fetched at download time"
+access = "Direct anonymous HTTPS GET"
+size_bytes = 1244513
+sha256 = ""
+local_path = "downloads/smhi_lightning_archive_stroke_time_ns_u64/listings/"
+notes = "Small JSON listings (6 year + 69 month documents) walked by download.sh; every calendar day in 2021-03-01..2026-11-30 must be listed, giving days.txt (2,101 days)."
+
+[[resources]]
+id = "day_csv"
+origin = "smhi_lightning_api"
+url = "https://opendata-download-lightning.smhi.se/api/version/latest/year/<Y>/month/<M>/day/<D>/data.csv"
+type = "api_query_result"
+version = "2,101 UTC days 2021-03-01..2026-11-30 (inclusive)"
+access = "Direct anonymous HTTPS GET, sequential, 0.3 s apart, curl retries + stall bound, gzip transfer encoding"
+size_bytes = 288702267
+sha256 = ""
+local_path = "downloads/smhi_lightning_archive_stroke_time_ns_u64/<Y>/<Y-M-D>.csv"
+notes = "UALF semicolon CSV, 25 columns, LF line endings, header 'version;year;month;day;hours;minutes;seconds;nanoseconds;lat;lon;peakCurrent;...;timingIndicator'; header-only on stroke-free days. Per-file rows, bytes and sha256 are recorded in downloads/<id>/download_inventory.tsv and checked by verify. size_bytes is the realized total of the 2,101 day files from the 2026-12-21 download run (3,015,393 stroke rows); per-file sha256 values live in the inventory because the resource is 2,101 files."
+
+[local_paths]
+downloads = "downloads/smhi_lightning_archive_stroke_time_ns_u64/"
+filtered = "filtered/smhi_lightning_archive_stroke_time_ns_u64/"
+index = "index/smhi_lightning_archive_stroke_time_ns_u64/"
+samples = "samples/smhi_lightning_archive_stroke_time_ns_u64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/smhi_lightning_archive_stroke_time_ns_u64/samples.jsonl"
+summary = "Walk the SMHI lightning archive year/month listings, fetch every day file 2021-03-01..2026-11-30, compute timegm(year..seconds)*10**9 + nanoseconds per stroke row in published order (exact integers), and write one raw little-endian uint64 sample per UTC day with >= 1,000 strokes."
+deterministic_notes = "Era pin: the SMHI ISO record documents the LP2000 -> TLP processor change on 2014-06-18 06:59:59 UTC (not comparable across it). Within TLP, the nanoseconds field changed from full 1 ns resolution to an exact 256 ns lattice: scanning every day 2020-10-01..2021-05-31 (author probe 2026-12-21), all days with data through 2021-01-31 have 0-2% multiples of 256 (e.g. 2021-01-22: 0 of 71), February 2021 has no strokes, and every day from 2021-03-01 on has 100% multiples of 256 (2021-05-13: 10,455 of 10,455). START_DATE = 2021-03-01; END_DATE = 2026-11-30 (last complete month at authoring). Selection: every calendar day in range; days with < 1,000 strokes (including header-only days) are skipped and listed in filtered/<id>/build_stats.json; a day with any value off the 256-ns lattice would be excluded whole and listed (never expected). Rows are kept in published order (files are only approximately time-sorted; e.g. 2021-05-13 has 2,721 order inversions in 10,455 rows), no sorting, deduplication (identical timestamps occur and are kept) or delta coding. Leap seconds: none exist in the era (last one 2016-12-31); a seconds=60 row is fatal in download, build and verify. Samples are named <YYYY-MM-DD>.bin. Index rows add utc_date, source_file, min, max, distinct_values, order_inversions, sha256. verify.sh is a separate implementation (byte parsing, Hinnant days-from-civil arithmetic, struct packing) that checks byte equality, every index field, the skip/exclusion lists, the download inventory (rows, bytes, sha256), ns lattice (value % 256 == 0, equivalent to nanoseconds % 256 == 0 because 10**9 is a multiple of 512), day bounds, manifest totals, floors and degeneracy (>= 50% distinct values, non-constant)."
+
+[[series]]
+id = "stroke_time_ns_u64"
+description = "Discharge time of every lightning return stroke located by the Swedish lightning location system during one UTC day, in published file order."
+semantic_meaning = "Absolute UTC time of a located lightning stroke (cloud-to-ground or cloud discharge as classified by the TLP processor) in nanoseconds since 1970-01-01, from the UALF time fields. Strokes cluster on three scales: tens of microseconds to milliseconds between strokes of one flash, seconds within a storm, hours between storms; values are about 1.614e18..1.796e18 with the low 8 bits always zero (256 ns lattice of the TLP time stamps in this era)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "UALF publishes the stroke time as exact integer calendar fields plus an integer nanoseconds field; recombining them into a single nanosecond epoch count is lossless integer arithmetic (the TLP processor's native representation is an epoch time stamp). No offset subtraction, sorting or delta coding."
+source_resources = ["day_csv"]
+source_format = "SMHI Blixtdata UALF semicolon-separated CSV (25 columns, version 0)"
+source_field = "columns year, month, day, hours, minutes, seconds, nanoseconds combined as timegm(year, month, day, hours, minutes, seconds) * 10**9 + nanoseconds"
+filtered_input_path = "filtered/smhi_lightning_archive_stroke_time_ns_u64/build_stats.json"
+filtering = "Every stroke row of each day with >= 1,000 strokes in 2021-03-01..2026-11-30, in file order. Days below 1,000 strokes are skipped and listed. lat, lon, peakCurrent, ellipse and sensor fields are not emitted (low-precision decimals or small integers, not 64-bit material)."
+missing_value_policy = "The time fields carry no sentinel. A non-integer time field, an out-of-range field (hours > 23, minutes > 59, seconds > 59, nanoseconds >= 1e9), a seconds = 60 leap-second row, a row date different from the file date, a wrong field count or UALF version != 0 is fatal in download, build and verify. Nothing is interpolated or dropped within a kept day."
+conversion = "value = calendar.timegm((year, month, day, hours, minutes, seconds, 0, 0, 0)) * 1_000_000_000 + nanoseconds in Python ints, written as array('Q') little-endian (verify: struct '<Q'). One sample per UTC day, shape [strokes]."
+numeric_kind = "uint"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint64 array"
+sample_geometry = "variable_length_event_timestamps_1d"
+sample_rank = 1
+sample_axes = ["stroke"]
+natural_record_kind = "smhi_lightning_archive_utc_day_file"
+sample_count = 328
+total_size_bytes = 23427216
+output_path = "samples/smhi_lightning_archive_stroke_time_ns_u64/stroke_time_ns_u64/"

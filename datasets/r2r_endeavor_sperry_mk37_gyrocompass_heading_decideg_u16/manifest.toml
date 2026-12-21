@@ -1,0 +1,80 @@
+manifest_version = 1
+dataset_id = "r2r_endeavor_sperry_mk37_gyrocompass_heading_decideg_u16"
+name = "R2R R/V Endeavor Sperry MK-37 Gyrocompass True Heading, NMEA HDT 0.1-Degree Codes (uint16)"
+description = "Native ~12 Hz true heading of gyrocompass #1 (Sperry MK-37) of R/V Endeavor, logged as NMEA $HEHDT sentences by the NOAA SCS logger, stored as exact 0.1-degree integer codes (0..3599) in little-endian uint16, one sample per SCS log file, from 15 public-domain R2R cruise filesets (2017-2024)."
+homepage = "https://www.rvdata.us/"
+
+[license]
+name = "Creative Commons Public Domain Mark 1.0"
+spdx = "LicenseRef-PDM-1.0"
+url = "https://creativecommons.org/publicdomain/mark/1.0/"
+citation = "Rolling Deck to Repository (R2R) Program. Gyrocompass (Sperry MK-37) data as collected during R/V Endeavor cruises EN599-EN726, doi:10.7284/<fileset_id> (one DOI per fileset; see sources.tsv)."
+notes = "The license is declared per fileset in each BagIt bag's bag-info.txt. All 15 pinned bags read 'R2R-License: Creative Commons - Public Domain Mark 1.0'. Older Endeavor gyro bags (e.g. EN551, 2015) declare CC BY-NC-SA 3.0 US and are not used. download.sh re-reads bag-info.txt with a 64 KB range GET before each fetch and again after the download, and fails on any license other than PDM 1.0 or CC0 1.0. R2R asks users to cite the fileset DOI."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official R2R BagIt fileset tarballs served from service.rvdata.us (HTTP 303 to the R2R Globus HTTPS endpoint). Ship navigation instrument telemetry only. bag-info.txt contact names are not emitted."
+usage_notes = "Only the heading field of the $HEHDT sentences is emitted."
+
+[[origins]]
+id = "r2r"
+name = "Rolling Deck to Repository (R2R)"
+url = "https://service.rvdata.us/api/fileset/?device_type=gyro"
+type = "data_portal"
+notes = "R2R fileset API listing (4,053 gyro filesets on 2026-12-21; 520 R/V Endeavor 'Sperry MK-37' raw filesets in format 100167, two per cruise: Gyro1 and Gyro2), used to resolve the selection. See discover.sh."
+
+[[resources]]
+id = "endeavor_gyro1_bags"
+origin = "r2r"
+url = "https://service.rvdata.us/data/cruise/<cruise_id>/fileset/<fileset_id>"
+type = "archive"
+version = "15 bags pinned 2026-12-21 (sources.tsv: Content-Length; files.tsv: 121 payload members with size and md5 from each bag's file-info.txt)"
+access = "Anonymous HTTPS; each URL 303-redirects to https://g-1e773d.99817a.0ec8.data.globus.org/<cruise>/<cruise>_<fileset>_gyrocompass.tar.gz"
+size_bytes = 515269806
+sha256 = ""
+local_path = "downloads/r2r_endeavor_sperry_mk37_gyrocompass_heading_decideg_u16/bags/"
+notes = "Selection: the Gyro1 bag of 15 hand-pinned Endeavor cruises, one to three per year from 2017 to 2024 (EN599, EN613, EN619, EN637, EN643, EN650, EN659, EN662, EN664, EN675, EN682, EN696, EN703, EN707, EN726). These are mostly transits between ports, plus one Gulf of Maine survey (EN707), with 0-2 logged days outside the depart..arrive dates per bag. The Gyro2 bag of each cruise (a second MK-37 on the same ship) is a sibling stream and is not collected. R2R publishes no tarball sha256, so integrity rests on the exact Content-Length plus the md5 of every payload member and every tag file (BagIt manifests)."
+
+[local_paths]
+downloads = "downloads/r2r_endeavor_sperry_mk37_gyrocompass_heading_decideg_u16/"
+filtered = "filtered/r2r_endeavor_sperry_mk37_gyrocompass_heading_decideg_u16/"
+index = "index/r2r_endeavor_sperry_mk37_gyrocompass_heading_decideg_u16/"
+samples = "samples/r2r_endeavor_sperry_mk37_gyrocompass_heading_decideg_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/r2r_endeavor_sperry_mk37_gyrocompass_heading_decideg_u16/samples.jsonl"
+summary = "Fetch 15 pinned public-domain R2R BagIt bags and stream each tar.gz without extracting it. Parse every Gyro1-HDT SCS log, keeping $HEHDT lines with a valid NMEA checksum and exactly one decimal, and emit heading x 10 as one little-endian uint16 array per log file."
+deterministic_notes = "Bags are processed in sources.tsv order and members in tar order. Values stay in file (time) order, with no resampling, gap filling or de-duplication. Duplicate and backward timestamps are kept as recorded and counted. Rejected lines are counted per category in filtered/.../file_decisions.tsv: malformed, other sentence, bad checksum, decimals other than one, or above 360.0. A printed 360.0 is stored as 0 and counted. Whole files are dropped, never clipped, when they have fewer than 1,000 valid values, more than 1% rejected non-empty lines, or a constant heading. verify.sh re-derives every sample with an independent regex-free parser and checks bytes, index, manifest totals, floors, degeneracy and duplicates."
+
+[[series]]
+id = "gyro1_true_heading_decideg_u16"
+description = "Sperry MK-37 gyrocompass #1 true heading in tenths of a degree, one NOAA SCS log file per sample."
+semantic_meaning = "True heading of R/V Endeavor from its gyrocompass, logged at about 12 Hz. Underway legs hold a slowly drifting plateau with wave-induced yaw jitter of a few tenths of a degree. Turns and station manoeuvres give ramps and steps. A heading near north wraps between 0 and 3599. In port the heading holds within a few codes of the berth direction."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The logger prints the heading with exactly one decimal (e.g. '157.9'), so heading x 10 is the exact native 0.1-degree code, 0..3599, which uint16 holds without loss. The only remap is a printed '360.0', which is stored as 0, the same direction on the circle."
+source_resources = ["endeavor_gyro1_bags"]
+source_format = "R2R format 100167 'NOAA SCS NMEA0183 HDT' daily ASCII log (data/Gyro1-HDT_YYYYMMDD-hhmmss.Raw inside the BagIt tar.gz), lines 'MM/DD/YYYY,hh:mm:ss.sss,$HEHDT,157.9,T*25'"
+source_field = "$HEHDT field 1 (heading, degrees true, one decimal)"
+filtered_input_path = "filtered/r2r_endeavor_sperry_mk37_gyrocompass_heading_decideg_u16/"
+filtering = "All 121 pinned Gyro1-HDT log files are parsed. Lines are kept only when they have the SCS date,time prefix, the $HEHDT talker and sentence, a matching NMEA XOR checksum, a 1-3 digit heading with exactly one decimal, the 'T' flag, and a value of at most 360.0. Whole files are dropped for fewer than 1,000 valid values (short logger-restart fragments), more than 1% rejected lines, or a constant heading."
+missing_value_policy = "No imputation or resampling: logging gaps stay as gaps. Rejected lines inside a kept file (at most 1%) are dropped and counted per category in filtered/.../file_decisions.tsv. Duplicate timestamps (frequent in 2023 logs) and any backward steps are kept in file order and counted."
+conversion = "int(whole)*10 + int(decimal) -> uint16 (3600 -> 0), little-endian, in file order. There is one sample file per SCS log file, named <cruise>_<YYYYMMDD-hhmmss>.u16."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array"
+sample_geometry = "time_series_1d"
+sample_rank = 1
+sample_axes = ["log_record_time_about_12hz"]
+natural_record_kind = "noaa_scs_daily_gyro_hdt_log_file"
+sample_count = 119
+total_size_bytes = 228143722
+output_path = "samples/r2r_endeavor_sperry_mk37_gyrocompass_heading_decideg_u16/gyro1_true_heading_decideg_u16/"
+measurement_type = "vessel_gyrocompass_heading"
+instrument_line = "Sperry MK-37 marine gyrocompass via NOAA SCS NMEA0183 HDT logger (R/V Endeavor)"
+archive_collection = "service.rvdata.us R2R gyrocompass filesets"

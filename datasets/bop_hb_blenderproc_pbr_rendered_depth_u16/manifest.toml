@@ -1,0 +1,81 @@
+manifest_version = 1
+dataset_id = "bop_hb_blenderproc_pbr_rendered_depth_u16"
+name = "BOP HomebrewedDB PBR-BlenderProc4BOP Rendered Depth Frames (train_pbr, UInt16, 0.1 mm)"
+description = "400 native uint16 depth maps (640x480, 0.1 mm per code) rendered by the BlenderProc4BOP physically-based renderer for the BOP Challenge HomebrewedDB (HB) synthetic training set: 8 evenly spaced frames (ids 0,125,...,875 of 0..999) from each of the 50 train_pbr scenes, where the 33 HB object models are physically dropped into a textured room box. Noise-free z-buffer depth with exact planar ramps, sharp occlusion edges and no sensor holes."
+homepage = "https://bop.felk.cvut.cz/datasets/"
+measurement_type = "rendered_gbuffer"
+instrument_line = "blenderproc4bop_pbr_path_tracer_bop2020_hb_objects"
+archive_collection = "Hugging Face bop-benchmark/hb (BOP benchmark), hb_train_pbr.zip"
+novelty_kind = "new_quantity"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "R. Kaskman, S. Zakharov, I. Shugurov, S. Ilic. HomebrewedDB: RGB-D Dataset for 6D Pose Estimation of 3D Objects. ICCV Workshops 2019. PBR training images: M. Denninger et al., BlenderProc (BlenderProc4BOP), and T. Hodan et al., BOP Challenge 2020 on 6D Object Localization, ECCVW 2020."
+notes = "BOP datasets page (https://bop.felk.cvut.cz/datasets/, fetched 2026-12-21), HB entry: 'Kaskman et al.: HomebrewedDB: RGB-D Dataset for 6D Pose Estimation of 3D Objects, ICCVW 2019, ... license: CC0 1.0 Universal', with 'PBR-BlenderProc4BOP training images' (hb_train_pbr.zip) listed among that entry's downloads. The Hugging Face dataset card bop-benchmark/hb (revision 985ebaef7b1bd4bffb2039f18dd81faa647fd060) declares 'license: cc0-1.0'. The BOP site has no separate license statement for PBR renders; they are distributed under the HB entry."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official BOP benchmark distribution on Hugging Face (bop-benchmark/hb), linked from the BOP datasets page; anonymous HTTPS with byte-range support via the HF resolve redirect to the HF CDN. Synthetic renders of toy, household and industrial objects in a room box; no people."
+usage_notes = "Depth only. RGB, masks, mask_visib, scene_gt*.json and the real Primesense/Kinect splits are not collected."
+
+[[origins]]
+id = "hf_bop_hb"
+name = "BOP benchmark HomebrewedDB on Hugging Face"
+url = "https://huggingface.co/datasets/bop-benchmark/hb"
+type = "repository"
+notes = "Pinned revision 985ebaef7b1bd4bffb2039f18dd81faa647fd060. hb_train_pbr.zip holds train_pbr/<scene 000000..000049>/{scene_camera.json, scene_gt.json, scene_gt_info.json, rgb/, depth/, mask/, mask_visib/}; 1000 frames per scene."
+
+[[resources]]
+id = "train_pbr_members"
+origin = "hf_bop_hb"
+url = "https://huggingface.co/datasets/bop-benchmark/hb/resolve/985ebaef7b1bd4bffb2039f18dd81faa647fd060/hb_train_pbr.zip"
+type = "file"
+version = "HF revision 985ebaef7b1bd4bffb2039f18dd81faa647fd060; zip 23,738,651,296 bytes, LFS sha256 f51a0479a341052af8db036cbba99842a5832762fd825db841a2ce0f821b29bd; ZIP64 central directory 204,950,686 bytes at offset 23,533,700,512, 2,082,301 entries"
+access = "HTTP byte-range GET of 450 individual zip members only (50 train_pbr/<scene>/scene_camera.json + 400 train_pbr/<scene>/depth/<frame>.png). download.sh requires HTTP 206, an exact Content-Range whose total equals the pinned zip size, and X-Linked-ETag equal to the pinned LFS sha256; it re-reads each local file header (name, method 8, sizes; local name/extra lengths re-read), inflates raw deflate, and checks uncompressed size and CRC32 against the pinned central-directory entry."
+size_bytes = 131284111
+sha256 = ""
+local_path = "downloads/bop_hb_blenderproc_pbr_rendered_depth_u16/"
+notes = "131,284,111 bytes of member ranges are transferred (stored inflated: 138,964,841 bytes). Integrity is pinned by CRC32 + sizes from the zip's central directory (scripts/members.tsv, re-derivable with discover.sh, which reads the EOCD64 tail and ~13 MB of targeted central-directory slices), not by per-member SHA-256. Stored locally as the original member paths train_pbr/<scene>/depth/<frame>.png and train_pbr/<scene>/scene_camera.json."
+
+[local_paths]
+downloads = "downloads/bop_hb_blenderproc_pbr_rendered_depth_u16/"
+filtered = "filtered/bop_hb_blenderproc_pbr_rendered_depth_u16/"
+index = "index/bop_hb_blenderproc_pbr_rendered_depth_u16/"
+samples = "samples/bop_hb_blenderproc_pbr_rendered_depth_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/bop_hb_blenderproc_pbr_rendered_depth_u16/samples.jsonl"
+summary = "Range-fetch 8 evenly spaced depth PNG members and the scene_camera.json of each of the 50 HB train_pbr scenes from the pinned 23.7 GB ZIP64 archive, strictly decode each 16-bit grayscale PNG with a pure-stdlib decoder, and emit one raw little-endian uint16 640x480 frame per render."
+deterministic_notes = "Selection: all 50 train_pbr scenes; per scene, frame ids sorted from scene_camera.json (0..999 in every scene) and frames ids[(k*1000)//8] for k=0..7, i.e. 0,125,250,375,500,625,750,875; 400 frames. No content-based filtering (65535 far-clip frames are kept). scene_camera.json must give depth_scale 0.1 and a 9-element cam_K for every selected frame (all 50 files are byte-identical). Every PNG must be 640x480, bit depth 16, colour type 0, compression/filter method 0, non-interlaced, with valid chunk CRCs, contiguous IDAT, a complete zlib stream and filter types 0-4 only. Per-frame gates in build.sh and verify.sh: non-constant, >= 64 distinct values, zero fraction <= 0.05, smallest value strictly inside (0, 65535) >= 100. Series gates: no single value >= 80% of all values, >= 1000 distinct values; series 65535 and 0 fractions reported. Frames are written in table order (scene, frame); file names encode scene, frame and shape. Floors: 400 samples x 307,200 values (median 307,200 >= 1,000)."
+
+[[series]]
+id = "pbr_rendered_depth_u16"
+description = "BlenderProc4BOP rendered depth map of a synthetic HB object scene, 640x480."
+semantic_meaning = "Per-pixel depth (distance along the optical axis, BOP convention) of a physically-based synthetic render of HomebrewedDB object models inside a textured room box, in units of 0.1 mm (scene_camera.json depth_scale 0.1: millimetres = value x 0.1). 65535 is the encoder's saturation value for surfaces beyond 6.5535 m (or no surface); 0 is not expected (renders have no holes) but would be kept as stored."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source PNG natively stores these uint16 codes; decoding reverses only zlib, PNG row filters and big-endian byte order. Values are not rescaled, clipped or remapped (65535 far-clip codes are kept)."
+source_resources = ["train_pbr_members"]
+source_format = "PNG, bit depth 16, colour type 0 (grayscale), non-interlaced, member train_pbr/<scene>/depth/<frame>.png of hb_train_pbr.zip"
+source_field = "Decoded 16-bit grayscale sample plane of the rendered depth image (depth in 0.1 mm per scene_camera.json depth_scale)"
+filtered_input_path = "filtered/bop_hb_blenderproc_pbr_rendered_depth_u16/ingest_stats.json"
+filtering = "train_pbr split only, all 50 scenes, frames 0,125,...,875 (8 per scene). All pixels of each selected frame are kept. RGB, masks, GT JSON and the other 992 frames per scene are not taken."
+missing_value_policy = "There is no missing-value sentinel to remove: 65535 (beyond far clip) and any 0 are preserved in place and counted per frame (far_clip_fraction, zero_fraction in samples.jsonl) and per series (ingest_stats.json, verify log). Any range/ETag/CRC/size mismatch, malformed or non-conforming PNG, depth_scale other than 0.1, constant frame, zero fraction > 0.05, or a series where one value fills >= 80% is fatal in build.sh and verify.sh; nothing is dropped or imputed."
+conversion = "Inflate concatenated IDAT, reverse per-row PNG filters (None/Sub/Up/Average/Paeth, bpp 2), swap 16-bit big-endian samples to little-endian, and write the 480x640 raster row-major as raw uint16 LE; one file per frame named scene<SSSSSS>_frame<FFFFFF>_h480_w640_u16le.bin."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 depth raster"
+sample_geometry = "2d_raster"
+sample_rank = 2
+sample_axes = ["y", "x"]
+natural_record_kind = "rendered_depth_frame"
+sample_count = 400
+total_size_bytes = 245760000
+output_path = "samples/bop_hb_blenderproc_pbr_rendered_depth_u16/pbr_rendered_depth_u16/"

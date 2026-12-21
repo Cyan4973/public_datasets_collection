@@ -1,0 +1,99 @@
+manifest_version = 1
+dataset_id = "openneuro_ds000221_siemens_gre_fieldmap_phasediff_i16"
+name = "MPI-Leipzig Mind-Brain-Body (OpenNeuro ds000221) Siemens GRE Field-Map Phase-Difference Int16"
+description = "617 distinct homogeneous Siemens Verio 3T dual-echo GRE B0 field-map phase-difference volumes (BIDS acq-GEfmap phasediff, 88x88x64) from the CC0 OpenNeuro ds000221 study (618 selected runs, one byte-identical cross-subject duplicate removed), emitted as the native stored 12-bit wrapped-phase int16 codes, one field-map run per sample."
+homepage = "https://openneuro.org/datasets/ds000221"
+
+[license]
+name = "Creative Commons CC0 1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "Babayan A. et al. (2019) A mind-brain-body dataset of MRI, EEG, cognition, emotion, and peripheral physiology in young and old adults. Scientific Data 6:180308. OpenNeuro ds000221, DOI 10.18112/openneuro.ds000221.v1.0.0."
+notes = "The official BIDS dataset_description.json (downloaded and checked by download.sh) declares \"License\": \"CC0\" and asks to acknowledge OpenfMRI/OpenNeuro accession ds000221."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Public, deidentified research MRI released by the study authors through OpenNeuro's anonymous S3 bucket. Field-map phase volumes at 2.3 mm carry no facial-surface detail of note; no participant tables, demographics or free text are retained."
+usage_notes = "Only the GRE field-map phase-difference voxel arrays and technical acquisition metadata are kept."
+
+[[origins]]
+id = "openneuro_ds000221"
+name = "OpenNeuro ds000221 MPI-Leipzig_Mind-Brain-Body (S3 bucket openneuro.org)"
+url = "https://s3.amazonaws.com/openneuro.org/ds000221/"
+type = "bucket"
+version = "1.0.0 (S3 objects LastModified 2024-10-18)"
+notes = "Anonymous public S3 ListObjectsV2 and GET; no credentials, not requester-pays."
+
+[[resources]]
+id = "dataset_description"
+origin = "openneuro_ds000221"
+url = "https://s3.amazonaws.com/openneuro.org/ds000221/dataset_description.json"
+type = "file"
+version = "1.0.0"
+access = "Direct public download; download.sh requires License=CC0, the pinned DOI and dataset name."
+local_path = "downloads/openneuro_ds000221_siemens_gre_fieldmap_phasediff_i16/dataset_description.json"
+
+[[resources]]
+id = "phasediff_volumes"
+origin = "openneuro_ds000221"
+url = "https://s3.amazonaws.com/openneuro.org/ds000221/"
+type = "file"
+version = "1.0.0"
+access = "618 exact public objects sub-*/ses-*/fmap/*_acq-GEfmap_run-*_phasediff.nii.gz, pinned by key, byte size and MD5 (S3 single-part ETag) in selection.tsv."
+size_bytes = 488210637
+local_path = "downloads/openneuro_ds000221_siemens_gre_fieldmap_phasediff_i16/volumes/"
+notes = "The full listing has 620 phasediff keys over 317 subjects (489,577,001 bytes); two are excluded in excluded.tsv (one mislabeled magnitude image, one run with a different phase-encoding direction). 316 subjects remain."
+
+[[resources]]
+id = "phasediff_sidecars"
+origin = "openneuro_ds000221"
+url = "https://s3.amazonaws.com/openneuro.org/ds000221/"
+type = "file"
+version = "1.0.0"
+access = "The 618 matching *_phasediff.json BIDS sidecars, pinned by key, size and MD5 in selection.tsv."
+size_bytes = 460927
+local_path = "downloads/openneuro_ds000221_siemens_gre_fieldmap_phasediff_i16/sidecars/"
+notes = "Used only to assert Siemens/Verio, 3 T, EchoTime1 0.00519 s, EchoTime2 0.00765 s, PhaseEncodingDirection i-, ImageType phase (P)."
+
+[local_paths]
+downloads = "downloads/openneuro_ds000221_siemens_gre_fieldmap_phasediff_i16/"
+filtered = "filtered/openneuro_ds000221_siemens_gre_fieldmap_phasediff_i16/"
+index = "index/openneuro_ds000221_siemens_gre_fieldmap_phasediff_i16/"
+samples = "samples/openneuro_ds000221_siemens_gre_fieldmap_phasediff_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/openneuro_ds000221_siemens_gre_fieldmap_phasediff_i16/samples.jsonl"
+summary = "Fetch 618 pinned CC0 GRE field-map phasediff NIfTI-1 volumes, validate header identity, and emit each volume's stored int16 voxel codes unchanged as one little-endian sample."
+deterministic_notes = "selection.tsv was produced by discover.sh (paginated anonymous ListObjectsV2 of ds000221/sub-, 14,710 keys, 15 pages). Every volume must have sizeof_hdr 348 (byte order detected from it; big-endian would be byte-swapped), magic n+1, dim 3x88x88x64, datatype 4 / bitpix 16, vox_offset 352 read from the header, no extension, scl_slope 2, scl_inter -4096, pixdim 2.2955x2.2955x2.3 mm, exactly 991,232 voxel bytes, stored codes within 0..4094 and non-constant; deviating files fail the recipe instead of being mixed in. Samples follow selection.tsv key order; identical voxel payloads (sha256) are emitted once and recorded in filtered/.../ingest_stats.json. verify.sh re-extracts every source volume with an independent parser and compares bytes exactly."
+
+[[series]]
+id = "gre_fieldmap_phasediff_i16"
+description = "Stored 12-bit wrapped B0 phase-difference codes of one Siemens dual-echo GRE field-map run."
+semantic_meaning = "Per-voxel wrapped phase difference between two gradient echoes (TE 5.19 ms and 7.65 ms) of a Siemens Verio 3T GRE field map, proportional to the local B0 off-resonance. Stored code c maps to Siemens phase units 2*c - 4096 (i.e. linearly to -pi..+pi). Inside the head it is a smooth field with 2-pi wrap discontinuities; outside the head (about 60% of voxels) it is near-uniform random phase noise, kept as genuine source material."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source NIfTI declares signed int16 (datatype 4, bitpix 16) little-endian storage with scl_slope 2 and scl_inter -4096. The stored codes are copied unchanged; the slope and intercept are recorded per sample in the index and are not applied. Codes occupy 12 bits (0..4094) of the int16 container, which is the scanner's native storage."
+source_resources = ["phasediff_volumes", "phasediff_sidecars"]
+source_format = "NIfTI-1 single-file (.nii.gz), BIDS fmap phasediff"
+source_field = "3D phase-difference image voxel array (stored int16 codes)"
+filtered_input_path = "filtered/openneuro_ds000221_siemens_gre_fieldmap_phasediff_i16/ingest_stats.json"
+filtering = "Keep every acq-GEfmap phasediff run in ds000221 except the two listed in excluded.tsv: sub-010138 ses-02 run-01 (sidecar ImageType M/NORM and scl_slope 1: a magnitude image mislabeled as phasediff) and sub-010283 ses-01 run-01 (PhaseEncodingDirection j instead of i-). Magnitude1/2 images and spin-echo EPI field maps are not selected."
+missing_value_policy = "No voxels are masked, dropped, or imputed; background noise is preserved. Malformed gzip/NIfTI, any header deviation, truncated or trailing payload, codes outside 0..4094, constant volumes, or sidecar deviations fail the recipe. Byte-identical voxel payloads are emitted once: the realized build found one (sub-010169 ses-01 run-01 is voxel-identical to sub-010019 ses-01 run-01, a source curation duplicate), so 617 samples from 315 subjects are emitted."
+conversion = "gunzip, parse the NIfTI-1 header, take the 991,232 bytes at vox_offset (352) as 495,616 int16 values in NIfTI order (i fastest, then j, then k) and write them as little-endian signed int16 with no scaling, masking, reordering or resampling. One file per field-map run."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian signed-int16 3D voxel array"
+sample_geometry = "fixed_grid_3d_volume"
+sample_rank = 3
+sample_shape = [88, 88, 64]
+sample_axes = ["i", "j", "k"]
+spatial_voxel_size_mm = [2.2955, 2.2955, 2.3]
+natural_record_kind = "bids_gre_fieldmap_phasediff_nifti_run"
+sample_count = 617
+total_size_bytes = 611590144
+output_path = "samples/openneuro_ds000221_siemens_gre_fieldmap_phasediff_i16/gre_fieldmap_phasediff_i16/"

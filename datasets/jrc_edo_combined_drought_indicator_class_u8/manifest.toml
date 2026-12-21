@@ -1,0 +1,80 @@
+manifest_version = 1
+dataset_id = "jrc_edo_combined_drought_indicator_class_u8"
+name = "Copernicus European Drought Observatory (JRC EDO) Combined Drought Indicator v4.1.0, native uint8 per-cell drought-stage codes, 1/24-degree European grid, one dekadal map per month 2012-2025"
+description = "Native uint8 Combined Drought Indicator (CDI) class codes (0 no drought, 1 Watch, 2 Warning, 3 Alert, 4 recovery, 5 temporary soil-moisture recovery, 6 temporary vegetation recovery, 7 no data inside the LISFLOOD domain, 8 outside the LISFLOOD domain) on the 1824 x 1200 cell 1/24-degree European grid (25 W - 51 E, 22 N - 72 N). One complete dekadal (10-day) map per sample: the dekad starting on the 11th of every month, January 2012 - December 2025 (168 maps), all from the homogeneous v4.1.0 product line, decoded from the producer's LZW-tiled GeoTIFFs with a pure-Python decoder; codes are written unchanged."
+homepage = "https://drought.emergency.copernicus.eu/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "(c) European Union, Joint Research Centre. Copernicus European Drought Observatory (EDO), Combined Drought Indicator (CDI) v4.1.0. Reference: Cammalleri, C., et al.: A revision of the Combined Drought Indicator (CDI) used in the European Drought Observatory (EDO), Nat. Hazards Earth Syst. Sci., 21, 481-495, https://doi.org/10.5194/nhess-21-481-2021, 2021. JRC data catalogue id afa8a5ee-5473-439a-b062-ffdaedc38b2d."
+notes = "copyright.txt (shipped in the EDO_Combined_Drought_Indicator folder and inside every yearly zip, CRC32 02f0965f pinned): '(c) European Union, 2026. The Commission's reuse policy is implemented by the Commission Decision of 12 December 2011 on the reuse of Commission documents [1]. This dataset is licensed under the Creative Commons Attribution 4.0 International (CC BY 4.0) license [2]. Reuse is allowed for non-commercial and commercial purposes, provided appropriate credit is given (\"(c) European Union, Joint Research Centre\") and changes are clearly indicated.' Every GeoTIFF also embeds 09_LICENSE 'Creative Commons Attribution v4' and the same text as 10_CITATION_STATEMENT in its GDAL metadata; build/download require both. Change indicated: LZW/tiling undone and edge-tile padding cropped; codes unchanged."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official JRC / Copernicus Emergency Management Service EDO data folder (https://drought.emergency.copernicus.eu/data/Drought_Observatories_datasets/EDO_Combined_Drought_Indicator/ver4-1-1/), anonymous HTTPS, accept-ranges. No mirrors."
+usage_notes = "Gridded environmental indicator over Europe; no personal data."
+
+[[origins]]
+id = "edo"
+name = "Copernicus European Drought Observatory data folder (JRC)"
+url = "https://drought.emergency.copernicus.eu/data/Drought_Observatories_datasets/EDO_Combined_Drought_Indicator/"
+type = "data_portal"
+notes = "Apache directory listing. ver4-1-1/ holds yearly cdinx_m_edo_<YYYY>0101_<YYYY>1221_t.zip (GeoTIFF) and .nc (NetCDF) files for 2012..2026 (listing of 2026-12-21: 2012-2025 modified 2026-12-15, 2026 modified 2026-12-16). README.txt there: 'data of version 4.1.0 from 2012-01-01 ... to 2026-06-21 ... data of version 4.1.1 from 2026-07-01 onwards' (v4.1.1 = fAPAR source switched from Suomi NPP to NOAA-21 VIIRS)."
+
+[[resources]]
+id = "cdi_yearly_zips_2012_2025"
+origin = "edo"
+url = "https://drought.emergency.copernicus.eu/data/Drought_Observatories_datasets/EDO_Combined_Drought_Indicator/ver4-1-1/"
+type = "archive"
+version = "CDI v4.1.0 final (z01) maps as published 2026-12-15 (GDAL 29_SW_VERSION v2.1.1)"
+access = "Anonymous HTTPS GET of the 14 files cdinx_m_edo_<YYYY>0101_<YYYY>1221_t.zip, YYYY = 2012..2025."
+size_bytes = 48207914
+sha256 = ""
+local_path = "downloads/jrc_edo_combined_drought_indicator_class_u8/"
+notes = "Pins in sources.tsv (one row per zip member, 532 rows): zip size and, for each of the 38 members (36 dekadal TIFFs + README.txt + copyright.txt), CRC32, compressed and uncompressed size, read from each zip's central directory with ranged GETs (scripts/probe_zips.py, 2026-12-21). download.sh/build.sh/verify.sh reject any size, member-set or CRC deviation. Whole-zip sha256 is not pinned (only the 2024 zip was fetched in full while authoring: 3,299,126 bytes, sha256 5fa059e06741e5a529ffb54918d5afe65d597c6102ac699a2989dee397b85a3e); download.sh logs the observed sha256 of every zip to SHA256SUMS.observed. The 2026 zip (cdinx_m_edo_20260101_20261201_t.zip) is excluded: its name carries the last dekad and changes as dekads are added, and its second half is v4.1.1."
+
+[local_paths]
+downloads = "downloads/jrc_edo_combined_drought_indicator_class_u8/"
+filtered = "filtered/jrc_edo_combined_drought_indicator_class_u8/"
+index = "index/jrc_edo_combined_drought_indicator_class_u8/"
+samples = "samples/jrc_edo_combined_drought_indicator_class_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/jrc_edo_combined_drought_indicator_class_u8/samples.jsonl"
+summary = "Download the 14 pinned yearly CDI zips (2012-2025), check size and pinned member CRCs, extract the 12 day-11 dekadal maps per year, decode each classic little-endian LZW 256x256-tiled GeoTIFF with a pure-Python decoder, crop the edge-tile padding to 1824 x 1200 and emit one raw row-major uint8 raster per map."
+deterministic_notes = "Fixed zip/member list in sources.tsv (no live listing). Selection: per year the dekads whose start day is 11 (one per month; the selection is recomputed from member names, choosing the highest final zNN file per dekad and never a provisional pNN file, and must equal the pinned 'selected' column; all pinned files are z01). Taking all 3 dekads per month (504 maps, 1,103,155,200 bytes) would exceed the 1 GB cap; consecutive dekads are strongly autocorrelated, so one per month is the natural subsample. Samples are samples/<id>/cdi_class_u8/cdi_<YYYYMMDD>.bin, index rows in chronological order. Decoder self-test (synthetic LZW incl. KwKwK, 9/10/11/12-bit code-width early change at 511/1023/2047, table-full and explicit Clear, EOI, truncated/overrun/underrun rejection, tiled TIFF with right/bottom padding, fast and reference decoders) runs in download, build and verify. Every tile must decode to exactly 65,536 bytes ending at EOI. Build and verify fail on: layout/georeference deviation (1824x1200, LZW, 256 tiles, GDAL_NODATA 8, tiepoint (-25, 72), 1/24 deg, EPSG:4326); GDAL metadata other than 28_PRODUCT_VERSION 4.1.0, 31_UPDATE_STATUS final, 35/36 period = member date, the pinned legend, a CC BY license item, source_key under ver4-1-0; member names not *_t_410_z01.tif; decoded sum != 32_CHECKSUM_VALUE; any value > 8; outside-domain (8) share outside [0.55, 0.70); any single value >= 80% of a map; < 4 distinct codes among 0..6; spot checks (mid-Atlantic and central Sahara = 8; central Germany, central Spain, Paris basin != 8); outside-domain mask not identical across all maps; duplicate rasters; totals != manifest. Verify re-decodes every map with an independent bit-serial LZW decoder and requires byte equality. Floor: 168 samples x 2,188,800 values = 367,718,400 bytes."
+
+[[series]]
+id = "cdi_class_u8"
+description = "Combined Drought Indicator (CDI v4.1.0) class code per 1/24-degree cell for one complete European dekadal map (the dekad starting on the 11th of a month)."
+semantic_meaning = "uint8 drought-stage code per cell from the JRC CDI decision scheme, per the embedded legend: 0 No drought; 1 Watch (precipitation deficit, SPI-1/SPI-3); 2 Warning (soil-moisture deficit following precipitation deficit, LISFLOOD SMA); 3 Alert (vegetation stress, VIIRS/MODIS fAPAR anomaly, following precipitation/soil-moisture deficit); 4 Recovery to normal condition; 5 Temporary soil-moisture recovery; 6 Temporary vegetation recovery; 7 No data inside the LISFLOOD domain; 8 Outside the LISFLOOD domain (GDAL_NODATA; sea and non-European land, a fixed mask covering 61.97% of cells in every map). Codes 1-3 are an ordered escalation of drought stages and 4-6 recovery states, so the code is a categorical/ordinal stage, not a physical magnitude. Rows run north (72 N) to south (22 N), columns west (25 W) to east (51 E)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The producer distributes the CDI as uint8 GeoTIFF class codes with GDAL_NODATA 8. The recipe only undoes lossless TIFF LZW compression and the 256 x 256 tiling (cropping right/bottom edge-tile padding to 1824 x 1200); all codes, including 7 and 8, are written unchanged. No remapping, no colour map."
+source_resources = ["cdi_yearly_zips_2012_2025"]
+source_format = "GeoTIFF inside ZIP (little-endian classic TIFF, one IFD; uint8, 1 band, LZW compression 5, predictor 1, 256 x 256 tiles (8 x 5), GDAL_NODATA '8', EPSG:4326 grid with tiepoint (-25, 72) and 1/24-degree pixel scale, GDAL metadata with legend, license, version, checksum)"
+source_field = "band 1 of cdinx_m_edo_<YYYYMM>11_t_410_z01.tif: CDI class code"
+filtered_input_path = "filtered/jrc_edo_combined_drought_indicator_class_u8/build_stats.json"
+filtering = "Only v4.1.0 maps (2012-01 .. 2025-12; v4.1.1 starts 2026-07 and the 2026 zip is excluded entirely); one map per month, the dekad starting on day 11 (168 of 504 available v4.1.0 dekads in 2012-2025); final z01 files only. The NetCDF copies are not downloaded."
+missing_value_policy = "Codes 7 (no data inside the LISFLOOD domain) and 8 (outside the domain, GDAL_NODATA) are preserved in place, not remapped or dropped. Values above 8 are fatal. A map whose 8 share is outside [0.55, 0.70), whose outside-domain mask differs from the other maps, or in which one value covers >= 80% of cells fails build and verify."
+conversion = "Read the member from the pinned zip with stdlib zipfile (CRC32 checked against the pin); parse the classic TIFF header and IFD with struct; check layout, georeference and GDAL metadata; for each of the 8 x 5 tiles in row-major order, TIFF-LZW-decode (MSB-first 9-12 bit codes, Clear 256, EOI 257, early change) to exactly 65,536 bytes, paste into the raster and crop to 1824 x 1200; check sum against 32_CHECKSUM_VALUE; write row-major raw uint8 (endianness irrelevant for 1-byte values)."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw uint8 raster, row-major 1200 x 1824"
+sample_geometry = "regional_lat_lon_grid_raster"
+sample_rank = 2
+sample_axes = ["lat_row_north_to_south", "lon_col_west_to_east"]
+natural_record_kind = "cdi_dekadal_europe_map_1_24deg"
+sample_count = 168
+total_size_bytes = 367718400
+output_path = "samples/jrc_edo_combined_drought_indicator_class_u8/cdi_class_u8/"
+measurement_type = "agricultural_drought_indicator_class_raster"
+instrument_line = "JRC EDO CDI v4.1 (SPI + LISFLOOD soil moisture + VIIRS/MODIS fAPAR anomaly decision scheme)"
+archive_collection = "jrc_copernicus_drought_observatory"

@@ -1,0 +1,101 @@
+manifest_version = 1
+dataset_id = "dandi_002181_inferior_olive_gapfree_current_clamp_vm_i16"
+name = "DANDI:002181 Inferior Olive Gap-Free Whole-Cell Current-Clamp Membrane Potential (Axon ABF2, native int16 ADC codes)"
+description = "Native signed 16-bit Digidata ADC codes of the primary membrane-potential channel (Vm_1_prim / Vm_2_prim, mV) from 49 gap-free 20 kHz whole-cell current-clamp recordings of mouse inferior-olive neurons in acute slices, one recording per subject (49 mice, 2019-2022), one sample per Axon ABF2 file, all on a single 0.0305176 mV/code lattice."
+homepage = "https://dandiarchive.org/dandiset/002181"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Vrieler, Nora (2026) in vitro patch-clamp electrophysiology recordings of Inferior Olive neurons (Version draft) [Data set]. DANDI Archive. https://dandiarchive.org/dandiset/002181/draft"
+notes = "The DANDI API record https://api.dandiarchive.org/api/dandisets/002181/versions/draft/ declares \"license\": [\"spdx:CC-BY-4.0\"] and \"access\": [{\"status\": \"dandi:OpenAccess\"}]; each pinned asset record also says dandi:OpenAccess. download.sh and build.sh re-check both. Attribution to the depositor (Nora Vrieler) is required."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official DANDI Archive draft dandiset 002181 (created 2026-12-18), fetched from DANDI's own content-addressed S3 blob store (dandiarchive.s3.amazonaws.com/blobs/...), each file pinned by its dandi:sha2-256 digest from the asset API. Mouse brain-slice electrophysiology; no human-subject data. The contact e-mail in the dandiset record is not copied into any output."
+usage_notes = "Only the int16 Vm codes are emitted; header gains are recorded in filtered/ facts and never applied. The dandiset is an unpublished draft: if assets are removed or replaced, the asset-record check in download.sh fails rather than silently changing the selection."
+
+[[origins]]
+id = "dandi_archive"
+name = "DANDI Archive"
+url = "https://dandiarchive.org/dandiset/002181"
+type = "data_portal"
+notes = "Draft version only (no published version as of 2026-12-20); 2,319 assets, 187.7 GB, of which 331 are gap-free .abf files (13.27 GB)."
+
+[[resources]]
+id = "dandiset_version_record"
+origin = "dandi_archive"
+url = "https://api.dandiarchive.org/api/dandisets/002181/versions/draft/"
+type = "api_query_result"
+version = "draft (2026-12-18)"
+access = "Public anonymous JSON; checked for identifier DANDI:002181, spdx:CC-BY-4.0 and dandi:OpenAccess."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/dandi_002181_inferior_olive_gapfree_current_clamp_vm_i16/metadata/dandiset_version.json"
+notes = "Not byte-pinned (draft metadata can be re-rendered); the semantic checks are enforced."
+
+[[resources]]
+id = "asset_records"
+origin = "dandi_archive"
+url = "https://api.dandiarchive.org/api/assets/<asset_id>/"
+type = "api_query_result"
+version = "draft (2026-12-18)"
+access = "One public JSON per selected asset (49); each must report the pinned dandi:sha2-256, contentSize, path, blob URL and dandi:OpenAccess."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/dandi_002181_inferior_olive_gapfree_current_clamp_vm_i16/metadata/"
+notes = "Asset ids are listed in selection.tsv."
+
+[[resources]]
+id = "gapfree_abf_selection"
+origin = "dandi_archive"
+url = "https://dandiarchive.s3.amazonaws.com/blobs/<b[0:3]>/<b[3:6]>/<blob_id>"
+type = "file"
+version = "content-addressed blobs, sha256-pinned"
+access = "49 .abf files listed in selection.tsv (blob id, size, sha256), fetched with curl -L -C - and validated by size, sha256 and the ABF2 header configuration."
+size_bytes = 1120142848
+sha256 = ""
+local_path = "downloads/dandi_002181_inferior_olive_gapfree_current_clamp_vm_i16/abf/"
+notes = "Selection resolved by discover.sh from 16 KiB header range probes of all 331 gap-free files, the 47 reading-notes JSONs, and five 32 KiB data-window probes of every header-passing file; excluded.tsv gives the reason for each of the other 282 files. Per-file sha256 values are in selection.tsv."
+
+[local_paths]
+downloads = "downloads/dandi_002181_inferior_olive_gapfree_current_clamp_vm_i16/"
+filtered = "filtered/dandi_002181_inferior_olive_gapfree_current_clamp_vm_i16/"
+index = "index/dandi_002181_inferior_olive_gapfree_current_clamp_vm_i16/"
+samples = "samples/dandi_002181_inferior_olive_gapfree_current_clamp_vm_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/dandi_002181_inferior_olive_gapfree_current_clamp_vm_i16/samples.jsonl"
+summary = "Fetch 49 pinned ABF2 gap-free current-clamp recordings (one per subject), re-check each header (int16, mode 3, 50 us, two ADCs Vm_k_prim/mV + Im_k_sec/pA, dumperModeRecording_chk_currentClamp.pro, single gain chain), de-interleave ADC0 (every second int16 of the data section) and write it verbatim as one little-endian int16 sample per file."
+deterministic_notes = "Pinned file list in selection.tsv (sorted by path); samples written in that order. build.sh and verify.sh refuse any header outside the configuration, any mV/code other than 10 V / 32768 / 0.01 V/mV = 0.0305176 mV, an odd or truncated data section, identical Vm traces, and any trace that is shorter than 1,000,000 values, constant, has more than 0.1% codes with |code| >= 32700, has fewer than 50 distinct codes, has one code covering over half the trace, or whose median Vm lies outside -85..-25 mV. verify.sh re-decodes headers with its own code, re-hashes every download, re-derives the Vm channel and compares sample bytes exactly, checks index min/max and the manifest totals. Floors: 49 samples, 279,966,720 values, median about 5.1 M values per sample."
+
+[[series]]
+id = "current_clamp_vm_i16"
+description = "Whole-cell current-clamp membrane potential of mouse inferior-olive neurons, one complete gap-free recording per sample."
+semantic_meaning = "Raw Digidata ADC code of the MultiClamp primary output in current-clamp mode (ABF channel Vm_1_prim for 16 files recorded on amplifier channel 1, Vm_2_prim for 33 files on channel 2; units mV) sampled every 50 us (20 kHz) during continuous gap-free acquisition. Resting potential (mostly -40 to -60 mV), inferior-olive subthreshold oscillations, spikes, responses to any manually injected holding or step current, and slow drift are all present; some recordings include the break-in transient or late deterioration of the cell. Every file shares the same gain: 10 V / 32768 codes / (instrument scale 0.01 V/mV x signal gain 1 x programmable gain 1 x telegraph gain 1) = 0.0305176 mV per code, offset 0, telegraphed lowpass 10 kHz."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The int16 codes of ADC0 are copied verbatim from the interleaved ABF2 data section (already little-endian on disk); no scaling, offset, filtering or resampling. The second ADC (Im_k_sec, the amplifier's current monitor of the injected command) is a stimulus copy and is not emitted."
+source_resources = ["gapfree_abf_selection"]
+source_format = "Axon Binary Format 2.6 (Clampex 10), gap-free acquisition mode 3, nDataFormat 0 (int16), 2 multiplexed ADC channels"
+source_field = "ADC channel 0 (Vm_1_prim or Vm_2_prim, units mV) int16 sample codes: data[2k] of the Data section (llNumEntries values from uBlockIndex*512)"
+filtered_input_path = "filtered/dandi_002181_inferior_olive_gapfree_current_clamp_vm_i16/vm_trace_facts.jsonl"
+filtering = "Of 331 gap-free .abf files: 24 dual-cell four-ADC files and 10 three-ADC mode-5 (TTL-triggered) files are out by header; all remaining 297 share the exact configuration. 13 are dropped because the experimenter's rawdata_readingnotes.json lists them in nonrecordingblocks. Of the rest, 6 have rail codes and 54 have Vm outside -85..-25 mV in at least 2 of 5 probe windows (no seal, lost cell) and 6 are shorter than 1 M Vm values (50 s); this leaves 218 passing files from 50 subjects. 9 passing files larger than 30 M Vm values are skipped as size outliers (this removes subject 20201228, whose only passing file has 49 M values). From each of the remaining 49 subjects, the passing file whose Vm length is closest to 5,000,000 values (ties broken by path) is kept; 160 other passing files are not chosen. excluded.tsv lists all 282 files with their reason."
+missing_value_policy = "ADC codes have no missing-value sentinel; every Vm code in the data section is kept, including any rail codes (|code| >= 32700; a trace with more than 0.1% such codes is fatal, and the pre-screen excluded files with any rail code in the probe windows). Header, size or sha256 inconsistencies, gain drift, odd or truncated data sections, and duplicate traces are fatal."
+conversion = "Parse the ABF2 header (section table at byte 76; Protocol, ADC and Strings sections), seek to Data.uBlockIndex*512, read Data.llNumEntries int16 values (2 x vm_count; the data section ends at end of file), take every second value starting at 0 (ADC0 = Vm) and write those bytes unchanged as one little-endian int16 sample per file."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian int16 ADC code array"
+sample_geometry = "gap_free_time_series_1d"
+sample_rank = 1
+sample_axes = ["time_50us"]
+natural_record_kind = "abf_gap_free_whole_cell_current_clamp_recording"
+sample_count = 49
+total_size_bytes = 559933440
+output_path = "samples/dandi_002181_inferior_olive_gapfree_current_clamp_vm_i16/current_clamp_vm_i16/"

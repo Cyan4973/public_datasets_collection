@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "noaa_scuba_icesat2_atl03_photon_delta_time_f64"
+name = "NOAA/NGA SCuBA ICESat-2 Coastal Photon Point Clouds (2019-2024, ATL03 rel. 006): Per-Photon ATL03 delta_time Float64"
+description = "Native IEEE-754 float64 per-photon ATL03 delta_time (seconds since the ATLAS SDP epoch 2018-01-01) of every photon in 109 per-beam LAS 1.4 files of the NOAA/NGA SCuBA coastal bathymetry product, one sample per ICESat-2 granule-beam, in stored file order. The members come from 18 regional yearly zips of 2019-2024 and are selected by a fixed stride."
+homepage = "https://registry.opendata.aws/noaa-nos-scuba-icesat2-pds/"
+
+[license]
+name = "NOAA Open Data Dissemination (NODD) open data terms; U.S. Government-produced data (upstream NASA ICESat-2 ATL03: CC BY 4.0)"
+spdx = "LicenseRef-NOAA-NODD-open-data"
+url = "https://github.com/awslabs/open-data-registry/blob/main/datasets/noaa-nos-scuba-icesat2-pds.yaml"
+citation = "NOAA National Geodetic Survey and National Geospatial-Intelligence Agency, Satellite Computed Bathymetry Assessment (SCuBA), NOAA Open Data Dissemination, s3://noaa-nos-scuba-icesat2-pds (https://registry.opendata.aws/noaa-nos-scuba-icesat2-pds/). Built from NASA ICESat-2 ATL03 Global Geolocated Photon Data, release 006 (Neumann et al., NSIDC DAAC, doi:10.5067/ATLAS/ATL03.006)."
+notes = "AWS Open Data registry entry (awslabs/open-data-registry datasets/noaa-nos-scuba-icesat2-pds.yaml, fetched 2026-12-21), License field verbatim: 'NOAA data disseminated through NODD are open to the public and can be used as desired. NOAA makes data openly available to ensure maximum use of our data, and to spur and encourage exploration and innovation throughout the industry. NOAA requests attribution for the use or dissemination of unaltered NOAA data. However, it is not permissible to state or imply endorsement by or affiliation with NOAA. If you modify NOAA data, you may not state or imply that it is original, unaltered NOAA data.' This is the same grant the accepted noaa_hawaii2018_spl100_lidar_gps_time_f64 and noaa_shoals1000t_bluehillbay_topobathy_gps_time_f64 recipes cite. The upstream NASA ICESat-2 product is listed as 'License: Creative Commons BY 4.0' in the open-data-registry nasa-icesat-2.yaml. The extracted delta_time arrays are a derived product, not unaltered NOAA data."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Exact byte ranges of public objects in NOAA's NODD S3 bucket noaa-nos-scuba-icesat2-pds (anonymous access). Each source zip is pinned by size and S3 ETag, and each member by local-header offset, data offset, compressed and uncompressed size, and CRC32 from the zip central directory (sources.tsv)."
+usage_notes = "Satellite laser photon time tags over coastal waters of U.S. states and territories; no personal data."
+
+[[origins]]
+id = "noaa_nodd_scuba"
+name = "NOAA/NGA SCuBA ICESat-2 bathymetry (NODD, AWS Open Data)"
+url = "https://noaa-nos-scuba-icesat2-pds.s3.amazonaws.com/index.html"
+type = "bucket"
+notes = "1,098 objects (ListObjectsV2, 2026-12-21): regional yearly zips <year>/SCuBA_<UTMzone>_<region>_<year>_<k>.zip for 2019-2023, quarterly 2024q1 zips, and 24 per-granule zips under 2024/SCuBA_3R_HI_2024-04-24/ (not used, to avoid duplicate granule-beams). Each zip holds ATL03_<granule>/<gtXy>/SCUBA_<gtXy>_ATL03_<granule>.las plus .xyz/.txt/.png/.kml sidecars, all produced by the NGA/UT Austin SCuBA pipeline on ATL03 release 006."
+
+[[resources]]
+id = "scuba_las_member_spans"
+origin = "noaa_nodd_scuba"
+url = "https://noaa-nos-scuba-icesat2-pds.s3.amazonaws.com/?list-type=2"
+type = "file"
+version = "S3 objects last modified 2024-07-11 to 2024-08-05 (pinned by ETag); ATL03 release 006; resolved 2026-12-21"
+access = "109 HTTP range GETs, one per .las member listed in sources.tsv: bytes [local_header_offset, data_offset + compressed_size) of 18 regional zips. Before fetching, download.sh checks every zip's Content-Length and S3 ETag against the pins. After fetching, it checks every span's local header and name, inflates it, and checks the size and CRC32 against the central directory, the LAS layout, and the delta_time signature."
+size_bytes = 258605015
+sha256 = ""
+local_path = "downloads/noaa_scuba_icesat2_atl03_photon_delta_time_f64/spans/"
+notes = "Aggregate resource with no single checksum. The per-member pins live in sources.tsv; SHA-256 per span is recorded in downloads/<id>/download_inventory.tsv. Selection (scripts/discover.py): the 18 zips listed there span 2019-2024 and 9 SCuBA zone-region tiles (10U_AK, 8V_AK, 14R_TX, 17S_SC_GA, 1R_QW Wake, 3R_HI, 11S_CA, 10T_WA_OR, 18T_MI_OH_PA_NY Great Lakes); members matching SCUBA_gt*_ATL03_*_006_*.las with an uncompressed size >= 60,000 bytes (about 1,150 or more photons; 2,169 of 2,303 members) are sorted by (zip key, member name), and every 20th one starting at index 0 is kept. Duplicate granule-beams are rejected. The 1-11 GB zips are never downloaded whole."
+
+[local_paths]
+downloads = "downloads/noaa_scuba_icesat2_atl03_photon_delta_time_f64/"
+filtered = "filtered/noaa_scuba_icesat2_atl03_photon_delta_time_f64/"
+index = "index/noaa_scuba_icesat2_atl03_photon_delta_time_f64/"
+samples = "samples/noaa_scuba_icesat2_atl03_photon_delta_time_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/noaa_scuba_icesat2_atl03_photon_delta_time_f64/samples.jsonl"
+summary = "Range-fetch 109 pinned SCuBA per-beam LAS members from 18 regional zips, inflate them (raw deflate, CRC32 checked), and copy each point record's float64 GPS-time field (ATL03 photon delta_time) into one raw little-endian float64 sample per granule-beam LAS file."
+deterministic_notes = "Members are processed in sources.tsv order (zip key, then member name), and points are kept in stored file order without sorting. download.sh pins zip size and ETag and member offsets, sizes and CRC32. scripts/scuba.py requires: LAS 1.4, a 375-byte header, point data record format 6, 50-byte records (30-byte base + five float32 extra bytes), offset_to_points + count x 50 = member size, no EVLRs, and >= 1,000 points. For the time values it requires: all finite; inside 3.1e7..2.25e8 s and inside [granule start - 120 s, granule start + 7200 s], where the granule start comes from the member name; >= 99.9% of positive steps <= 0.01 s within 0.05 pulse of an integer multiple of 1e-4 s; a minimum positive step of one pulse (0.95e-4..1.05e-4 s); and a same-pulse repeat fraction >= 0.02. Record structure: the SCuBA writer stores only ASPRS class 41 (water surface) and class 40 (bathymetric point) photons, as a time-sorted class-41 block followed by a time-sorted class-40 block. In 74 of 109 members both blocks are present, so time restarts exactly once at the class boundary; the other 35 members are surface-only and monotone. Validate, build and verify read the classification byte (record offset 16) of every record and enforce this: only classes 41 and 40, one 41-run optionally followed by one 40-run with no interleaving, each block non-decreasing in time, and at most one negative step, located exactly at the 41-to-40 boundary. Per-sample n_class41 and n_class40 are written to ingest_stats.json. Build enforces the floors and the 1 GB cap. verify.sh re-extracts class byte and time together with struct.iter_unpack ('<16xB5xd20x'), re-checks the class-block structure with its own state machine, repacks the times, byte-compares every sample, and checks the index fields, sha256, min/max from the stored float64, >= 100 distinct values per sample, unique payloads, and the manifest totals."
+
+[[series]]
+id = "atl03_photon_delta_time_f64"
+description = "Per-photon ICESat-2 ATL03 delta_time from the GPS-time field of SCuBA per-beam LAS files, one sample per granule-beam, in stored file order."
+semantic_meaning = "Photon time tag of ICESat-2 ATLAS (532 nm, 10 kHz pulse rate, 6 beams): ATL03 delta_time, seconds since the ATLAS SDP epoch 2018-01-01T00:00:00, written verbatim into the LAS GPS-time slot (global_encoding 16, so not adjusted-standard GPS time). Values run from about 3.16e7 s (January 2019) to about 1.967e8 s (2024). The SCuBA writer keeps only class 41 (water surface) and class 40 (bathymetric point) photons, stored as a time-sorted class-41 block followed by a time-sorted class-40 block; in 74 of 109 samples both blocks are present and time restarts exactly once at the class boundary, while the other 35 are surface-only and monotone. Photons from the same laser pulse repeat the value exactly, and successive pulses step by near-integer multiples of 1e-4 s. Only the coastal window of each ground track (gt1l..gt3r) kept by the SCuBA bathymetry pipeline is present, so long gaps occur between kept segments."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "LAS 1.4 point data record format 6 stores GPS time as a little-endian IEEE-754 double at record offset 22; the deflate inside the zip is lossless, so the samples are the source bytes. The SCuBA writer (laspy 2.4.1) copied ATL03 delta_time (natively float64 in the ATL03 granules) into that field. Strong and weak beams share the same lattice and differ only in photon density, so they form one regime and one series. The lon/lat/Z and float32 extra-byte columns of the same records are deliberately not emitted: they are sibling slices of the same source, and several are float32-origin."
+source_resources = ["scuba_las_member_spans"]
+source_format = "LAS 1.4 point data record format 6 (50-byte records with five float32 extra bytes) inside deflate ZIP members of SCuBA regional zips"
+source_field = "GPS Time (ATL03 photon delta_time)"
+filtered_input_path = "filtered/noaa_scuba_icesat2_atl03_photon_delta_time_f64/ingest_stats.json"
+filtering = "Member selection only (see the resource notes): release 006 per-beam .las members of 18 pinned zips, uncompressed size >= 60,000 bytes, every 20th member in (zip key, member name) order. Inside a member every point record is kept, with no classification or confidence filtering. The .xyz/Z_All sidecars, which repeat the same Time column, and the KML/PNG/TXT files are not fetched."
+missing_value_policy = "GPS time is mandatory in PDRF 6, and no sentinel exists. Truncated spans, CRC or size mismatches, layout deviations, non-finite values, values outside the granule time window, constant series, and series lacking the 1e-4 s pulse-lattice and repeat signature fail download validation, build and verify. Nothing is dropped or imputed."
+conversion = "Inflate the member (zlib raw deflate, wbits -15; stored method 0 also supported) and copy bytes 22..29 of every 50-byte record unchanged into a raw little-endian float64 array. One file per member is written to samples/<id>/atl03_photon_delta_time_f64/<granule>_<beam>.bin."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous float64 LAS GPS-time array"
+sample_geometry = "las_point_attribute_stream"
+sample_rank = 1
+sample_axes = ["photon"]
+natural_record_kind = "icesat2_atl03_granule_beam_las_file"
+sample_count = 109
+total_size_bytes = 116215552
+output_path = "samples/noaa_scuba_icesat2_atl03_photon_delta_time_f64/atl03_photon_delta_time_f64/"

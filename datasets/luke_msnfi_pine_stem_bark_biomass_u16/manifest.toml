@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "luke_msnfi_pine_stem_bark_biomass_u16"
+name = "Luke Multi-Source National Forest Inventory (MS-NFI) 2023: Scots pine stem-and-bark biomass, 16 m, native uint16 10 kg/ha, one TM35 1:50 000 map sheet per sample"
+description = "43 forest-dominated ETRS-TM35FIN 1:50 000 map sheets (48 km x 24 km = 3000 x 1500 pixels at 16 m) cut from the Natural Resources Institute Finland (Luke) MS-NFI 2023 national raster bm_manty_runkokuori (biomass of Scots pine, stem and bark, unit 10 kg/ha, k-NN imputed from NFI field plots and Sentinel-2 mosaics). Each sample is one sheet's native uint16 raster in row-major order (north to south, west to east), with the source sentinels 32766/32767 kept in place."
+homepage = "https://kartta.luke.fi/index-en.html"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "©Natural Resources Institute Finland, 2023. The Multi-source National Forest Inventory Raster Maps of 2023. Method: Mäkisara, K., Katila, M. & Peräsaari, J. 2022. The Multi-Source National Forest Inventory of Finland – methods and results 2017 and 2019. Natural resources and bioeconomy studies 90/2022, Luke. http://urn.fi/URN:ISBN:978-952-380-538-5"
+notes = "README-2023.txt (23,090 bytes, SHA-256 860e82bb...7dd5, fetched and checked by download.sh), section 1 'Terms of Use': 'This work is licensed under the Creative Commons Attribution 4.0 International License. ... When using the material, the owner of the rights to the material must be given as \"©Natural Resources Institute Finland, 2023\" and the name of the material must be given as \"The Multi-source National Forest Inventory Raster Maps of 2023\".' The README also states that the NLS Topographic Database was used in making the product. Keep both attribution strings."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Luke MS-NFI 2023 open-data raster, served by the Funet/CSC geodata mirror (www.nic.funet.fi/index/geodata/luke/vmi/2023/) where Luke publishes the national theme files. Gridded model estimates of forest biomass; NFI plot locations are not disclosed and no personal content is present."
+usage_notes = "Public CC BY 4.0 data suitable for model training with the required Luke attribution and material name retained. Pixel-level k-NN estimates carry large errors (README 4.4: pine stem-and-bark mean pixel error 1179-2624 x 10 kg/ha); they are the published product, not field measurements."
+
+[[origins]]
+id = "funet_luke_vmi"
+name = "Funet geodata mirror: Luke MS-NFI (vmi) raster maps"
+url = "https://www.nic.funet.fi/index/geodata/luke/vmi/"
+type = "data_portal"
+notes = "Anonymous HTTPS with byte-range support (Accept-Ranges, 206 responses). Year folders 2006-2023; 2023 holds 45 theme GeoTIFFs and README-2023.txt."
+
+[[resources]]
+id = "msnfi2023_bm_manty_runkokuori_tile_ranges"
+origin = "funet_luke_vmi"
+url = "https://www.nic.funet.fi/index/geodata/luke/vmi/2023/bm_manty_runkokuori_vmi1x_1923.tif"
+type = "file"
+version = "MS-NFI 2023 product; Content-Length 2992650893, Last-Modified Tue, 05 Aug 2025 06:47:26 GMT, ETag \"b2603a8d-63b9898ddbb80\" (checked by download.sh HEAD)"
+access = "HTTP byte ranges only: bytes 0-131071 (TIFF header + full-resolution IFD + tile arrays, SHA-256 854f734a29f4528e82af15bab795453e4e62c235c2974511216f403831bc3832), then 138 contiguous same-row tile runs (1041 LZW tiles) listed in downloads/<id>/plan.tsv."
+size_bytes = 533813406
+sha256 = ""
+local_path = "downloads/luke_msnfi_pine_stem_bark_biomass_u16/"
+notes = "size_bytes = 131,072 header bytes + 533,682,334 tile-run bytes. The full file (2.99 GB, 6.2 GB decoded) is never downloaded. No upstream checksum exists; integrity rests on the pinned HEAD metadata, the pinned header SHA-256 (which fixes every tile offset and byte count), exact run sizes, GDAL size leaders, LZW Clear/EOI structure and exact decoded tile lengths. Per-sample SHA-256 values are recorded in the index."
+
+[[resources]]
+id = "msnfi2023_readme"
+origin = "funet_luke_vmi"
+url = "https://www.nic.funet.fi/index/geodata/luke/vmi/2023/README-2023.txt"
+type = "file"
+version = "README dated 17.3.2025; Last-Modified Tue, 05 Aug 2025 06:49:32 GMT"
+access = "Anonymous HTTPS GET, refetched on every download run."
+size_bytes = 23090
+sha256 = "860e82bb05b4df933f9953ee91c061dbd50097367b4d9dca72f26856c7ce7dd5"
+local_path = "downloads/luke_msnfi_pine_stem_bark_biomass_u16/README-2023.txt"
+notes = "Licence, attribution, unit (10 kg/ha), sentinel codes 32766/32767 and the TM35 delivery division. A size or SHA-256 change is fatal."
+
+[local_paths]
+downloads = "downloads/luke_msnfi_pine_stem_bark_biomass_u16/"
+filtered = "filtered/luke_msnfi_pine_stem_bark_biomass_u16/"
+index = "index/luke_msnfi_pine_stem_bark_biomass_u16/"
+samples = "samples/luke_msnfi_pine_stem_bark_biomass_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/luke_msnfi_pine_stem_bark_biomass_u16/samples.jsonl"
+summary = "Range-fetch the TIFF header and the 512x512 LZW tiles covering 43 pinned TM35 1:50 000 sheets of the 2023 pine stem-and-bark biomass raster, decode the tiles with a pure-stdlib TIFF LZW decoder, crop each sheet window (3000 x 1500 px) and emit it as one raw little-endian uint16 sample."
+deterministic_notes = "Sheet selection (scripts/select_sheets.py, metadata only, no pixel values): among the 624 TM35 1:50 000 sheets fully inside the raster, score each by the overlap-weighted mean LZW TileByteCount of its covering tiles (water/farmland/outside-Finland 32767 runs compress to ~1.9 KB per tile, forest pixels to ~0.5 MB), keep sheets with score >= 480,000, then keep the best-scoring 1:50 000 child of each 1:100 000 parent (ties by code). This yields 43 sheets in TM35 rows L..W, pinned in scripts/sheets.tsv; download/build re-derive the rule from the pinned header and fail if it differs. TM35 sheet geometry (origin E -76 000, N 6 570 000; 192 x 96 km 1:200 000 sheets; quarters 1 SW, 2 NW, 3 SE, 4 NE) was validated against all 1,523 sheet placements in the NLS dem10m_direct.vrt on Funet (0 mismatches) and is self-tested. Every 1:50 000 sheet edge falls on the 16 m grid of the 2023 raster (tiepoint E 57632, N 7778304). Build decodes with LZW decoder A; verify uses an independent TIFF reader, LZW decoder (prefix-chain table, width from table size) and geometry, byte-compares every row, recounts sentinels/zeros/distinct values, and checks index rows and manifest totals. Samples are sorted by sheet code."
+
+[[series]]
+id = "msnfi2023_pine_stem_bark_biomass_10kg_per_ha_u16"
+description = "Luke MS-NFI 2023 biomass of Scots pine, stem and bark (theme bm_manty_runkokuori), 16 m pixels, one TM35 1:50 000 map sheet per sample."
+semantic_meaning = "Per-pixel estimated dry biomass of the stems above stump including bark of Scots pine (Pinus sylvestris) trees, in units of 10 kg/ha (e.g. 5000 = 50 t/ha), produced by Luke's improved k-NN MS-NFI estimation from 51,051 NFI field plots, Sentinel-2 L2A automosaics (2021-2023) and NLS topographic data, field data updated to 31 July 2023. 0 = forestry land with no pine biomass. 32767 = pixel outside forest land, poorly productive or unproductive land, or outside Finland (water, fields, built-up land). 32766 = result could not be computed (e.g. clouds)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source GeoTIFF stores the theme as uint16 (BitsPerSample 16, SampleFormat 1, Predictor 1, no scale/offset; GDAL_NODATA 32767). The recipe only undoes the lossless tile LZW compression and crops the sheet window; stored words are written unchanged (the TIFF is little-endian)."
+source_resources = ["msnfi2023_bm_manty_runkokuori_tile_ranges", "msnfi2023_readme"]
+source_format = "GeoTIFF (classic little-endian TIFF, 1 band uint16, 42240 x 73472 px, 512x512 LZW tiles, Predictor 1, ETRS-TM35FIN 16 m grid, GDAL overviews) published by Luke"
+source_field = "band 1 of bm_manty_runkokuori_vmi1x_1923.tif: 'Biomass, pine, stem and bark 2023 (10 kg/ha)'"
+filtered_input_path = "filtered/luke_msnfi_pine_stem_bark_biomass_u16/ingest_stats.json"
+filtering = "Only the 2023 product and only the pine stem-and-bark theme. Excluded: the 44 other themes (spruce/broad-leaved and other compartments have different scales; volume, height, age, class themes are 8-10-bit or categorical), earlier inventory years (the same sheet in another year is a near-duplicate with an identical 32767 land mask; 2015-2019 folders also lack a README), the overview levels, and sheets not passing the metadata-only selection rule (water-, farmland- and coast-dominated sheets). All pixels of each selected sheet window are kept."
+missing_value_policy = "Sentinels are kept in place as numeric values and counted, never removed or imputed: 32767 (outside forestry land / not Finland) and 32766 (not computable, e.g. clouds). Build and verify both fail on any value in 30001..32765 (an undeclared code; valid estimates are expected well below 30000), on any single value covering >= 80% of a sample, on fewer than 1000 distinct values, and verify also on fewer than 25% valid (non-sentinel) pixels. Per-sample counts of 32767, 32766 and 0 are recorded in the index."
+conversion = "For each sheet code, compute (E_min, N_min) from the TM35 division, window x0 = (E_min - 57632)/16, y0 = (7778304 - N_max)/16, size 3000 x 1500. For each covering tile (row-major tile index r*83+c) read TileByteCounts[i] bytes at TileOffsets[i] from the downloaded run, LZW-decode (TIFF variant: MSB-first 9-12-bit codes, early change, Clear 256, EOI 257) to exactly 524,288 bytes = 512x512 little-endian uint16, and copy the rows/columns inside the window. Write the 3000 x 1500 window row-major (row 0 = northern edge N_max, column 0 = western edge E_min; pixel centre E = E_min + 16*(col+0.5), N = N_max - 16*(row+0.5)) as 9,000,000 raw little-endian bytes."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 raster, row-major"
+sample_geometry = "1500 x 3000 grid of 16 m ETRS-TM35FIN pixels covering one TM35 1:50 000 map sheet (48 km E x 24 km N), north-to-south rows, west-to-east columns"
+sample_rank = 2
+sample_axes = ["northing_row_north_to_south", "easting_col_west_to_east"]
+sample_shape = [1500, 3000]
+natural_record_kind = "msnfi_theme_tm35_1_50000_map_sheet_x_inventory_year"
+sample_count = 43
+total_size_bytes = 387000000
+output_path = "samples/luke_msnfi_pine_stem_bark_biomass_u16/msnfi2023_pine_stem_bark_biomass_10kg_per_ha_u16/"

@@ -1,0 +1,122 @@
+manifest_version = 1
+dataset_id = "idc_htan_hms_tcycif_rarecyte_channel_frames_u16"
+name = "HTAN-HMS t-CyCIF RareCyte Whole-Slide Channel Images: Stored 1024x1024 DICOM Frames (uint16)"
+description = "Native uint16 epifluorescence camera counts from the full-resolution channel instances of the 16 HTAN-HMS tissue-based cyclic immunofluorescence (t-CyCIF) whole-slide images of colorectal adenocarcinoma resections (RareCyte CyteFinder, 20x), NCI Imaging Data Commons. One sample = one stored 1024x1024 DICOM WSI frame, copied verbatim from the uncompressed PixelData. Two primary series: the cycle-1 Hoechst DNA counterstain channel (4 interior tissue frames per slide) and six antibody marker channels (each marker once per slide)."
+homepage = "https://portal.imaging.datacommons.cancer.gov/explore/filters/?collection_id=htan_hms"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "HTAN-HMS collection, NCI Imaging Data Commons. DICOM converted Slide Microscopy images for the HTAN-HMS collection, https://doi.org/10.5281/zenodo.12666872. Fedorov A. et al., National Cancer Institute Imaging Data Commons, RadioGraphics 2023, https://doi.org/10.1148/rg.230180. Original images: Human Tumor Atlas Network (HTAN), Harvard Medical School Atlas Center (Lin J.-R., Santagata S., Sorger P.K. et al.)."
+notes = "IDC v3 API GET /v3/collections/htan_hms returns licenses = [{license_short_name: 'CC BY 4.0', series: 31, size_TB: 1.233}] (the whole collection, 31 series, is CC BY 4.0). IDC v3 /sql over table `index` returns license_short_name 'CC BY 4.0' and source_DOI 10.5281/zenodo.12666872 for each of the 16 pinned SM series. download.sh re-fetches both responses into downloads/<id>/license/ and fails unless they still say CC BY 4.0. The Zenodo landing page itself was not reachable through the build proxy. Attribute HTAN-HMS, the IDC DICOM conversion and IDC."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NCI Imaging Data Commons public AWS Open Data bucket (s3://idc-open-data, anonymous HTTPS) and the public IDC v3 REST API. HTAN data are de-identified public research data."
+usage_notes = "Only pixel intensities are emitted. De-identified HTAN participant IDs (e.g. HTA7_966) appear in file names and index rows for traceability; no other header content is emitted."
+
+[[origins]]
+id = "idc_open_data"
+name = "NCI Imaging Data Commons, AWS Open Data bucket idc-open-data"
+url = "https://idc-open-data.s3.amazonaws.com/"
+type = "bucket"
+notes = "One .dcm object per SM instance at <crdc_series_uuid>/<crdc_instance_uuid>.dcm. S3 byte-range GETs (HTTP 206) are used; objects are never fetched whole (1.08-2.06 GB each)."
+
+[[origins]]
+id = "idc_api_v3"
+name = "NCI Imaging Data Commons REST API v3"
+url = "https://api.imaging.datacommons.cancer.gov/v3"
+type = "api"
+notes = "GET /collections/htan_hms and POST /sql (DuckDB dialect, tables `index`, `sm_instance_index`). Used at authoring time to enumerate instances; download.sh uses it only for license evidence."
+
+[[resources]]
+id = "htan_hms_sm_frames"
+origin = "idc_open_data"
+url = "https://idc-open-data.s3.amazonaws.com/<crdc_series_uuid>/<crdc_instance_uuid>.dcm (bytes byte_start-byte_end from frames.tsv)"
+type = "file"
+version = "IDC series_revised_idc_version 10 (objects Last-Modified 2023-04-11); per-object size and S3 ETag (single-part MD5) pinned in frames.tsv"
+access = "Anonymous HTTPS byte-range GET: a 32 KiB header range per instance (112 instances) and one 2,097,152-byte range per frame (160 frames)."
+size_bytes = 339214336
+sha256 = "per-frame SHA-256 recorded at download time in downloads/<id>/frames.sha256 (frames cannot be pinned by object hash because objects are not fetched whole); object size and ETag are checked on every header GET"
+local_path = "downloads/idc_htan_hms_tcycif_rarecyte_channel_frames_u16/{headers,frames}/"
+notes = "112 full-resolution instances (16 slides x 7 channels: DNA cycle 1 + 6 antibody markers), 160 frames. size_bytes = 160 x 2,097,152 frame bytes + 112 x 32,768 header bytes."
+
+[[resources]]
+id = "idc_license_evidence"
+origin = "idc_api_v3"
+url = "https://api.imaging.datacommons.cancer.gov/v3/collections/htan_hms and POST https://api.imaging.datacommons.cancer.gov/v3/sql"
+type = "api_query_result"
+version = "fetched at download time"
+access = "Anonymous public API."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/idc_htan_hms_tcycif_rarecyte_channel_frames_u16/license/"
+notes = "Small JSON responses (a few KB, not byte-pinned because the API is live); checked semantically for CC BY 4.0 on the collection and on each of the 16 SM series."
+
+[local_paths]
+downloads = "downloads/idc_htan_hms_tcycif_rarecyte_channel_frames_u16/"
+filtered = "filtered/idc_htan_hms_tcycif_rarecyte_channel_frames_u16/"
+index = "index/idc_htan_hms_tcycif_rarecyte_channel_frames_u16/"
+samples = "samples/idc_htan_hms_tcycif_rarecyte_channel_frames_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/idc_htan_hms_tcycif_rarecyte_channel_frames_u16/samples.jsonl"
+summary = "Range-fetch 160 pinned stored frames (1024x1024 uint16, 2 MiB each, at PixelData + k x 2 MiB) from 112 full-resolution HTAN-HMS t-CyCIF channel instances, validate each instance header and frame, and copy each frame verbatim as one little-endian uint16 sample."
+deterministic_notes = "Sample unit: one channel instance at full resolution is 1.08-2.06 GB (e.g. 31137x25051 px, 775 frames), above the 1 GB recipe cap, so the bounded natural record is the source's own atomic stored frame: DICOM TILED_FULL WSI frames are 1024x1024 tiles stored contiguously in uncompressed PixelData (explicit VR LE), each frame is one independently addressable record. Frames are never re-cut, cropped, concatenated or resampled; RESAMPLED pyramid levels are never emitted (the smallest DNA level was used only at authoring time as a tissue map). Selection (scripts/select_frames.py, run once 2026-12-21, result pinned in frames.tsv): complete (unpadded) tiles only; a tile is interior tissue when its footprint on the smallest DNA pyramid level has 10th percentile >= 4x the slide background (10th percentile of the overview) and all 8 neighbouring tiles have footprint mean >= 4x background; interior tiles sorted by frame index, four positions at ranks floor((i+0.5)N/4). DNA series: the cycle-1 DNA channel at all four positions. Marker series: markers [Pan-cytokeratin, Aortic smooth muscle actin, CD45, CD68, Antigen Ki67, CD31] (first-cycle instances), marker j of slide s (0..15, PatientID order) at position (j+s) mod 4. Homogeneity checks: all 576 full-resolution instances of the 16 slides share the identical 36-channel panel order, Manufacturer RareCyte, ImageType DERIVED\\PRIMARY\\VOLUME\\NONE, TransferSyntax 1.2.840.10008.1.2.1, 1024x1024 tiles, BitsAllocated=BitsStored=16, HighBit 15, PixelRepresentation 0, MONOCHROME2, TILED_FULL, one focal plane, one optical path with epifluorescence illumination; all channels of a slide share one lattice; download.sh/build.sh re-check these for every used instance and abort on any deviation. A frame is rejected if it has fewer than 256 distinct values or one value fills >= 50% of it. Floors: 160 samples x 1,048,576 values."
+
+[[series]]
+id = "tcycif_dna_hoechst_frame_u16"
+description = "Cycle-1 DNA (Hoechst nuclear counterstain) channel of HTAN-HMS t-CyCIF whole-slide images: one stored full-resolution 1024x1024 frame per sample."
+semantic_meaning = "Epifluorescence camera counts (unitless, 16-bit, no rescale) of the DNA counterstain channel (OpticalPathIdentifier 0, OpticalPathDescription 'DNA') at 0.65 um/px, 20x RareCyte CyteFinder, over interior colorectal adenocarcinoma tissue; dense nuclear texture, values from ~500 up to 65535 (bright nuclei saturate)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Stored PixelData is native little-endian uint16 (OW, BitsStored 16, PixelRepresentation 0); bytes are copied unchanged."
+source_resources = ["htan_hms_sm_frames"]
+source_format = "DICOM VL Whole Slide Microscopy Image (SOP 1.2.840.10008.5.1.4.1.1.77.1.6), explicit VR little endian, native uncompressed, TILED_FULL"
+source_field = "PixelData (7FE0,0010) frame k (1024x1024 MONOCHROME2 uint16) of the full-resolution (VOLUME\\NONE) DNA optical-path instance"
+filtered_input_path = "filtered/idc_htan_hms_tcycif_rarecyte_channel_frames_u16/build_stats.json"
+filtering = "16 slides x 4 interior tissue positions (frames.tsv); only the cycle-1 DNA channel. The 8 later DNA cycles (same nuclei re-imaged), the 3 Control (autofluorescence background) channels and all RESAMPLED pyramid levels are excluded."
+missing_value_policy = "No missing values: DICOM native frames are fully populated (only complete, unpadded tiles are selected). Saturated pixels (65535) are real camera saturation and kept. Short frames, header mismatches or degenerate frames (< 256 distinct values or one value >= 50%) are fatal."
+conversion = "Byte range [PixelData offset + k*2097152, +2097152) of the pinned object copied verbatim; row-major 1024 rows x 1024 columns little-endian uint16, one file per frame."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array"
+sample_geometry = "image_tile_2d"
+sample_rank = 2
+sample_axes = ["row", "column"]
+natural_record_kind = "stored_dicom_wsi_frame"
+sample_count = 64
+total_size_bytes = 134217728
+output_path = "samples/idc_htan_hms_tcycif_rarecyte_channel_frames_u16/tcycif_dna_hoechst_frame_u16/"
+
+[[series]]
+id = "tcycif_antibody_marker_frame_u16"
+description = "Antibody marker channels (Pan-cytokeratin, alpha smooth muscle actin, CD45, CD68, Ki67, CD31) of HTAN-HMS t-CyCIF whole-slide images: one stored full-resolution 1024x1024 frame per sample."
+semantic_meaning = "Epifluorescence camera counts (unitless, 16-bit, no rescale) of one fluorophore-conjugated antibody marker channel at 0.65 um/px over interior colorectal adenocarcinoma tissue: a background/autofluorescence floor of a few hundred to ~2000 counts with sparse or structured specific staining up to 65535."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Stored PixelData is native little-endian uint16 (OW, BitsStored 16, PixelRepresentation 0); bytes are copied unchanged."
+source_resources = ["htan_hms_sm_frames"]
+source_format = "DICOM VL Whole Slide Microscopy Image (SOP 1.2.840.10008.5.1.4.1.1.77.1.6), explicit VR little endian, native uncompressed, TILED_FULL"
+source_field = "PixelData (7FE0,0010) frame k (1024x1024 MONOCHROME2 uint16) of the full-resolution (VOLUME\\NONE) marker optical-path instance (paths 10, 11, 14, 18, 9, 31)"
+filtered_input_path = "filtered/idc_htan_hms_tcycif_rarecyte_channel_frames_u16/build_stats.json"
+filtering = "16 slides x 6 markers, each marker at one of the slide's four interior positions (rotating). The other 18 antibody channels are not collected (volume bound)."
+missing_value_policy = "No missing values: DICOM native frames are fully populated (only complete, unpadded tiles are selected). Saturated pixels (65535) are kept. Short frames, header mismatches or degenerate frames (< 256 distinct values or one value >= 50%) are fatal."
+conversion = "Byte range [PixelData offset + k*2097152, +2097152) of the pinned object copied verbatim; row-major 1024 rows x 1024 columns little-endian uint16, one file per frame."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array"
+sample_geometry = "image_tile_2d"
+sample_rank = 2
+sample_axes = ["row", "column"]
+natural_record_kind = "stored_dicom_wsi_frame"
+sample_count = 96
+total_size_bytes = 201326592
+output_path = "samples/idc_htan_hms_tcycif_rarecyte_channel_frames_u16/tcycif_antibody_marker_frame_u16/"

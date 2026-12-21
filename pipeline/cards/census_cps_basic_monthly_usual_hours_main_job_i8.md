@@ -1,0 +1,26 @@
+# U.S. Census Bureau / BLS Current Population Survey (CPS) Basic Monthly Public-Use Microdata (CC0): Usual Weekly Hours Worked at Main Job (PEHRUSL1, native signed codes: -1 not in universe, -4 hours vary, 0-99 hours), Every Person Record in Stored Household Order, One Monthly Public-Use File per Sample, 2015-2025, Int8
+
+- Candidate id: `census_cps_basic_monthly_usual_hours_main_job_i8`
+- Width: int8
+- Quantity: Self-reported number of hours per week the respondent usually works at the main job (labour-supply measure). Stored exactly as the native CPS integer codes: -1 = not in universe (not employed, child, or non-interview record), -4 = hours vary, 0..99 = hours. The distribution is heavily heaped at 40, with secondary spikes at 20/30/35/45/50/60. Spouses and household members are correlated because records are in household order.
+- Source: https://www2.census.gov/programs-surveys/cps/datasets/
+- Resources: https://www2.census.gov/programs-surveys/cps/datasets/2024/basic/jan24pub.dat.gz, https://www2.census.gov/programs-surveys/cps/datasets/2024/basic/, https://www2.census.gov/programs-surveys/cps/datasets/2024/basic/2024_Basic_CPS_Public_Use_Record_Layout_plus_IO_Code_list.txt, https://www2.census.gov/programs-surveys/cps/datasets/2015/basic/January_2015_Record_Layout.txt, https://api.census.gov/data/2024/cps/basic/jan.json
+- License: CC0-1.0 (U.S. Government work, public domain)
+- License evidence: https://api.census.gov/data/2024/cps/basic/jan.json
+- License quote: Census Bureau machine-readable catalog entry for 'Current Population Survey: Basic Monthly' (publisher U.S. Census Bureau): "license": "https://creativecommons.org/publicdomain/zero/1.0/", "rights": "public". This is the same evidence pattern accepted for census_cbp_county_naics_annual_payroll_kusd_u32. The data are also a U.S. Government work under 17 U.S.C. 105.
+- Natural record: One CPS basic monthly public-use microdata file, i.e. one survey month (about 125k-140k person/household-line records). The PEHRUSL1 field of every record is kept in stored order, so each sample is one monthly survey release.
+- Estimated samples: 130
+- Estimated primary values: 17,700,000
+- Estimated download bytes: 1,300,000,000
+- Estimated primary bytes: 17,700,000
+- Decode path: curl each monthly '<mon><yy>pub.dat.gz'. Despite the .gz name it is a ZIP archive with one deflate member (<mon><yy>pub.dat): I confirmed the PK header and a 1000-char fixed-width record. Use stdlib zipfile/zlib to stream lines, take columns 218-219 (1-based; Python slice [217:219]) and parse as a signed int (values such as ' 40', '-1', '-4'), then emit int8 in file order. I checked PEHRUSL1 = cols 218-219 in the 2015, 2017, 2020, 2023, 2024 and 2025 record layouts, so one parser covers 2015-2025. verify.sh should assert every value is in {-4,-1} ∪ [0,99] and the record length is 1000 (or the layout length).
+- Novelty kind: new_source
+- Measurement type: survey_microdata
+- Instrument line: census_bls_cps_basic_monthly
+- Archive collection: census_cps
+- Novelty evidence: novelty.py (patched copy in /tmp, only to get past a crash on a bracketed URL in some recipe) found no URL or term match for CPS / 'current population survey' in recipes, registry, ledger or downstream. The only shared host (www2.census.gov) is used by ACS PUMS and CBP recipes, which are different surveys and files. measurement_type survey_microdata has one member, census_acs_pums_ca_person_2023_i64 at 64 bits, and nothing at 8 bits. The census_cps archive_collection is empty.
+- Homogeneity: One variable, one unit (hours/week), one questionnaire item, the same native code set across all months, and one record layout position over 2015-2025. Each sample is exactly one monthly release. No other columns are bundled. Only one series.
+- Risks: (1) The -1 NIU code dominates: about 64% in a 5,452-record head probe (non-interview and child records), which is under the 80% fill warning. (2) Strict v2: low-cardinality heaped categorical-like u8 data could land near an existing low-entropy code family (head probe xz ratio 0.34). Not measured. (3) Extraction ratio is poor (about 10 MB zip per ~136 KB of primary data). The Census API with field projection redirected to an HTML page for data queries, so bulk zips are the only working path. If the per-candidate cap is tight, narrow to 2020-2025 (~70 files, ~700 MB). (4) The October 2025 file may be missing (the 2025 listing shows 22 files = 11 months). Scope claims must match what is realised.
+- Probe evidence: Directory listing for 2024/basic shows <mon>24pub.dat.gz files of about 10 MB each (plus .csv at 117 MB and .zip), and every year from 2015-2025 lists 22-24 pub files. A one-byte range GET on jan24pub.dat.gz returned HTTP 206. A 400 KB range probe decoded the ZIP local header and deflate stream to 5,452 records of 1000 chars. PEHRUSL1 counts: -1:3493, 40:1132, 50:100, -4:87, 20:77, 30:70, 45:63, 35:57, 60:35. The CC0 license was read from api.census.gov/data/2024/cps/basic/jan.json. The variable metadata (api.census.gov .../variables/PEHRUSL1.json) gives range 0-99, -1 'Not in Universe' and -4 'Hours Vary'.
+
+Proposed by the autocollect scout on 2026-12-21 (transcript `.data/pipeline/logs/scout_8bit/scout.20261221_012322_490142.jsonl`).

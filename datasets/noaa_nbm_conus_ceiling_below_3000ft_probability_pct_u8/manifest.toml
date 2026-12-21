@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "noaa_nbm_conus_ceiling_below_3000ft_probability_pct_u8"
+name = "NOAA National Blend of Models v4.2 CONUS Probability of Cloud Ceiling Below 914.5 m (3,000 ft), 12z f001, Weekly May 2024 - May 2025, GRIB2 Simple-Packed Integer Percent UInt8"
+description = "Fifty-two complete NOAA/NWS/MDL National Blend of Models (NBM v4.2) CONUS 2.5 km calibrated probability fields that the cloud-ceiling height is below 914.5 m AGL (3,000 ft, the aviation MVFR ceiling threshold): 12 UTC cycle, 1-hour forecast, every 7th day from 2024-05-16 to 2025-05-08, entirely inside the NBM v4.2 operational window. Each field is range-fetched as its single GRIB2 message ('CEIL:cloud ceiling:1 hour fcst:prob <914.5:prob fcst 5/7') from the core f001 file and decoded from data template 5.0 simple packing (R=0, E=0, D=0, 7 bits) to the stored integer percent codes 0..100, one 2345 x 1597 field per sample."
+homepage = "https://registry.opendata.aws/noaa-nbm/"
+
+[license]
+name = "NOAA open data (NODD), public, no restrictions; attribution requested"
+spdx = "LicenseRef-NOAA-NODD-Open-Data"
+url = "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/noaa-nbm.yaml"
+citation = "NOAA / NWS Meteorological Development Laboratory, National Blend of Models (NBM) v4.2, via the NOAA Open Data Dissemination program (s3://noaa-nbm-grib2-pds)."
+notes = "AWS Open Data Registry entry noaa-nbm.yaml, License field (re-read 2026-12-20): 'NOAA data disseminated through NODD are open to the public and can be used as desired. NOAA makes data openly available to ensure maximum use of our data, and to spur and encourage exploration and innovation throughout the industry. NOAA requests attribution for the use or dissemination of unaltered NOAA data. However, it is not permissible to state or imply endorsement by or affiliation with NOAA. If you modify NOAA data, you may not state or imply that it is original, unaltered NOAA data.' The samples are the stored integers, unpacked; the only change is the documented row-direction normalisation of GRIB scan mode 0x50."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA NODD bucket s3://noaa-nbm-grib2-pds (us-east-1, not requester-pays), anonymous HTTPS; operational statistical weather guidance, no personal data."
+usage_notes = "Only one message (~3.28 MB of a ~150 MB, 294-message core file) per day is fetched by HTTP range request; no other thresholds, elements, cycles or forecast hours."
+
+[[origins]]
+id = "noaa_nbm_grib2_pds"
+name = "NOAA National Blend of Models GRIB2 on AWS Open Data (NODD)"
+url = "https://noaa-nbm-grib2-pds.s3.amazonaws.com/"
+type = "bucket"
+notes = "Layout blend.<yyyymmdd>/<HH>/core/blend.t<HH>z.core.f<FFF>.co.grib2 with a wgrib2-style .idx sidecar (message : byte offset : d=<yyyymmddHH> : variable : level : forecast : probability : ...). HTTP range requests return 206; objects are single-part, so the S3 ETag is the MD5 of the whole file."
+
+[[resources]]
+id = "nbm_ceil_prob_lt914_messages"
+origin = "noaa_nbm_grib2_pds"
+url = "https://noaa-nbm-grib2-pds.s3.amazonaws.com/blend.<yyyymmdd>/12/core/blend.t12z.core.f001.co.grib2"
+type = "file"
+version = "NBM v4.2 operational, every 7th day 2024-05-16 .. 2025-05-08 (52 days), t12z f001; per-day byte range (offset, length), whole-file Content-Length and ETag pinned in scripts/plan.tsv, resolved 2026-12-20 by discover.sh"
+access = "Anonymous HTTPS: HEAD must reproduce the pinned file size and ETag, then range GET (curl -r offset-(offset+length-1), --retry, stall-based abort). Each message must have the pinned length (3,277,046 bytes on every day), the pinned sha256 where pinned, start with GRIB, end with 7777, and decode with the pinned layout."
+size_bytes = 170406392
+sha256 = ""
+local_path = "downloads/noaa_nbm_conus_ceiling_below_3000ft_probability_pct_u8/grib/"
+notes = "Message 199 of 294 in every probed file (2024-01-05 .. 2025-06-01), between 'prob <152.4' (198) and 'prob <2011.68' (200); selected by the exact .idx descriptor string, never by number. 52 x 3,277,046 bytes. All 52 grid days were present on 2026-12-20 (no 'missing' rows). Message sha256 pinned for the 3 days fetched while authoring (2024-08-15, 2024-11-14, 2025-02-13); the whole-file ETag pins the rest, and downloads/<id>/messages.tsv records every realized message sha256."
+
+[[resources]]
+id = "nbm_core_f001_idx_sidecars"
+origin = "noaa_nbm_grib2_pds"
+url = "https://noaa-nbm-grib2-pds.s3.amazonaws.com/blend.<yyyymmdd>/12/core/blend.t12z.core.f001.co.grib2.idx"
+type = "file"
+version = "same 52 days"
+access = "Anonymous HTTPS GET; must parse, carry d=<yyyymmdd>12 on every line, contain exactly one matching descriptor line, and reproduce the pinned offset and length."
+size_bytes = 1118000
+sha256 = ""
+local_path = "downloads/noaa_nbm_conus_ceiling_below_3000ft_probability_pct_u8/idx/"
+notes = "294 lines, ~21.5 KB each (approximate total). Not hash-pinned; the pinned offset/length and the whole-file ETag are the contract."
+
+[local_paths]
+downloads = "downloads/noaa_nbm_conus_ceiling_below_3000ft_probability_pct_u8/"
+filtered = "filtered/noaa_nbm_conus_ceiling_below_3000ft_probability_pct_u8/"
+index = "index/noaa_nbm_conus_ceiling_below_3000ft_probability_pct_u8/"
+samples = "samples/noaa_nbm_conus_ceiling_below_3000ft_probability_pct_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/noaa_nbm_conus_ceiling_below_3000ft_probability_pct_u8/samples.jsonl"
+summary = "Range-GET the 52 pinned NBM v4.2 'CEIL ... prob <914.5' GRIB2 messages, walk sections 0-8 with a pure-stdlib reader asserting the pinned layout, unpack the 3,744,965 7-bit simple-packed codes with a windowed bit reader, reverse every odd stored row (scan mode 0x50, boustrophedon) so every row runs west to east, and emit each field as one uint8 sample. verify.sh re-derives every sample with an independent per-value decoder."
+deterministic_notes = "Pinned date grid (every 7th day from 2024-05-16, 52 days, recomputed independently in verify and asserted inside the NBM v4.2 window: v4.2 started with the 2024-05-15 12z run per SCN 24-41, confirmed in the bucket by the disappearance of the v4.1 grd2txt/ product directory between the 11z and 12z runs that day; v4.3 was announced for the 2025-05-20 12z run per SCN 25-34, and the grid ends 2025-05-08). Cycle t12z, forecast hour 1, threshold 914.50 m, per-day byte ranges, file sizes and ETags in scripts/plan.tsv. Asserted per message: centre 7 / subcentre 14, production status 0, grid 3.30 2345x1597 with fixed projection (La1 19.229, Lo1 233.7234, LaD/Latin 25, LoV 265, 2539.703 m) and scan 0x50, product 4.5 cat 6 / param 13, surfaces 215/255, probability 5 of 7, type 0 (below lower limit), limit 91450e-2 m, DRS 5.0 with R=0 E=0 D=0 and nbits 1..7, bitmap 255, section 7 length = 5 + ceil(npts*nbits/8). Samples are written in plan (date) order; index rows carry message sha256, sample sha256 and per-field histogram summaries. Floor: 52 samples x 3,744,965 values (median 3,744,965)."
+
+[[series]]
+id = "ceiling_below_914m_probability_pct_u8"
+description = "One whole NBM v4.2 CONUS field per sample of the calibrated probability that the cloud ceiling is below 914.5 m (3,000 ft) one hour after the 12 UTC issuance, integer percent 0..100, uint8."
+semantic_meaning = "Calibrated blended probability (%) that the cloud-ceiling height AGL is below 914.5 m (3,000 ft, the MVFR/IFR aviation flight-category boundary) at each 2.54 km Lambert-conformal CONUS grid point, valid 13 UTC (12z cycle, 1-hour forecast). Physical value = (R + X * 2^E) / 10^D = X %. Fields are smooth, with neighbouring points typically differing by 0-1 %, low-probability backgrounds over dry interiors and high-probability marine-stratus, frontal and upslope cloud decks."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The codes are the exact integers NOAA stores in the disseminated GRIB2 message: data template 5.0 simple packing with fixed R = 0, E = 0, D = 0 (1 % lattice) and 7 bits per value. Unpacking recovers the integers exactly; nothing is rescaled or requantized. The only reordering is the standard handling of GRIB scan mode 0x50 (adjacent rows stored in opposite directions): every odd stored row is reversed so all rows run west to east, which is the raster any GRIB decoder (wgrib2, ecCodes) returns. uint8 is the natural storage type for 0..100."
+source_resources = ["nbm_ceil_prob_lt914_messages", "nbm_core_f001_idx_sidecars"]
+source_format = "WMO GRIB edition 2 message, product template 4.5 (probability forecast), data representation template 5.0 (simple packing), NOAA NWS/MDL NBM v4.2 CONUS core file"
+source_field = "'CEIL:cloud ceiling:1 hour fcst:prob <914.5:prob fcst 5/7' GRIB2 section 7 simple-packed integer X (probability = X %); discipline 0, category 6, number 13, first fixed surface 215 (cloud ceiling), probability type 0 below 914.50 m, NBM CONUS grid 3.30"
+filtered_input_path = "filtered/noaa_nbm_conus_ceiling_below_3000ft_probability_pct_u8/field_stats.tsv"
+filtering = "Only the 'prob <914.5' ceiling message of the t12z core f001 file on each day of the fixed grid (every 7th day from 2024-05-16 to 2025-05-08, 52 days, all seasons, one NBM version). The other ceiling thresholds (152.4, 304.8, 609.6, 2011.68 m, ...), the deterministic ceiling, visibility, precipitation-type, icing and thunder probabilities, and all other cycles and forecast hours are deliberately excluded (statistical siblings / other quantities)."
+missing_value_policy = "The message has no bitmap (indicator 255): every grid point carries a code, and 0 and 100 are physical probabilities, kept as stored. A grid day whose file was absent upstream when the plan was pinned is recorded as 'missing' in plan.tsv and dropped, never substituted with another day or cycle (none were missing on 2026-12-20). A changed upstream file (size/ETag/idx range), an invalid or re-laid-out message, a code above 100, a constant field, fewer than 50 distinct codes, or a field in which one code covers 80% or more of the grid is fatal in build.sh and verify.sh."
+conversion = "Walk GRIB2 sections 0-8 and assert the pinned layout; read the 3,744,965 values of section 7 as nbits-wide (7) unsigned MSB-first integers with a windowed reader (512 values = 448 octets per chunk); assert max <= 100; scan mode 0x50 stores 1597 rows from south to north with the first row west to east and adjacent rows in opposite directions, so reverse every odd (0-based) stored row; write the 1597 x 2345 row-major codes (rows south to north, columns west to east) as uint8, one raw file per day named <yyyymmdd>.bin."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array, row-major 1597 x 2345"
+sample_geometry = "conus_lambert_conformal_grid_2d"
+sample_rank = 2
+sample_axes = ["lambert_y_south_to_north", "lambert_x_west_to_east"]
+natural_record_kind = "grib2_message_nbm_conus_ceiling_below_914m_probability_field_one_cycle_lead"
+sample_count = 52
+total_size_bytes = 194738180
+output_path = "samples/noaa_nbm_conus_ceiling_below_3000ft_probability_pct_u8/ceiling_below_914m_probability_pct_u8/"

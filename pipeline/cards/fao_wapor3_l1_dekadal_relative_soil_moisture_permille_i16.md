@@ -1,0 +1,26 @@
+# FAO WaPOR v3 (CC BY 4.0) Global 300 m Dekadal Relative Root-Zone Soil Moisture (beta product, L1-RSM-D), Native Int16 Permille (0..1000, -9999 nodata), Whole-Globe AVERAGE-Resampled Internal COG Overview IFD 6 (1920x960), One Dekad per Sample
+
+- Candidate id: `fao_wapor3_l1_dekadal_relative_soil_moisture_permille_i16`
+- Width: int16
+- Quantity: Relative root-zone soil moisture (0 = wilting point, 1000 = field capacity, i.e. permille of available water), from the WaPOR ETLook energy-balance model driven by MODIS/VIIRS land-surface temperature and NDVI. Stored natively as int16 x 0.001, -9999 nodata.
+- Source: https://data.apps.fao.org/catalog/dataset/d9848b20-c14c-4c7f-8c2e-abdb5a817fcc
+- Resources: https://storage.googleapis.com/storage/v1/b/fao-gismgr-wapor-3-data/o?prefix=DATA/WAPOR-3/MAPSET/L1-RSM-D/, https://storage.googleapis.com/fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L1-RSM-D/WAPOR-3.L1-RSM-D.2022-06-D3.tif, https://data.apps.fao.org/catalog/api/3/action/package_show?id=d9848b20-c14c-4c7f-8c2e-abdb5a817fcc
+- License: CC-BY-4.0
+- License evidence: https://data.apps.fao.org/catalog/api/3/action/package_show?id=d9848b20-c14c-4c7f-8c2e-abdb5a817fcc
+- License quote: FAO data catalog record 'Relative root zone soil moisture - beta product (Global - Dekadal - 300 m) - WaPOR v3': license_id 'CC-BY-4.0', license_url 'https://creativecommons.org/licenses/by/4.0/'. FAO database terms (fao.org/contact-us/terms/db-terms-of-use) list WaPOR in Annex 1 under the default CC BY 4.0.
+- Natural record: One global dekadal (10-day) RSM raster (122880x61440 at 300 m, ~3 GB LZW COG). The emitted sample is the COG's own published AVERAGE-resampled overview IFD 6 (1920x960), the same convention as the accepted fao_wapor3_l1_monthly_npp_codes_i32. Suggested scope: every dekad 2019-01-D1..2024-12-D3 (216 samples). The bucket holds 322 dekads (2018-01-D1..2026-12-D1), so the builder may extend or thin the scope within the 1 GB cap.
+- Estimated samples: 216
+- Estimated primary values: 398,131,200
+- Estimated download bytes: 850,000,000
+- Estimated primary bytes: 796,262,400
+- Decode path: curl range-GET the COG prefix: the IFD chain plus the tile data of IFDs 9..6, which come first in COG layout, about 3-5 MB per file. NPP precedent: 427 MB for 105 files. Walk the classic TIFF IFDs with struct, read the TileOffsets/TileByteCounts of IFD 6 (32 tiles of 256x256), and decode TIFF LZW (Compression 5, no predictor) with a ~40-line pure-Python decoder (validated in the probe). Stitch to 1920x960 little-endian int16, keeping -9999 in place. Pure stdlib. The accepted WaPOR NPP recipe already uses this path.
+- Novelty kind: new_quantity
+- Measurement type: soil_moisture_grid
+- Instrument line: FAO WaPOR v3 ETLook RSM beta (MODIS/VIIRS LST + NDVI driven, 300 m)
+- Archive collection: storage.googleapis.com/fao-gismgr-wapor-3-data/L1-RSM-D
+- Novelty evidence: novelty.py (patched wrapper) --url .../fao-gismgr-wapor-3-data/DATA/WAPOR-3/MAPSET/L1-RSM-D/ --terms wapor 'relative soil moisture': the only match is the accepted fao_wapor3_l1_monthly_npp_codes_i32 (a different mapset, L1-NPP-M: net primary production, int32, 32-bit). There is no RSM recipe at any width and no downstream match. The measurement type soil_moisture_grid exists only at 32 bits (esacci_sm_combined_daily_soil_moisture_f32, microwave volumetric). At 16 bits there is no gridded soil-moisture family, only in-situ ukceh_cosmos TDT VWC.
+- Homogeneity: One quantity (relative root-zone soil moisture), one lattice (integer permille 0..1000), one product version (WaPOR v3 L1 beta), one grid and one overview level (IFD 6, AVERAGE). The only thing that varies between samples is the dekad. Do not mix in L2 (100 m) RSM, the area-specific 20 m L3 RSM (licensed CC BY-SA, not BY), NPP, AETI or the quality layers.
+- Risks: (1) Fill: about 66% of each overview is -9999 (ocean). That is below the 80% one-value warning and better than the accepted WaPOR NPP recipe's 75%. (2) 'Beta product' label: the dataset could be reprocessed, so pin md5 (GCS md5Hash) and sizes. (3) Same archive as the accepted WaPOR NPP i32; I argue a different mapset and quantity at a different width is new_quantity. NPP-D and AETI-D were deliberately avoided (AETI-D peaks at ~106, a hollow width; NPP-D is a sibling of the accepted NPP). (4) Strict v2: AVERAGE-resampled smooth fields with spikes at 0 and 1000 could approach osisaf sea-ice concentration (pipeline) or a MODIS i16 product. Valid values do use 10 bits (~49-54% >255).
+- Probe evidence: GCS JSON listing of L1-RSM-D: 322 .tif objects (2018-01-D1..2026-12-D1, ~3.0 GB each). Header of 2022-06-D3: W 122880, H 61440, Bits 16, SampleFormat 2 (int16), LZW, 256x256 tiles, NoData -9999. IFD walk shows overviews 61440, 30720, ..., 240 (IFD 6 = 1920x960, 32 tiles). LZW-decoded IFD 7 of 2022-06-D3: nodata 65.4%, min 0, max 1000, 1001 distinct, 54% of valid >255, zlib 5.8x. LZW-decoded IFD 6 of 2019-01-D2: nodata 66.2%, 0 is 12% of all pixels, 1000 spike, 1001 distinct, zlib 6.3x. One-byte range GET with -L: HTTP 206. The CKAN package_show confirms CC-BY-4.0.
+
+Proposed by the autocollect scout on 2026-12-21 (transcript `.data/pipeline/logs/scout_16bit/scout.20261221_144427_498561.jsonl`).

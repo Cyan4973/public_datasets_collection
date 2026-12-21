@@ -1,0 +1,84 @@
+manifest_version = 1
+dataset_id = "nasa_pds_lro_lola_gdr_polar_shot_count_u8"
+name = "LRO LOLA GDR polar per-pixel laser-return count maps (LDEC 'COUNT' images), native uint8, 7 whole maps"
+description = "Native uint8 per-pixel count of Lunar Orbiter Laser Altimeter (LOLA) returns binned into each polar-stereographic pixel to build the matching LOLA LDEM elevation grid (PDS LRO-L-LOLA-4-GDR-V1.0, product version V2.1). Seven complete LDEC map products, one per sample, row-major as stored: north 75N_120M, 80N_80M, 85N_40M, 875N_20M and south 75S_60M, 80S_40M, 875S_20M (20-120 m pixels). 0 = no laser return in the pixel (the LDEM is interpolated there), kept in place."
+homepage = "https://pds-geosciences.wustl.edu/missions/lro/lola.htm"
+
+[license]
+name = "NASA SMD Open Scientific Data Policy"
+spdx = "LicenseRef-NASA-SMD-Open-Data"
+url = "https://science.nasa.gov/researchers/science-data/science-information-policy/"
+citation = "Smith, D.E., et al., LRO LOLA Gridded Data Record (GDR), LRO-L-LOLA-4-GDR-V1.0, product version V2.1, NASA Planetary Data System Geosciences Node (producer: LRO LOLA Team, Goddard Space Flight Center)."
+notes = "NASA SMD policy: 'It is Science Mission Directorate (SMD) policy, consistent with NASA and Federal policies, that information produced from SMD-funded scientific research activities be made publicly available.' LRO/LOLA is a NASA mission; the GDR products are archived by the NASA PDS Geosciences Node and served anonymously over HTTPS. Neither the LDEC labels nor the volume aareadme.txt state any use restriction. Same terms basis as the accepted nasa_pds_lola_rdr_spot_radius_range_i32 recipe (same PDS volume lrolol_1xxx) and nasa_pds_mola_megdr_i16 (same host). Keep the mission, instrument, data-set ID and PDS attribution."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NASA PDS Geosciences Node archive (pds-geosciences.wustl.edu, volume lrolol_1xxx); LOLA science team mirror imbrium.mit.edu used only as a fallback for byte-identical files. Sizes and MD5s are pinned from the PDS volume MD5 list lrolol_1xxx_261215.md5."
+usage_notes = "Integer counts of lunar laser-altimeter returns per map pixel; no imagery of people, no personal information."
+
+[[origins]]
+id = "pds_geosciences_lola_gdr_polar"
+name = "NASA PDS Geosciences Node - LRO LOLA GDR polar IMG directory"
+url = "https://pds-geosciences.wustl.edu/lro/lro-l-lola-3-rdr-v1/lrolol_1xxx/data/lola_gdr/polar/img/"
+type = "data_portal"
+notes = "Directory listing (2026-12-21) holds 38 ldec_*.img count maps (45/60/75/80/85/87.5 degree caps, 5-400 m pixels) with PDS3 .lbl and PDS4 .xml labels. Volume MD5 list: https://pds-geosciences.wustl.edu/lro/lro-l-lola-3-rdr-v1/lrolol_1xxx_261215.md5 (48 MB, Last-Modified 2026-12-15; read at authoring time only)."
+
+[[origins]]
+id = "mit_imbrium_lola_mirror"
+name = "LOLA science team data mirror (MIT)"
+url = "https://imbrium.mit.edu/DATA/LOLA_GDR/POLAR/IMG/"
+type = "website"
+notes = "Fallback only. Upper-case file names (LDEC_875N_20M.IMG); same sizes; accepted only if size and PDS MD5 match."
+
+[[resources]]
+id = "lola_gdr_polar_ldec_maps"
+origin = "pds_geosciences_lola_gdr_polar"
+url = "https://pds-geosciences.wustl.edu/lro/lro-l-lola-3-rdr-v1/lrolol_1xxx/data/lola_gdr/polar/img/"
+type = "file"
+version = "LRO-L-LOLA-4-GDR-V1.0 product V2.1; north maps PRODUCT_CREATION_TIME 2016-09-15 (data 2009-07-13..2016-04-21, through mission phase LRO_ES_45); south maps 2017-06-15 (data 2009-07-13..2017-02-02, through LRO_ES_54)"
+access = "Anonymous HTTPS GET of 7 ldec_<cap>_<scale>.img + .lbl pairs listed in sources.tsv; resumable curl (-C -, stall-based speed limit, no --max-time)."
+size_bytes = 751978048
+sha256 = ""
+local_path = "downloads/nasa_pds_lro_lola_gdr_polar_shot_count_u8/"
+notes = "size_bytes is the IMG total (labels add 26,448 bytes). Per-file IMG/LBL sizes and MD5s from the PDS volume MD5 list are pinned in sources.tsv and enforced by download, build and verify; per-file SHA-256 is computed at download time into download_inventory.json and copied into samples.jsonl (sample bytes == IMG bytes)."
+
+[local_paths]
+downloads = "downloads/nasa_pds_lro_lola_gdr_polar_shot_count_u8/"
+filtered = "filtered/nasa_pds_lro_lola_gdr_polar_shot_count_u8/"
+index = "index/nasa_pds_lro_lola_gdr_polar_shot_count_u8/"
+samples = "samples/nasa_pds_lro_lola_gdr_polar_shot_count_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nasa_pds_lro_lola_gdr_polar_shot_count_u8/samples.jsonl"
+summary = "Download 7 pinned LOLA GDR polar LDEC count maps, validate PDS3 labels (u8 COUNT image, unscaled, square fixed-length records) and MD5s, and emit each headerless IMG unchanged as one raw row-major uint8 sample."
+deterministic_notes = "Selection (documented in README and reproducible with discover.sh): of the 38 polar LDEC maps keep the native 8-bit ones at 20-120 m pixels that fit the cap, then at most one map per (pole, pixel size), because two maps of the same pole and pixel size are byte-exact crops of one another (screener: the centre row of ldec_85s_40m equals the matching row of ldec_80s_40m at offset 3808). Same-scale alternatives not taken (README 'Selection'): ldec_60n_120m (contains 75n_120m), ldec_80n_40m (contains 85n_40m), ldec_85n_20m (contains 875n_20m), ldec_85s_20m (contains 875s_20m), ldec_85s_40m (crop of 80s_40m; the byte-exact crop relation was verified by the screener only for this pair, the other same-pole same-scale pairs are larger caps on the same grid); ldec_75n_60m omitted (probe rows 52-65% zeros); excluded: 5/10 m maps (sparse, ~92% zeros), 30 m and 60n/60s_60m and 45n_100m maps (>800 MB each), and all 16-bit maps. Product order = sources.tsv. Labels must declare DATA_SET_ID LRO-L-LOLA-4-GDR-V1.0, PRODUCT_VERSION_ID V2.1, IMAGE NAME COUNT, SAMPLE_TYPE LSB_INTEGER, SAMPLE_BITS 8, SCALING_FACTOR 1, OFFSET 0, RECORD_TYPE FIXED_LENGTH and LINES = LINE_SAMPLES = FILE_RECORDS = RECORD_BYTES; IMG size must equal LINES*LINE_SAMPLES; recomputed uint8 min/max must equal label MINIMUM/MAXIMUM. Build and verify fail on md5/sha mismatch, any single value filling >= 80% of a map, fewer than 6 distinct values, maximum < 4, duplicate rasters, identical central rows, two maps sharing pole and pixel size, or totals differing from this manifest. The label parser self-test runs before every download and build."
+
+[[series]]
+id = "lola_ldec_polar_count_u8"
+description = "One whole LOLA GDR polar-stereographic LDEC count map per sample: the number of LOLA laser returns per pixel used to build the matching LDEM elevation map."
+semantic_meaning = "Unsigned integer count (unitless) of LOLA altimetry returns (spots from the 5-spot, 28 Hz, 1064 nm laser) whose footprints fall in each polar-stereographic pixel (spherical Moon, R = 1737.4 km, true at the pole) and were used to grid the same-named LDEM elevation product. The texture is set by LRO's near-polar orbit ground tracks: counts rise toward the pole, where tracks converge, and scale with pixel area, so label maxima range 13 (875N_20M) to 199 (75N_120M). 0 means no return in the pixel. Corners of each square map lie outside the nominal latitude cap; they are still binned (the grid is square) and may be zero."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The PDS3 label declares IMAGE NAME = COUNT, SAMPLE_BITS = 8, SAMPLE_TYPE = LSB_INTEGER, SCALING_FACTOR = 1, OFFSET = 0, MINIMUM = 0, MAXIMUM 13-199. Although LSB_INTEGER nominally means a signed integer in PDS3, the values are counts and the label MAXIMUM of the 75N_120M/75S_60M maps (199/159) exceeds 127, so the values are unsigned counts; they are emitted as uint8 with no value change. Why primary: the count map is a separately published GDR product (LDEC), a genuine measurement of laser-sampling density with magnitude meaning, not a mask or a flag."
+source_resources = ["lola_gdr_polar_ldec_maps"]
+source_format = "PDS3 detached-label headerless raster (.img, RECORD_TYPE FIXED_LENGTH, one record per image line, 8-bit samples)"
+source_field = "IMAGE object NAME = COUNT of ldec_<cap>_<scale>.img (number of LOLA data points per pixel used for the matching LDEM)"
+filtered_input_path = "filtered/nasa_pds_lro_lola_gdr_polar_shot_count_u8/ingest_stats.json"
+filtering = "Seven whole maps (see sources.tsv); no rows, columns or pixels are removed. Maps are nested binnings of overlapping polar caps at different resolutions (20-120 m); no two kept maps share pole and pixel size."
+missing_value_policy = "There is no missing-value sentinel: 0 is a real count of zero returns (the LDEM is interpolated there) and is preserved in place; the per-sample zero fraction is recorded in samples.jsonl (realized 0.32-0.42 for six maps, 0.53 for 875N_20M). A map in which any single value fills >= 80% of pixels fails build and verify."
+conversion = "Each 8-bit IMAGE sample is decoded as an unsigned integer count (SCALING_FACTOR 1, OFFSET 0, so no arithmetic change) and written as uint8 (byte order irrelevant for 1-byte values), one sample per map, row-major as stored: LINES rows of LINE_SAMPLES values, first line first. No tiling, cropping, resampling or concatenation."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw uint8 raster, row-major square LINES x LINE_SAMPLES (shape in samples.jsonl)"
+sample_geometry = "polar_stereographic_map_raster"
+sample_rank = 2
+sample_axes = ["map_line", "map_sample"]
+natural_record_kind = "lola_gdr_polar_ldec_count_map_product"
+sample_count = 7
+total_size_bytes = 751978048
+output_path = "samples/nasa_pds_lro_lola_gdr_polar_shot_count_u8/lola_ldec_polar_count_u8/"

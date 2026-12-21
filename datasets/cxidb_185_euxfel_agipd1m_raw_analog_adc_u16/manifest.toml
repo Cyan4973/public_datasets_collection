@@ -1,0 +1,105 @@
+manifest_version = 1
+dataset_id = "cxidb_185_euxfel_agipd1m_raw_analog_adc_u16"
+name = "CXIDB ID 185: European XFEL SPB/SFX Lysozyme SFX (Kirkwood et al. 2022), Raw Uncorrected AGIPD-1M Analog ADC Plane, One 512x128 Module Frame per Sample, Little-Endian UInt16"
+description = "1,152 raw, uncorrected AGIPD-1M module frames from the European XFEL SPB/SFX serial femtosecond crystallography deposition of Kirkwood et al. (CXIDB ID 185, lysozyme, 9.3 keV). Each sample is the analog ADC plane (image/data[i, 0]) of one pulse/storage cell of one 512x128 module, as written by the EuXFEL DAQ: per-pixel, per-memory-cell pedestal (about 3,100-5,500 ADU) plus photon signal, up to about 14,900 ADU. Scope: all 9 released runs x all 16 modules, one sequence file per (run, module), 8 frames 4 storage cells apart from one 32-frame chunk of that file. Only byte ranges are fetched from the 23 GB files; the digital gain plane is never fetched."
+homepage = "https://cxidb.org/id-185.html"
+
+[license]
+name = "Creative Commons CC0 1.0 Universal Public Domain Dedication"
+spdx = "CC0-1.0"
+url = "http://creativecommons.org/about/cc0"
+citation = "Kirkwood H. J. et al., 'A multi-million image Serial Femtosecond Crystallography dataset collected at the European XFEL', Scientific Data 9, 161 (2022), doi:10.1038/s41597-022-01266-w. CXIDB entry 185, doi:10.11577/1845009 (depositor Henry Kirkwood)."
+notes = "The CXIDB ID 185 page says 'Licensed under the CC0 Public Domain Dedication Waiver. Please give proper credit via citations according to established scientific practice.' Its JSON-LD carries \"license\" : \"http://creativecommons.org/about/cc0\". download.sh and build.sh fail if either disappears. The citation request is scientific etiquette, not a licence condition."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official CXIDB data server (cxidb.org, behind Cloudflare), anonymous HTTPS byte-range GETs; no mirrors. Non-human sample (lysozyme microcrystals)."
+usage_notes = "Samples hold only detector ADC values. Run, module, sequence, frame index, cellId, trainId, pulseId and source byte offset go into the index rows only."
+
+[[origins]]
+id = "cxidb"
+name = "Coherent X-ray Imaging Data Bank (CXIDB)"
+url = "https://cxidb.org/"
+type = "data_portal"
+notes = "Entry 185 publishes raw/ (runs r0079, r0080, r0084, r0085, r0095-r0099; 288-464 AGIPD module files per run plus DA01/DA03/MCTRL aggregator files), proc/ (calibrated CORR files), calibrationConstants/ and geometry files. Only raw/ AGIPD module files are used."
+
+[[resources]]
+id = "id185_page"
+origin = "cxidb"
+url = "https://cxidb.org/id-185.html"
+type = "file"
+version = "fetched at download time"
+access = "Anonymous HTML; must contain the CC0 sentence, the JSON-LD cc0 licence, 'CXIDB ID 185', 'European XFEL' and the raw/ link."
+size_bytes = 9087
+sha256 = ""
+local_path = "downloads/cxidb_185_euxfel_agipd1m_raw_analog_adc_u16/id-185.html"
+notes = "Licence evidence. Size is indicative, not enforced."
+
+[[resources]]
+id = "run_listings"
+origin = "cxidb"
+url = "https://cxidb.org/data/185/raw/r<NNNN>/"
+type = "file"
+version = "fetched at download time"
+access = "Anonymous HTML directory listings of the 9 runs; every pinned file must still be listed."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/cxidb_185_euxfel_agipd1m_raw_analog_adc_u16/listings/<run>.html"
+notes = "Publication check only."
+
+[[resources]]
+id = "raw_module_file_ranges"
+origin = "cxidb"
+url = "https://cxidb.org/data/185/raw/r<NNNN>/RAW-R<NNNN>-AGIPD<MM>-S<SSSSS>.h5"
+type = "other"
+version = "144 files pinned in scripts/pins.tsv by name and Content-Length (23.0-23.6 GB each); per file the exact offset, length and SHA-256 of every metadata range, and the offset, cellId, trainId and pulseId of 8 analog-plane ranges"
+access = "Byte-range GETs only (one curl process per file, connection reused). Each range must return HTTP 206 with exactly the pinned length under --max-filesize; meta ranges must match their SHA-256 and frame ranges must pass the analog-plane checks."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/cxidb_185_euxfel_agipd1m_raw_analog_adc_u16/<file stem>/{meta,frame}_<offset>_<length>.bin"
+notes = "scripts/discover_pins.py resolved the pins on 2026-12-21 by lazily range-reading each file's HDF5 structure (h5lite over a sparse view) and recording the exact bytes read. Frame SHA-256s are not pre-pinned (that would require downloading the payload at authoring time); frames are located through SHA-pinned B-tree bytes, and download.sh writes SHA256SUMS.realized. Total fetched is about 0.17 GB out of about 3.4 TB of selected upstream files."
+
+[local_paths]
+downloads = "downloads/cxidb_185_euxfel_agipd1m_raw_analog_adc_u16/"
+filtered = "filtered/cxidb_185_euxfel_agipd1m_raw_analog_adc_u16/"
+index = "index/cxidb_185_euxfel_agipd1m_raw_analog_adc_u16/"
+samples = "samples/cxidb_185_euxfel_agipd1m_raw_analog_adc_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/cxidb_185_euxfel_agipd1m_raw_analog_adc_u16/samples.jsonl"
+summary = "Range-fetch, from each of 144 pinned AGIPD raw module files (9 runs x 16 modules), the HDF5 header region, the B-tree nodes and small cellId/trainId/pulseId chunks on the path to one 32-frame data chunk, and the 131,072-byte analog plane of 8 frames of that chunk. Re-resolve the structure locally with the repository's pure-stdlib h5lite reader over a sparse range view, cross-check every location against the pins, and emit each analog plane unchanged as one 512x128 little-endian uint16 sample: 1,152 samples, 150,994,944 bytes."
+deterministic_notes = "Selection (scripts/discover_pins.py, fixed): runs in order r0079, r0080, r0084, r0085, r0095, r0096, r0097, r0098, r0099 (index ri); modules m = 0..15. Sequence = usable[(5m + 3ri) mod len(usable)], where usable is the sorted sequence list of that module without its last (often short) sequence. Chunk = min(floor(frac * floor(n_chunks/11)) * 11 + block, n_chunks - 1) with frac = (((7m + 5ri) mod 16) + 0.5)/16, block = (m + 2ri) mod 11 and n_chunks = floor(n_frames/32). Frames k = o, o+4, ..., o+28 with o = (m + ri) mod 4. DA01/DA03/MCTRL files and CXIDB ID 80 are never used. Fatal, in build and verify alike: any meta SHA-256 or range-length mismatch; an HDF5 layout other than uint16 LE (N,2,512,128) chunked (32,2,512,128) without filters; cellId/trainId uint16/uint64 layout drift; a chunk missing from the B-tree; a resolved chunk address, frame offset, cellId, trainId or pulseId different from the pins; a value above 16383 (14-bit ADC); fewer than 256 distinct values; a modal value covering more than half the frame; a frame mean outside 1000-12000 ADU; a duplicate frame or a repeated (module, train, cell). Build and verify run the synthetic HDF5 self-test first (odd chunk addresses, two-level B-tree, sparse-only view, dtype/filter/chunk-dim/missing-chunk/checksum/channel rejections). verify.sh re-derives chunk addresses and cellId/trainId/pulseId directly from the fetched B-tree leaf bytes without h5lite, byte-compares every sample, and checks the index, scope and manifest totals."
+
+[[series]]
+id = "agipd_analog_adc_u16"
+description = "One AGIPD-1M module frame (512x128 pixels) for one X-ray pulse / storage cell: raw, uncorrected analog ADC values, plane 0 of image/data."
+semantic_meaning = "Each value is the raw 14-bit analog ADC reading of one 200 um AGIPD pixel for one stored image (one of 352 analog memory cells, filled at 1.1 MHz within a 10 Hz pulse train; 300 pulses per train carried X-rays in this experiment). It has not been offset-, gain- or common-mode-corrected, so it is dominated by the per-pixel, per-memory-cell pedestal (about 3,100-5,500 ADU) with photon signal and adaptive-gain-switched pixels on top (up to about 14,900 ADU). The companion digital (gain-stage) plane image/data[i, 1] is a different quantity and is neither fetched nor emitted."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "image/data is a (N, 2, 512, 128) little-endian uint16 dataset chunked (32, 2, 512, 128) without filters; frame k of a chunk occupies chunk_addr + k*262,144 .. +262,144, its first 131,072 bytes being plane 0. EuXFEL's EXtra-data documents that 'For AGIPD raw data, each module records a frame as a 3D array with 2 entries on the first dimension, for data & gain information, so roi=np.s_[0] will select only the data part of each frame'. The sample is those 131,072 bytes unchanged: no correction, mask, flip or rescale. Index min/max come from the stored uint16 values."
+source_resources = ["raw_module_file_ranges"]
+source_format = "EuXFEL raw HDF5 (superblock v2, OHDR v2, fractal-heap links, v1 chunk B-trees) RAW-R<run>-AGIPD<mm>-S<seq>.h5"
+source_field = "/INSTRUMENT/SPB_DET_AGIPD1M-1/DET/<m>CH0:xtdf/image/data[i, 0, :, :] (analog plane), uint16 ADU"
+filtered_input_path = "filtered/cxidb_185_euxfel_agipd1m_raw_analog_adc_u16/build_summary.json"
+filtering = "AGIPD module files only (no DA01/DA03/MCTRL aggregators). One sequence file per (run, module) for all 9 runs and 16 modules; 8 frames per file from one 32-frame chunk, 4 storage cells apart, with the chunk position chosen so the 11 cell blocks of the 352-cell train and different trains are spread over files. Plane 0 only. Every pixel of the frame is kept."
+missing_value_policy = "No sentinels and no missing values: every pixel of every pinned frame is a real ADC reading. Bad-pixel masking is not applied and nothing is dropped. Any decode, layout, pin or degeneracy failure is fatal; build and verify apply the same rules."
+conversion = "Resolve the HDF5 superblock, groups and image datasets from the fetched header bytes (h5lite), descend the data and cellId/trainId/pulseId v1 chunk B-trees to the pinned chunk, check the resolved frame offsets and IDs against the pins, and copy the 65,536 little-endian uint16 analog values (131,072 bytes) of each frame to one sample file."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 detector module frame"
+sample_geometry = "xfel_detector_module_frame_2d"
+sample_rank = 2
+sample_shape = [512, 128]
+sample_axes = ["module_slow_scan (512 pixels)", "module_fast_scan (128 pixels)"]
+natural_record_kind = "agipd_module_frame_one_pulse_storage_cell"
+measurement_type = "xfel_adaptive_gain_detector_raw_adc"
+instrument_line = "European XFEL SPB/SFX AGIPD-1M (16 modules of 512x128, 352 analog memory cells, adaptive 3-gain integrating pixel detector), raw uncorrected analog ADC"
+archive_collection = "CXIDB"
+sample_count = 1152
+total_size_bytes = 150994944
+output_path = "samples/cxidb_185_euxfel_agipd1m_raw_analog_adc_u16/agipd_analog_adc_u16/"

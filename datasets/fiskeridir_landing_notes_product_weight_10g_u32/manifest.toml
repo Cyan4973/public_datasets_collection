@@ -1,0 +1,75 @@
+manifest_version = 1
+dataset_id = "fiskeridir_landing_notes_product_weight_10g_u32"
+name = "Norwegian First-Hand Sales Notes 2018-2023 (Fiskeridirektoratet open data): Weighed Net Product Weight per Sales-Note Line, 10 g Units, One Sample per Year x Sales Organisation (uint32)"
+description = "Produktvekt (net product weight in kg, 0.01 kg resolution) of every sales-note (sluttseddel) line issued through the four Norwegian fish sales organisations whose sales notes use the 0.01 kg digit (Skagerakfisk / Fiskehav, Rogaland Fiskesalgslag, Vest-Norges Fiskesalslag, Sunnmøre og Romsdal Fiskesalslag), from the frozen annual files 2018-2023 of Fiskeridirektoratet's open dataset 'fangstdata (seddel) koblet med fartøydata'. Stored exactly as integer hundredths of a kg (10 g units), little-endian uint32, one sample per (year, sales organisation), values in published row order."
+homepage = "https://www.fiskeridir.no/statistikk-tall-og-analyse/data-og-statistikk-om-yrkesfiske/apne-data-fangstdata-seddel-koblet-med-fartoydata"
+
+[license]
+name = "Norwegian Licence for Open Government Data (NLOD) 1.0"
+spdx = "NLOD-1.0"
+url = "https://data.norge.no/nlod/no/1.0"
+citation = "Kilde: Fiskeridirektoratet. Fangstdata (seddel) koblet med fartøydata, annual files fangstdata_2018..2023.csv.zip, https://register.fiskeridir.no/uttrekk/, retrieved 2026-12."
+notes = "The dataset page (fetched 2026-12-21) states: 'Lisens for bruk av Fiskeridirektoratets data: All bruk av data fra Fiskeridirektoratet er underlagt Norsk lisens for offentlige data (NLOD).' The linked licence page https://www.fiskeridir.no/statistikk-tall-og-analyse/lisens-for-bruk-av-fiskeridirektoratets-data adds that NLOD data 'kan fritt viderebrukes' (may be freely reused) and requires attribution as 'Kilde: Fiskeridirektoratet' (or 'Kilde rådata: Fiskeridirektoratet') without implying endorsement. Its closing sentence 'Den som tar i bruk data fra Fiskeridirektoratet godtar automatisk lisensen som våre data er underlagt' links to https://data.norge.no/nlod/no/1.0, so NLOD 1.0 is the governing version (the page's general NLOD link points to https://data.norge.no/nlod/no). NLOD is a permissive attribution licence (free copying, distribution, adaptation and commercial use with source attribution)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Fiskeridirektoratet open-data download host (register.fiskeridir.no/uttrekk). The source rows contain vessel, fisher and buyer identifiers (the publisher already deletes personal ID numbers); none of them are emitted. Only the Produktvekt column is collected."
+usage_notes = "Attribute 'Kilde: Fiskeridirektoratet'. Only weights are emitted; identifiers, prices, values, gear, area and species columns are read at most for filtering (Dokumenttype, Salgslag) and integrity checks, never written out."
+
+[[origins]]
+id = "fiskeridir_uttrekk"
+name = "Fiskeridirektoratet open data extracts (uttrekk)"
+url = "https://register.fiskeridir.no/uttrekk/"
+type = "data_portal"
+notes = "Annual zip files fangstdata_<YEAR>.csv.zip for 2000-2026 are linked from the dataset page. Each zip holds one semicolon-separated UTF-8 CSV member (133 columns, quoted text, decimal comma, LF line ends, ~1.0-1.2 GB inflated). Files for the last two complete years and the current year are regenerated daily (Last-Modified 2026-12-21 for 2024 and 2025 on 2026-12-21); 2018-2023 had Last-Modified dates between 2024-08-06 and 2026-01-27 when probed."
+
+[[resources]]
+id = "fangstdata_2018_2023_zips"
+origin = "fiskeridir_uttrekk"
+url = "https://register.fiskeridir.no/uttrekk/fangstdata_{year}.csv.zip"
+type = "archive"
+version = "Upstream files as served 2026-12-21 (Last-Modified 2018: 2024-08-06T11:35:13Z, 2019: 2024-08-06T11:35:14Z, 2020: 2024-12-04T09:58:32Z, 2021: 2024-08-06T04:45:06Z, 2022: 2025-01-03T05:15:02Z, 2023: 2026-01-27T05:15:03Z)"
+access = "Anonymous HTTPS GET with curl, resumable (-C -), stall-based abort."
+size_bytes = 332723929
+sha256 = ""
+local_path = "downloads/fiskeridir_landing_notes_product_weight_10g_u32/fangstdata_{year}.csv.zip"
+notes = "Per-year pins in scripts/pins.tsv: zip bytes (60,224,309 / 57,634,435 / 44,234,729 / 61,826,991 / 53,860,217 / 54,943,248), member name, member CRC32 and uncompressed size (read from each zip central directory with small range requests). download.sh checks all of them and inflates the full member (CRC check). The sha256 column of pins.tsv was filled from the first driver download (2026-12-21) and is checked by every full validation; download.sh writes downloads/<id>/SHA256SUMS."
+
+[local_paths]
+downloads = "downloads/fiskeridir_landing_notes_product_weight_10g_u32/"
+index = "index/fiskeridir_landing_notes_product_weight_10g_u32/"
+samples = "samples/fiskeridir_landing_notes_product_weight_10g_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/fiskeridir_landing_notes_product_weight_10g_u32/samples.jsonl"
+summary = "Download the six pinned annual zips 2018-2023, stream-decode each CSV member, keep sales-note lines (Dokumenttype 0) of Salgslag 2/3/4/6, convert Produktvekt (decimal comma, <= 2 decimals) exactly to integer 10 g units, and write one little-endian uint32 sample per (year, Salgslag) in published row order."
+deterministic_notes = "Years pinned to 2018-2023 (earlier years use a 0.1 kg lattice for all organisations; 2024+ files are regenerated daily). Columns are located by header name after stripping BOM and quotes. Dokumenttype must be 0 or 1 (anything else fatal); 1 = landing-note lines are excluded and counted. Salgslag codes 7 (Norges Råfisklag, 0.1 kg reporting) and 8 (Norges Sildesalgslag, whole-kg reporting) are excluded; build and verify fail if more than 0.5% of their weights use the 0.01 kg digit, so the exclusion reason is re-checked on every run. Code 10 and any other code are excluded and counted. Every included sample must have >= 1% of values with a non-zero 0.01 kg digit (realized 3.1-26.2%), and verify also requires at least one such value in every landing month with >= 500 lines (detects an abandoned 0.01 kg digit; use of the digit is strongly seasonal, peaking Jul-Oct in the live-wrasse pot fishery, so a share-per-month rule would be wrong). The only two > 2-decimal values in the pinned files (2022, Salgslag 6, Dokumentnummer 274712, lines 1-2, '9,576' and '8,184' kg of live wrasse) are dropped by an exact allowlist (year, Salgslag, document, line, text) in both build and verify; every other > 2-decimal value is fatal. Produktvekt must match ^-?[0-9]+(,[0-9]+)?$ in every sales-note line; > 2 decimals (outside the allowlist) or >= 2^32 units is fatal; empty and negative values of included lines are dropped and counted (fatal above 0.1% per year). Per-sample statistics go to index/<id>/build_report.json. verify.sh re-derives every sample with csv.DictReader and integer string arithmetic (build uses csv.reader and Decimal) and checks bytes, sha256, index fields, the exact sample set, >= 3 samples per year, constancy, < 80% single-value fill, >= 2% distinct values, floors, the 1 GB cap and manifest totals."
+
+[[series]]
+id = "produktvekt_10g_u32"
+description = "Net product weight of each sales-note line (one weighed lot of one species / product condition / quality / size grade / intended use) sold through one Norwegian fish sales organisation in one year, in 10 g units."
+semantic_meaning = "Produktvekt: 'Kvantum i netto produktvekt i kg' (quantity in net product weight, kg; documentation: 'Informasjonen er komplett') as written on the first-hand sales note (sluttseddel) by the buyer and reported through the sales organisation, multiplied by 100 so that 1 unit = 10 g. Gross weight (Bruttovekt, with water/packaging/pallets) and the factor-derived live weight (Rundvekt = Produktvekt x conversion factor, 0 for by-products) are not emitted. Values span small hand-line lots of a few kg to purse-seine / pelagic-trawl lots of millions of kg; zeros are genuine reported lines and are kept."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source value is a decimal number with at most two decimals in kg; multiplying by 100 is an exact unit change (kg -> 10 g) to the native resolution of the field, not a remap. No rounding, differencing or sorting; published row order is kept within each (year, Salgslag) group."
+source_resources = ["fangstdata_2018_2023_zips"]
+source_format = "Fiskeridirektoratet fangstdata CSV (semicolon-separated, decimal comma, UTF-8 with BOM) inside a single-member zip"
+source_field = "Produktvekt"
+filtering = "Years 2018-2023; rows with Dokumenttype (kode) = 0 (sluttseddel) only; Salgslag (kode) in {2 Skagerakfisk S/L / Fiskehav SA, 3 Rogaland Fiskesalgslag SL, 4 Vest-Norges Fiskesalslag, 6 Sunnmøre og Romsdal Fiskesalslag}. Excluded and counted in build_report.json: landing-note lines (Dokumenttype 1, whose Produktvekt is the not-yet-sold residual and is almost always 0), Salgslag 7 Norges Råfisklag (reports on a 0.1 kg lattice), Salgslag 8 Norges Sildesalgslag (whole kg), Salgslag 10 'Fangst registrert på annen måte' and any other code (none occur among sales-note lines 2018-2023), and the two allow-listed 3-decimal lines of 2022 Salgslag 6."
+missing_value_policy = "Empty and negative Produktvekt values in included lines are dropped and counted per year and Salgslag (fatal if they exceed 0.1% of included lines in a year). Malformed text, more than two decimals (except the two allow-listed 2022 lines, which are dropped and counted, never rounded), or a value >= 2^32 units in any sales-note line is fatal. Realized: 0 empty, 0 negative, 2 allow-listed drops, 0 zeros in emitted samples. Zero weights are kept as reported values. build.sh and verify.sh apply the same policy."
+conversion = "zipfile + io.TextIOWrapper(utf-8-sig) + csv.reader(delimiter=';', quotechar='\"', strict=True); Produktvekt stripped, ',' -> '.', Decimal x 100, exact-integer check, packed with array('I') (little-endian host) into samples/fiskeridir_landing_notes_product_weight_10g_u32/produktvekt_10g_u32/<YEAR>_salgslag<CODE>.bin."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "sales_note_lines_of_one_sales_organisation_year_in_published_order"
+sample_rank = 1
+sample_axes = ["sales_note_line"]
+natural_record_kind = "fish_sales_organisation_annual_sales_note_register"
+sample_count = 20
+total_size_bytes = 5537924
+output_path = "samples/fiskeridir_landing_notes_product_weight_10g_u32/produktvekt_10g_u32/"

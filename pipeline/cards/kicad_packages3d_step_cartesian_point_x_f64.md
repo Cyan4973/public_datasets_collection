@@ -1,0 +1,26 @@
+# KiCad Official 3D Model Library (kicad-packages3D, tag 10.0.9; CC-BY-SA 4.0 with KiCad design exception): Parametric CadQuery/OCCT STEP AP214 B-Rep Models of Electronic Component Packages, Per-Model CARTESIAN_POINT X Coordinate (and separately Z/height) in mm, 12-Significant-Digit OCCT Decimals, One Model File per Sample, Float64
+
+- Candidate id: `kicad_packages3d_step_cartesian_point_x_f64`
+- Width: float64
+- Quantity: Cartesian X coordinate (primary series 1) and Z coordinate (primary series 2, the package height axis, a distinct regime from the symmetric X/Y pair) in millimetres of every CARTESIAN_POINT entity (B-rep vertices, curve/surface placement origins, B-spline control points) of one KiCad-generated component STEP model, kept in file entity order
+- Source: https://gitlab.com/kicad/libraries/kicad-packages3D
+- Resources: https://gitlab.com/kicad/libraries/kicad-packages3D/-/archive/10.0.9/kicad-packages3D-10.0.9.tar.gz?path=Package_QFP.3dshapes, https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/10.0.9/Package_QFP.3dshapes/LQFP-100_14x14mm_P0.5mm.step, https://gitlab.com/api/v4/projects/21604637/repository/tree?path=Package_SO.3dshapes&per_page=100, https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/master/LICENSE.md
+- License: CC-BY-SA-4.0 (with KiCad design-use exception waiving article 3 for designs)
+- License evidence: https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/master/LICENSE.md
+- License quote: The KiCad libraries are licensed under the Creative Commons CC-BY-SA 4.0 License, with the following exception: ... the copyright holder waives article 3 of the license with respect to these designs (also repeated in every STEP header: 'This work is licensed under the [Creative Commons CC-BY-SA 4.0 License]')
+- Natural record: One component 3D model STEP file (e.g. LQFP-100_14x14mm_P0.5mm.step); all its CARTESIAN_POINT coordinates of one axis form one sample. Keep only models with >=1000 points (as the accepted ABC recipe did) and whose FILE_NAME header shows the KiCad/OCCT generator (author 'KiCAD', organization 'OCCT', originating_system 'KiCAD'), so vendor-exported STEP files from other CAD systems are excluded for homogeneity
+- Estimated samples: 2,000
+- Estimated primary values: 16,000,000
+- Estimated download bytes: 1,500,000,000
+- Estimated primary bytes: 128,000,000
+- Decode path: curl per-directory tar.gz archives from the GitLab archive endpoint (?path=<Dir>.3dshapes), or raw files; Python stdlib tarfile + text regex for CARTESIAN_POINT('',(x,y,z)); float() of each decimal token -> struct.pack('<d'); emit x and z as two separate series (y omitted as symmetric sibling of x)
+- Novelty kind: new_source
+- Measurement type: cad_brep_geometry
+- Instrument line: KiCad CadQuery parametric generator + Open CASCADE (OCCT) STEP AP214 writer
+- Archive collection: kicad_packages3d_gitlab
+- Novelty evidence: novelty.py --terms kicad / 'step cad' / freecad: no recipe, registry or ledger match; manual grep of datasets/ staging/ pipeline/ attempts/ for gitlab.com/kicad and kicad-packages3D: none. The measurement type cad_brep_geometry has exactly 1 family (nyu_abc_cad_step_cartesian_point_xyz_f64, Onshape/Parasolid mechanical models in metres, interleaved xyz). This is a different generator (CadQuery parametric scripts + OCCT writer, %.12g), unit (mm), object class (IC packages/connectors) and a de-interleaved single-axis layout; statistically far more repetitive (pin arrays, mirrored geometry). novelty.py --url crashed with a tool-side ValueError (Invalid IPv6 URL raised while parsing an existing recipe URL), so URL novelty was checked by grep instead.
+- Homogeneity: One quantity (B-rep point coordinate, mm) from one generator pipeline (KiCad CadQuery scripts exported by OCCT with 12 significant digits). X and Z are separate series; Y dropped as symmetric sibling of X. Filter by header generator to exclude manufacturer-supplied STEP files from other CAD tools.
+- Risks: Same measurement type as the accepted ABC CAD recipe, so Strict v2 may find it close (ABC is also repetitive B-rep coordinates). Small models (SOT-23 about 60 KB) fall under 1000 points and must be filtered. Thousands of GitLab raw requests can hit unauthenticated rate limits, so prefer the per-directory archive endpoint and pin the tag 10.0.9 with sha256 per archive. CC-BY-SA share-alike requires attribution in the README. Z values sit on a small set of heights and may be very low-entropy; the builder should check both series and drop Z if it is degenerate.
+- Probe evidence: HEAD of raw LQFP-100 STEP at tag 10.0.9: HTTP/2 200, content-length 1,335,919. GitLab per-path archive endpoint ?path=Package_QFP.3dshapes: HTTP 200 application/octet-stream. Tree API: 115 top-level *.3dshapes directories; counts Package_SO 213, Package_DFN_QFN 191, Package_BGA 70, Package_QFP 62, Connector_PinHeader_2.54mm 278 STEP files. A 400 KB range of LQFP-100 gave 1,555 CARTESIAN_POINTs: X had 216 distinct values, zlib 6.64x, xz 7.7x, float32-exact share 0.107; xyz together had zlib 5.5x, xz 9.87x. Sample sizes: SOIC-8 125 KB, QFN-32 363 KB, BGA-256 266 KB, DIP-8 278 KB.
+
+Proposed by the autocollect scout on 2026-12-22 (transcript `.data/pipeline/logs/scout_64bit/scout.20261222_032310_128211.jsonl`).

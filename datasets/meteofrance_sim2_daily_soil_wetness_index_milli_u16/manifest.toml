@@ -1,0 +1,80 @@
+manifest_version = 1
+dataset_id = "meteofrance_sim2_daily_soil_wetness_index_milli_u16"
+name = "Météo-France SIM2 Daily Soil Wetness Index (milli-SWI) Int16"
+description = "Daily ISBA soil wetness index (SWI) of the Météo-France SIM2 (SAFRAN-ISBA-MODCOU) hydrometeorological reanalysis on the 9,892-cell 8 km SAFRAN grid over metropolitan France, exact 0.001 text lattice stored as little-endian signed int16 milli-SWI (values -79..2128; the dataset id keeps its historical _u16 suffix, see README), one complete calendar-year file per sample (every 3rd year 1959-2022, 22 samples), native file order (cell-major, then date)."
+homepage = "https://www.data.gouv.fr/datasets/donnees-changement-climatique-sim-quotidienne"
+
+[license]
+name = "Licence Ouverte / Open Licence version 2.0 (Etalab)"
+spdx = "etalab-2.0"  # data.gouv.fr license id "lov2"
+url = "https://www.etalab.gouv.fr/licence-ouverte-open-licence/"
+citation = "Météo-France, Données changement climatique - SIM quotidienne (SAFRAN-ISBA-MODCOU), data.gouv.fr, https://www.data.gouv.fr/datasets/donnees-changement-climatique-sim-quotidienne"
+notes = "The data.gouv.fr API https://www.data.gouv.fr/api/1/datasets/6569b27598256cc583c917a7/ (checked 2026-12-22) returns organization 'Météo-France' and \"license\": \"lov2\" for the dataset whose 84 resources point at the anonymous OVH bucket meteofrance.s3.sbg.io.cloud.ovh.net/data/REF_CC/SIM/. Licence Ouverte 2.0 permits reuse, redistribution and commercial use with attribution (source and date of last update); it is compatible with CC BY 2.0+."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Météo-France open-data bucket linked from the data.gouv.fr dataset page; gridded model reanalysis of land-surface water balance, no personal data."
+usage_notes = "Only the SWI column is emitted; the other 28 columns (forcing, fluxes, snow, drainage, runoff, SSWI_10J, root-zone water contents, temperatures) are excluded."
+
+[[origins]]
+id = "meteofrance_ovh_s3"
+name = "Météo-France open-data object store (OVH S3, anonymous)"
+url = "https://meteofrance.s3.sbg.io.cloud.ovh.net/?prefix=data/REF_CC/SIM/&delimiter=/"
+type = "bucket"
+notes = "Anonymous S3 ListObjects returns key, size, ETag and LastModified for every annual file (discover.sh). data.gouv.fr dataset id 6569b27598256cc583c917a7."
+
+[[resources]]
+id = "sim2_quot_annual_selection"
+origin = "meteofrance_ovh_s3"
+url = "https://meteofrance.s3.sbg.io.cloud.ovh.net/data/REF_CC/SIM/"
+type = "file"
+version = "22 QUOT_SIM2_<year>.csv.gz objects (1959, 1962, ..., 2022) pinned by key, size and S3 ETag from ListObjects fetched 2026-12-22 (LastModified 2026-07-31)"
+access = "Direct anonymous HTTPS GET of each key in sources.tsv; resumable curl into .part files; size, ETag (MD5 or 8 MiB multipart MD5) and exact header validated."
+size_bytes = 3045997056
+sha256 = ""
+local_path = "downloads/meteofrance_sim2_daily_soil_wetness_index_milli_u16/"
+notes = "Every 3rd complete year from 1959 to 2022. Excluded: 1958 (starts 1958-08-01), 2023-2026 (republished every two weeks by the provider, so pins would drift; 2026 is also partial) and QUOT_SIM2_latest (rolling 60-day file). Per-file size and ETag are in sources.tsv; three objects (1965, 1968, 1971) carry 17-part multipart ETags."
+
+[local_paths]
+downloads = "downloads/meteofrance_sim2_daily_soil_wetness_index_milli_u16/"
+filtered = "filtered/meteofrance_sim2_daily_soil_wetness_index_milli_u16/"
+index = "index/meteofrance_sim2_daily_soil_wetness_index_milli_u16/"
+samples = "samples/meteofrance_sim2_daily_soil_wetness_index_milli_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/meteofrance_sim2_daily_soil_wetness_index_milli_u16/samples.jsonl"
+summary = "Validate 22 pinned annual SIM2 csv.gz files, stream-decompress each, take the SWI column of every row in native order, parse it as an exact decimal and emit the exact SWI*1000 integer as one little-endian int16 sample per calendar year."
+deterministic_notes = "sources.tsv pins year, key, size and ETag. build: exact 29-column header asserted; every row has 29 fields; each SAFRAN cell (LAMBX, LAMBY) occupies one contiguous block of exactly 365/366 rows dated YYYY0101..YYYY1231 in order; exactly 9,892 cells per year; SWI tokens must be decimals with an optional leading minus and at most 3 fraction digits (blank, plus-signed, exponent or >3-decimal tokens are fatal) and value*1000 within the plausibility range -1000..5000 (int16-safe); at least 80% of tokens per year must carry 3 decimals (0.001 lattice; trailing zeros are trimmed upstream). verify.sh re-derives each sample with an independent zlib + full-split + decimal.Decimal parser, compares value by value, re-checks size/ETag of every download, index fields, sha256, identical cell set across years, >= 500 distinct values and >= 500 span per sample, negative-value count matches the index and stays below 1% per year, no duplicate samples, repository floors and manifest totals."
+
+[[series]]
+id = "sim2_swi_milli_i16"
+description = "Daily ISBA soil wetness index for all 9,892 SAFRAN cells over one calendar year, milli-SWI."
+semantic_meaning = "Soil wetness index of the ISBA land-surface model in the SIM2 reanalysis, SWI = (w - w_wilt) / (w_fc - w_wilt) of the root-zone water content (dimensionless; 0 = wilting point, 1 = field capacity, can exceed 1 when wetter than field capacity), daily values per 8 km SAFRAN cell, stored as SWI*1000."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source publishes SWI as decimal text on a 0.001 lattice (up to 3 decimals, trailing zeros trimmed). Multiplying by 1000 is an exact, lossless rescale onto integers (realized -79..2128 over the 22 years). Signed int16 is required because ISBA SWI dips slightly below 0 (root-zone water content below the wilting point) in 23-4,385 cell-days per year (0.0006%-0.12%); clamping to uint16 would be lossy, so the stored dtype is int16 despite the _u16 suffix in the dataset id; no rounding of off-lattice values occurs (any >3-decimal token is fatal)."
+source_resources = ["sim2_quot_annual_selection"]
+source_format = "Météo-France SIM2 QUOT_SIM2_<year>.csv.gz (semicolon-separated, 29 columns LAMBX;LAMBY;DATE;...;SWI;...;TSUP_H, one row per cell-day, cell-major then date)"
+source_field = "SWI column"
+filtered_input_path = "filtered/meteofrance_sim2_daily_soil_wetness_index_milli_u16/build_stats.json"
+filtering = "All rows of each pinned annual file are kept; only the SWI column is emitted. No spatial or temporal subsetting within a year."
+missing_value_policy = "No missing values are expected for SWI; negative SWI values are genuine model output and are kept as-is; a blank, plus-signed, exponent-form, non-numeric or >3-decimal SWI token, a missing/duplicated/out-of-order date, a non-contiguous cell or a cell count other than 9,892 aborts the build (and verify). No imputation, no sentinels."
+conversion = "Exact decimal parse: integer part * 1000 + fraction right-padded to 3 digits; negate when the token has a leading minus; serialize as little-endian int16 in native file row order (cell blocks in file order, 365/366 days each); one .bin per year named QUOT_SIM2_<year>.bin."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian int16 array"
+sample_geometry = "cell_major_daily_time_series_concatenation_in_native_file_order"
+sample_rank = 1
+sample_axes = ["cell_day_row"]
+natural_record_kind = "annual_sim2_reanalysis_file_swi_column"
+sample_count = 22
+total_size_bytes = 158964440
+output_path = "samples/meteofrance_sim2_daily_soil_wetness_index_milli_u16/sim2_swi_milli_i16/"
+measurement_type = "soil_wetness_index_model_field"
+instrument_line = "meteofrance_sim2_safran_isba_modcou_reanalysis"
+archive_collection = "meteofrance-ref-cc-sim"

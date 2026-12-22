@@ -1,0 +1,80 @@
+manifest_version = 1
+dataset_id = "r2r_sallyride_seapath330_mru_roll_centideg_i16"
+name = "R/V Sally Ride Seapath 330+ MRU Ship Roll (Kongsberg EM attitude, 0.01 deg, ~5 Hz) Int16"
+description = "Ship roll angle of R/V Sally Ride measured by its Kongsberg Seatex Seapath 330+ motion reference unit, decoded from the native signed 16-bit 0.01-degree roll field of the Kongsberg EM binary attitude frames hex-logged in the raw daily R2R 'Seapath 330+ MRU' logs of 17 Public-Domain-Mark R2R filesets (SR1709-SR2303, 2017-2023; NE Pacific, California Current, eastern tropical Pacific, western Pacific and Bay of Bengal), one int16 sample per complete at-sea UTC-day log."
+homepage = "https://www.rvdata.us/"
+
+[license]
+name = "Creative Commons Public Domain Mark 1.0"
+spdx = "PDM-1.0"
+url = "https://creativecommons.org/publicdomain/mark/1.0/"
+citation = "Rolling Deck to Repository (R2R) Program. INS (Kongsberg Seapath 330+ [MRU]) data as collected during R/V Sally Ride cruises SR1709, SR1710, SR1805, SR1811, SR1812, SR1906, SR1908, SR1911, SR1912, SR1913, SR1917, SR2009, SR2113, SR2114, SR2205, SR2302, SR2303. doi:10.7284/131913, 10.7284/131917, 10.7284/131777, 10.7284/131789, 10.7284/133134, 10.7284/133680, 10.7284/133715, 10.7284/135546, 10.7284/134417, 10.7284/134599, 10.7284/134755, 10.7284/140217, 10.7284/150229, 10.7284/147313, 10.7284/151079, 10.7284/154289, 10.7284/156079."
+notes = "Every pinned bag's bag-info.txt declares 'R2R-License: Creative Commons - Public Domain Mark 1.0' (read for all 17 bags during discovery, 2026-12-22); download.sh and build.sh re-check this line in each bag and fail otherwise. Citation of the fileset DOIs is requested by R2R as courtesy."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official R2R fileset bags served by service.rvdata.us (303 redirect to the R2R Globus HTTPS endpoint). Only ship-motion engineering telemetry; bag-info contributor names/emails are not emitted."
+usage_notes = "Only the roll field of the MRU attitude frames is emitted. Pitch, heave, heading, status bytes and any position data are not emitted."
+
+[[origins]]
+id = "r2r"
+name = "Rolling Deck to Repository (R2R)"
+url = "https://service.rvdata.us/api/fileset/?device_type=ins"
+type = "data_portal"
+notes = "The R2R fileset API (device_type=ins, 3,558 filesets on 2026-12-22) lists 91 'Kongsberg Seapath 330+ [MRU]' filesets (format 'Seapath 330+ MRU', R2R format id 100185) for R/V Sally Ride. 17 long-leg cruises are pinned (see discover.sh, sources.tsv)."
+
+[[resources]]
+id = "sr_seapath_mru_bags"
+origin = "r2r"
+url = "https://service.rvdata.us/data/cruise/<cruise_id>/fileset/<fileset_id>"
+type = "archive"
+version = "R2R bags SR1709/131913, SR1710/131917, SR1805/131777, SR1811/131789, SR1812/133134, SR1906/133680, SR1908/133715, SR1911/135546, SR1912/134417, SR1913/134599, SR1917/134755, SR2009/140217, SR2113/150229, SR2114/147313, SR2205/151079, SR2302/154289, SR2303/156079 (bagging dates in sources.tsv); probed 2026-12-22"
+access = "Anonymous HTTPS; the fileset URL answers 303 to https://g-1e773d.99817a.0ec8.data.globus.org/<cruise>/<cruise>_<fileset>_ins.tar.gz. 17 BagIt tar.gz files listed in sources.tsv with exact gz sizes (total 1,194,857,211 bytes); 444 member logs listed in members.tsv with size and md5 from each bag's file-info.txt (3,592,485,560 payload bytes)."
+size_bytes = 1194857211
+sha256 = ""
+local_path = "downloads/r2r_sallyride_seapath330_mru_roll_centideg_i16/"
+notes = "R2R publishes no checksum for the gz wrapper itself; integrity is enforced by exact gz size, gzip -t, Payload-Oxum, and md5 of every data member against the pinned table. download.sh records observed SHA-256 of each gz in SHA256SUMS.observed."
+
+[local_paths]
+downloads = "downloads/r2r_sallyride_seapath330_mru_roll_centideg_i16/"
+filtered = "filtered/r2r_sallyride_seapath330_mru_roll_centideg_i16/"
+index = "index/r2r_sallyride_seapath330_mru_roll_centideg_i16/"
+samples = "samples/r2r_sallyride_seapath330_mru_roll_centideg_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/r2r_sallyride_seapath330_mru_roll_centideg_i16/samples.jsonl"
+summary = "Stream each pinned bag (tar 'r|gz', no extraction), check bag-info license/device/format and member md5, hex-decode every seapath-mru log, walk the 10-byte Kongsberg EM attitude frames with sync validation and resync, drop non-valid-status and out-of-range frames, keep complete at-sea UTC-day logs, and write roll as little-endian int16 in frame order."
+deterministic_notes = "Pinned bags, member names, sizes and md5 values. Hex grammar: lines split on LF, empty lines ignored, a non-empty line must be an even number of hex digits or it is discarded and splits the byte stream. Frame walker: after a stream start or any desync, lock only where two consecutive complete frames carry sync byte 2 = 0x90 and sync byte 1/status in 0x90..0xAF; while locked accept the next frame iff its sync bytes are valid. Frames with status 0x9A..0xAF (non-valid / sensor error) or |roll| > 9000, |pitch| > 9000, heading > 35999 are dropped (heave, which is not emitted, is deliberately not range-checked: reduced-accuracy heave-filter drift past -9.99 m must not delete valid roll). A member is emitted iff its name is seapath-mru_YYYYMMDD000000.raw (logger file starting at UTC midnight), it yields >= 400,000 kept frames (>= 92.6% of 5 Hz x 86,400 s), its lost material (dropped frames + unframed bytes/10 + discarded hex chars/20) is <= 1% of kept frames, and its kept-roll population standard deviation is >= 50 (0.50 deg; exact integer test n*sum(x^2) - sum(x)^2 >= 2500*n^2). Samples sorted by cruise and member name. verify.sh re-derives every member with an independent per-frame struct parser and compares counts, SHA-256, index rows, degeneracy thresholds and manifest totals."
+
+[[series]]
+id = "sallyride_seapath330_mru_roll_centideg_i16"
+description = "R/V Sally Ride ship roll, Seapath 330+ MRU, ~5 Hz, 0.01 degree units, one sample per complete at-sea UTC-day log."
+semantic_meaning = "Roll angle of the ship (rotation about the forward axis) output by the Kongsberg Seatex Seapath 330+ in the Kongsberg EM binary attitude format, in units of 0.01 degree, positive with port side up (Kongsberg EM datagram formats 850-160692, 'EM Attitude input format'), every frame (~0.2 s) of one UTC-day logger file. At sea this is a narrow-band quasi-periodic oscillation at the ship's roll period whose amplitude follows sea state, superposed on a slowly varying list."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The roll field is a native two's-complement int16 in 0.01-degree units inside each 10-byte attitude frame; the frame bytes are recovered from the logger's hex text and the field is stored unchanged (no scaling, offset, clipping or resampling)."
+source_resources = ["sr_seapath_mru_bags"]
+source_format = "R2R format 100185 'Seapath 330+ MRU': hex text log of Kongsberg EM binary attitude frames (0x90 0x90 sync, <roll,pitch,heave,heading> little-endian int16)"
+source_field = "EM attitude frame bytes 3-4: roll (int16, 0.01 deg, positive port side up)"
+filtered_input_path = "filtered/r2r_sallyride_seapath330_mru_roll_centideg_i16/member_stats.jsonl"
+filtering = "All 444 seapath-mru members of the 17 bags are decoded and their stats written to member_stats.jsonl. Emitted: members whose logger file starts at UTC midnight, with >= 400,000 kept frames, <= 1% lost material, and daily roll std >= 0.50 deg. Excluded by this pinned rule: mid-day logger restart files, partial first/last cruise days, and calm or in-port days (in port the roll stays within about +-0.4 deg and is effectively 8-bit material). Pitch, heave and heading are not emitted (see README)."
+missing_value_policy = "Hex lines that are not an even number of hex digits are discarded (they split the byte stream); bytes outside a locked frame sequence (start/end-of-file partial frames, slip garbage) are skipped; frames with non-valid status (0x9A..0xAF) or out-of-range fields (|roll| > 9000, |pitch| > 9000, heading > 35999; heave is not checked) are dropped. All are counted per member in member_stats.jsonl and in the index; no values are imputed or filled. A member losing more than 1% is excluded. verify.sh applies the same grammar with an independent parser and requires identical counts."
+conversion = "Hex text -> bytes (per line) -> 10-byte frames -> roll int16 (bytes 3-4, little-endian) -> array('h') -> little-endian bytes in frame order; one .i16le.bin file per emitted daily seapath-mru member."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian int16 roll array"
+sample_geometry = "time_series_1d"
+sample_rank = 1
+sample_axes = ["attitude_frame_time_5hz"]
+natural_record_kind = "daily_seapath_mru_logger_file"
+sample_count = 347
+total_size_bytes = 299566144
+output_path = "samples/r2r_sallyride_seapath330_mru_roll_centideg_i16/sallyride_seapath330_mru_roll_centideg_i16/"
+measurement_type = "vessel_motion_attitude_roll"
+instrument_line = "Kongsberg Seatex Seapath 330+ MRU, Kongsberg EM binary attitude output, R/V Sally Ride"
+archive_collection = "service.rvdata.us R2R ins filesets"

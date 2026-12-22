@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "stb_puws_rail_waybill_freight_revenue_usd_u32"
+name = "STB Public Use Carload Waybill Sample: Per-Waybill Line-Haul Freight Revenue (whole USD), 1996-2024, UInt32"
+description = "Field 16 'Freight Revenue ($)' (total line-haul revenue from origin to destination, whole US dollars) of every record of the US Surface Transportation Board Public Use Waybill Sample (PUWS), one uint32 little-endian sample per annual PUWS file 1996-2024 (29 samples), values in published record order."
+homepage = "https://www.stb.gov/reports-data/waybill/"
+
+[license]
+name = "Public domain (US Government work)"
+spdx = "LicenseRef-US-Government-Work-Public-Domain"
+url = "https://www.law.cornell.edu/uscode/text/17/105"
+citation = "U.S. Surface Transportation Board, Office of Economics, Public Use Carload Waybill Sample (49 C.F.R. Part 1244), annual files 1996-2024, https://www.stb.gov/reports-data/waybill/."
+notes = "The STB is an independent federal agency; its Public Use Waybill File is published by the agency for public download ('The Public Use Waybill File is created from the confidential Waybill Sample File. A description of the Public Use Waybill, how it is developed, and the file itself can be downloaded using the links at the bottom of this page.'). 17 U.S.C. 105: copyright protection is not available for any work of the United States Government. Same licence basis as accepted BTS / FMCSA / SBA federal-data recipes. No login, key or click-through."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official STB downloads (www.stb.gov/wp-content/uploads/), no mirrors. The public-use file is the STB's own disclosure-limited derivative of the confidential waybill sample: railroad, shipper and exact origin/destination identities are removed or coarsened (BEA regions) by the publisher. Records describe freight shipments, not individuals."
+usage_notes = "Only field 16 (freight revenue) is emitted. Publisher disclaimer: 'revenue reported in the freight revenue field may be masked and not equal to the actual revenue on the freight waybill. See 49 C.F.R. 1244.3.' Masked values are the published field and are kept as published."
+
+[[origins]]
+id = "stb_waybill"
+name = "Surface Transportation Board, Reports & Data, Waybill"
+url = "https://www.stb.gov/reports-data/waybill/"
+type = "website"
+notes = "Page lists one 'Public Use Waybill Sample' zip per year 1996-2024 and the annual Reference Guides (PDF) containing the 247-byte record layout (2023 guide Table 4-6: field 16 Freight Revenue ($), 9 N, cols 55-63)."
+
+[[resources]]
+id = "puws_annual_zips"
+origin = "stb_waybill"
+url = "https://www.stb.gov/wp-content/uploads/PublicUseWaybillSample{YEAR}[-Revised|-REV-1-13-23].zip"
+type = "archive"
+version = "29 annual zips as served 2026-12-22 (Last-Modified 2024-01-10 for 1996-2021, 2024-02-13 for 2022, 2025-03-28 for 2023, 2026-04-30 for 2024); exact names, sizes, record-member names, member sizes and member CRC32 pinned per year in resources.tsv"
+access = "Direct anonymous HTTPS GET; range requests supported (206)."
+size_bytes = 758227559
+sha256 = "per-zip sha256 recorded by download.sh in downloads/<id>/zip_sha256.tsv; content pinned by record-member CRC32 + size in resources.tsv (from each zip's central directory, probed by range request 2026-12-22)"
+local_path = "downloads/stb_puws_rail_waybill_freight_revenue_usd_u32/<zip_name>"
+notes = "Each zip also holds BEA_*.jpg region maps and PUB*B-E .doc/.docx guides (ignored). Special cases: 2000 holds Public_u_y2000.asc plus Public_a_Y2000.asc / Public_b_Y2000.asc whose sizes sum exactly to Public_u (a partition of the same records) -> only Public_u is used; 2010 holds PUB10A.txt plus a PUB10A.csv rendering -> only the 247-byte PUB10A.txt is used; 2008 holds 'Records excluded from public sample.txt' -> ignored. 2014 is the '-Revised' file and 2015-2018 are the 2023-01-13 revisions (car-ownership field fix; revenue field unaffected)."
+
+[local_paths]
+downloads = "downloads/stb_puws_rail_waybill_freight_revenue_usd_u32/"
+filtered = "filtered/stb_puws_rail_waybill_freight_revenue_usd_u32/"
+index = "index/stb_puws_rail_waybill_freight_revenue_usd_u32/"
+samples = "samples/stb_puws_rail_waybill_freight_revenue_usd_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/stb_puws_rail_waybill_freight_revenue_usd_u32/samples.jsonl"
+summary = "Fetch the 29 annual PUWS zips, open the pinned fixed-width record member of each, take field 16 (cols 55-63) of every 247-byte record in published order, and write it as one uint32 little-endian array per data year."
+deterministic_notes = "Member selection is by pinned name (resources.tsv), cross-checked against pinned size and CRC32 and against being the largest .asc/.txt/.dat member (excluding 'Records excluded...'). Every record line must be exactly 247 bytes after CR/LF removal (all files are CRLF; 1996-1998 end with one extra trailing byte, an EOF marker, accepted only after the last record). Record counts are pinned (member_bytes // 249). Numeric fields are zero-padded except 2002-2004, which are space-padded; revenue must match '^ *[0-9]+$'. Alignment guards: cols 36-40 (STCC) must be 5 digits with leading 0-4 in >= 99% of records and the transit/misc charge fields (cols 64-81) must parse in >= 99.9%; probes of all 29 years gave 100% STCC alignment at the documented offset. download.sh validates every zip in full before accepting it and writes a sha256 ledger. verify.sh re-derives each sample with an independent fixed-stride (249-byte) reader and struct packing and compares bytes, index fields, the sha256 ledger and manifest totals, and rejects samples with < 100,000 values, < 5,000 distinct values, one value >= 5%, < 0.5% of values above 65535, or more than a trace of blank/malformed revenue fields."
+
+[[series]]
+id = "freight_revenue_usd_u32"
+description = "Line-haul freight revenue in whole US dollars of each sampled rail carload/intermodal waybill, one sample per annual PUWS file (1996-2024)."
+semantic_meaning = "PUWS data element 16 'Freight Revenue ($)': 'The total line-haul freight revenue, from origin to destination, shown in dollars' for the waybill (which may cover one car, a multi-car block, or a unit train). Some values are masked by the STB under 49 C.F.R. 1244.3 and need not equal the actual waybill revenue; they are the published values."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Source is a 9-digit decimal integer (whole dollars, max 999,999,999 < 2^32); parsed and stored unchanged as uint32. No scaling, deflation, filtering of masked or zero values, or reordering."
+source_resources = ["puws_annual_zips"]
+source_format = "ZIP-wrapped fixed-width ASCII text, 247-byte records, CRLF line ends (STB Public Use Waybill File)"
+source_field = "Field 16 Freight Revenue ($), record columns 55-63 (9-digit numeric)"
+filtered_input_path = "filtered/stb_puws_rail_waybill_freight_revenue_usd_u32/ingest_stats.json"
+filtering = "All records of each annual public-use record file, no record filtering. Tons, carloads, charges, expanded (factored) fields and all codes are not emitted; billed tons and carload counts stay inside 16 bits and the expanded revenue is a derived product of field 16."
+missing_value_policy = "Zero revenue values are kept as published. A revenue field that is all blanks or not '^ *[0-9]+$' is dropped from the stream and counted per year (blank_revenue_dropped / malformed_revenue_dropped in the index and ingest_stats); more than max(10, 0.01% of the year's records) such fields is fatal. Wrong-length lines, records after a trailer line, member pin mismatches and alignment-guard failures are fatal."
+conversion = "int(rec[54:63]) -> uint32 little-endian; one file per data year: samples/<id>/freight_revenue_usd_u32/<YEAR>.bin, values in the published record order of the source file."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous uint32 array"
+sample_geometry = "per_waybill_record_sequence"
+sample_rank = 1
+sample_axes = ["waybill_record"]
+natural_record_kind = "puws_annual_public_use_waybill_file"
+sample_count = 29
+total_size_bytes = 95570760
+output_path = "samples/stb_puws_rail_waybill_freight_revenue_usd_u32/freight_revenue_usd_u32/"

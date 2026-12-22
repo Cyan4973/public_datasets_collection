@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "dataverse_jacome_pqmea_household_mains_rms_voltage_decivolt_u16"
+name = "Power Quality and Modern Energy for All study (Jacome, UC Berkeley): household outlet RMS mains voltage from plug-in sensors, Dec 2016 - Mar 2017, uint16 decivolts, one sensor deployment per sample"
+description = "RMS mains voltage measured at household outlets by the plug-in voltage/frequency loggers of the 'Power Quality and Modern Energy for All' study (Veronica Jacome, UC Berkeley; Harvard Dataverse doi:10.7910/DVN/MPT2OJ, 'Voltage Data for Households', CC0 1.0). While a sensor logs, rows arrive irregularly every ~1-6.5 s (median 2.3 s), with multi-hour to multi-day gaps between logging runs. Values are stored as integer decivolts (0.1 V) in uint16. One sample is one sensor deployment: every kept row of one sensor id with one device MAC, stable-sorted by its epoch-millisecond timestamp. 15 deployments from 14 households (14-76 days each) are kept, which is the whole published dataset. The grid is weak, with deep sags (below 150 V), long-tailed excursions and genuine 0 V outage readings, all of which are kept. A transmission-corrupted 26-hour window of sensor 26_A and the loggers' 70.35 V / 0.000 Hz no-reading sentinel are removed."
+homepage = "https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/MPT2OJ"
+
+[license]
+name = "Creative Commons Zero 1.0 Universal (public domain dedication)"
+spdx = "CC0-1.0"
+url = "http://creativecommons.org/publicdomain/zero/1.0"
+citation = "Jacome, Veronica, 2019, \"Voltage Data for Households\", https://doi.org/10.7910/DVN/MPT2OJ, Harvard Dataverse, V2."
+notes = "Dataverse native API latestVersion (2.0, RELEASED 2019-05-31): license = {name: 'CC0 1.0', rightsIdentifier: 'CC0-1.0', uri: http://creativecommons.org/publicdomain/zero/1.0}. The single file has restricted=false. download.sh and build.sh abort unless the dataset is still version 2.0 RELEASED under CC0 1.0 with the pinned file id, label, size and MD5."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Harvard Dataverse access API (anonymous). Households are identified only by opaque sensor ids such as 22_B. The source also lists each sensor's device MAC address. MACs are used internally only to separate deployments and are never written to samples, the index or the filtered tables (verify.sh checks this). No names, addresses or coordinates exist in the source."
+usage_notes = "Only the voltage column is emitted. Grid frequency (column 'frequency (hz)') is not emitted: grid frequency is already covered in the corpus. The datetime string, timestamp, id and MAC are used only for grouping and ordering. The dataset page does not name the country; the study is the one in Jacome et al., 'Power quality and modern energy for all', PNAS 2019, and this recipe makes no claim about location beyond that."
+
+[[origins]]
+id = "harvard_dataverse"
+name = "Harvard Dataverse"
+url = "https://dataverse.harvard.edu/dataset.xhtml?persistentId=doi:10.7910/DVN/MPT2OJ"
+type = "data_portal"
+notes = "Dataset doi:10.7910/DVN/MPT2OJ version 2.0, one file (householdvoltage.csv). Description: 'Voltage data at households in Power Quality and Modern Energy for All Study. Columns include: id, datetime, frequency (hz), voltage (volt), timestamp, MACaddress'."
+
+[[resources]]
+id = "dataset_json"
+origin = "harvard_dataverse"
+url = "https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/MPT2OJ"
+type = "api_query_result"
+version = "2.0"
+access = "Public anonymous JSON (a few KB)."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/dataverse_jacome_pqmea_household_mains_rms_voltage_decivolt_u16/dataset.json"
+notes = "Not byte-pinned because Dataverse may re-render it. Checked semantically: DOI, version 2.0 RELEASED, CC0 1.0, exactly one file with id 3436718, label householdvoltage.csv, restricted=false, filesize 265990142, md5 62325ed21f015342eca79138ca80de38, contentType text/csv."
+
+[[resources]]
+id = "householdvoltage_csv"
+origin = "harvard_dataverse"
+url = "https://dataverse.harvard.edu/api/access/datafile/3436718"
+type = "file"
+version = "2.0"
+access = "Direct public download. The access URL 303-redirects to a presigned S3 URL, so each attempt starts from the access URL and resumes the .part file with curl -C -."
+size_bytes = 265990142
+sha256 = "2c25c616e709310d0080c2567fc1338dd48be3c7d1ba1838adee495902a481c1"
+local_path = "downloads/dataverse_jacome_pqmea_household_mains_rms_voltage_decivolt_u16/householdvoltage.csv"
+notes = "Pinned by exact size and Dataverse MD5 62325ed21f015342eca79138ca80de38 (persistent id doi:10.7910/DVN/MPT2OJ/LG3YHM). download.sh also checks the shape of the first line (the file has no header row) and records SHA-256 in householdvoltage.csv.sha256 and checks it against the pinned value (recorded from the first verified fetch on 2026-12-21)."
+
+[local_paths]
+downloads = "downloads/dataverse_jacome_pqmea_household_mains_rms_voltage_decivolt_u16/"
+filtered = "filtered/dataverse_jacome_pqmea_household_mains_rms_voltage_decivolt_u16/"
+index = "index/dataverse_jacome_pqmea_household_mains_rms_voltage_decivolt_u16/"
+samples = "samples/dataverse_jacome_pqmea_household_mains_rms_voltage_decivolt_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/dataverse_jacome_pqmea_household_mains_rms_voltage_decivolt_u16/samples.jsonl"
+summary = "Fetch the pinned CSV (size + MD5 + SHA-256). Validate every field of every row, including the consistency of the datetime column with the epoch timestamp (US Pacific offset). Drop the malformed rows, all of which must fall in the pinned 26_A corruption quarantine window, together with every well-formed 26_A row inside that window. Keep sensor ids matching ^[0-9]+_[AB]$. Drop the 70.35 V / 0.000 Hz sentinel rows. Convert the voltage string to integer millivolts without float math, then to decivolts. Group by (id, MAC), stable-sort by the epoch-ms timestamp, drop exact duplicate (timestamp, voltage) rows, and write each deployment with at least 10,000 values as one uint16 array."
+deterministic_notes = "Pinned: Dataverse version 2.0, file 3436718, size 265,990,142, MD5 62325ed21f015342eca79138ca80de38, SHA-256 2c25c616e709310d0080c2567fc1338dd48be3c7d1ba1838adee495902a481c1. Every line must have exactly 6 comma-separated fields (fatal otherwise). A row is well-formed when all of these hold: id ^[0-9A-Za-z_]+$, datetime YYYY-MM-DD HH:MM:SS[.ffffff], frequency ^[0-9]{1,2}\\.[0-9]{1,3}$, voltage ^[0-9]{1,3}\\.[0-9]{1,3}$, timestamp ^1[0-9]{12}$, MAC ^[0-9A-F]{2}(:[0-9A-F]{2}){5}$, and timestamp - datetime-read-as-UTC equal to exactly 8 h or 7 h (PST/PDT). In this file all 1,901 malformed rows are bit-corrupted 26_A rows. They are dropped, but the build is fatal for any malformed row that cannot be located (by its timestamp field, any in-range 13-digit epoch in a shifted field, or datetime + 8 h) inside the pinned quarantine window 2016-12-10 22:47 - 2016-12-12 01:14 UTC (epoch ms 1481410020000-1481505240000), or whose id field with non-alphanumerics removed is not 26_A. Every well-formed 26_A row inside the window is also dropped (19,271 rows), since corruption there also yields well-formed wrong values (e.g. 994.0 V). Well-formed ids not matching ^[0-9]+_[AB]$ (65A0_FC39, 0CA8_F839) are excluded and listed in filtered/<id>/excluded_ids.tsv. Rows with voltage exactly 70.35 and frequency exactly 0.000 are the loggers' no-reading sentinel and are dropped and counted (6,006 rows). Deployments of an id are numbered d1, d2, ... by first timestamp, and samples are named <id>_d<k>.bin. Within a deployment rows are stable-sorted by integer timestamp. A row whose (timestamp, exact voltage) repeats an earlier row is dropped and counted (222,073; the file repeats large blocks verbatim). Same-timestamp rows with a different voltage would be kept in file order and counted (none occur). A deployment is dropped as a whole if it has fewer than 10,000 values or one value holds >= 80% of them. Every deployment with its counts, status and reason is listed in filtered/<id>/deployments.tsv, with no MACs. verify.sh re-derives every byte with an independent str-split/datetime/Decimal implementation."
+
+[[series]]
+id = "pqmea_household_mains_rms_voltage_decivolt_u16"
+description = "RMS mains voltage at one household outlet, logged every ~1-6 s by one PQMEA plug-in sensor deployment, in integer decivolts (0.1 V)."
+semantic_meaning = "Outlet RMS voltage on a nominal 230 V / 50 Hz low-voltage distribution grid, as reported by the study's plug-in voltage/frequency loggers. Per-household medians are 1,636-2,236 dV (164-224 V). Deep sags reach about 190-1,500 dV, and genuine 0 V readings occur at outages."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source prints voltage with four significant digits: one decimal for >= 100 V (207.7), two for 10-99.99 V (91.28), three below 10 V (0.000). The string is parsed exactly to integer millivolts mV, and stored as dv = (mV + 50) // 100, rounding half up to the 0.1 V lattice. That conversion is exact (reversible as dv/10 V) for every reading >= 100 V and for 0 V, which covers almost all rows: 552 of 3,066,826 kept values (0.018%) were re-quantized. Sub-100 V readings with non-zero hundredths or thousandths are rounded to 0.1 V (error <= 0.05 V) and counted per sample (requantized_values in the index). No float math is used."
+source_resources = ["householdvoltage_csv"]
+source_format = "Headerless CSV, one row per sensor reading: id,datetime,frequency (hz),voltage (volt),timestamp (epoch ms),MACaddress"
+source_field = "voltage (volt) (4th column), RMS outlet voltage in volts"
+filtered_input_path = "filtered/dataverse_jacome_pqmea_household_mains_rms_voltage_decivolt_u16/deployments.tsv"
+filtering = "All malformed rows are dropped, together with every 26_A row in the pinned corruption quarantine window (2016-12-10 22:47 - 2016-12-12 01:14 UTC). Only ids matching ^[0-9]+_[AB]$ are kept: 65A0_FC39 and 0CA8_F839 are excluded (they carry the device MACs of 26_A and 23_B and are probably garbled labels, but are not re-attributed). The 70.35 V / 0.000 Hz sentinel rows are dropped. One sample per (id, MAC) deployment. Exact duplicate (timestamp, voltage) rows are dropped. Deployments are dropped whole if they have fewer than 10,000 values (the installation and test fragments, at most 7,072 values) or one value holds >= 80% of them. The frequency, datetime and MAC columns are not emitted."
+missing_value_policy = "There are no NA tokens in clean rows. The only null-like token (<null>) occurs in corrupted rows inside the quarantine window, which are dropped. The device sentinel 70.35 V with 0.000 Hz (no valid reading) is dropped and counted per deployment (sentinel_rows). 0 V readings (reported with 50.00 Hz, simultaneously across households) are real outage measurements and are kept. Time gaps are not filled and there is no resampling."
+conversion = "mV = int(integer part) * 1000 + int(fraction right-padded to 3 digits); dv = (mV + 50) // 100; stored as little-endian uint16. Rows are in ascending integer epoch-ms timestamp order (stable) within one (id, MAC) deployment."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 array"
+sample_geometry = "time_series_1d"
+sample_rank = 1
+sample_axes = ["time_irregular_1_to_6s"]
+natural_record_kind = "household_outlet_voltage_sensor_deployment"
+sample_count = 15
+total_size_bytes = 6133652
+output_path = "samples/dataverse_jacome_pqmea_household_mains_rms_voltage_decivolt_u16/pqmea_household_mains_rms_voltage_decivolt_u16/"

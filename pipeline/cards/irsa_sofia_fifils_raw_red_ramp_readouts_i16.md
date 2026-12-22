@@ -1,0 +1,26 @@
+# SOFIA FIFI-LS (Field-Imaging Far-Infrared Line Spectrometer) Raw Level-0 Red-Channel (lw, 115-203 um) Ge:Ga Photoconductor Integrating-Amplifier Ramp Readouts: Native Signed 16-Bit Codes (FIFILS_rawdata DATA, 26x18 per readout, 32-readout ramps with resets, symmetric chop), Science Pixels Emitted Pixel-Major (each pixel's 1,280-readout sawtooth contiguous), One Raw FITS File per Sample (NASA IRSA, 2014-2022 flights)
+
+- Candidate id: `irsa_sofia_fifils_raw_red_ramp_readouts_i16`
+- Width: int16
+- Quantity: Raw integrating-amplifier output voltage code of each red-array Ge:Ga detector pixel at every non-destructive readout. Linear 32-readout ramps whose slope is the far-IR photocurrent (sky plus telescope plus source, chopper-modulated), followed by resets.
+- Source: https://irsa.ipac.caltech.edu/data/SOFIA/FIFI-LS/
+- Resources: https://irsa.ipac.caltech.edu/data/SOFIA/FIFI-LS/, https://irsa.ipac.caltech.edu/data/SOFIA/FIFI-LS/OC6M/20181106_F524/raw/r4/data/si/Folder1/data/, https://irsa.ipac.caltech.edu/data/SOFIA/FIFI-LS/OC6M/20181106_F524/raw/r4/data/si/Folder1/data/00168_032300_00001_JPLMARS_act5_0_0_A_lw.fits
+- License: CC0 1.0 (NASA science data from a NASA-led mission)
+- License evidence: https://science.data.nasa.gov/about/license
+- License quote: The NASA science data license page licenses 'data that is provided from a NASA-led mission including observations, engineering, calibration, and auxiliary data' under Creative Commons Zero unless a file carries a restrictive notice. This is the same basis as the accepted sofia_hawc_plus_raw_sq1_feedback_i32 (license spdx CC0-1.0, url https://science.data.nasa.gov/about/license).
+- Natural record: One raw FIFI-LS red-channel (_lw) FITS file: one grating position / chop-nod data chunk of 1,280 readouts (40 ramps of 32) for the whole 26x18 readout frame. One sample is that file's science-pixel streams, laid out pixel-major.
+- Estimated samples: 256
+- Estimated primary values: 131,000,000
+- Estimated download bytes: 330,000,000
+- Estimated primary bytes: 262,000,000
+- Decode path: FITS: skip the primary header (NAXIS = 0), then parse the BINTABLE header (NAXIS1 952, NAXIS2 1280). Each row holds HEADER '8I' (16 B, TZERO 32768 applies only to it) and DATA '468I' TDIM (26,18), as big-endian signed int16 with no TZERO on DATA. Use struct.unpack('>468h') per row, select the 16 spaxel x 25 spectral science pixels (the builder must confirm which 26th column and extra rows are reference or empty; row0[25] = 0 in the probe), and emit '<h' pixel-major. Select files from header-only range reads (bytes 0-8639) on OBSTYPE = 'OBJECT', RAMPLN_R = 32, and C_SCHEME/INSTMODE consistent across the sample set.
+- Novelty kind: new_source
+- Measurement type: far_infrared_photoconductor_ramp_readout
+- Instrument line: sofia_fifi_ls_ge_ga_red_array
+- Archive collection: irsa_sofia
+- Novelty evidence: novelty.py --terms fifi-ls fifi photoconductor: no recipe, registry, ledger or downstream match (the only hit is an unrelated 'fifi' substring in the murre recipe). --type far_infrared_photoconductor_ramp_readout --archive irsa_sofia: 0. The only SOFIA family is sofia_hawc_plus_raw_sq1_feedback_i32: a different instrument (TES bolometer SQUID feedback) at a different width. The nearest vocabulary type is raw_space_ramp_cube (mast_jwst_nircam_sw_uncal_ramps_u16), but JWST uncal ramps are stored frame-major as 2-D group images, while these are per-pixel sawtooth streams from an airborne far-IR photoconductor, with no CCD-like noise floor.
+- Homogeneity: Red channel (_lw) only: the blue array is a statistically sibling detector and is left out. Fixed ramp length (RAMPLN_R = 32) and OBSTYPE OBJECT only. One readout code unit. Every pixel stream is the same quantity. Probe: one pixel climbs about 900 codes per readout from -27651 to +273 over 32 reads, then resets to about -27620; whole-file range -30396..23921 with 34,053 distinct values; zlib 1.05x native order and 1.14x pixel-major, so the structure is predictive (ramp slope and reset period) rather than repetition.
+- Risks: (1) Strict v2 is untested. The sawtooth regime is very likely distinct, but near-linear ramps could resemble cumulative or counter streams in feature space. (2) The builder must identify the non-science columns and rows of the 26x18 frame. (3) Mixed ramp lengths, or OBSTYPE values such as FLAT/SKY, across cycles must be filtered by header. (4) Deep directory tree (cycle/flight/raw/rN/data/si/FolderN/data/); discovery needs about 6 listing levels per flight. (5) Bright-source or saturated pixels may clip at the int16 rails.
+- Probe evidence: The IRSA directory listing is live: 19 FIFI-LS cycles (OC2C..OC9T) with 128 flights. One flight (20181106_F524) lists 1,938 raw FITS files (~1.2-1.4 MB each, lw/sw pairs). Fetched one 1,241,280-byte _lw file and parsed its headers: OBJECT '@JPLMARS', INSTMODE 'SYMMETRIC_CHOP', RAMPLN_B/R = 32, C_SCHEME '2POINT', EXTNAME 'FIFILS_rawdata', TFORM2 '468I', TDIM2 '(26,18)', 1,280 rows. A one-byte range GET returns 206, so header-only selection is feasible. Pixel time series verified as sawtooth ramps.
+
+Proposed by the autocollect scout on 2026-12-22 (transcript `.data/pipeline/logs/scout_16bit/scout.20261222_134625_045775.jsonl`).

@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "nz_emi_final_energy_nodal_price_cents_i32"
+name = "NZ Electricity Authority EMI Final Half-Hourly Nodal Energy Prices (cents) Int32"
+description = "Final half-hourly locational (nodal) wholesale electricity prices at every New Zealand grid point of connection, from the Electricity Authority's EMI FinalEnergyPrices ByMonth CSVs, converted exactly from 2-decimal-tick $/MWh to signed integer cents. One int32 sample per monthly file, for the quarterly months January, April, July and October of 1997 to 2026 (120 files)."
+homepage = "https://www.emi.ea.govt.nz/Wholesale/Datasets/DispatchAndPricing/FinalEnergyPrices"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Electricity Authority (Te Mana Hiko), New Zealand. Electricity Market Information (EMI) wholesale datasets, DispatchAndPricing/FinalEnergyPrices, https://www.emi.ea.govt.nz/Wholesale/Datasets/DispatchAndPricing/FinalEnergyPrices . Licensed under CC BY 4.0."
+notes = "The Electricity Authority copyright statement (https://www.ea.govt.nz/copyright-disclaimer-transparency/) reads: 'Copyright material on this website is protected by copyright owned by the Electricity Authority on behalf of the Crown. Unless indicated otherwise for specific items or collections of content (either below or within specific items or collections), this copyright material is licensed for re-use under the Creative Commons Attribution (CC-BY) 4.0 international licence.' The EMI site footer links to that statement. Its listed exclusions cover logos, design, imagery, third-party works and MOSP agreements, not market data. No dataset-specific licence page exists for FinalEnergyPrices; the grant is the Authority's site-wide statement, the same basis as the accepted nz_emi_metered_reactive_power_net_kvarh_i32 recipe. Credit the Electricity Authority when redistributing derived samples."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Electricity Authority public data container (emidatasets.blob.core.windows.net/publicdata), anonymous HTTPS. Rows identify grid points of connection (substation bus codes), not people."
+usage_notes = "Only the DollarsPerMegawattHour column is emitted, as integer cents. TradingDate, TradingPeriod and PointOfConnection are used for validation and ordering only and are not emitted."
+
+[[origins]]
+id = "ea_emi_blob"
+name = "Electricity Authority EMI public datasets container"
+url = "https://emidatasets.blob.core.windows.net/publicdata?restype=container&comp=list&prefix=Datasets/Wholesale/DispatchAndPricing/FinalEnergyPrices/ByMonth/"
+type = "bucket"
+notes = "Anonymous Azure blob container behind https://www.emi.ea.govt.nz/Wholesale/Datasets. The ByMonth listing (one page, no NextMarker, fetched 2026-12-22) holds 362 blobs: 199610..202611 monthly files, with 202512 published as 202512_FinalEnergyPrices_incomplete.csv. It gives Content-Length, ETag and Last-Modified for every blob, and Content-MD5 for only 14 of them (200002, 200302, 202101..202112) (4 of the 120 kept files: 202101, 202104, 202107, 202110)."
+
+[[resources]]
+id = "final_energy_prices_bymonth_quarterly_199701_202610"
+origin = "ea_emi_blob"
+url = "https://emidatasets.blob.core.windows.net/publicdata/Datasets/Wholesale/DispatchAndPricing/FinalEnergyPrices/ByMonth/"
+type = "file"
+version = "container listing 2026-12-22; per-file Content-Length, ETag and Last-Modified pinned in sources.tsv"
+access = "Direct anonymous HTTPS GET of the 120 files YYYYMM_FinalEnergyPrices.csv for YYYY in 1997..2026 and MM in {01,04,07,10}, listed in sources.tsv."
+size_bytes = 1210750784
+sha256 = ""
+local_path = "downloads/nz_emi_final_energy_nodal_price_cents_i32/csv/"
+notes = "Per-file Content-Length and ETag are pinned for all 120 files, and base64 Content-MD5 for the 4 files whose listing carries one. download.sh records each file's SHA-256 in download_plan.tsv; build writes source_sha256 into samples.jsonl and verify cross-checks it against both."
+
+[local_paths]
+downloads = "downloads/nz_emi_final_energy_nodal_price_cents_i32/"
+filtered = "filtered/nz_emi_final_energy_nodal_price_cents_i32/"
+index = "index/nz_emi_final_energy_nodal_price_cents_i32/"
+samples = "samples/nz_emi_final_energy_nodal_price_cents_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nz_emi_final_energy_nodal_price_cents_i32/samples.jsonl"
+summary = "Download the 120 pinned quarterly ByMonth FinalEnergyPrices CSVs, validate schema, prices and period coverage, and emit each month's prices in published row order as one raw little-endian int32 sample of cents."
+deterministic_notes = "Calendar rule: every ByMonth file named YYYYMM_FinalEnergyPrices.csv with 1997 <= YYYY <= 2026 and MM in {01,04,07,10}, i.e. 199701, 199704, ..., 202607, 202610 (120 months, all present). Skipped: the 1996 start-up months 199610..199612, all other calendar months (a bounded quarterly subset; the full 1997-2026 run would be about 3.6 GB of text), the 202512 '_incomplete' file, and the ByDay daily files (a different prefix that duplicates recent months). The header must be exactly TradingDate,TradingPeriod,PointOfConnection,DollarsPerMegawattHour (decoded as utf-8-sig). Each file must use one price-text profile throughout: 'fixed2' (every price matches ^-?[0-9]+\\.[0-9]{2}$; 116 files) or 'trailing_zeros_stripped' (the 2021 re-exports 202101/202104/202107/202110, CRLF line endings, every price in canonical shortest form ^-?(0|[1-9][0-9]*)(\\.[0-9]?[1-9])?$ with no -0 and at least half the values carrying 2 decimals, e.g. 126.6 = 126.60, 123 = 123.00). A mixed-profile file, three decimals, an exponent, signed-plus, a blank price or mixed line endings is fatal. Cents come from exact string arithmetic (integer part * 100 + fraction right-padded to 2 digits, sign applied), never from float multiplication; verify re-derives them with decimal.Decimal and enforces the profile by rendering every value back to canonical text and comparing it with the source string. Every calendar day of the month must be present, with periods 1..n contiguous, where n is 46 on the DST-start day, 50 on the DST-end day and 48 otherwise (build: NZ statute table, first Sunday of October / third Sunday of March before 2007, last Sunday of September / first Sunday of April from 2008, mixed in 2007; verify: zoneinfo Pacific/Auckland day length). Rows must be in (date, period) order with a unique POC per period and at least 100 POCs per period. Values are written in published file order (date, then period, then the file's POC order). Index rows carry per-month source SHA-256, price_text_format, line_terminator, counts of 2-decimal/1-decimal/integer price texts, row and period counts, POCs per period, min/max, distinct count, mode value and share, negative count, and the count and share of values above 32767 and 65535 cents."
+
+[[series]]
+id = "final_energy_nodal_price_cents_i32"
+description = "Final half-hourly nodal wholesale electricity prices at every NZ grid point of connection, in signed integer cents per MWh, one calendar month per sample."
+semantic_meaning = "Final price ($/MWh, published with 2 decimals) of energy at each New Zealand grid point of connection (GXP/GIP node) for each 30-minute trading period, as set by the system operator's final pricing run (the locational marginal price at that node, differing between nodes by losses and transmission constraints). Every node x trading period of the month, stored as exact integer cents."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Upstream publishes $/MWh on a 0.01 tick (fixed 2 decimals, or with trailing zeros stripped in the four 2021 re-exports); multiplying by 100 is an exact, lossless rescale to integer cents (the published tick), not a remap. Signed int32 is needed: in probes, 2024-07 has 61% of values above 32767 cents (2.5% above 65535, max 255,091), and early-market months contain published +/-100,000.00 $/MWh constraint-penalty prices (+/-10,000,000 cents); rare small negative prices also occur (e.g. -2.66 in 2026-04)."
+source_resources = ["final_energy_prices_bymonth_quarterly_199701_202610"]
+source_format = "EMI DispatchAndPricing/FinalEnergyPrices ByMonth CSV (TradingDate,TradingPeriod,PointOfConnection,DollarsPerMegawattHour)"
+source_field = "DollarsPerMegawattHour (final nodal energy price, $/MWh, 0.01 tick)"
+filtered_input_path = "filtered/nz_emi_final_energy_nodal_price_cents_i32/build_stats.json"
+filtering = "All rows of all 120 quarterly monthly files are kept: every POC of every trading period of every day. No price is clipped or filtered; the +/-100,000 $/MWh early-market penalty prices and the rare negative prices are kept as published."
+missing_value_policy = "The source has no blanks or sentinels in the probed months. A blank or malformed price, a price outside the file's single price-text profile (fixed 2-decimal, or canonical trailing-zero-stripped for the 2021 re-exports), a missing calendar day, a missing or extra trading period (DST-aware), a period with fewer than 100 POCs, a duplicate POC within a period, out-of-order rows, a date outside the file's month, or a column-count error is fatal in download, build and verify alike. No imputation."
+conversion = "Decode the CSV as utf-8-sig, require the exact 4-column header, parse each DollarsPerMegawattHour string as sign, integer digits and 2 fraction digits (or, in the four 2021 trailing-zero-stripped files, 0-2 canonical fraction digits right-padded with zeros), compute cents = sign * (int * 100 + frac), and write the month's values as little-endian signed int32 in published row order. One sample = one monthly ByMonth CSV."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian int32 array"
+sample_geometry = "row_major_date_period_then_node_flattened"
+sample_rank = 1
+sample_axes = ["trading_period_then_node"]
+natural_record_kind = "emi_monthly_final_energy_prices_file"
+sample_count = 120
+total_size_bytes = 172959516
+output_path = "samples/nz_emi_final_energy_nodal_price_cents_i32/final_energy_nodal_price_cents_i32/"

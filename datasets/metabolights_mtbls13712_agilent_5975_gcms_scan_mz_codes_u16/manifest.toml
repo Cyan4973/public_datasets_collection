@@ -1,0 +1,138 @@
+# Staged recipe (autocollect). total_size_bytes values are from the realized build (2026-12-21).
+manifest_version = 1
+dataset_id = "metabolights_mtbls13712_agilent_5975_gcms_scan_mz_codes_u16"
+name = "MetaboLights MTBLS13712 Agilent 6890 GC + 5975 MSD EI Full-Scan Centroid m/z Words (uint16)"
+description = "Native ChemStation uint16 centroid m/z words (m/z x 20, 0.05 Th lattice) of every detected ion in every full-scan EI mass spectrum, one sample per GC-MS run, from the DATA.MS of the 333 experimental cuticular-hydrocarbon injections (Formica sanguinea / F. fusca ant hexane extracts; Agilent 6890 GC + 5975 single-quadrupole MSD, 2018-2022) in MetaboLights study MTBLS13712."
+homepage = "https://www.ebi.ac.uk/metabolights/MTBLS13712"
+measurement_type = "mass_spectrum_peak_mz"
+instrument_line = "Agilent 6890 GC + 5975 MSD single-quadrupole EI (ChemStation DATA.MS)"
+archive_collection = "EMBL-EBI MetaboLights public studies (ftp.ebi.ac.uk)"
+novelty_kind = "new_quantity"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "MetaboLights MTBLS13712: Cuticular hydrocarbon profiles of Formica sanguinea and their Formica fusca slaves over the colony development. https://www.ebi.ac.uk/metabolights/MTBLS13712"
+notes = "The study's i_Investigation.txt carries 'Comment[License]<TAB>CC0 1.0 Universal'; download.sh re-fetches it and fails unless that exact single line is present (and the Study Identifier is MTBLS13712)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official EMBL-EBI MetaboLights public study directory (ftp.ebi.ac.uk over HTTPS, plain-HTTP fallback). Material is hexane extracts of ant (Formica) cuticles; no human subjects. The DATA.MS header carries an operator first name, which is not emitted."
+usage_notes = "Only instrument mass-spectral numbers are emitted (m/z words, per-scan peak counts, retention times)."
+
+[[origins]]
+id = "metabolights_ftp"
+name = "EMBL-EBI MetaboLights public study FTP (HTTPS / HTTP)"
+url = "https://ftp.ebi.ac.uk/pub/databases/metabolights/studies/public/MTBLS13712/"
+type = "repository"
+notes = "Public anonymous directory listing with byte-range support (Apache). The fwdproxy intermittently answers HTTPS CONNECT with 503, so downloads fall back to http:// for the same path; integrity is pinned by Content-Range, CRC32 and a strict decode."
+
+[[resources]]
+id = "investigation_license"
+origin = "metabolights_ftp"
+url = "https://ftp.ebi.ac.uk/pub/databases/metabolights/studies/public/MTBLS13712/i_Investigation.txt"
+type = "file"
+version = "as served 2026-12-21"
+access = "Direct public download; license line checked, not hash-pinned, because MetaboLights may revise metadata."
+size_bytes = 14591
+sha256 = ""
+local_path = "downloads/metabolights_mtbls13712_agilent_5975_gcms_scan_mz_codes_u16/i_Investigation.txt"
+notes = "License, study identifier and instrument (Agilent 6890 GC, Agilent 5975 MSD) gate."
+
+[[resources]]
+id = "raw_run_datams_members"
+origin = "metabolights_ftp"
+url = "https://ftp.ebi.ac.uk/pub/databases/metabolights/studies/public/MTBLS13712/FILES/RAW_FILES/"
+type = "exact_file_selection"
+version = "333 TW*.zip archives of 342 (the 9 STDH* alkane standards excluded); archive Last-Modified 2026-05-17; member byte ranges pinned in members.tsv"
+access = "One HTTP range GET per run covering the '<run>.D/DATA.MS' ZIP member (local header + DEFLATE data + 16-byte data descriptor, ending at the next member's local header). Offsets, compressed/uncompressed sizes, CRC32, member name and archive size pinned in members.tsv (from discover.sh, which reads each archive's central directory with an 8 KiB suffix range and matches the member name case-insensitively)."
+size_bytes = 570229493
+sha256 = ""
+local_path = "downloads/metabolights_mtbls13712_agilent_5975_gcms_scan_mz_codes_u16/members/"
+notes = "Upstream archives carry no per-member hashes, so member integrity rests on the pinned CRC32, sizes, member name and exact Content-Range (archive size). Other members (acqmeth.txt, tic_front.csv, ini files), the 9 STDH* standard injections and FILES/DERIVED_FILES/*.mzML are not fetched."
+
+[local_paths]
+downloads = "downloads/metabolights_mtbls13712_agilent_5975_gcms_scan_mz_codes_u16/"
+filtered = "filtered/metabolights_mtbls13712_agilent_5975_gcms_scan_mz_codes_u16/"
+index = "index/metabolights_mtbls13712_agilent_5975_gcms_scan_mz_codes_u16/"
+samples = "samples/metabolights_mtbls13712_agilent_5975_gcms_scan_mz_codes_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/metabolights_mtbls13712_agilent_5975_gcms_scan_mz_codes_u16/samples.jsonl"
+summary = "Range-fetch each TW run's DATA.MS ZIP member, inflate and CRC-check it, decode the ChemStation 'GC / MS DATA FILE' scan records strictly, and emit the stored uint16 centroid m/z words of all scans (scan order, descending m/z within scan) as one little-endian sample per run, with per-scan peak counts and retention times as auxiliary series. Abundance words are decoded only to check the stored TIC."
+deterministic_notes = "Fixed 333-run selection (members.tsv, byte-order sort of run names; every TW* archive in RAW_FILES, STDH* excluded). Every run must report file type 'GC / MS DATA FILE', data name = run, method TH_STD_AUTO, MS model MSD; data start = 2*w-2 from the BE u16 at 0x10A, scan count from the BE u32 at 0x116, index start = 2*w-2 from the BE u32 at 0x104. Every scan must satisfy wc = 14 + 2*npairs, header words (wc-8, 1, 0), trailer words (5, 4), strictly increasing retention time, strictly descending m/z words within 800..12000 (m/z 40-600, the acquisition method's scan range), and sum of decoded abundances within 1% of the stored TIC plus npairs counts; the scan chain must end exactly at the header's index start, both N x 12-byte index tables must agree with every scan, and only < 512 zero bytes may follow (file size multiple of 512). A CRC-valid member failing these checks is quarantined as source damage by download.sh and must be excluded, never padded. verify.sh re-derives everything through index table 1 instead of the length chain and compares SHA-256 of every sample, every index row, and manifest totals; it rejects primary samples with < 1000 values, < 200 distinct codes, a single code above 20% share, or < 40% of codes on the near-nominal lattice (code mod 20 in {16,18,0,2,4})."
+
+[[series]]
+id = "mz_codes_u16"
+description = "Full-scan EI centroid m/z words per GC-MS run (native ChemStation uint16, m/z x 20)."
+semantic_meaning = "Centroid m/z of every detected ion peak of every full-scan electron-impact mass spectrum of one GC-MS injection, as the instrument stores it: a 16-bit word v with m/z = v / 20 (0.05 Th resolution), observed 800..11998 (m/z 40.0-599.9). Scans in acquisition order (8473 scans per run, ~0.38 s apart); within a scan, peaks in the stored strictly descending m/z order. Unlike the alignment role this word plays next to the abundance codes in metabolights_mtbls13943 (where it was auxiliary), here it is the measurement itself: which fragment ions the 5975 quadrupole detected above threshold, with genuine magnitude meaning (nominal mass plus a mass-defect offset that grows with mass for the long-chain cuticular hydrocarbons), varying per scan with the eluting compound."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The word is the value the Agilent MSD writes to DATA.MS; it is emitted bit-exact, only byte-swapped from big- to little-endian. Probed regime (4 full runs TW322, TW003, TW253a, TW108; 69k-1.77M peaks each): 699-4790 distinct codes per run, xz -9 3.4-3.9x, zlib -9 2.6-3.1x; code mod 20 concentrates on {0, 18, 2} (58-93% of peaks; 2/4/6/8 dominate in the hydrocarbon-rich TW108); within-scan descending deltas mostly 20, 18, 22, then 40, 42, 38. Mean ~19 (max ~127) peaks per scan, so each scan is a short strictly descending run. The interleaved abundance words (the format line already collected as the primary of metabolights_mtbls13943) are deliberately not emitted."
+source_resources = ["raw_run_datams_members"]
+source_format = "Agilent ChemStation GC/MS DATA.MS ('GC / MS DATA FILE', version 2, MS model 'MSD' = 5975, method TH_STD_AUTO)"
+source_field = "scan ion mass word (first u16 of each (mass, abundance) pair of every scan record)"
+filtered_input_path = "filtered/metabolights_mtbls13712_agilent_5975_gcms_scan_mz_codes_u16/run_stats.json"
+filtering = "All scans of the DATA.MS of each of the 333 experimental TW runs. The 9 STDH* alkane-standard injections, the other archive members and the derived mzML files are excluded. Empty scans (npairs = 0) contribute no values and are kept as zeros in scan_pair_counts_u16."
+missing_value_policy = "No missing values exist in this representation. Any structural inconsistency (word counts, header/trailer words, retention order, m/z order or range, TIC disagreement, scan count vs index tables, non-zero or oversized padding, CRC32/size/Content-Range mismatch, method/model/name mismatch) is fatal; a CRC-valid but structurally damaged upstream file is excluded from members.tsv, never padded or repaired."
+conversion = "Inflate the DATA.MS member (raw DEFLATE), read every scan's npairs x (BE u16 mass word, BE u16 abundance word), take the mass words, write as little-endian uint16, one .bin per run named <run>.bin."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array"
+sample_geometry = "concatenated_scan_peak_mz_of_one_run"
+sample_rank = 1
+sample_axes = ["scan_peak"]
+natural_record_kind = "gcms_full_scan_acquisition_run"
+sample_count = 333
+total_size_bytes = 320686784
+output_path = "samples/metabolights_mtbls13712_agilent_5975_gcms_scan_mz_codes_u16/mz_codes_u16/"
+
+[[series]]
+id = "scan_pair_counts_u16"
+description = "Number of peaks per scan (scan boundaries of mz_codes_u16)."
+semantic_meaning = "npairs of each scan in acquisition order, including empty scans (0)."
+role = "auxiliary"
+representation_class = "native_numeric"
+source_resources = ["raw_run_datams_members"]
+source_format = "Agilent ChemStation GC/MS DATA.MS"
+source_field = "scan header npairs word"
+missing_value_policy = "Same as mz_codes_u16."
+conversion = "Little-endian uint16, one .bin per run."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array"
+sample_rank = 1
+sample_axes = ["scan"]
+natural_record_kind = "gcms_full_scan_acquisition_run"
+sample_count = 333
+total_size_bytes = 5643018
+output_path = "samples/metabolights_mtbls13712_agilent_5975_gcms_scan_mz_codes_u16/scan_pair_counts_u16/"
+
+[[series]]
+id = "scan_retention_ms_u32"
+description = "Scan retention times in milliseconds."
+semantic_meaning = "Retention time of each scan (ms after injection), strictly increasing."
+role = "auxiliary"
+representation_class = "native_numeric"
+source_resources = ["raw_run_datams_members"]
+source_format = "Agilent ChemStation GC/MS DATA.MS"
+source_field = "scan header retention time (BE u32, ms)"
+missing_value_policy = "Same as mz_codes_u16."
+conversion = "Little-endian uint32, one .bin per run."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_rank = 1
+sample_axes = ["scan"]
+natural_record_kind = "gcms_full_scan_acquisition_run"
+sample_count = 333
+total_size_bytes = 11286036
+output_path = "samples/metabolights_mtbls13712_agilent_5975_gcms_scan_mz_codes_u16/scan_retention_ms_u32/"

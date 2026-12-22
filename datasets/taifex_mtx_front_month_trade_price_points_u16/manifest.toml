@@ -1,0 +1,84 @@
+manifest_version = 1
+dataset_id = "taifex_mtx_front_month_trade_price_points_u16"
+name = "TAIFEX Mini-TAIEX Futures (MTX) Front-Month Per-Trade Prices in Index Points (uint16, one trading day per sample)"
+description = "Every executed trade price of the front monthly Mini-TAIEX futures contract (MTX) on the Taiwan Futures Exchange, in integer TAIEX index points (tick = 1 point), night session plus day session in exchange print order, one uint16 sequence per TAIFEX daily per-trade file, for the rolling window of trading days TAIFEX serves at download time."
+homepage = "https://data.gov.tw/dataset/20668"
+
+[license]
+name = "Open Government Data License, version 1.0 (Taiwan)"
+spdx = "OGDL-Taiwan-1.0"
+url = "https://data.gov.tw/license"
+citation = "臺灣期貨交易所 (Taiwan Futures Exchange), 每日期貨每筆成交資料 (Daily futures trading data), data.gov.tw dataset 20668, Open Government Data License v1 (https://data.gov.tw/license)."
+notes = "data.gov.tw dataset 20668 (publisher 金融監督管理委員會證券期貨局 / TAIFEX, contact opendata@taifex.com.tw) declares license '1' with notes '授權說明網址: http://data.gov.tw/license'; its description reads '本資料為臺灣期貨交易所網站上公布之我國期貨集中交易市場，包含各期貨商品之每日每筆成交資料', i.e. the per-trade data published on the TAIFEX website, which is what the Daily_YYYY_MM_DD.zip files are (same nine columns as the data.gov.tw CSV resource, which serves only the latest day). The license grants use '不限目的、時間及地域、非專屬、不可撤回、免授權金', including reproduction, distribution, public transmission, editing and adaptation, with sublicensing allowed; the obligation is attribution (顯名聲明). Modification notice: only the price of MTX front-month monthly-expiry prints is kept and serialized as uint16. Link between the website zips and the data.gov.tw grant: the TAIFEX site terms of use (https://www.taifex.com.tw/cht/edu/userTerms, 使用條款 §三 智慧財產權聲明) reserve all site content but state the exception '但臺灣期貨交易所已授權「政府資料開放平臺」（https://data.gov.tw）提供公眾使用之本網站資料，不在此限'; dataset 20668 is that authorized website data, so the Daily_YYYY_MM_DD.zip files are governed by OGDL-TW v1. Prices are kept unaltered and attribution is carried."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official exchange files served anonymously from www.taifex.com.tw. Anonymous exchange trade prints (date, time, price, quantity); no account, member or trader identifiers."
+usage_notes = "Only the trade price of the selected contract is emitted. Quantity, other products, weekly expiries and spreads are not emitted."
+
+[[origins]]
+id = "taifex_web"
+name = "Taiwan Futures Exchange website, previous 30 trading days per-trade futures data"
+url = "https://www.taifex.com.tw/cht/3/dlFutPrevious30DaysSalesData"
+type = "website"
+notes = "Listing page links Daily_YYYY_MM_DD.zip in two variants; the CSV variant under /file/taifex/Dailydownload/DailydownloadCSV/ is used. Only the latest ~30 trading days are served; older names redirect to a 402-byte HTML page (HTTP 200)."
+
+[[origins]]
+id = "data_gov_tw"
+name = "data.gov.tw dataset 20668 每日期貨每筆成交資料"
+url = "https://data.gov.tw/dataset/20668"
+type = "data_portal"
+notes = "License and description evidence (API https://data.gov.tw/api/v2/rest/dataset/20668, checked 2026-12-21). Its resource https://www.taifex.com.tw/data_gov/taifex_open_data.asp?data_name=TimeAndSalesData serves only the latest trading day and is not used."
+
+[[resources]]
+id = "taifex_daily_csv_zips"
+origin = "taifex_web"
+url = "https://www.taifex.com.tw/file/taifex/Dailydownload/DailydownloadCSV/"
+type = "archive"
+version = "Rolling window resolved at download time from the listing page (2026-12-21 listing: 2026-11-11 .. 2026-12-22, 30 dates, the newest one still in progress). The realized day set, each zip's size, SHA-256, Last-Modified and member CRC-32 are recorded in downloads/taifex_mtx_front_month_trade_price_points_u16/sources.tsv."
+access = "Anonymous HTTPS GET; one-byte range probe for Content-Type, size and Last-Modified, then resumable curl."
+size_bytes = 93437641
+sha256 = ""
+local_path = "downloads/taifex_mtx_front_month_trade_price_points_u16/"
+notes = "Each zip (about 2.2-3.8 MB, deflate) holds one member Daily_YYYY_MM_DD.csv (about 55-77 MB) with all futures prints of one trading day, including the preceding night session. Header is Big5/cp950; rows are ASCII padded with spaces. Files whose Last-Modified precedes 06:00 UTC of their date (the night-only interim file) are skipped, and any file whose front month lacks day-session prints up to at least 13:25 is removed. The exact day set cannot be fetched again once it leaves the window."
+
+[local_paths]
+downloads = "downloads/taifex_mtx_front_month_trade_price_points_u16/"
+filtered = "filtered/taifex_mtx_front_month_trade_price_points_u16/"
+index = "index/taifex_mtx_front_month_trade_price_points_u16/"
+samples = "samples/taifex_mtx_front_month_trade_price_points_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/taifex_mtx_front_month_trade_price_points_u16/samples.jsonl"
+summary = "Discover the rolling window of TAIFEX daily per-trade futures zips, fetch the completed ones, validate them, keep MTX monthly-expiry prints, pick the front month (most prints) per file, check session/date labelling and chronological order, and write the integer trade prices as raw uint16 LE, one sample per trading day."
+deterministic_notes = "Given the zips in sources.tsv the build is deterministic. Rows: 9 comma-separated fields, stripped. Kept: product == 'MTX' and expiry matching ^\\d{6}$; spread rows (A/B) must carry numeric leg prices and are dropped, weekly (YYYYMMWn) rows are dropped, monthly rows must have '-' leg prices. Front month = monthly expiry with the most prints in the file (ties to the earlier expiry). Every kept print must lie in the night session (15:00:00-23:59:59 dated D0 < trading day, 00:00:00-05:00:00 dated D0+1) or the day session (08:45:00-13:45:00 dated the trading day). File order is kept; (date, time) must be non-decreasing or the rows are stably sorted (count recorded in build_stats.json; 0 on probe files). Price must be a plain decimal integer in 20000..65535, else fatal. verify.sh re-derives every sample through csv.reader with separate filtering code, requires identical values, checks index fields and SHA-256s, >= 100 distinct values, mode share <= 20%, repeat-step share <= 80%, distinct sample hashes, >= 15 samples, the repository floors, and manifest scope equal to the realized output."
+
+[[series]]
+id = "mtx_front_month_trade_price_points_u16"
+description = "Per-trade price of the front monthly Mini-TAIEX futures contract, TAIEX index points, one trading day per sample."
+semantic_meaning = "Executed price (成交價格) of each continuous-auction or opening-auction print of the MTX contract with the most prints in the day's file (the front monthly expiry; on expiry day the expiring contract, which trades until 13:30), in TAIEX index points. The MTX tick is 1 index point, so the integer is the native exchange price lattice."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source field is already an integer number of index points; it is stored unchanged. TAIEX levels around 34,000-40,000 exceed int16, so uint16 is the native-fitting container."
+source_resources = ["taifex_daily_csv_zips"]
+source_format = "TAIFEX daily futures per-trade CSV (Daily_YYYY_MM_DD.csv inside Daily_YYYY_MM_DD.zip, 9 columns, cp950 header)"
+source_field = "成交價格 (trade price) of rows with 商品代號 'MTX' and the front monthly 到期月份(週別)"
+filtered_input_path = "filtered/taifex_mtx_front_month_trade_price_points_u16/build_stats.json"
+filtering = "MTX rows only (no TX or TMF siblings, no other products); monthly expiries only; one expiry per file (front month by print count); weekly expiries, calendar spreads and deferred monthly contracts dropped. Opening-auction prints ('*') are real trades and kept. Quantity is not emitted."
+missing_value_policy = "No missing values are expected. Blank, non-integer, zero or out-of-band (outside 20000..65535) prices, malformed rows, prints outside the session windows and inconsistent date labels are fatal; no filling or interpolation. Night-only interim files are skipped at download time."
+conversion = "int(price) written in file order (night session, then day session) as uint16 little-endian to samples/taifex_mtx_front_month_trade_price_points_u16/mtx_front_month_trade_price_points_u16/MTX_<trading date>_<expiry>.u16."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 trade-price array"
+sample_geometry = "exchange_print_order_trade_sequence"
+sample_rank = 1
+sample_axes = ["trade_print"]
+natural_record_kind = "taifex_trading_day_per_trade_file_front_month_contract"
+sample_count = 29
+total_size_bytes = 15990688
+output_path = "samples/taifex_mtx_front_month_trade_price_points_u16/mtx_front_month_trade_price_points_u16/"

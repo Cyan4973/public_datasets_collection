@@ -1,0 +1,101 @@
+manifest_version = 1
+dataset_id = "coral_tflite_int8_ptq_accumulator_bias_i32"
+name = "Google Coral test_data int8 per-channel PTQ TFLite models: int32 accumulator-unit layer biases"
+description = "Native INT32 bias tensors of every CONV_2D, DEPTHWISE_CONV_2D, FULLY_CONNECTED and TRANSPOSE_CONV operator of the distinct full-integer post-training-quantized (int8 per-channel weight) TensorFlow Lite networks committed to google-coral/test_data at commit 104342d2, one model per sample in stored operator order."
+homepage = "https://github.com/google-coral/test_data"
+
+[license]
+name = "Apache License 2.0"
+spdx = "Apache-2.0"
+url = "https://raw.githubusercontent.com/google-coral/test_data/104342d2d3480b3e66203073dac24f4e2dbb4c41/LICENSE"
+citation = "Google Coral, test_data repository (https://github.com/google-coral/test_data), commit 104342d2d3480b3e66203073dac24f4e2dbb4c41."
+notes = "The repository LICENSE at the pinned commit is the Apache License 2.0 text (SHA-256 pinned and re-checked by download.sh); the GitHub API reports spdx_id Apache-2.0. The repository COPYRIGHT file (also pinned) carves out third-party licenses only for test images (Open Images, Oxford-IIIT Pet, MNIST, Pexels, Flickr, NHHC, a popular_us_products test photo); it lists no model file, so the committed .tflite models fall under the repository Apache-2.0 grant."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Google Coral GitHub repository, fetched from raw.githubusercontent.com at an immutable commit; every model pinned by exact size and git blob SHA-1."
+usage_notes = "Only quantized bias integers are emitted; no images, labels or weights."
+
+[[origins]]
+id = "coral_test_data"
+name = "google-coral/test_data on GitHub"
+url = "https://github.com/google-coral/test_data/tree/104342d2d3480b3e66203073dac24f4e2dbb4c41"
+type = "repository"
+notes = "Commit 104342d2 (2021-07-26, 'Release Grouper'), the default-branch head. Files are regular git blobs (not LFS)."
+
+[[resources]]
+id = "coral_ptq_tflite_models"
+origin = "coral_test_data"
+url = "https://raw.githubusercontent.com/google-coral/test_data/104342d2d3480b3e66203073dac24f4e2dbb4c41/<path from sources.tsv>"
+type = "file"
+version = "104342d2d3480b3e66203073dac24f4e2dbb4c41"
+access = "Direct public download of 22 pinned .tflite files listed in sources.tsv (path, exact size, git blob SHA-1); download.sh rejects size or blob-hash mismatches, LFS pointers and files without the TFL3 identifier, and records each SHA-256."
+size_bytes = 178148060
+sha256 = ""
+local_path = "downloads/coral_tflite_int8_ptq_accumulator_bias_i32/models/"
+notes = "The 22 files are every non-EdgeTPU model in the repository whose metadata shows int8 conv weights with per-channel scales and int32 biases (probe.py). Per-file checksums live in sources.tsv; downloads/<id>/model_sha256.tsv records SHA-256s."
+
+[[resources]]
+id = "license"
+origin = "coral_test_data"
+url = "https://raw.githubusercontent.com/google-coral/test_data/104342d2d3480b3e66203073dac24f4e2dbb4c41/LICENSE"
+type = "file"
+version = "104342d2d3480b3e66203073dac24f4e2dbb4c41"
+access = "Direct public download."
+size_bytes = 11361
+sha256 = "f9946796a8a5bd5981565142fa42e3b0cc36aef6f80e86beaf5905b3c0fef1b5"
+local_path = "downloads/coral_tflite_int8_ptq_accumulator_bias_i32/LICENSE"
+notes = "Apache License 2.0 text."
+
+[[resources]]
+id = "copyright"
+origin = "coral_test_data"
+url = "https://raw.githubusercontent.com/google-coral/test_data/104342d2d3480b3e66203073dac24f4e2dbb4c41/COPYRIGHT"
+type = "file"
+version = "104342d2d3480b3e66203073dac24f4e2dbb4c41"
+access = "Direct public download."
+size_bytes = 3282
+sha256 = "ed11966e8384c477c89f13f1ef06f3d68a634efc6ea2f9b3f12f170ad7e62e87"
+local_path = "downloads/coral_tflite_int8_ptq_accumulator_bias_i32/COPYRIGHT"
+notes = "Third-party notices; images only."
+
+[local_paths]
+downloads = "downloads/coral_tflite_int8_ptq_accumulator_bias_i32/"
+filtered = "filtered/coral_tflite_int8_ptq_accumulator_bias_i32/"
+index = "index/coral_tflite_int8_ptq_accumulator_bias_i32/"
+samples = "samples/coral_tflite_int8_ptq_accumulator_bias_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/coral_tflite_int8_ptq_accumulator_bias_i32/samples.jsonl"
+summary = "Decode each pinned TFLite flatbuffer with a pure-stdlib reader, keep models meeting rules R1-R6b, and emit one little-endian int32 sample per distinct network: the INT32 bias tensors of its CONV_2D/DEPTHWISE_CONV_2D/FULLY_CONNECTED/TRANSPOSE_CONV operators in subgraph-0 stored operator order."
+deterministic_notes = "Rules: R1 parses as a single-subgraph TFL3 flatbuffer; R2 every selected operator has INT8 weights (CONV_2D/DEPTHWISE_CONV_2D with one scale per output channel along quantized_dimension) and an INT32 bias with a non-empty buffer (operators without a bias input are skipped); R3 every bias tensor's scale equals input_scale x weight_scale[c] within 1e-5 relative (the accumulator lattice); R4 at least 1,000 bias values; R5 at least one value outside +-32767; R6 one sample per distinct trained network: candidates are visited by (value count desc, path asc) and a model is dropped when >=50% of its bias values sit in operators whose bias-tensor bytes or int8 weight-tensor bytes already occur in a kept model; R6b a model is also dropped as a re-calibrated copy when its per-operator bias-tensor size sequence equals a kept model's and the median per-value relative difference |x-y|/max(1,|y|) is below 1e-3 (catches tf2_mobilenet_v1_1.0_224_ptq vs mobilenet_v1_1.0_224_ptq_float_io_legacy, median 5.8e-5). Opcodes resolve as max(deprecated_builtin_code, builtin_code). Per-model decisions and reasons go to filtered/<id>/model_decisions.json; verify.sh re-derives them and every sample byte from the downloads."
+
+[[series]]
+id = "tflite_int8_ptq_conv_fc_bias_i32"
+description = "Quantized layer biases of int8 per-channel post-training-quantized TFLite networks, in int8xint8->int32 accumulator units."
+semantic_meaning = "Each value is a layer/output-channel bias b_q = round(b_real / (input_scale * weight_scale[c])) as stored by the TFLite converter, i.e. the real bias expressed on the int32 accumulator lattice of that layer and channel. Per-channel weight scales make magnitudes vary by orders of magnitude between layers and channels."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Values are the stored int32 tensor contents, copied unchanged (TFLite stores them little-endian)."
+source_resources = ["coral_ptq_tflite_models"]
+source_format = "TensorFlow Lite FlatBuffer model (schema.fbs, file identifier TFL3)"
+source_field = "Buffer.data of the INT32 bias tensor: input[2] of CONV_2D, DEPTHWISE_CONV_2D and FULLY_CONNECTED, input[3] of TRANSPOSE_CONV (whose input[2] is the activation)"
+filtered_input_path = "filtered/coral_tflite_int8_ptq_accumulator_bias_i32/model_decisions.json"
+filtering = "Only the bias inputs of the four operator types are taken; weights, shape tensors, other int32 constants, LSTM/custom-op parameters and activations are never included. Models are filtered by rules R1-R6 (see processing.deterministic_notes)."
+missing_value_policy = "TFLite bias tensors have no missing-value sentinel. Operators without a bias input are skipped (counted per model). A selected operator whose bias is not INT32, has an empty buffer, or whose buffer length disagrees with its shape excludes or fails the model; no value is imputed or dropped within a kept model."
+conversion = "Decode the flatbuffer, walk subgraph-0 operators in stored order, and append each selected bias tensor's int32 values unchanged; write the stream as raw little-endian int32, one file per kept model."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian int32 array"
+sample_geometry = "per_model_bias_stream_in_operator_order"
+sample_rank = 1
+sample_axes = ["bias_value_in_operator_then_channel_order"]
+natural_record_kind = "complete_quantized_network_model_file_bias_set"
+sample_count = 15
+total_size_bytes = 1874524
+output_path = "samples/coral_tflite_int8_ptq_accumulator_bias_i32/tflite_int8_ptq_conv_fc_bias_i32/"

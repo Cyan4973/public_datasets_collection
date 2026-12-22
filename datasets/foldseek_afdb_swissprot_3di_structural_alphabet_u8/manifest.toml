@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "foldseek_afdb_swissprot_3di_structural_alphabet_u8"
+name = "Foldseek AlphaFold DB Swiss-Prot 3Di Structural-Alphabet Codes, Proteins >= 1000 Residues, UInt8"
+description = "Per-residue Foldseek 3Di structural-alphabet states (a learned 20-state alphabet that discretizes each residue's tertiary interaction with its spatially nearest residue, stored natively as one ASCII byte per residue). One sample per canonical AlphaFold DB v6 Swiss-Prot protein (UniProt isoform models excluded), for every one of the 16,821 canonical entries with at least 1,000 residues in the Steinegger lab's pinned Foldseek afdb_swissprot database (upload of 7 Oct 2025)."
+homepage = "https://foldseek.steineggerlab.workers.dev/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "M. van Kempen, S.S. Kim, C. Tumescheit, M. Mirdita, J. Lee, C.L.M. Gilchrist, J. Soeding, M. Steinegger, 'Fast and accurate protein structure search with Foldseek', Nature Biotechnology 42 (2024) 243-246; M. Varadi et al., 'AlphaFold Protein Structure Database', Nucleic Acids Research; J. Jumper et al., 'Highly accurate protein structure prediction with AlphaFold', Nature 596 (2021) 583-589; UniProt Consortium (Swiss-Prot)."
+notes = "The Foldseek database listing page (https://foldseek.steineggerlab.workers.dev/, fetched 2026-12-22) states: 'License: All files are available under a Creative Commons Attribution 4.0 International License.' (linking https://creativecommons.org/licenses/by/4.0/). The underlying AlphaFold DB predictions are also distributed by EMBL-EBI under CC BY 4.0. Attribute Foldseek/Steinegger lab, AlphaFold DB (DeepMind, EMBL-EBI) and UniProt."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Foldseek pre-built database published by the Steinegger lab (Seoul National University) on its Cloudflare/S3 file host; computed by Foldseek createdb from AlphaFold DB v6 Swiss-Prot predicted structures (afdb_swissprot.version = 'v6<TAB>2025_03')."
+usage_notes = "Only the per-residue 3Di byte stream is emitted. Protein structures are computational predictions; no personal data."
+
+[[origins]]
+id = "foldseek_databases"
+name = "Foldseek databases (Steinegger lab)"
+url = "https://foldseek.steineggerlab.workers.dev/"
+type = "bucket"
+notes = "Public file listing of the pre-built databases that 'foldseek databases' downloads. Anonymous HTTPS, Range supported on cache hits (Cloudflare sometimes ignores Range on a MISS)."
+
+[[resources]]
+id = "afdb_swissprot_tarball"
+origin = "foldseek_databases"
+url = "https://foldseek.steineggerlab.workers.dev/afdb_swissprot.tar.gz"
+type = "archive"
+version = "upload Tue, 07 Oct 2025 11:39:42 GMT; etag \"8df3daa78179a1e5911701eb2b97e7d3-186\"; AFDB v6 / UniProt 2025_03"
+access = "Direct public download (one curl transfer, resumable)."
+size_bytes = 1557648318
+sha256 = "2ae623b90e74ab8a42b6840f61f2ed3edfa2d4e006e04d6afa0eec5284c73d35"
+local_path = "downloads/foldseek_afdb_swissprot_3di_structural_alphabet_u8/afdb_swissprot.tar.gz"
+notes = "gzip-compressed GNU tar of an MMseqs2/Foldseek database with 15 members (afdb_swissprot, _ca, _ca.dbtype, _ca.index, .dbtype, _h, _h.dbtype, _h.index, .index, .lookup, _mapping, _ss, _ss.dbtype, _ss.index, _taxonomy). download.sh keeps only afdb_swissprot_ss (218,602,219 B, sha256 fd5629f6...9971), afdb_swissprot_ss.index and afdb_swissprot.index (13,563,621 B each, identical, sha256 69fbbe73...eba5), afdb_swissprot_ss.dbtype and afdb_swissprot.dbtype (4 B, 00000000), afdb_swissprot.lookup (24,344,409 B, sha256 e120da91...3f54) under downloads/<id>/members/, and deletes the tarball after verified extraction (KEEP_TARBALL=1 keeps it)."
+
+[local_paths]
+downloads = "downloads/foldseek_afdb_swissprot_3di_structural_alphabet_u8/"
+filtered = "filtered/foldseek_afdb_swissprot_3di_structural_alphabet_u8/"
+index = "index/foldseek_afdb_swissprot_3di_structural_alphabet_u8/"
+samples = "samples/foldseek_afdb_swissprot_3di_structural_alphabet_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/foldseek_afdb_swissprot_3di_structural_alphabet_u8/samples.jsonl"
+summary = "Download the pinned Foldseek afdb_swissprot database tarball, stream-extract the 3Di (_ss) MMseqs database with its index, dbtype and lookup, and emit the 3Di string of every canonical (non-isoform) protein with >= 1000 residues as one raw uint8 sample, unchanged."
+deterministic_notes = "Tarball pinned by size, etag, last-modified and sha256; the six kept members are pinned by size and sha256. dbtype must be 0 (uncompressed amino-acid-alphabet sequence DB, no extended flags); a compressed variant is refused rather than guessed. afdb_swissprot_ss.index must equal afdb_swissprot.index byte for byte (same keys, offsets, lengths), so every 3Di string has exactly its protein's residue count. Entries are contiguous, each terminated by '\\n\\0', which is stripped; every remaining byte must be one of the 20 3Di letters ACDEFGHIKLMNPQRSTVWY (no X occurs). Selection: every canonical entry (lookup name ^AF-<acc>-F1-model_v6$, no '-<n>' isoform suffix) with residue count >= 1000: 16,821 of 590,183 entries (550,129 canonical, 40,054 isoform models); 5,122 isoform entries with >= 1000 residues are skipped; whole qualifying population, no subsampling, ascending MMseqs key order. Sample name = UniProt accession. verify.sh re-derives each sample with seek-based reads and its own parsing, compares bytes, sha256, min/max, and applies the canonical-only rule independently (skips accessions containing '-'), fails if two samples share a base accession, checks >= 2 distinct states per sample, pooled top-state share < 0.8, >= 15 distinct states pooled, byte-identical samples <= 5%, floors, and manifest counts. Realized values: 16,821 samples, 23,308,403 bytes, min 1,000, median 1,272, max 2,699 residues, 0 duplicates, 20 distinct states, pooled top state 'D' 28.4%; 296 samples are more than 80% one state."
+
+[[series]]
+id = "foldseek_3di_state_u8"
+description = "Foldseek 3Di structural-alphabet state per residue of one canonical AlphaFold DB v6 Swiss-Prot predicted protein structure."
+semantic_meaning = "For each residue i of the protein, in sequence order, the Foldseek 3Di state: the index of the nearest centroid of a VQ-VAE that encodes the backbone conformation of residue i together with that of its spatially nearest residue j (tertiary interaction), written as one of 20 ASCII letters ACDEFGHIKLMNPQRSTVWY (bytes 65..89). Helices produce long runs of a few states, disordered/low-confidence AlphaFold regions long runs of 'D'/'P'."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Categorical structural-alphabet codes emitted byte-for-byte as stored in the Foldseek _ss database (no remap), the machine-facing representation Foldseek itself searches with its 3Di substitution matrix. Same treatment as the accepted DSSP secondary-structure code families. Values are nominal state indices, not magnitudes."
+source_resources = ["afdb_swissprot_tarball"]
+source_format = "MMseqs2/Foldseek sequence database (afdb_swissprot_ss data file + .index + .dbtype, keys mapped by afdb_swissprot.lookup)"
+source_field = "per-residue 3Di structural-alphabet state (afdb_swissprot_ss entry string)"
+filtered_input_path = "filtered/foldseek_afdb_swissprot_3di_structural_alphabet_u8/build_stats.json"
+filtering = "All canonical Swiss-Prot entries of the pinned database with >= 1000 residues (the 3Di string length equals the amino-acid sequence length). UniProt isoform models (lookup names AF-<acc>-<n>-F1-model_v6; 40,054 entries, 5,122 of them >= 1000 residues) are excluded because isoforms of one gene are near-duplicate 3Di strings of the canonical entry (e.g. the 25 isoform models of P05661 differ from its 1,962-residue canonical 3Di string at only 107-178 positions, 91-95% identical), which would represent one protein many times. Shorter canonical entries (533,308) are not emitted because their natural record is below the 1,000-value median floor. No pdb100, cath50 or other Foldseek databases are mixed in."
+missing_value_policy = "There are no missing values: every residue carries one 3Di state. Any byte outside the 20-letter alphabet, a missing '\\n\\0' terminator, a non-contiguous index, a 3Di/aa index mismatch or a non-zero dbtype is fatal in both build and verify."
+conversion = "Read the entry at (offset, length) from afdb_swissprot_ss.index, strip the trailing '\\n\\0', and write the remaining bytes unchanged as a raw uint8 array: samples/<id>/foldseek_3di_state_u8/<UniProt accession>.u8, one file per protein, in ascending MMseqs key order."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array of ASCII 3Di state codes"
+sample_geometry = "protein_residue_sequence_1d"
+sample_rank = 1
+sample_axes = ["residue_index"]
+natural_record_kind = "alphafold_predicted_protein_3di_string"
+sample_count = 16821
+total_size_bytes = 23308403
+output_path = "samples/foldseek_afdb_swissprot_3di_structural_alphabet_u8/foldseek_3di_state_u8/"

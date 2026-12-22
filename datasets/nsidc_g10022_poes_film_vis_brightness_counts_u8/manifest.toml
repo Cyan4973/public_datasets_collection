@@ -1,0 +1,80 @@
+manifest_version = 1
+dataset_id = "nsidc_g10022_poes_film_vis_brightness_counts_u8"
+name = "NOAA@NSIDC G10022 ESSA AVCS Film Daily Northern-Hemisphere Mosaics: Digitized Raw Brightness Counts UInt8"
+description = "59 scanned 35 mm film daily Northern-Hemisphere visible mosaics from the ESSA-3/5/7/9 Advanced Vidicon Camera System (one per month, 1966-12..1972-11), each the complete native uint8 'Digitized raw brightness count' image (vis_brightness_raw) of one NOAA@NSIDC G10022 NetCDF4 file, decoded with a pure-stdlib HDF5 reader."
+homepage = "https://nsidc.org/data/g10022/versions/1"
+
+[license]
+name = "U.S. Government Public Domain (NOAA film archive; NOAA@NSIDC citation condition)"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://nsidc.org/data/g10022/versions/1"
+citation = "Campbell, G. 2019. NOAA Polar-Orbiting Operational Environmental Satellites (POES) Global Visible and Infrared Band Data from ESSA (1966-1972) and NOAA (1972-1978) Satellites, Version 1 (G10022) [ESSA-3/5/7/9 film north VIS, 59 monthly daily files 1966-12..1972-11]. Boulder, Colorado USA. NOAA National Snow and Ice Data Center. https://doi.org/10.7265/N5PN93TV"
+notes = "The imagery is ESSA operational-satellite film held at NOAA NCEI (U.S. Government works, 17 U.S.C. 105), digitized in 2018 and distributed openly by NOAA@NSIDC on noaadata.apps.nsidc.org (publisher_name 'NOAA National Centers for Environmental Information' in every file). The NSIDC landing page states: 'As a condition of using these data, you must cite the use of this data set.' and names no other restriction. Every file carries the global attribute license = 'No constraints on data access or use.', which build and verify check per file. Same licence basis as the accepted NOAA@NSIDC recipes nsidc_g02172_nic_weekly_ice_chart_total_concentration_u8 and noaa_ims_snow_ice_cover_u8. Keep the citation above with any use."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA@NSIDC HTTPS distribution of the G10022 data set; scanned 1960s-70s weather-satellite film mosaics of cloud cover and snow/ice, no personal content."
+usage_notes = "Public U.S. Government environmental imagery suitable for model training with the G10022 citation retained."
+
+[[origins]]
+id = "noaadata_nsidc_g10022"
+name = "NOAA@NSIDC HTTPS file system, G10022"
+url = "https://noaadata.apps.nsidc.org/NOAA/G10022/"
+type = "data_portal"
+notes = "Anonymous nginx directory listing with one directory per month (136 months, 1966_12..1978_03; 8,835 files covering film and halftone media, north/south, VIS/IRday/IRnight). No credentials."
+
+[[resources]]
+id = "g10022_essa_film_north_vis_monthly"
+origin = "noaadata_nsidc_g10022"
+url = "https://noaadata.apps.nsidc.org/NOAA/G10022/{YYYY_MM}/poes.{ESSA-3|ESSA-5|ESSA-7|ESSA-9}.film.north.VIS.{YYYY.MM.DD}.nc"
+type = "file"
+version = "G10022 Version 1 (product_version 'Version 1', files created 2019-01-27, listing timestamps 2019-09-03)"
+access = "59 anonymous HTTPS GETs, resumable, listed with month, filename, byte size and vis_brightness_raw dimensions in selection.tsv."
+size_bytes = 684469085
+sha256 = ""
+local_path = "downloads/nsidc_g10022_poes_film_vis_brightness_counts_u8/files/"
+notes = "Per-file pins live in selection.tsv (size, dims and sha256 for all 59; sha256 of 57 copied from the download.sh ledger of the first full download, 2026-12-22). Selection rule (scripts/discover.py documents the probe): among all ESSA-3/5/7/9 film north VIS files, keep those whose vis_brightness_raw raster has min(ny, nx) >= 2400 (the high-resolution film-scan regime) and take, per calendar month, the qualifying file whose day is closest to the 15th (ties: earlier day, then satellite name). Of the 72 months 1966-12..1972-11, 12 have no ESSA north-VIS file in the archive (1970-05..1971-02 and 1971-05..06, when ITOS-1/NOAA-1 film is archived instead) and 1968-04 has only ~1340 px low-resolution scans, giving 59 months."
+
+[local_paths]
+downloads = "downloads/nsidc_g10022_poes_film_vis_brightness_counts_u8/"
+filtered = "filtered/nsidc_g10022_poes_film_vis_brightness_counts_u8/"
+index = "index/nsidc_g10022_poes_film_vis_brightness_counts_u8/"
+samples = "samples/nsidc_g10022_poes_film_vis_brightness_counts_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nsidc_g10022_poes_film_vis_brightness_counts_u8/samples.jsonl"
+summary = "Download the 59 pinned G10022 ESSA film north-VIS daily NetCDF4 files, decode each file's vis_brightness_raw uint8 variable (shuffle+deflate chunks indexed by a version-1 B-tree) with a pure-stdlib HDF5 reader, and emit the complete image unchanged as one raw uint8 sample per file."
+deterministic_notes = "File list, sizes, sha256 and raster dimensions are pinned in selection.tsv (sorted by month); download.sh writes a sha256 ledger and build/verify refuse files whose size, pinned sha256 or ledger entry disagree. The reader verifies the lookup3 checksum of every v2 object header/OCHK chunk, fractal heap header and blocks and v2 B-tree node it touches, and every deflate chunk is inflated with its adler32 checked and must decode to exactly chunk_rows*chunk_cols bytes with no trailing data. Per-file checks: HDF5 signature, superblock EOF equals file size, globals media='film_or_glossy_print', instrument='AVCS', platform=satellite=filename satellite, id=filename, license='No constraints on data access or use.', data='digitization of film or paper products', creator_url=the G10022 DOI, time_coverage_start 0-3 days after the filename date; variable long_name='Digitized raw brightness count', _Unsigned='true', grid_mapping='crs_raw', no _FillValue/scale/offset, datatype unsigned 8-bit little-endian, shape (1, ny, nx) equal to the pin, pipeline exactly shuffle(element size 1)+deflate, filter mask 0, chunk set exactly the full chunk lattice (no fill substitution). Build resolves the link through the name-index v2 B-tree and scatters chunks in B-tree order; verify resolves it through the creation-order v2 B-tree, assembles row band by row band, and byte-compares each sample. A synthetic HDF5 self-test (scripts/selftest_h5.py) runs before download, build and verify. Floors: 59 samples, 5,808,100..12,600,000 values each (median 8,122,500), 511,289,930 values in total."
+
+[[series]]
+id = "vis_brightness_raw_u8"
+description = "Complete scanned-film daily Northern-Hemisphere visible mosaics from the ESSA AVCS vidicon cameras, as digitized raw brightness counts."
+semantic_meaning = "Per-pixel digitizer brightness count (0-255, larger = brighter on the print) of one 35 mm film frame of the ESSA daily Northern-Hemisphere polar-stereographic visible mosaic, scanned at NOAA NCEI/NSIDC in 2018 in raw scanner pixel spacing: the Earth disk (cloud and snow/ice brightness, mosaic seams between orbital swaths, burned-in latitude/longitude grid, coastlines and annotation), the off-Earth film background, the step wedge and the white film border. The file's 256-entry count_normalization table (raw count -> normalized reflectance) is NOT applied."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "vis_brightness_raw is stored as unsigned 8-bit integers (HDF5 fixed-point class, size 1, unsigned, little-endian; _Unsigned='true'). Chunks are inflated and written unchanged; the shuffle filter with element size 1 is the identity permutation. No remap, normalization, crop or masking is applied. The co-located vis_norm_remapped (2600x2600 normalized, reprojected), flag_raw, flag_remapped, lat/lon int16 and count_normalization variables are not emitted."
+source_resources = ["g10022_essa_film_north_vis_monthly"]
+source_format = "NetCDF4/HDF5 (netCDF 4.4.1.1, HDF5 1.8.17, superblock 0, v2 object headers, dense links) daily file; variable chunked (1, rows, nx) with shuffle+deflate, version-1 chunk B-tree"
+source_field = "vis_brightness_raw (uint8, long_name 'Digitized raw brightness count', dims time=1 x raw_y x raw_x)"
+filtered_input_path = "filtered/nsidc_g10022_poes_film_vis_brightness_counts_u8/ingest_stats.json"
+filtering = "ESSA-3/5/7/9 (AVCS) film, northern hemisphere, VIS only; excluded: southern hemisphere, the ITOS-1 and NOAA-1..5 platforms (second-generation spacecraft, 1970-05 onward, carrying scanning radiometers), the 1974-1978 halftone medium, IR bands, and the low-resolution scans (~1340 px and ~580 px, about 8% of probed ESSA files) whose min raster dimension is below 2400. One file per calendar month as described in the resource notes; ny ranges 2410..3561 and nx 2410..4200."
+missing_value_policy = "The variable has no _FillValue and every chunk of the lattice must be present (a missing chunk is fatal, never filled). All 256 codes are kept as stored, including off-Earth background, film border (often 255) and burned-in grid/annotation pixels, which are part of the scanned record; no cropping. Fatal in build and verify: any structural/attribute/pin mismatch, fewer than 32 distinct codes, or one code covering >= 90% of an image. The largest single-code share per image is reported in ingest_stats.json and the index (top_share; 0.144 and 0.075 in the two files profiled during authoring)."
+conversion = "For each pinned file: resolve root link 'vis_brightness_raw' (dense link storage: Link Info -> fractal heap -> v2 B-tree), read Dataspace (1, ny, nx), Datatype uint8, Filter Pipeline shuffle(1)+deflate and Layout v3 chunked (1, chunk_rows, chunk_cols, 1); walk the version-1 chunk B-tree, zlib-inflate each chunk to chunk_rows*chunk_cols bytes, keep the in-bounds part of edge chunks, and write the image in stored row-major (raw_y, raw_x) order as one raw uint8 file samples/<id>/vis_brightness_raw_u8/<YYYY-MM-DD>_<satellite>_<ny>x<nx>.u8."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 scanned-film brightness image"
+sample_geometry = "native_raw_scan_raster_variable_size"
+sample_rank = 2
+sample_axes = ["raw_y", "raw_x"]
+natural_record_kind = "g10022_daily_northern_hemisphere_essa_film_mosaic_scan"
+measurement_type = "scanned_satellite_film_brightness"
+instrument_line = "ESSA-3/5/7/9 Advanced Vidicon Camera System (AVCS) 35 mm film, scanned at NOAA NCEI/NSIDC"
+archive_collection = "NOAA@NSIDC G10022"
+sample_count = 59
+total_size_bytes = 511289930
+output_path = "samples/nsidc_g10022_poes_film_vis_brightness_counts_u8/vis_brightness_raw_u8/"

@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "pangaea_caffe_glacier_calving_zone_labels_u8"
+name = "CaFFe Glacier Calving-Front Zone Label Maps (uint8)"
+description = "Expert-delineated per-pixel glacier zone label maps (0 no information, 64 rock outcrop, 127 glacier, 254 ocean incl. ice melange) of multi-mission SAR scenes of 7 marine-terminating glaciers from the CaFFe benchmark (PANGAEA.940950). One complete scene label map per sample, native 8-bit codes unchanged; a deterministic every-8th-in-name-order subset of the 681 maps (86 maps, 452.7 Mpx)."
+homepage = "https://doi.pangaea.de/10.1594/PANGAEA.940950"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Gourmelon, N., Seehaus, T., Braun, M. H., Maier, A., Christlein, V. (2022): CaFFe (CAlving Fronts and where to Find thEm: a benchmark dataset and methodology for automatic glacier calving front extraction from SAR imagery). PANGAEA, https://doi.org/10.1594/PANGAEA.940950. Supplement to Gourmelon et al. (2022), Earth Syst. Sci. Data 14, 4287-4313, https://doi.org/10.5194/essd-14-4287-2022."
+notes = "PANGAEA JSON-LD metadata (https://doi.pangaea.de/10.1594/PANGAEA.940950?format=metadata_jsonld) states \"license\": \"https://creativecommons.org/licenses/by/4.0/\" and isAccessibleForFree true. The underlying SAR amplitude scenes carry space-agency copyrights (DLR/ESA/CSA/JAXA) and are NOT downloaded or emitted; only the authors' manually delineated zone label maps are used."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official PANGAEA archive download (download.pangaea.de); only byte ranges of the zip central directory and of the selected zone-label PNG members are fetched."
+usage_notes = "Glaciological benchmark ground truth over uninhabited polar/sub-polar glacier fronts; no personal data. Preserve the PANGAEA/ESSD citation."
+
+[[origins]]
+id = "pangaea"
+name = "PANGAEA Data Publisher for Earth & Environmental Science"
+url = "https://doi.pangaea.de/10.1594/PANGAEA.940950"
+type = "data_portal"
+notes = "Dataset landing page; the single bulk file data_raw.zip is served from download.pangaea.de with HTTP byte-range support."
+
+[[resources]]
+id = "caffe_data_raw_zip_cd"
+origin = "pangaea"
+url = "https://download.pangaea.de/dataset/940950/files/data_raw.zip"
+type = "other"
+version = "PANGAEA.940950, data_raw.zip Last-Modified 2022-02-10T18:37:58Z, ETag 62055b86-aa63899f, 2,858,650,015 bytes"
+access = "Anonymous HTTPS range GET bytes=2858255282-2858650014 (central directory 394,711 bytes + 22-byte EOCD; 2,735 entries)."
+size_bytes = 394733
+sha256 = "c15076f4387ebbf05b52b29fdf369ea8063968f0c63622236095ea8240ed007b"
+local_path = "downloads/pangaea_caffe_glacier_calving_zone_labels_u8/data_raw.zip.cd_eocd.bin"
+notes = "Used to re-validate every pinned row of scripts/members.tsv (member path, local header offset, compressed/uncompressed size, CRC32, method) before any member is fetched or built."
+
+[[resources]]
+id = "caffe_zone_png_members"
+origin = "pangaea"
+url = "https://download.pangaea.de/dataset/940950/files/data_raw.zip"
+type = "other"
+version = "Same pinned zip; 86 members data_raw/zones/{train,test}/*_zones.png listed with selected=1 in scripts/members.tsv"
+access = "Anonymous HTTPS range GET per member: [local header offset, local header offset + local header length (30 + name + local extra, read from the LOCAL header) + compressed size). HTTP 206 and an exact Content-Range .../2858650015 are required."
+size_bytes = 3350571
+sha256 = ""
+local_path = "downloads/pangaea_caffe_glacier_calving_zone_labels_u8/<basename>.zipmember"
+notes = "Each member range is validated against the pinned CRC32 and uncompressed size from the central directory and the pinned PNG IHDR width/height. The 2.83 GB of stored SAR amplitude PNGs, the front-line PNGs and bounding boxes are never fetched. Total download 3,745,304 bytes."
+
+[local_paths]
+downloads = "downloads/pangaea_caffe_glacier_calving_zone_labels_u8/"
+filtered = "filtered/pangaea_caffe_glacier_calving_zone_labels_u8/"
+index = "index/pangaea_caffe_glacier_calving_zone_labels_u8/"
+samples = "samples/pangaea_caffe_glacier_calving_zone_labels_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/pangaea_caffe_glacier_calving_zone_labels_u8/samples.jsonl"
+summary = "Range-fetch the zip central directory and the 86 selected zone-label PNG members, inflate each member (raw deflate), decode the 8-bit grayscale PNG (all IDAT chunks, all 5 scanline filters), and write each complete label map as h*w row-major uint8 values, unchanged."
+deterministic_notes = "Selection: the 681 data_raw/zones/{train,test}/*_zones.png members are sorted by basename (glacier, date, mission order; train and test interleaved) and every 8th (index % 8 == 0) is kept, giving 86 maps / 452,701,914 pixels across all 7 glaciers (JAC 20, DBE 17, SI 16, COL 9, Jorum 9, Crane 8, Mapple 7) and all 7 missions (TSX 45, ENVISAT 10, RSAT 8, TDX 6, S1 6, ERS 6, PALSAR 5); 70 train, 16 test. Stride 8 was chosen from the pinned IHDR sizes (all 681 maps = 3.55 Gpx; stride 3 would be 1.18 GB, stride 7 515 MB) to land at ~450 MB. Maps are never tiled or cropped. scripts/members.tsv was produced by discover.sh (central directory + multipart 600-byte member-prefix range GETs) and pins every member's offset, local header length, sizes, CRC32 and IHDR dimensions. PNG decoding asserts bit depth 8, colour type 0, compression/filter method 0, no interlace, valid chunk CRCs and IDAT size (w+1)*h. The build rejects any value outside {0,64,127,254} and constant maps. verify.sh independently re-inflates each member, re-applies the PNG forward filter of every scanline to the emitted sample and requires a byte-exact match with the source IDAT scanline, and re-checks value set, histograms, sha256, counts and totals."
+
+[[series]]
+id = "caffe_zone_label_u8"
+description = "Per-pixel glacier/rock/ocean-melange/no-information zone codes of complete CaFFe SAR-scene label maps."
+semantic_meaning = "Each value is the manually delineated zone class of one SAR pixel in the scene geometry: 0 = no information available (e.g. outside SAR coverage, radar shadow or layover), 64 = rock outcrop, 127 = glacier, 254 = ocean including ice melange. These are the native PNG gray levels defined by the CaFFe benchmark; the glacier/ocean boundary is the expert-picked calving front."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native 8-bit grayscale code values of the published label PNGs, emitted unchanged (no remap to 0..3). Each PNG is fully decoded and only its pixel raster is emitted; PNG chunks, zlib streams and zip headers are discarded."
+source_resources = ["caffe_data_raw_zip_cd", "caffe_zone_png_members"]
+source_format = "8-bit grayscale PNG (colour type 0, non-interlaced) stored as deflate members of data_raw.zip"
+source_field = "PNG grayscale pixel raster of data_raw/zones/{train,test}/<glacier>_<date>_<mission>_<spacing>_<quality>_<orbit>_zones.png"
+filtered_input_path = "filtered/pangaea_caffe_glacier_calving_zone_labels_u8/ingest_stats.json"
+filtering = "Keep every 8th zone map in basename order (86 of 681). SAR amplitude images, front-line label PNGs and bounding boxes are excluded. No pixel filtering, cropping or tiling."
+missing_value_policy = "Code 0 ('no information') is the source's own explicit class for pixels outside SAR coverage or without interpretable signal and is preserved as-is. Any value outside {0,64,127,254}, malformed zip/PNG data, CRC or size mismatches, and constant maps are fatal."
+conversion = "Inflate zip member (raw deflate) -> verify CRC32/size -> parse PNG chunks -> concatenate IDAT -> zlib inflate -> undo per-scanline filters (None/Sub/Up/Average/Paeth; the source uses Sub) -> write height*width uint8 values in row-major order, one .u8 file per map. Per-sample shape, glacier, date, mission, pixel spacing, split, source member, histogram and sha256 are recorded in samples.jsonl."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 2-D label raster, row-major"
+sample_geometry = "variable_size_sar_scene_label_map"
+sample_rank = 2
+sample_axes = ["row", "column"]
+natural_record_kind = "complete_caffe_sar_scene_zone_label_map"
+sample_count = 86
+total_size_bytes = 452701914
+output_path = "samples/pangaea_caffe_glacier_calving_zone_labels_u8/caffe_zone_label_u8/"

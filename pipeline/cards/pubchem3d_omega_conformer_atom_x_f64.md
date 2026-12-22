@@ -1,0 +1,26 @@
+# PubChem3D Computed 3-D Conformers, One Diverse Conformer per Compound (NCBI PubChem Compound_3D/01_conf_per_cmpd, OpenEye OMEGA/MMFF94s, OEChem SDF): Per-Atom Cartesian X Coordinate (Angstrom, exact 1e-4 decimal lattice, molecule-centred frame), Every Atom of Every Compound in CID Order, One Complete 25,000-CID SDF Shard per Sample, Float64
+
+- Candidate id: `pubchem3d_omega_conformer_atom_x_f64`
+- Width: float64
+- Quantity: Cartesian x coordinate in Angstrom of every atom, including explicit hydrogens, in the PubChem3D computed conformer of each compound. The value comes from the V2000 atom-block columns 1-10. Text has 4 decimals; it is parsed to IEEE float64. Only x is emitted, as one homogeneous component (y and z are dropped, no interleaving).
+- Source: https://ftp.ncbi.nlm.nih.gov/pubchem/Compound_3D/
+- Resources: https://ftp.ncbi.nlm.nih.gov/pubchem/Compound_3D/01_conf_per_cmpd/SDF/, https://ftp.ncbi.nlm.nih.gov/pubchem/Compound_3D/01_conf_per_cmpd/SDF/00025001_00050000.sdf.gz, https://ftp.ncbi.nlm.nih.gov/pubchem/Compound_3D/README
+- License: LicenseRef-NCBI-No-Restrictions (the NCBI FTP fair-use disclaimer). PubChem3D conformers are computed by NCBI, not deposited by submitters. The accepted pubchem_cid_monoisotopic_mass_f64 recipe uses the same SPDX ref.
+- License evidence: https://ftp.ncbi.nlm.nih.gov/pubchem/Compound_3D/README
+- License quote: Therefore, NCBI itself places no restrictions on the use or distribution of the data contained therein.
+- Natural record: One published PubChem3D SDF shard: a 25,000-CID range file such as 00025001_00050000.sdf.gz. It holds about 20k-25k compound records with one computed conformer each, and is the distribution unit. This is the same shard convention the accepted PubChem mass recipe uses with its 500k-CID blocks. The sample is the x column of every atom of every record, in published CID order.
+- Estimated samples: 24
+- Estimated primary values: 19,000,000
+- Estimated download bytes: 770,000,000
+- Estimated primary bytes: 152,000,000
+- Decode path: curl the whole .sdf.gz shards, pinning size and sha256. In pure stdlib Python: gzip, split records on '$$$$', read the counts line (line 4, atoms = first 3 chars), then take float(line[0:10]) for each atom line. Pack with struct '<d'. Skip records with 0 atoms; malformed counts lines are fatal. Pick about 24 shards spread evenly over the 7,144-file CID range, only files of at least 15 MB (sizes run from 6 KB to 45 MB).
+- Novelty kind: new_modality
+- Measurement type: small_molecule_conformer_coordinates
+- Instrument line: openeye_omega_mmff94s_pubchem3d_conformer_generator
+- Archive collection: ncbi_pubchem_compound_3d
+- Novelty evidence: Neither novelty.py --terms (Compound_3D, pubchem3d, CURRENT-Full) nor a manual grep of datasets/, staging/, pipeline/ and attempts/ finds Compound_3D. --type small_molecule_conformer_coordinates and --archive ncbi_pubchem_compound_3d both return 0. The nearest vocabulary types are atomic_coordinates (wwpdb_mmcif_atom_coords_f32, 32-bit only, macromolecular 3-decimal), molecular_dynamics_frames (rMD17, full-precision MD f64) and rt_structure_contour (TCIA mm contours). None of them is computed small-molecule conformer geometry. Downstream has no 64-bit chemistry coordinate family. novelty.py --url crashes with 'Invalid IPv6 URL' (a malformed URL somewhere in the corpus), so the URL check was done by grep.
+- Homogeneity: One quantity (atom x in Angstrom), one generator (PubChem3D OMEGA plus MMFF94s pipeline, OEChem writer), one exact 1e-4 Angstrom text lattice, and one frame convention: conformers are centred, with per-molecule mean x near 0 in the probe. Every shard comes from the same release and the same pipeline. The y and z siblings are not emitted.
+- Risks: 1) Rule 8: compounds are small records (median 34 atoms in the probe), so the sample is a published shard file. This matches the accepted pubchem_cid_monoisotopic_mass_f64 shard convention and the table-file-per-sample precedents (FIA per state, IRS per year), but a judge could still raise it. 2) Width honesty: a 4-decimal lattice in about +/-25 Angstrom is about 5e5 levels, which would fit a scaled i32. The accepted TCIA contour-x f64 families (3-decimal mm, about 6e5 levels, verdict STRONG) are the precedent; the f32-exact share is 0.13%. 3) The SDF files are regenerated monthly (dated 2026-12-19), so the builder must pin size and sha256 and fail cleanly on drift. 4) Possible Strict v2 closeness to the rt_structure_contour f64 families, though contours sit on a pixel staircase and these do not.
+- Probe evidence: The directory listing returns 7,144 *.sdf.gz shards. A one-byte range GET with -L on the last shard returned 206. A 300 KB range of 00025001_00050000.sdf.gz decompressed to 214 complete records and 7,591 atom x values: 7,352 distinct, min -10.64, max 10.93, f32-exact share 0.0013. The packed f64 array compressed 2.01x with zlib-9 and 2.56x with xz, which is structured decimal-lattice material, not the ~1.2x noisy-float regime. Probe size: 5.7 KB of text per record, median 34 atoms.
+
+Proposed by the autocollect scout on 2026-12-22 (transcript `.data/pipeline/logs/scout_64bit/scout.20261222_124210_846821.jsonl`).

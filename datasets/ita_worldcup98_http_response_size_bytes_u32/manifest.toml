@@ -1,0 +1,92 @@
+manifest_version = 1
+dataset_id = "ita_worldcup98_http_response_size_bytes_u32"
+name = "1998 World Cup Web Site Access Logs (ITA WorldCup98): Per-Request HTTP Response Size in Bytes, UInt32"
+description = "The native uint32 'size' field (bytes in the HTTP response) of every request to the 1998 FIFA World Cup web site (33 servers at 4 locations), in the publisher's timestamp-sorted order, one sample per complete single-file Paris-local day (wc_dayX_1.gz, days 6-37, 42, 43 and 81-92: 46 days, 120,861,606 requests). NO_SIZE (0xFFFFFFFF) is kept as the publisher's native sentinel."
+homepage = "https://ita.ee.lbl.gov/html/contrib/WorldCup.html"
+
+[license]
+name = "ITA WorldCup98 access-log grant: free use and redistribution with the Copyright and Disclaimer kept unmodified, plus attribution"
+spdx = "LicenseRef-ITA-WorldCup98-Access-Logs"
+url = "https://ita.ee.lbl.gov/html/contrib/WorldCup.html"
+evidence_url = "https://ita.ee.lbl.gov/html/contrib/WorldCup.html"
+evidence_quote = "You have permission to use and redistribute these access logs freely, as long as this Copyright and Disclaimer is distributed unmodified. If you publish any results based on these access logs, please send us a copy of this publication (in electronic or print form) and give the following reference or attribution in your publication: M. Arlitt and T. Jin, \"1998 World Cup Web Site Access Logs\", August 1998. Available at http://www.acm.org/sigcomm/ITA/."
+citation = "M. Arlitt and T. Jin, \"1998 World Cup Web Site Access Logs\", August 1998. Available at http://www.acm.org/sigcomm/ITA/ (now https://ita.ee.lbl.gov/html/contrib/WorldCup.html)."
+notes = "The same page also has a 'Restrictions' block (Copyright (C) 1997, 1998, 1999 Hewlett-Packard Company, ALL RIGHTS RESERVED, use and distribution 'for non-commercial purposes only'). Its text applies to 'the enclosed software and documentation', i.e. the WorldCup_tools.tar.gz tools (read, checklog, recreate). This recipe neither downloads nor redistributes those tools. It records only the numbers from the publisher's checklog output files (record counts, byte totals, min/max size and time) in scripts/reference_checks.tsv, as validation constants. README.md quotes the grant and the Copyright/Disclaimer block unmodified. download.sh re-fetches the page on every run and fails if the grant sentence or the attribution disappears."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Internet Traffic Archive (Lawrence Berkeley National Laboratory) hosting of the logs contributed by Martin Arlitt (HP Labs). Files are unchanged since 13-14 Nov 1999 (HTTP Last-Modified). No mirrors."
+usage_notes = "The publisher replaced client IP addresses with integer clientIDs and kept the mapping private. This recipe goes further and emits only the response-size field. clientID, objectID, method, status, type and server are read but never written. The timestamp is used only for validation (sort order, publisher min/max)."
+
+[[origins]]
+id = "ita_lbl"
+name = "The Internet Traffic Archive (ita.ee.lbl.gov), WorldCup98"
+url = "https://ita.ee.lbl.gov/html/contrib/WorldCup.html"
+type = "mirrorless_archive"
+version = "files of 13-14 Nov 1999 (HTTP Last-Modified)"
+notes = "249 binary log files wc_dayX_Y.gz for days 1-92 (days 1-4 empty). Each day runs from 0:00:00 to 23:59:59 Paris local time. A day is split into 7,000,000-request subintervals only when its file would exceed 50 MB."
+
+[[resources]]
+id = "dataset_page"
+origin = "ita_lbl"
+url = "https://ita.ee.lbl.gov/html/contrib/WorldCup.html"
+type = "file"
+version = "probed 2026-12-22 (33,212 bytes)"
+access = "Direct public download. Content-checked for the data grant, the attribution, the struct layout and the splitting rules, not hash-pinned."
+size_bytes = 33212
+sha256 = ""
+local_path = "downloads/ita_worldcup98_http_response_size_bytes_u32/WorldCup.html"
+notes = "License and format evidence."
+
+[[resources]]
+id = "day_logs"
+origin = "ita_lbl"
+url = "https://ita.ee.lbl.gov/traces/WorldCup/"
+type = "file"
+version = "wc_dayX_1.gz for X in 6..37, 42, 43, 81..92 (46 files, Last-Modified 13-14 Nov 1999)"
+access = "Direct public HTTPS download, one file per day: curl -fL -C - into .part with stall detection (--speed-limit 1024 --speed-time 120). Each file is pinned by its Content-Length. gzip -t must pass, and the gzip ISIZE trailer must equal 20 x the publisher's Total Requests. The first 1,000 records must decode as timestamp-sorted requests inside the publisher's time window. The observed sha256 values are written to SHA256SUMS.observed, and build/verify re-check them."
+size_bytes = 752464574
+sha256 = ""
+local_path = "downloads/ita_worldcup98_http_response_size_bytes_u32/"
+notes = "The publisher posts no checksums. Per-file Content-Length and the publisher's checklog statistics (Total Requests, Total Bytes, Min/Max Size, Min/Max Time) are in scripts/reference_checks.tsv. Both build and verify must reproduce those statistics exactly from the decoded records, which is a stronger content pin than a transport hash. Sizes range from 4,283,696 B (day 7) to 44,095,423 B (day 81). Excluded files: days 1-4 (empty), day 5 (325 requests from the first 30 minutes of logging, a partial day), and every day split into 2-11 subintervals (days 38-41, 44-80), whose files are 7M-request cuts of a day rather than whole days."
+
+[local_paths]
+downloads = "downloads/ita_worldcup98_http_response_size_bytes_u32/"
+filtered = "filtered/ita_worldcup98_http_response_size_bytes_u32/"
+index = "index/ita_worldcup98_http_response_size_bytes_u32/"
+samples = "samples/ita_worldcup98_http_response_size_bytes_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ita_worldcup98_http_response_size_bytes_u32/samples.jsonl"
+summary = "Fetch the 46 complete single-file day logs, gunzip each, decode the fixed 20-byte big-endian request records, and write the 'size' field of every record, in file order, as one raw little-endian uint32 sample per day."
+deterministic_notes = "Inputs are pinned by Content-Length, gzip ISIZE (= 20 x Total Requests) and the observed sha256 list. scripts/build_days.py streams gzip.GzipFile output into array('I'), byteswaps from big-endian, and takes word 3 of every 5-word record (the size field). It requires the decompressed length to be a multiple of 20. It also requires the publisher's checklog numbers to be reproduced exactly for every file: record count, sum of size over records with size != NO_SIZE, min and max size excluding NO_SIZE, min and max timestamp. Zero timestamp decreases are allowed. Index rows carry the source file, the day, the Paris local date, min/max of the stored values (max = 4294967295 when NO_SIZE is present), counts of NO_SIZE, zeros, values > 65535 and > 2^24-1, the share of values > 65535 among non-NO_SIZE values, distinct count, min/max timestamp and the sample sha256. scripts/verify_days.py re-derives every sample along a separate path: zlib.decompressobj(wbits=31) on 1 MiB compressed chunks, aware of multiple gzip members, failing on a truncated stream or a trailing partial record; then struct.iter_unpack('>IIIIBBBB') and struct.pack('<I...'). It requires byte equality with each sample, the same publisher numbers, the same index fields, no stray files, at least 100 distinct values per sample, a modal share below 50%, a NO_SIZE share below 50%, at least one value above 65535 per sample, the floors, the 1 GB cap and the manifest sample_count/total_size_bytes. Parsers were self-tested on a synthetic two-member gzip with NO_SIZE and values above 2^16 (byte-exact) and on the publisher's 1,000-request test log, whose checklog numbers both parsers reproduce."
+
+[[series]]
+id = "response_size_u32"
+description = "Bytes in the HTTP response of each request to the 1998 World Cup web site, every request of one complete Paris-local day, in the publisher's timestamp-sorted order."
+semantic_meaning = "struct request field 'size': 'the number of bytes in the response' as logged by the site's HTTP servers (Common Log Format bytes column, converted by HP Labs to binary). Values are dominated by repeated sizes of popular static objects (images, HTML pages; e.g. 42, 90, 169, 428, 914, 8712 bytes), zero-byte responses, and a heavy tail up to 2,891,887 bytes. 0xFFFFFFFF = NO_SIZE, the publisher's marker for a response with no logged size ('-' in Common Log Format)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source field is a native big-endian uint32_t. It is stored unchanged as little-endian uint32. Width honesty: the publisher's maximum real size is 2,891,887 (22 bits) on every included day. In the day-6 head probe (887,994 records), 4.7% of values are NO_SIZE, which uses the full 32-bit word, 8.3% are 0, and only 0.29% of the non-NO_SIZE values exceed 65535. Most values fit in 16 bits, so the 32-bit width is carried by the native field, the heavy tail and the sentinel. Per-sample shares are in the index (gt_u16_share_excl_no_size). Realized over 46 samples: 0.18-0.44% of non-NO_SIZE values above 65535, none above 2^24-1, NO_SIZE 2.9-17.4% per sample (10.2% overall)."
+source_resources = ["day_logs", "dataset_page"]
+source_format = "gzip of fixed 20-byte big-endian binary records: struct request {uint32 timestamp, clientID, objectID, size; uint8 method, status, type, server}"
+source_field = "size (uint32, record bytes 12-15)"
+filtered_input_path = "filtered/ita_worldcup98_http_response_size_bytes_u32/build_stats.json"
+filtering = "Every record of each of the 46 included files is kept, with no status, method, type or server filter. Files outside the 46 complete single-file days are not downloaded (see resource day_logs). No other field is written."
+missing_value_policy = "NO_SIZE (0xFFFFFFFF, '#define NO_SIZE 0xffffffff' in the publisher's tools) is kept unchanged as the native sentinel and counted per sample (no_size_count). It is excluded only when comparing against the publisher's Total Bytes and Min/Max Size, which exclude it in the same way. No record is dropped. A file whose decompressed length is not a multiple of 20 bytes, whose statistics differ from the publisher's checklog values, whose timestamps decrease, or whose NO_SIZE share reaches 50% is a fatal error in both build and verify."
+conversion = "gunzip, split into 20-byte records, read bytes 12-15 as big-endian uint32, write as little-endian uint32 in file order (timestamp-sorted by the publisher; equal-second ties keep publisher order). One file per day: samples/<id>/response_size_u32/wc_day<X>_1.u32."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "one_value_per_http_request"
+sample_rank = 1
+sample_axes = ["http_request_in_timestamp_order"]
+natural_record_kind = "worldcup98_site_paris_local_day_access_log"
+sample_count = 46
+total_size_bytes = 483446424
+output_path = "samples/ita_worldcup98_http_response_size_bytes_u32/response_size_u32/"

@@ -1,0 +1,34 @@
+# faostat_forestry_country_product_production_m3_u32
+
+- Date: 2026-12-21
+- Status: rejected
+- Candidate dataset: FAOSTAT Forestry Production and Trade (FO): national production volume of forest products in m3, Element 5516 'Production', one sample per reference year 1961-2025, stored as UInt32.
+- Source: https://bulks-faostat.fao.org/production/Forestry_E_All_Data_(Normalized).zip (18,696,646 bytes, Last-Modified Mon, 21 Dec 2026 14:43:17 GMT, ETag "9358862f9634a496a74b3fa78258f114-3"; CSV member csize 18,691,134 / usize 329,555,319 / CRC32 2508662567). Catalog: https://bulks-faostat.fao.org/production/datasets_E.json (FO DateUpdate 2026-12-21, FileRows 2,527,270).
+- Why it looked promising:
+  - New source and new quantity: no FAOSTAT material in the local or downstream corpus.
+  - License is CC BY 4.0 (FAOSTAT is in Annex 1 of https://www.fao.org/contact-us/terms/db-terms-of-use/en/).
+  - Native integer m3 values; 63% of values exceed 65,535, so the upper u32 bytes are used.
+- Failure class: thin_scope / below_median_floor (under the instructed element restriction)
+- What happened:
+  - **Roundwood is not under 5516.** In this release roundwood (sawlogs and veneer logs, pulpwood, other industrial roundwood, wood fuel; coniferous and non-coniferous) is published only under Element 5127 'Removals quantity' (m3). The item sets of 5516 and 5127 are disjoint.
+  - **What 5516 m3 covers.** Only processed products:
+    - sawnwood C/NC (1632/1633)
+    - veneer (1634) and plywood and LVL (1640)
+    - particle board and OSB (1646 to 1994; 1697 and 1606 after)
+    - fibreboard types (1647, 1648, 1649, 1650)
+    - wood chips (1619) and residues (1620)
+    - glulam (1636) and CLT (1688)
+  - **Items dropped as duplicates.** These aggregates equal the sum of their leaves exactly on every probed cell: Sawnwood 1872, Wood-based panels 1873 (excludes veneer), Fibreboard 1874, Chips/particles/residues 1695. The LVL subset 1607 is always ≤ 1640.
+  - **Areas dropped.** Codes ≥ 5000 (regional aggregates) and 351 'China', which equals mainland + Taiwan + Hong Kong + Macao exactly on 1,936 of 1,936 cells.
+  - **Leaf-only counts.** The 3 MB prefix covers 48 areas (Afghanistan to China, Taiwan Province of). It yields 81 (1961) to 316 (2025) values per year, with a median year (1993) of 127.
+  - **Projection.** Scaled to about 249 country areas, that is roughly 670 values per year. This is below the protocol's 1,000-value median floor; only about 27 of 65 years (1999 on) would reach 1,000.
+  - **Data quality.** All values are integers, with no flag-O or blank values. Zeros (11–15%) carry A/E/I/X flags and are genuine.
+  - **Options rejected.** Including the 5127 roundwood leaves would give a projected median of about 1,350, but the screener said to keep 5127 out, so that was rejected as padding. Keeping only post-1999 years would be cherry-picking to pass the floor, and grouping per country would merge years.
+- Evidence: Probes used range requests only and were run under /tmp/autocollect/faostat_forestry_country_product_production_m3_u32/probe/:
+  - zip central directory
+  - AreaCodes, Elements, Flags and ItemCodes members
+  - decoded 3,000,000-byte prefix of the CSV member: 418,377 rows, of which 16,697 are 5516 m3 rows and 32,325 are 5127 m3 rows
+  - FAO terms page text
+- Logs: no download, build or verify was run. A draft recipe (unpinned SHA-256, includes 5127) is in staging/faostat_forestry_country_product_production_m3_u32/.
+- Decision: Rejected as below the median floor when restricted to Element 5516 m3. Do not pad it with Removals (5127) without a reviewed scope decision.
+- Retry conditions: Retry if FAO republishes roundwood production under Element 5516, or if a reviewed scope note accepts 5127 'Removals quantity' (FAO's current label for roundwood production, m3) plus 5516 leaf items as one national m3 output-volume quantity. In that case, pin the zip SHA-256 and re-check the full-file per-year median.

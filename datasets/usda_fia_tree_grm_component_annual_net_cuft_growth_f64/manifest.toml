@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "usda_fia_tree_grm_component_annual_net_cuft_growth_f64"
+name = "USDA FIA TREE_GRM_COMPONENT Per-Tree Net Annual Sound Cubic-Foot Growth on Forest Land per State Table (50 states) Float64"
+description = "Per-tree net annual sound cubic-foot volume growth of all-live trees on forest land (GROWCFAL_FOREST, ft3 per tree per year, signed, published as decimal text with up to 6 decimals) from the USDA Forest Service FIA DataMart TREE_GRM_COMPONENT growth-removal-mortality table; one IEEE-754 float64 sample per published state table, all 50 US states, published row order, blank cells skipped."
+homepage = "https://apps.fs.usda.gov/fia/datamart/datamart.html"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal (U.S. Forest Service public-domain dedication)"
+spdx = "CC0-1.0"
+url = "https://catalog.data.gov/dataset/forest-inventory-and-analysis-database"
+citation = "USDA Forest Service, Forest Inventory and Analysis Program. FIA DataMart, TREE_GRM_COMPONENT state tables (https://apps.fs.usda.gov/fia/datamart/CSV/)."
+notes = "The data.gov catalog record 'Forest Inventory and Analysis Database' (publisher U.S. Forest Service) lists the distribution 'FIA Datamart' (accessURL https://apps.fs.usda.gov/fia/datamart/datamart.html) with license https://creativecommons.org/publicdomain/zero/1.0 and its rights field states: 'The U.S. Forest Service waives copyright and related rights in the work worldwide through the CC0 1.0 Universal Public Domain Dedication (which can be found at https://creativecommons.org/publicdomain/zero/1.0/).' The same statement is cited by the accepted recipe usda_fia_p2veg_subplot_structure_cover_pct_u8 (same portal, different table). Preserve FIA attribution as a courtesy."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official USDA Forest Service FIA DataMart state CSV exports fetched directly from apps.fs.usda.gov; no mirrors. Rows describe remeasured inventory trees; public FIA tree/plot control numbers are not emitted and the table carries no coordinates."
+usage_notes = "Only the GROWCFAL_FOREST column is emitted; CN identifiers, diameters, GRM component labels, TPA expansion factors, the sibling growth/removal/mortality columns and dates are not emitted."
+
+[[origins]]
+id = "usda_fia_datamart"
+name = "USDA Forest Service FIA DataMart (CSV state tables)"
+url = "https://apps.fs.usda.gov/fia/datamart/CSV/"
+type = "data_portal"
+notes = "Official FIA download portal; one ZIP per state per FIADB table."
+
+[[resources]]
+id = "fia_tree_grm_component_state_zips"
+origin = "usda_fia_datamart"
+url = "https://apps.fs.usda.gov/fia/datamart/CSV/{ST}_TREE_GRM_COMPONENT.zip"
+type = "archive"
+version = "DataMart exports with Last-Modified 2026-12-16 .. 2026-12-17 (per-file values in resources.tsv)"
+access = "Direct public anonymous HTTPS download of 50 state ZIPs; exact byte sizes pinned from HEAD on 2026-12-22 and sha256 for all 50 pinned in resources.tsv from the first validated download on 2026-12-22 (all sizes matched, no refresh needed)."
+size_bytes = 527037175
+sha256 = "per-file values in resources.tsv"
+local_path = "downloads/usda_fia_tree_grm_component_annual_net_cuft_growth_f64/"
+notes = "Each ZIP holds exactly one member {ST}_TREE_GRM_COMPONENT.csv (deflate) with the 78-column header pinned in scripts/pinned_header.txt (identical in all 50 state tables of the 2026-12-22 download). download.sh rejects HTML/non-ZIP payloads, CRC failures, unexpected members, headers lacking the required columns, ragged rows, foreign STATECD, GROWCFAL_FOREST cells that are non-finite, have > 6 decimals, do not round-trip through repr(float), or exceed |10,000|, and tables with < 1,000 values. Full-header drift is reported but not fatal (columns are looked up by name). Scope is the 50 US states (same list as the accepted FIA P2VEG recipe); DC, PR, VI and the Pacific island inventories are outside it."
+
+[local_paths]
+downloads = "downloads/usda_fia_tree_grm_component_annual_net_cuft_growth_f64/"
+filtered = "filtered/usda_fia_tree_grm_component_annual_net_cuft_growth_f64/"
+index = "index/usda_fia_tree_grm_component_annual_net_cuft_growth_f64/"
+samples = "samples/usda_fia_tree_grm_component_annual_net_cuft_growth_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/usda_fia_tree_grm_component_annual_net_cuft_growth_f64/samples.jsonl"
+summary = "Download the 50 pinned state TREE_GRM_COMPONENT ZIPs, read GROWCFAL_FOREST by header name from the single CSV member, and write one little-endian float64 per non-blank row in published row order, one sample per state table."
+deterministic_notes = "Pinned 50 URLs with exact sizes (and sha256 where observed) in resources.tsv; FIA_ACCEPT_REFRESH=1 is the only way to accept an upstream re-export. No filtering beyond skipping blank cells, no reordering: every non-blank GROWCFAL_FOREST cell of every state table is kept in file order (all GRM components, all inventory cycles). verify.sh re-derives every sample with csv.DictReader + Decimal -> float(Decimal) and compares bytes, sha256 and all index fields (min/max from stored float64), checks the sample inventory and manifest totals, and rejects samples with < 1,000 values, < 100 distinct values, one value >= 50% of the sample, constant samples or non-finite values."
+
+[[series]]
+id = "growcfal_forest_f64"
+description = "Net annual sound cubic-foot volume growth of one remeasured all-live tree on forest land (ft3 per tree per year), every non-blank GROWCFAL_FOREST cell of one state's TREE_GRM_COMPONENT table in published order."
+semantic_meaning = "FIADB TREE_GRM_COMPONENT.GROWCFAL_FOREST: the tree's contribution to net annual growth of sound cubic-foot volume of the all-live tree class on forest land, computed by FIA's growth-removal-mortality (GRM) procedure from the volume change between two plot visits divided by the remeasurement period, in cubic feet per tree per year (per-acre expansion uses the separate TPAGROW_UNADJ columns, not emitted). Signed: nationally, survivors are 11.0% negative and 0.55% zero, ingrowth, cut, diversion and reversion trees are non-negative, MORTALITY1 trees are 99.88% negative and MORTALITY0 trees 100% negative (net growth subtracts their lost volume), and MORTALITY2 trees are exactly zero. The eight Interior West states (AZ, CO, ID, MT, NM, NV, UT, WY) also publish N/A - MODELED (non-negative) and MORTALITY0 rows, which are 58-93% of those states' values and appear to be modeled rather than remeasured growth; they are kept as a documented regional sub-regime of the same column (see README). Across the full build, 14.3% of values are negative, 0.50% are f32-exact (essentially the exact zeros), per-state extremes run from -896.2 (ID) to +229.3 (CA), and per-state distinct counts are at least 5,988."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Source decimal text with at most 6 fractional digits (7-9 significant digits), e.g. 0.032108 or -0.122997. Each token is parsed once into IEEE-754 binary64; build and verify require that repr(float) reproduces the decimal value exactly. Only about 0.4% of values (essentially the exact zeros) are exactly representable in float32, so float64 is the faithful width."
+source_resources = ["fia_tree_grm_component_state_zips"]
+source_format = "ZIP-wrapped CSV, FIADB TREE_GRM_COMPONENT state table (FIA DataMart)"
+source_field = "GROWCFAL_FOREST"
+filtered_input_path = "filtered/usda_fia_tree_grm_component_annual_net_cuft_growth_f64/ingest_stats.json"
+filtering = "All 50 US state tables; every non-blank GROWCFAL_FOREST cell kept in published row order across all GRM components (SURVIVOR, INGROWTH, MORTALITY0/1/2, CUT1/2, DIVERSION1/2, REVERSION1/2, and the Interior West N/A - MODELED rows) and all inventory cycles. Blank cells (trees whose all-live forest-land component is NOT USED or absent, about one third of rows) are skipped. Sibling columns (GROWTSAL/GROWCFGS/GROWBFSL, the _TIMBER variants, REMV*/MORT*, ANN_DIA_GROWTH) are deliberately not emitted."
+missing_value_policy = "Blank GROWCFAL_FOREST cells are skipped (no sentinel, no imputation) and counted per sample in the index field blank_skipped and in ingest_stats.json (also broken down by GRM component). Non-decimal, non-finite, > 6-decimal, non-round-tripping or |value| > 10,000 cells, ragged rows and foreign STATECD are fatal in download, build and verify. Exact zeros are genuine published values and are kept."
+conversion = "GROWCFAL_FOREST looked up by header name; float(text) to IEEE-754 binary64 with a Decimal round-trip check; struct.pack('<d'); one value per non-blank row in file order; samples/<id>/growcfal_forest_f64/{ST}.bin."
+numeric_kind = "float"
+float_format = "ieee754"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "table_column"
+sample_rank = 1
+sample_axes = ["tree_grm_row_in_published_order"]
+natural_record_kind = "fia_state_tree_grm_component_table"
+sample_count = 50
+total_size_bytes = 77694056
+output_path = "samples/usda_fia_tree_grm_component_annual_net_cuft_growth_f64/growcfal_forest_f64/"

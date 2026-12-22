@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "noaa_ngs_usvi2019_topobathy_vq880gii_laz_z_i32"
+name = "NOAA NGS 2019 Topobathy Lidar, U.S. Virgin Islands (Riegl VQ-880-G II): Native LAS Int32 Z Record Codes per COPC Tile"
+description = "Stored signed int32 LAS Z codes (0.01 m scale, per-tile header Z offset not applied) of every point in 60 complete 1 km COPC tiles from one NOAA NGS topobathymetric lidar project (Digital Coast ID 9413, Riegl VQ-880-G II, Leading Edge Geomatics, Jan-Jun 2019), one little-endian int32 array per tile in stored COPC point order."
+homepage = "https://www.fisheries.noaa.gov/inport/item/65631"
+
+[license]
+name = "NOAA Open Data Dissemination (NODD) open data; US Government work"
+spdx = "LicenseRef-NOAA-NODD-Open-Data"
+url = "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/noaa-coastal-lidar.yaml"
+citation = "National Geodetic Survey, [Date of Access]: 2019 NOAA NGS Topobathy Lidar: U.S. Virgin Islands [Data Date Range], https://www.fisheries.noaa.gov/inport/item/65631"
+notes = "AWS Open Data Registry entry for the noaa-nos-coastal-lidar-pds bucket: 'NOAA data disseminated through NODD are open to the public and can be used as desired. ... NOAA requests attribution for the use or dissemination of unaltered NOAA data. However, it is not permissible to state or imply endorsement by or affiliation with NOAA. If you modify NOAA data, you may not state or imply that it is original, unaltered NOAA data.' Project metadata XML (pinned): 'Access Constraints: None'; use constraints are accuracy/temporal-change disclaimers only. The emitted arrays are one extracted field, not the unaltered NOAA files."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA Office for Coastal Management distribution in the public NODD S3 bucket noaa-nos-coastal-lidar-pds (anonymous HTTPS, not requester-pays); data acquired by Leading Edge Geomatics with a Riegl VQ-880-G II for the NOAA National Geodetic Survey Remote Sensing Division."
+usage_notes = "Airborne topobathymetric lidar heights over St. Thomas, St. John, St. Croix and surrounding Caribbean shelf; no personal data. Only the per-point Z field is emitted."
+
+[[origins]]
+id = "noaa_nodd_coastal_lidar"
+name = "NOAA Coastal Lidar Data (NODD), project 9413 geoid18 COPC tiles"
+url = "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9413/index.html"
+type = "bucket"
+notes = "2,377 keys under laz/geoid18/9413/: 1,179 COPC .copc.laz tiles (103.7 GB) in vi_block_A (665) and vi_block_B (514), plus metadata XML, minmax CSV, tile index, URL list, supplemental project report and STAC items. Objects LastModified 2026-05-19."
+
+[[resources]]
+id = "usvi_topobathy_copc_tiles"
+origin = "noaa_nodd_coastal_lidar"
+url = "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9413/"
+type = "file"
+version = "S3 objects LastModified 2026-05-19 (NOAA OCM dynamic compile); pinned per tile in sources.tsv"
+access = "Direct anonymous HTTPS GET of the 60 exact keys listed in sources.tsv; resumable curl."
+size_bytes = 736507407
+sha256 = ""
+local_path = "downloads/noaa_ngs_usvi2019_topobathy_vq880gii_laz_z_i32/tiles/"
+notes = "Per-tile byte size, S3 ETag (single-part MD5 or multipart MD5 over 8 MiB parts; both schemes confirmed on probe tiles), header point count and header Z offset are pinned in sources.tsv and checked by download.sh (scripts/check_payload.py, which also requires LAS 1.4, compressed PDRF 6, 30-byte records and scale 0.01); SHA-256 of every tile is recorded in downloads/<id>/download_plan.tsv. Selection: scripts/select_tiles.py (content-blind: all 1,179 .copc.laz keys, size band 4-20 MB leaves 178, 60 taken at evenly spaced positions in key order); header facts: scripts/probe_headers.py; both run by discover.sh."
+
+[[resources]]
+id = "project_metadata_xml"
+origin = "noaa_nodd_coastal_lidar"
+url = "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/laz/geoid18/9413/metadata_2019_ngs_topobathy_USVI.xml"
+type = "file"
+version = "2026-05-19 dynamic compile (S3 ETag 8d1def01a398910a589d359d7b1976b2)"
+access = "Direct anonymous HTTPS GET."
+size_bytes = 66200
+sha256 = "9406ec22343a2d43f38505974a88f8b6986a03f776827705737c41ab8b997817"
+local_path = "downloads/noaa_ngs_usvi2019_topobathy_vq880gii_laz_z_i32/metadata_2019_ngs_topobathy_USVI.xml"
+notes = "ISO 19115-2 lineage: Leading Edge Geomatics, Riegl VQ-880-G II, January 20 - June 2, 2019, LAS 1.4 classification scheme (0, 1, 2, 7, 40, 41, 45 ...), OCM datum/geoid conversion and COPC packaging; access and use constraints."
+
+[local_paths]
+downloads = "downloads/noaa_ngs_usvi2019_topobathy_vq880gii_laz_z_i32/"
+filtered = "filtered/noaa_ngs_usvi2019_topobathy_vq880gii_laz_z_i32/"
+index = "index/noaa_ngs_usvi2019_topobathy_vq880gii_laz_z_i32/"
+samples = "samples/noaa_ngs_usvi2019_topobathy_vq880gii_laz_z_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/noaa_ngs_usvi2019_topobathy_vq880gii_laz_z_i32/samples.jsonl"
+summary = "Download 60 pinned COPC tiles of NOAA project 9413, decode every LASzip chunk with tools/laz/laszip.py, and copy each PDRF-6 record's Z (bytes 8-11, signed int32) unchanged into one little-endian int32 array per tile."
+deterministic_notes = "Tile list pinned in sources.tsv (block, key, size, ETag, LastModified, URL, header point count, header Z offset), resolved by discover.sh from the 2026-12-22 S3 listing. download.sh validates size, ETag, LAS 1.4 / PDRF 6 / 30-byte records / scale 0.01, point count and Z offset, and records SHA-256. build.sh is local-only and multiprocess (JOBS env, default min(16, cpus)); it checks decoded point count, the 15 points-by-return counts and X/Y/Z bounds against each header, rejects samples with < 64 distinct values or one value > 50 %, preserves stored point order and values (no scale, offset or sort), and writes ingest_stats.json (per-tile code range, decoded height range, distinct count, dominant share, classification counts). verify.sh re-decodes every tile, re-extracts Z with a different code path (struct per record), byte-compares every sample, and checks index fields, sha256/min/max (from the stored int32), Z offset/scale, stray files, floors, cap and manifest totals."
+
+[[series]]
+id = "usvi_topobathy_z_code_i32"
+description = "LAS Z integer code of every point of one 1 km x 1 km USVI topobathy tile, in stored COPC order."
+semantic_meaning = "Stored LAS Z record value of each lidar point; height in metres = Z * 0.01 + the tile's header Z offset (orthometric height on GEOID18 after the NOAA OCM conversion). Water-surface (class 41) and 'no bottom found' (class 45) bathymetric returns form a narrow band near sea level, bathymetric bottom / ground / unclassified returns span roughly -130 m up to the island terrain, and sparse noise points (class 7) sit at the tile's extremes. In every probed tile the OCM header Z offset is the midpoint of the tile's Z range, so codes are signed and symmetric (about +-21k..+-34k)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "LAS 1.4 point data record format 6 stores Z as a signed 32-bit little-endian integer at record offset 8. The bytes are copied unchanged; scale (0.01 for every tile) and the per-tile Z offset are recorded in samples.jsonl (z_scale, z_offset) as metadata only. Codes need about 17 signed bits, so the upper int32 bytes are sign extension; int32 is nevertheless the native LAS storage width (same situation as swisstopo_swisssurface3d_alps_las_z_i32)."
+source_resources = ["usvi_topobathy_copc_tiles"]
+source_format = "COPC LAZ (LAS 1.4 point data record format 6, LASzip compressor 3)"
+source_field = "Z"
+filtered_input_path = "filtered/noaa_ngs_usvi2019_topobathy_vq880gii_laz_z_i32/ingest_stats.json"
+filtering = "All point records of the 60 pinned tiles; no class, return, flag or value filtering. Every other field (X, Y, intensity, classification, GPS time, ...) is not emitted."
+missing_value_policy = "Z is a required PDRF-6 field; no sentinel exists. Noise and no-bottom-found returns are native records and are kept. A decode error, point-count, points-by-return or bounds mismatch fails the build; no tile is skipped."
+conversion = "laszip.iter_chunks decodes each tile's chunks into 30-byte LAS records; bytes 8..11 of every record are concatenated in stored order into a raw little-endian int32 array, one .bin per tile named <block>__<tile>.bin."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous int32 LAS Z code array"
+sample_geometry = "las_point_attribute_stream"
+sample_rank = 1
+sample_axes = ["point"]
+natural_record_kind = "copc_lidar_tile"
+sample_count = 60
+total_size_bytes = 458465228
+output_path = "samples/noaa_ngs_usvi2019_topobathy_vq880gii_laz_z_i32/usvi_topobathy_z_code_i32/"

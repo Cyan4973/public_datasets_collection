@@ -1,0 +1,103 @@
+manifest_version = 1
+dataset_id = "openneuro_mmr_fdg_fpet_listmode_event_word_u32"
+name = "OpenNeuro ds003397 Monash DaCRA fPET-fMRI Raw PET Listmode, Siemens Biograph mMR, [18F]FDG Functional PET: PETLINK 32-bit Coincidence Event Words (bit 30 prompt/delayed + bits 0-29 span-1 sinogram bin address), Arrival Order, Fixed 16 MiB Window at Byte 4 GiB of Each of 15 Acquisitions, Native Little-Endian UInt32"
+description = "Coincidence event words of the raw listmode streams recorded by the Siemens Biograph mMR PET/MR at Monash Biomedical Imaging for the 15 participants of OpenNeuro ds003397 (Monash DaCRA fPET-fMRI: 90-minute [18F]FDG functional PET of the brain under three radiotracer administration schemes, bolus, constant infusion and bolus plus infusion, 5 participants each). Each value is one detected coincidence as the scanner wrote it: a 32-bit PETLINK event word whose bit 30 marks a prompt (1) or delayed (0) coincidence and whose bits 0-29 give the span-1 sinogram bin address (344 radial projections x 252 views x 4084 sinogram planes = 354,033,792 bins), so the stream encodes which line of response each annihilation photon pair was detected on. One sample per acquisition: the event words (bit 31 = 0) of the same fixed, word-aligned byte window [4 GiB, 4 GiB + 16 MiB) of the acquisition's listmode.bf file, unchanged and in arrival order; tag words (bit 31 = 1: elapsed-ms, singles/dead-time, gantry, control) are excluded."
+homepage = "https://openneuro.org/datasets/ds003397"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal (public-domain dedication)"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "Jamadar, Liang, Zhong, Ward, Carey, McIntyre, Chen, Egan (2021). Monash DaCRA fPET-fMRI: A DAtaset for Comparison of Radiotracer Administration for high temporal resolution functional FDG-PET. bioRxiv, https://doi.org/10.1101/2021.08.02.454708. Dataset: OpenNeuro ds003397, doi:10.18112/openneuro.ds003397.v1.2.3."
+notes = "The dataset's own dataset_description.json (fetched by download.sh and checked by download.sh and build.sh) declares \"License\": \"CC0\" and \"Name\": \"Monash DaCRA fPET-fMRI\"; OpenNeuro publishes every dataset under CC0. Citation requested by the authors (HowToAcknowledge)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official OpenNeuro public S3 bucket (s3.amazonaws.com/openneuro.org), anonymous HTTPS, no account or token. The data are de-identified research scans released by the investigators under Monash University ethics approval."
+usage_notes = "Samples hold only detector coincidence event words (prompt flag + sinogram bin address). The listmode.dcm/.json headers are downloaded only to validate scanner, tracer, word format and file size; no header field, participant table, date or demographic value is emitted or indexed. The index carries only the participant id (sub-XX) and the administration group label (B / I / BI) needed to identify the acquisition."
+
+[[origins]]
+id = "openneuro_s3"
+name = "OpenNeuro public S3 bucket"
+url = "https://s3.amazonaws.com/openneuro.org"
+type = "bucket"
+notes = "ListObjectsV2 (list-type=2&prefix=ds003397/sourcedata/) resolved the 15 listmode acquisitions, their sizes and ETags (scripts/pins.tsv, discover.sh, 2026-12-22). Range GETs answer 206 with Content-Range; If-Match on the pinned ETag answers 412 if the object changed."
+
+[[resources]]
+id = "dataset_description"
+origin = "openneuro_s3"
+url = "https://s3.amazonaws.com/openneuro.org/ds003397/dataset_description.json"
+type = "file"
+version = "S3 object ETag 0517e5f5eb3eddb562b1d99d70704645 (Last-Modified 2022-03-07), DatasetDOI v1.2.3"
+access = "Anonymous HTTPS GET."
+size_bytes = 2717
+sha256 = ""
+local_path = "downloads/openneuro_mmr_fdg_fpet_listmode_event_word_u32/meta/dataset_description.json"
+notes = "Licence evidence; size and MD5 (= single-part ETag) enforced; License must equal CC0."
+
+[[resources]]
+id = "listmode_headers"
+origin = "openneuro_s3"
+url = "https://s3.amazonaws.com/openneuro.org/ds003397/sourcedata/sub-XX/pet/sub-XX_run-001_listmode.{dcm,json}"
+type = "file"
+version = "15 listmode.dcm + 14 listmode.json (sub-11 has no json upstream), sizes and MD5 ETags pinned in scripts/pins.tsv"
+access = "Anonymous HTTPS GET; size and MD5 enforced."
+size_bytes = 1459703
+sha256 = ""
+local_path = "downloads/openneuro_mmr_fdg_fpet_listmode_event_word_u32/meta/"
+notes = "Validation only. The DICOM embeds the Siemens PETLINK Interfile header ('%SMS-MI header name space:=PETLINK bin address', v3.6). Required: Biograph_mMR and PET_LISTMODE in the DICOM; radiopharmaceutical FDG (older software build, sub-12: 'Fluorodeoxyglucose'; that build also writes 'key :=value' with a space, which the parser tolerates; only the first embedded Interfile block, the PETLINK header, is read, not the following sinogram main header), isotope F-18, data format CoincidenceList, 32-bit LM words, 1 ms timing tags, axial compression 1, 344 projections, 252 views, 121-segment table summing to 4084, no TOF bins, and '%total listmode word counts' x 4 == pinned .bf size. The json (when present) must say Biograph_mMR, FDG/F18, ImageType PET_LISTMODE."
+
+[[resources]]
+id = "listmode_windows"
+origin = "openneuro_s3"
+url = "https://s3.amazonaws.com/openneuro.org/ds003397/sourcedata/sub-XX/pet/sub-XX_run-001_listmode.bf"
+type = "other"
+version = "15 objects pinned by exact size and multipart ETag in scripts/pins.tsv (Last-Modified 2022-03-07); byte range 4294967296-4311744511 of each"
+access = "Range GET with If-Match; 206 + exact Content-Range required; resumable by re-requesting the missing tail; stall-bounded (--speed-limit/--speed-time)."
+size_bytes = 251658240
+sha256 = ""
+local_path = "downloads/openneuro_mmr_fdg_fpet_listmode_event_word_u32/windows/sub-XX_run-001_listmode.off4294967296.len16777216.bin"
+notes = "15 x 16,777,216 bytes. The full .bf files total 258 GB (11.8-25.3 GB each) and are never fetched. SHA-256 of each window is recorded next to it (.ok) and in the index."
+
+[local_paths]
+downloads = "downloads/openneuro_mmr_fdg_fpet_listmode_event_word_u32/"
+index = "index/openneuro_mmr_fdg_fpet_listmode_event_word_u32/"
+samples = "samples/openneuro_mmr_fdg_fpet_listmode_event_word_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/openneuro_mmr_fdg_fpet_listmode_event_word_u32/samples.jsonl"
+summary = "For each of the 15 ds003397 listmode acquisitions, validate the PETLINK Interfile header, fetch the fixed byte window [4 GiB, 4 GiB + 16 MiB) of the listmode.bf with a pinned-ETag range GET, keep the words with bit 31 = 0 (coincidence events) unchanged and in file order, and write them as one raw little-endian uint32 sample."
+deterministic_notes = "Scope: every listmode acquisition of ds003397 (sub-01..sub-15, one run each). The sister dataset ds003382 (same scanner and lab) is excluded: its files are 1.4-4.2 GB, too short for the common 4 GiB window, and they run at a 2-10x lower count rate with prompt fractions 0.84-0.89 (probe, 2026-12-22). Window: offset 4,294,967,296 bytes (word aligned), length 16,777,216 bytes = 4,194,304 words, identical for every acquisition. That is 15-50 min into each 91-min scan (elapsed-ms tags 0.92-2.99 M), past the file-start control-tag bursts (up to 73% 0xF tags in the first 64 KB) and the low-count infusion ramp; probes at this offset gave prompt fractions 0.707-0.758 and 0.07-0.15% tag words for all 15. Admission (download check-window, build, verify): >= 3,900,000 event words in the window, every bin address < 354,033,792, prompt fraction in [0.55, 0.90], at least one elapsed-ms tag and strictly increasing ms tags; any failure is fatal (no fallback, no skipping). Sample = all event words of the window in file order; tag words dropped; nothing sorted, split, remapped, deduplicated or concatenated. Verify re-derives each sample from its window with an independent implementation and compares bytes, checks address-space coverage (>= 300 of 344 radial bins, all 252 views, >= 4000 of 4084 sinogram planes), and rejects degenerate streams (distinct values < 50%, one value > 0.1%, non-decreasing step fraction outside 0.3-0.7). Self-test on synthetic words and a synthetic Interfile header runs in build."
+
+[[series]]
+id = "event_word_u32"
+description = "PETLINK 32-bit coincidence event words of one Biograph mMR [18F]FDG brain acquisition (fixed 16 MiB window at byte 4 GiB), arrival order."
+semantic_meaning = "One value per detected coincidence (annihilation photon pair within the 430-610 keV window and the coincidence time window). Bit 31 is always 0 (event word). Bit 30 = 1 for a prompt coincidence (true + scattered + random), 0 for a delayed-window coincidence (randoms estimate). Bits 0-29 are the span-1 sinogram bin address of the line of response, address = plane * (344 * 252) + view * 344 + radial_bin, with 4084 planes (64 rings, maximum ring difference 60, 121 segments), 252 views and 344 radial projections; values therefore lie in [0, 354,033,792) for delayed and [0x40000000, 0x40000000 + 354,033,792) for prompt coincidences, so the stream uses the upper bytes of the word (top byte 0x00-0x15 or 0x40-0x55). The prompt bins trace the FDG uptake of the brain (sinusoidal tracks in view x radial space), the delayed bins follow the singles-rate pattern of the detector blocks. Arrival order is the scanner's time order, interleaved with (removed) 1 ms time tags."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The listmode.bf file is a flat array of native little-endian 32-bit PETLINK words (no container framing; '%LM event and tag words format (bits):=32'). Event words are typed records of a numeric detector-geometry quantity, the sinogram bin address of the line of response, plus a 1-bit coincidence type; they are emitted unchanged as the scanner wrote them. Splitting off the prompt bit or decoding the address into (plane, view, radial) would be a local remap, so the native word is kept. Precedents for raw detector event addresses as primary uint32 series: isis_sans2d_neutron_event_pixel_id_u32 (neutron detector spectrum id per event) and empiar_13527_falcon4i_eer_electron_event_index_u32 (electron sensor position per event). The stream is a typed array of detector event records, not a byte-level wrapper or network packet stream: every value is one detection whose address has magnitude meaning (bin index along the radial, view and plane axes)."
+source_resources = ["listmode_windows", "listmode_headers"]
+source_format = "Siemens Biograph mMR PETLINK 32-bit listmode (.bf raw word stream; header: PETLINK bin address Interfile v3.6 embedded in listmode.dcm)"
+source_field = "PETLINK 32-bit event word (bit 31 = 0): bit 30 prompt/delayed flag + bits 0-29 span-1 sinogram bin address (344 x 252 x 4084); tag words (bit 31 = 1: bits 31-29 = 100 elapsed ms, 101 singles/dead-time, 110 gantry, 111 control) excluded"
+filtered_input_path = "downloads/openneuro_mmr_fdg_fpet_listmode_event_word_u32/windows/"
+filtering = "All 15 ds003397 acquisitions; per acquisition only the fixed window [4 GiB, 4 GiB + 16 MiB); within it only event words (bit 31 = 0). The window starts at a word boundary of the file (4 GiB is a multiple of 4), so word alignment is exact."
+missing_value_policy = "There are no missing values or sentinels: every event word is one detection. Tag words are structural records, not missing events, and are removed. A window with an address >= 354,033,792, fewer than 3.9 M events, implausible prompt fraction, or non-monotone ms tags is fatal in download, build and verify alike."
+conversion = "Read the window as little-endian uint32 words; keep words w with (w >> 31) == 0 in their original order; write them as little-endian uint32 (byte-identical to the source words), one file per acquisition: samples/<id>/event_word_u32/sub-XX_run-001_listmode_off4294967296_events.bin. Index min/max are computed from the stored uint32 values."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 event stream"
+sample_geometry = "event_stream_1d"
+sample_rank = 1
+sample_axes = ["coincidence_event (arrival order)"]
+natural_record_kind = "pet_listmode_acquisition_fixed_byte_window"
+measurement_type = "pet_listmode_coincidence_event_word"
+instrument_line = "siemens_biograph_mmr_petlink32_listmode"
+archive_collection = "openneuro"
+sample_count = 15
+total_size_bytes = 251338836
+output_path = "samples/openneuro_mmr_fdg_fpet_listmode_event_word_u32/event_word_u32/"

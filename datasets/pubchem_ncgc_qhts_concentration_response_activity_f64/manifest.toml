@@ -1,0 +1,124 @@
+manifest_version = 1
+dataset_id = "pubchem_ncgc_qhts_concentration_response_activity_f64"
+name = "PubChem BioAssay NCGC qHTS Primary Screens: Per-Concentration Normalized Percent Activity, One AID Data Table per Sample, Float64"
+description = "Normalized percent activity (signed % of control response) that NCGC (NIH Chemical Genomics Center, now NCATS) published for every tested concentration of every compound's 1536-well quantitative high-throughput screening (qHTS) titration, in 30 pinned MLSMR-library primary screens (300k-425k substances each, 2009-2013 depositions). Every non-empty 'Activity at <conc> uM' cell of one AID data table is one float64 sample, in published row and column order."
+homepage = "https://pubchem.ncbi.nlm.nih.gov/"
+
+[license]
+name = "NCBI public data, no restrictions (PubChem FTP Fair Use Disclaimer); depositor NCGC is NIH intramural (US Government work)"
+spdx = "LicenseRef-NCBI-No-Restrictions"
+url = "https://ftp.ncbi.nlm.nih.gov/pubchem/README"
+citation = "Kim S, et al. PubChem 2025 update. Nucleic Acids Res. Depositor: NCGC (NIH Chemical Genomics Center / NCATS), PubChem BioAssay AIDs listed in aids.tsv; Inglese J, et al. Quantitative high-throughput screening. PNAS 2006;103:11473."
+notes = "PubChem FTP README, Fair Use Disclaimer: 'NCBI itself places no restrictions on the use or distribution of the data contained therein. However, some submitters of the original data may claim patent, copyright, or other intellectual property rights...'. Every pinned AID has SourceName NCGC (checked from PUG REST on every download): the submitter is an NIH intramural centre, i.e. a US Government work (17 USC 105), so no third-party claim applies. Same rights basis as the accepted pubchem_cid_monoisotopic_mass_f64. download.sh re-checks the disclaimer sentence on every run. No CC grant exists."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NCBI PubChem FTP (Bioassay/CSV/Data range zips, members fetched by HTTP byte range) and PUG REST metadata; no mirrors. Only the per-concentration percent-activity cells are emitted: no structures, identifiers, outcomes, scores or curve-fit parameters."
+usage_notes = "Public small-molecule screening results appropriate for reproducible numeric dataset collection."
+
+[[origins]]
+id = "pubchem_ftp"
+name = "PubChem FTP, BioAssay CSV data"
+url = "https://ftp.ncbi.nlm.nih.gov/pubchem/Bioassay/CSV/Data/"
+type = "data_portal"
+notes = "One zip per 1,000-AID range, each holding <range>/<AID>.csv.gz members. The range zips are regenerated periodically (last 2026-11-20 at authoring), which moves member offsets: download.sh re-derives offsets from the central directory on every run and pins member CRC32 and size instead."
+
+[[origins]]
+id = "pubchem_pug_rest"
+name = "PubChem PUG REST assay metadata"
+url = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/assay/"
+type = "api"
+notes = "Assay summary (SourceName, SIDCountAll) and description (project category, result column definitions: unit, type, test concentration, dose-response id) for the pinned AIDs."
+
+[[resources]]
+id = "aid_members"
+origin = "pubchem_ftp"
+url = "https://ftp.ncbi.nlm.nih.gov/pubchem/Bioassay/CSV/Data/<range>.zip#<range>/<AID>.csv.gz"
+type = "bounded_byte_range_selection"
+version = "range zips of 2026-01-30 .. 2026-11-20 (listing at 2026-12-22); members identified by pinned CRC32 + size in aids.tsv"
+access = "Per range zip: suffix Range GET of the last 256 KiB (central directory; not zip64). Per AID: Range GET of the local header, then of exactly the member's compressed bytes (resumable). 30 members in 12 range zips."
+size_bytes = 635419685
+sha256 = ""
+local_path = "downloads/pubchem_ncgc_qhts_concentration_response_activity_f64/<AID>.csv.gz"
+notes = "size_bytes is the sum of compressed member sizes at authoring (the inner .csv.gz files are 635,338,397 bytes; zip deflate gains almost nothing). Identity: zip CRC32 and uncompressed size of each <AID>.csv.gz pinned in aids.tsv and checked against the central directory and after raw inflate; verify.sh re-checks the CRC32 of the stored member."
+
+[[resources]]
+id = "pug_metadata"
+origin = "pubchem_pug_rest"
+url = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/assay/aid/<AIDs>/summary/JSON and .../description/JSON"
+type = "api_query_result"
+version = "accessed at download time"
+access = "One summary request for the 30 AIDs, two description requests (16 + 14 AIDs)."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/pubchem_ncgc_qhts_concentration_response_activity_f64/metadata/"
+notes = "Checked: SourceName == NCGC, SIDCountAll == pinned value (>= 300,000), project_category == 2 (mlpcn), every 'Activity at' result named exactly 'Activity at <conc> uM' with unit 15 (percent), type float and a dose-response test concentration; the count of such columns equals the pinned count."
+
+[[resources]]
+id = "pubchem_ftp_readme"
+origin = "pubchem_ftp"
+url = "https://ftp.ncbi.nlm.nih.gov/pubchem/README"
+type = "file"
+version = "accessed 2026-12-22"
+access = "Direct public download; the Fair Use Disclaimer sentence is checked by download.sh."
+size_bytes = 2245
+sha256 = "1e6b69ec566f1d5e76a0ab43d979a6b58129090d269ecbaea6ffb5d4aaf855cf"
+local_path = "downloads/pubchem_ncgc_qhts_concentration_response_activity_f64/metadata/pubchem_README"
+notes = "License evidence. Text-checked, not hash-enforced."
+
+[[resources]]
+id = "bioassay_csv_readme"
+origin = "pubchem_ftp"
+url = "https://ftp.ncbi.nlm.nih.gov/pubchem/Bioassay/CSV/README"
+type = "file"
+version = "Last updated 08/28/2015"
+access = "Direct public download."
+size_bytes = 4861
+sha256 = "2339490479b7769e9ef1aaa417b8aed7c6f9eb245ff232c9b92bfd94c90bc562"
+local_path = "downloads/pubchem_ncgc_qhts_concentration_response_activity_f64/metadata/bioassay_csv_README"
+notes = "Documents the CSV layout: header row, RESULT_TYPE/RESULT_DESCR/RESULT_UNIT/... descriptor rows, data rows keyed by PUBCHEM_RESULT_TAG."
+
+[local_paths]
+downloads = "downloads/pubchem_ncgc_qhts_concentration_response_activity_f64/"
+filtered = "filtered/pubchem_ncgc_qhts_concentration_response_activity_f64/"
+index = "index/pubchem_ncgc_qhts_concentration_response_activity_f64/"
+samples = "samples/pubchem_ncgc_qhts_concentration_response_activity_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/pubchem_ncgc_qhts_concentration_response_activity_f64/samples.jsonl"
+summary = "Range-fetch 30 pinned NCGC qHTS primary-screen data tables out of the PubChem BioAssay CSV range zips, raw-inflate and CRC-check each member, parse the CSV, and emit every non-empty 'Activity at <conc> uM' cell as little-endian float64, one sample per AID, in published row order then increasing-concentration column order."
+deterministic_notes = "AID selection (author time, 2026-12-22, by checks not names; see README and scripts/discover.py): from the 1,868 NCGC AIDs, keep SIDCountAll >= 300,000; project_category mlpcn; >= 6 result columns all named exactly 'Activity at <conc> uM' (no readout prefix) with unit percent, type float and a dose-response id; a 400 KB member prefix with >= 3 values per row and >= 80% of 1<=|x|<10 tokens written with 4 decimals (rejects 4-significant-digit tables such as AID 485290); drop the second of byte-identical depositions (2289 = 2288). 64 AIDs qualified; every second one in ascending AID order was pinned (32), then AIDs 720579 (exact-0.0 share 17.57%) and 743266 (38.41%) were removed in repair because the depositor censored one side of their distribution to exactly 0 (a different generation regime), leaving 30 with no replacements. The exact-zero check runs on full members only, because the 400 KB discovery prefix is activity-sorted. download.sh and build.sh re-apply the full-member checks (>= 300,000 data rows, >= 3 values per row, 4-decimal share >= 0.80, e-notation/>4-decimal tokens <= 0.5%, >= 10,000 distinct values, exact-0.0 share <= 5% (retained maximum 3.29%, AID 588855), PERCENT/FLOAT descriptor rows, contiguous strictly increasing concentration columns, increasing PUBCHEM_RESULT_TAG). Index min/max are computed from stored float64; each row also carries the AID, member CRC32, data/value rows, blank cells skipped, exact-zero count, column count, concentration span, distinct count and SHA-256. verify.sh re-derives every sample with an independent whole-member DictReader pass, recounts exact zeros from the stored float64 and enforces the same <= 5% bound, and rejects duplicate value multisets across AIDs."
+
+[[series]]
+id = "qhts_percent_activity_f64"
+description = "Normalized percent activity at each tested concentration of each compound, one NCGC qHTS primary screen per sample."
+semantic_meaning = "Signed percent activity relative to plate controls (about 0 for inactive compounds, toward -100 for full inhibitors, positive for activators; artifact rows reach +-thousands) measured at each concentration of a 1536-well qHTS titration (typically 4-8 concentrations per compound across about 1 nM to 115 uM). Values are the depositor's corrected and normalized per-concentration responses that feed the Hill fits, not fit parameters. Row order is PubChem's published order (sorted by activity score: actives first); within a row the cells run from lowest to highest concentration."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Published as decimal text: the NCGC pipeline rounds to 4 decimals and PubChem prints at most 6 significant digits (so |x| >= 100 shows 3 decimals); magnitudes below 1e-4 appear in e-notation (< 0.1% of tokens). Each token is parsed once with float() (correctly rounded binary64). The 4-decimal lattice is not float32-representable, so float64 is the native width. The recipe does no clipping, rescaling or imputation. The NCGC pipeline itself emits an exact-0.0 point mass of 0-3.3% per retained AID (median about 0.25%, far above what the 4-decimal lattice would give); these zeros are kept as published."
+source_resources = ["aid_members"]
+source_format = "PubChem BioAssay CSV data table (<AID>.csv.gz member of a CSV/Data range zip)"
+source_field = "'Activity at <conc> uM' result columns (normalized percent activity per tested concentration)"
+filtered_input_path = "filtered/pubchem_ncgc_qhts_concentration_response_activity_f64/ingest_stats.json"
+filtering = "Data rows only (numeric PUBCHEM_RESULT_TAG); RESULT_TYPE / RESULT_DESCR / RESULT_UNIT / RESULT_IS_ACTIVE_CONCENTRATION / RESULT_ATTR_* descriptor rows are skipped. Only the 'Activity at <conc> uM' columns are read; Phenotype, Potency/AC50, Efficacy, Fit_* curve parameters, Max_Response, PUBCHEM_ACTIVITY_SCORE and all text columns are not emitted."
+missing_value_policy = "Blank 'Activity at' cells (the AID's column set is the union of several concentration ladders, so each row fills only the columns of its own titration) are skipped, counted per sample as blank_cells_skipped; verify.sh applies the same rule. Non-numeric or non-finite tokens, descriptor rows after data rows and rows wider than the header are fatal. No imputation, no clipping of outliers. Exact 0.0 values are kept, counted per sample (exact_zero_count) and capped at 5% per AID (higher shares indicate depositor one-sided zero censoring and fail the run)."
+conversion = "float(token) -> IEEE-754 binary64, written little-endian; cells in published row order, then column order (strictly increasing concentration); one file AID<aid>.bin per AID data table."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "1d_sequence"
+sample_rank = 1
+sample_axes = ["compound_row_then_concentration"]
+natural_record_kind = "pubchem_bioassay_aid_data_table"
+measurement_type = "high_throughput_screening_concentration_response"
+instrument_line = "NCGC qHTS 1536-well robotic titration screening (MLSMR library, normalized percent activity)"
+archive_collection = "ftp.ncbi.nlm.nih.gov/pubchem/Bioassay/CSV/Data"
+sample_count = 30
+total_size_bytes = 421049488
+output_path = "samples/pubchem_ncgc_qhts_concentration_response_activity_f64/qhts_percent_activity_f64/"

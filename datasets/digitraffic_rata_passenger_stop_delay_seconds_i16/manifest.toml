@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "digitraffic_rata_passenger_stop_delay_seconds_i16"
+name = "Fintraffic Digitraffic Rail: Per-Stop Measured Delay of Finnish Passenger Trains (actualTime - scheduledTime, integer seconds), One Operating Day per Sample, 2023-01-01..2024-12-31 (724 days), Int16"
+description = "Signed integer-second delay (actualTime minus scheduledTime) of every arrival/departure timetable row with a recorded actual time, for all Commuter and Long-distance trains of each Finnish operating day, ordered by trainNumber then route order; one int16 sample per day from the Digitraffic per-date trains API (724 of 731 days; 7 days without regular passenger service (near-total cancellation; >=94% of passenger timetable rows flagged cancelled) excluded)."
+homepage = "https://www.digitraffic.fi/en/railway-traffic/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Source: Fintraffic / digitraffic.fi, license CC 4.0 BY"
+notes = "https://www.digitraffic.fi/en/terms-of-service/ states: \"Fintraffic's open data is licensed under the Creative Commons 4.0 By license. It gives the right to distribute, remix, tweak, and build upon our data, even commercially, as long as you credit the source for the original creation.\" Modification notice: only passenger-train timetable rows with both actualTime and scheduledTime are kept; each is reduced to the integer second difference and serialized as int16."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Fintraffic open-data REST API rata.digitraffic.fi (CloudFront), anonymous HTTPS GET with the provider-requested Digitraffic-User identification header. Operational timetable records keyed by public train numbers and station codes; no people are identified."
+usage_notes = "Only the delay value is emitted. Station codes, train numbers, cancellation flags, causes and tracks are not emitted."
+
+[[origins]]
+id = "digitraffic_rata_api"
+name = "Fintraffic Digitraffic railway traffic open data REST API"
+url = "https://rata.digitraffic.fi/api/v1/"
+type = "api"
+notes = "Per-date trains endpoint documented at https://www.digitraffic.fi/en/railway-traffic/ . The bulk dump routes for trains (/api/v1/trains/dumps/...) returned 404 when probed on 2026-12-21, so the per-date endpoint is used."
+
+[[resources]]
+id = "trains_per_date_2023_2024"
+origin = "digitraffic_rata_api"
+url = "https://rata.digitraffic.fi/api/v1/trains/{YYYY-MM-DD}"
+type = "api_query_result"
+version = "731 operating days 2023-01-01..2024-12-31, fetched live 2026-12-21 (no ETag). Pinned by the recipe file sources.tsv: a copy of that download's day_manifest.tsv (731 rows plus header: date, gz bytes, inflated JSON bytes, sha256 of the inflated JSON, train count, passenger train count, passenger value count)."
+access = "Anonymous HTTPS GET, one request per day at about 1 request/s, header Accept-Encoding: gzip (body stored as served), header Digitraffic-User."
+size_bytes = 569401707
+sha256 = ""
+local_path = "downloads/digitraffic_rata_passenger_stop_delay_seconds_i16/trains-YYYY-MM-DD.json.gz"
+notes = "size_bytes is the realized total of the 731 gzip bodies downloaded on 2026-12-21 (about 779 KB gzip per day). Each body is a JSON array of train objects {trainNumber, departureDate, trainCategory, trainType, ..., timeTableRows: [{type, stationShortCode, scheduledTime, actualTime?, differenceInMinutes?, cancelled, ...}]}. Past days may be revised slightly by the live API; download.sh compares each re-download's day_manifest.tsv with the recipe's sources.tsv and reports json_sha256 drift as a WARNING (never fatal); verify.sh also reports how many local days differ from sources.tsv, without failing."
+
+[local_paths]
+downloads = "downloads/digitraffic_rata_passenger_stop_delay_seconds_i16/"
+filtered = "filtered/digitraffic_rata_passenger_stop_delay_seconds_i16/"
+index = "index/digitraffic_rata_passenger_stop_delay_seconds_i16/"
+samples = "samples/digitraffic_rata_passenger_stop_delay_seconds_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/digitraffic_rata_passenger_stop_delay_seconds_i16/samples.jsonl"
+summary = "Fetch the gzip JSON response of /api/v1/trains/{date} for each of the 731 days of 2023-2024, keep Commuter and Long-distance trains, take every timeTableRows entry with both actualTime and scheduledTime, compute actualTime - scheduledTime in whole seconds, and write one little-endian int16 array per operating day."
+deterministic_notes = "Order inside a sample: trains sorted by trainNumber ascending (stable sort, the API already returns them in that order), then timeTableRows in API route order (DEPARTURE/ARRIVAL rows interleaved as published). Timestamps must match YYYY-MM-DDTHH:MM:SS.000Z; any non-zero millisecond is fatal (none in 15 probe days). Rows whose delay falls outside -32768..32767 s are excluded and counted: 35 rows in the full build, all on 2024-09-01 (night trains PYO 265, 34 rows at about +43,000..+44,800 s, and PYO 273, one row at +32,860 s; the rest of those trains, including PYO 273 rows up to +32,280 s, is kept). No outlier filtering otherwise; realized range -13,040..+32,280 s. Days on which fewer than 50% of passenger timetable rows carry an actualTime are excluded and listed in build_stats.json with their passenger train count, train-level cancelled count and cancelled-row share: 2023-03-20..23, 2023-12-14, 2024-02-02, 2024-02-12. These are days without regular passenger service (near-total cancellation): 1,096..1,127 of 1,121..1,159 passenger trains carry cancelled=true, 94.6% (2024-02-02)..99.8% (2023-03-21) of passenger timetable rows are flagged cancelled, and actualTime coverage is 0.2%..5.2% (the next lowest day is 64.6%, the median 96.6%). No cause is asserted. Days with zero kept values would be skipped and listed. download.sh validates every body (gzip, non-empty JSON list, all departureDate equal to the requested date, integer trainNumber, timeTableRows list, at least one passenger train) and writes day_manifest.tsv (gz bytes, inflated bytes, inflated sha256, train counts). verify.sh re-derives every day through an independent parse path (json object_pairs_hook, regex + calendar.timegm, dict grouping by trainNumber), requires byte-identical samples and matching index sha256/min/max, checks floors (>= 10,000 values, median >= 1,000 values per sample), applies the same 50% actualTime-coverage day rule from its own row counts, rejects constant samples, requires >= 1,000 distinct values overall and a most-common-value share < 0.5, and checks manifest sample_count/total_size_bytes against the realized output."
+
+[[series]]
+id = "stop_delay_seconds_i16"
+description = "Per-timetable-row measured delay of Finnish Commuter and Long-distance trains, integer seconds."
+semantic_meaning = "actualTime minus scheduledTime (seconds; positive = late, negative = early) at each arrival and departure timetable point that has a recorded actual time, as reported by Fintraffic's rail traffic management / train-tracking system; each train contributes its stop-by-stop delay trajectory, trains concatenated in trainNumber order within one operating day."
+role = "primary"
+representation_class = "derived_operational_numeric"
+representation_notes = "The delay is the standard operational punctuality quantity: the difference of two second-resolution timestamps in the same record. Digitraffic itself publishes a rounded version of exactly this value as differenceInMinutes; the recipe keeps the exact seconds. No remapping, scaling or clipping is applied; values are native int16-range integers (high byte genuinely used: about 11% of probe values lie outside -256..255)."
+source_resources = ["trains_per_date_2023_2024"]
+source_format = "Digitraffic rata /api/v1/trains/{date} JSON array of train objects with timeTableRows"
+source_field = "timeTableRows[].actualTime - timeTableRows[].scheduledTime (seconds), trainCategory in {Commuter, Long-distance}"
+filtered_input_path = "filtered/digitraffic_rata_passenger_stop_delay_seconds_i16/build_stats.json"
+filtering = "724 of the 731 operating days 2023-01-01..2024-12-31 (7 days without regular passenger service (near-total cancellation; >=94% of passenger timetable rows flagged cancelled), detected as <50% actualTime coverage, excluded; see deterministic_notes). Trains with trainCategory Commuter or Long-distance only (Cargo, Locomotive, Shunting and On-track machines excluded: different operating regime). Within kept trains, every timetable row that has both actualTime and scheduledTime, including the rare rows flagged cancelled that still carry an actualTime (2,149 in the full build) and native extreme delays (realized range -13,040..+32,280 s)."
+missing_value_policy = "Rows without actualTime (not yet run, cancelled, or untracked points) are skipped, never filled. Malformed timestamps, non-zero milliseconds, a non-list or empty payload, or a train with a foreign departureDate are fatal. Delays outside the int16 range are excluded and counted in build_stats.json (35 rows, all on 2024-09-01). Days with <50% of passenger rows carrying actualTime are excluded whole (7 days, all days without regular passenger service (near-total cancellation; >=94% of passenger timetable rows flagged cancelled); their few surviving values are not a sample of the regular delay process). Days with no kept rows would be skipped and listed."
+conversion = "gzip-inflate, json parse, datetime.fromisoformat on both timestamps, integer second difference, array('h') little-endian, written to samples/digitraffic_rata_passenger_stop_delay_seconds_i16/stop_delay_seconds_i16/YYYY-MM-DD.i16 (one file per operating day)."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous int16 delay array"
+sample_geometry = "per_train_stop_sequence_concatenated_by_train_number"
+sample_rank = 1
+sample_axes = ["train_then_timetable_row"]
+natural_record_kind = "operating_day_api_response_passenger_timetable_rows"
+sample_count = 724
+total_size_bytes = 68759156
+output_path = "samples/digitraffic_rata_passenger_stop_delay_seconds_i16/stop_delay_seconds_i16/"

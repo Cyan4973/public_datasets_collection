@@ -1,0 +1,110 @@
+manifest_version = 1
+dataset_id = "encode3_wgbs_bismark_read_methylation_call_codes_u8"
+name = "ENCODE3 WGBS Single-End Bismark v0.15.0 / Bowtie1 GRCh38 Alignment BAMs: Per-Base Methylation Call Codes (XM:Z) of Every Read in a Fixed 2 MiB File-Order Prefix, One BAM per Experiment, uint8"
+description = "Bismark per-base methylation call strings (BAM aux tag XM:Z; '.' no cytosine, z/Z unmethylated/methylated CpG, x/X CHG, h/H CHH, u/U unknown context) of every complete aligned read in the first 2 MiB (BGZF-compressed) of one alignment BAM per experiment, for all 45 released ENCODE3 GRCh38 WGBS experiments processed by the single-end Bismark v0.15.0 / Bowtie1 1.0.1 branch of the ENCODE DNA methylation pipeline (unsorted, Bismark output order). Codes are kept as the stored ASCII bytes, one uint8 per read base, reads concatenated in file order; per-read XM lengths are an auxiliary uint16 series."
+homepage = "https://www.encodeproject.org/"
+
+[license]
+name = "ENCODE Data Use Policy for External Users (no restrictions)"
+spdx = "LicenseRef-ENCODE-Data-Use-Policy"
+url = "https://www.encodeproject.org/help/citing-encode/"
+citation = "ENCODE Project Consortium. Expanded encyclopaedias of DNA elements in the human and mouse genomes. Nature 583, 699-710 (2020); Krueger & Andrews, Bismark: a flexible aligner and methylation caller for Bisulfite-Seq applications, Bioinformatics 27, 1571-1572 (2011). Cite the file accessions in sources.tsv."
+notes = "The citing-encode page states: 'External data users may freely download, analyze and publish results based on any ENCODE data without restrictions.' download.sh re-fetches the page JSON and fails if this sentence is absent. This is a policy statement, not a CC licence; the same policy backs the accepted encode_methylation_pct_u8, encode_rnaseq_star_bam_template_length_i32, encode_hic_intrachrom_1mb_contact_counts_u32 and encode_atac_fold_change_signal_f32 recipes."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Released open-access ENCODE3 alignments (Roadmap-derived tissues from ENCODE donors, H1/H9/iPS/IMR-90 cell lines and in-vitro differentiated cells). Only the XM methylation-call/context string is emitted: no read names, sequences, qualities, positions or CIGARs. An XM string marks which read bases are reference cytosines and their methylation state, which is not a genotype readout without the read positions (not emitted). Raw prefix bytes (which contain read sequences) stay under the gitignored .data/downloads/."
+usage_notes = "One primary series (XM call codes) and one auxiliary series (per-read XM length, preserving read boundaries). The auxiliary series does not count toward acceptance."
+
+[[origins]]
+id = "encode_portal"
+name = "ENCODE Portal search API"
+url = "https://www.encodeproject.org/search/?type=File&assay_title=WGBS&file_format=bam&status=released&analyses.pipeline_award_rfas=ENCODE3&assembly=GRCh38"
+type = "api"
+notes = "Used once by discover.sh (2026-12-21) to freeze sources.tsv: 203 GRCh38 ENCODE3 WGBS BAMs; 116 from the single-end Bismark/Bowtie1 branch (45 experiments) kept, 87 from the paired-end Bismark/Bowtie2 branch (67 experiments) excluded; lowest ENCFF accession per experiment."
+
+[[origins]]
+id = "encode_public_s3"
+name = "ENCODE public S3 bucket (AWS Open Data)"
+url = "https://encode-public.s3.amazonaws.com/"
+type = "bucket"
+notes = "Anonymous HTTPS; each file's cloud_metadata.url (stable object URL). Byte ranges are served as HTTP 206 with Content-Range and the object ETag."
+
+[[resources]]
+id = "bismark_se_bam_prefixes"
+origin = "encode_public_s3"
+url = "https://encode-public.s3.amazonaws.com/"
+type = "file"
+version = "45 ENCFF accessions pinned in sources.tsv (file_size, md5sum, S3 ETag frozen 2026-12-21)"
+access = "Per file one range GET of bytes 0-2097151 (2 MiB). The response must be HTTP 206 with Content-Range 'bytes 0-2097151/<pinned file_size>' and the pinned S3 ETag."
+size_bytes = 94371840
+sha256 = ""
+local_path = "downloads/encode3_wgbs_bismark_read_methylation_call_codes_u8/"
+notes = "Whole BAMs are 0.13-391 GB (about 4.9 TB for the 45); 45 x 2,097,152 = 94,371,840 bytes are fetched. The whole-file md5sum cannot validate a partial fetch; identity is the Content-Range total plus the S3 ETag, and every prefix is fully decoded (BGZF CRC32/ISIZE, header pins, strict record and XM checks) before it is accepted; its sha256 is recorded in <acc>.ok and re-checked by build."
+
+[local_paths]
+downloads = "downloads/encode3_wgbs_bismark_read_methylation_call_codes_u8/"
+filtered = "filtered/encode3_wgbs_bismark_read_methylation_call_codes_u8/"
+index = "index/encode3_wgbs_bismark_read_methylation_call_codes_u8/"
+samples = "samples/encode3_wgbs_bismark_read_methylation_call_codes_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/encode3_wgbs_bismark_read_methylation_call_codes_u8/samples.jsonl"
+summary = "Range-fetch the first 2 MiB of 45 pinned ENCODE3 single-end Bismark WGBS alignment BAMs (one per experiment), inflate the complete BGZF blocks, parse the BAM header and every complete record, walk the aux tags by type, and emit each read's XM:Z call string bytes unchanged as uint8 (reads concatenated in file order), plus per-read XM lengths as uint16."
+deterministic_notes = "Selection frozen in sources.tsv by discover.sh / scripts/select_files.py: file_format bam, output_type alignments, assay_title WGBS, assembly GRCh38, status released, award ENCODE3, analyses pipeline_award_rfas == {ENCODE3}, lab ENCODE Processing Pipeline, mapped_run_type single-ended, software bismark 0.15.0 + bowtie 1.0.1 + dme-align-se 1.1 + dna-me-pipeline 2.1.0 + mott-trim.py 0.1, submitted name *_techrep.bam; then the lowest accession per experiment. Fixed prefix length 2,097,152 bytes for every file. Header pins (fatal): exactly one @HD with SO:unsorted; every @PG is ID:Bismark or ID:Bismark-<hex>, VN:v0.15.0, CL with --bowtie1 and no -1/-2 mate files; chr1 length 248,956,422 (GRCh38). Record pins (fatal): refID/pos inside @SQ, flag 0 or 16, printable NUL-terminated name, exactly one XM tag of type Z with length == l_seq and bytes in '.zZxXhHuU'; aux tags walked by type (A c C s S i I f Z H B) and must end exactly at the record end. The trailing partial BGZF block and the trailing partial record are dropped. verify.sh re-derives everything with an independent decoder (gzip-member inflation, own header/record/aux walk), compares bytes and sha256, rejects samples with < 5 distinct codes, any of z/Z/x/h absent, or '.' fraction outside [0.50, 0.95], checks floors, the 1 GB cap and the manifest totals."
+
+[[series]]
+id = "xm_call_codes_u8"
+description = "Bismark per-base methylation call codes (XM:Z) of every complete read in the first 2 MiB of one ENCODE3 single-end Bismark WGBS alignment BAM, reads concatenated in file order."
+semantic_meaning = "One code per aligned read base, in reference-forward orientation as written by Bismark: '.' (0x2E) base is not a reference cytosine in the read's converted strand; 'z'/'Z' (0x7A/0x5A) cytosine in CpG context unmethylated/methylated; 'x'/'X' (0x78/0x58) CHG; 'h'/'H' (0x68/0x48) CHH; 'u'/'U' (0x75/0x55) unknown context (CN or CHN). Lowercase = unmethylated (converted to T by bisulfite), uppercase = methylated (protected). In mammalian WGBS about 81-84% of bases are '.', about 13-14% 'h', 3-4% 'x', and CpG calls (mostly 'Z') 0.6-0.8%."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The XM:Z string is the stored per-base call record that Bismark writes into each BAM alignment and that downstream methylation extractors consume; its bytes are copied unchanged (stored ASCII code points, no remapping to 0..8). It is a 9-symbol categorical call alphabet (context x methylation state), comparable to accepted u8 class/state code families, not free text: the alphabet is enforced per byte."
+source_resources = ["bismark_se_bam_prefixes"]
+source_format = "BAM (BGZF-compressed, SO:unsorted) alignment records written by Bismark v0.15.0 (--bowtie1), merged per technical replicate by the ENCODE dme-align-se 1.1 step"
+source_field = "BAM alignment record aux tag XM:Z (Bismark per-base methylation call string)"
+filtered_input_path = "filtered/encode3_wgbs_bismark_read_methylation_call_codes_u8/ingest_stats.json"
+filtering = "Per BAM: every complete alignment record of the 2 MiB prefix, in file order. Bismark writes only mapped reads (single-end: flag 0 or 16); there is no further record filtering. Read boundaries are not marked in the primary stream; they are recorded in the auxiliary xm_read_length_u16 series."
+missing_value_policy = "No missing values: every complete record must carry exactly one XM:Z of length l_seq with bytes in '.zZxXhHuU' (fatal otherwise, no silent skipping). '.' positions are native calls and are kept. The trailing partial BGZF block and the trailing partial record of each prefix are excluded. Nothing is imputed."
+conversion = "Inflate the complete BGZF blocks of the prefix (raw deflate, CRC32 and ISIZE checked), parse the BAM header and references, walk records (aux offset = 32 + l_read_name + 4*n_cigar_op + (l_seq+1)/2 + l_seq), walk aux tags by type to the XM:Z tag, and append its bytes. One file per BAM: <accession>.u8."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array"
+sample_geometry = "1d_sequence"
+sample_rank = 1
+sample_axes = ["read_base_in_file_order"]
+natural_record_kind = "encode3_wgbs_experiment_bismark_bam_read_call_strings_2mib_prefix"
+sample_count = 45
+total_size_bytes = 60435439
+output_path = "samples/encode3_wgbs_bismark_read_methylation_call_codes_u8/xm_call_codes_u8/"
+
+[[series]]
+id = "xm_read_length_u16"
+description = "Per-read XM:Z length (= l_seq) of the reads in the matching primary sample, in file order."
+semantic_meaning = "Number of call codes contributed by each read; splitting the primary sample by these lengths recovers the per-read XM strings. Mostly the mapped read length (100 bp for 33 of the 45 experiments) with shorter reads from adapter/quality trimming."
+role = "auxiliary"
+representation_class = "native_numeric"
+representation_notes = "Bookkeeping only (read boundaries); does not count toward acceptance."
+source_resources = ["bismark_se_bam_prefixes"]
+source_format = "BAM alignment records (Bismark v0.15.0)"
+source_field = "BAM alignment record l_seq (equal to the XM:Z length)"
+filtered_input_path = "filtered/encode3_wgbs_bismark_read_methylation_call_codes_u8/ingest_stats.json"
+filtering = "Same records as the primary series."
+missing_value_policy = "Same as the primary series."
+conversion = "l_seq of each kept record written as little-endian uint16. One file per BAM: <accession>.u16."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array"
+sample_geometry = "1d_sequence"
+sample_rank = 1
+sample_axes = ["read_in_file_order"]
+natural_record_kind = "encode3_wgbs_experiment_bismark_bam_read_lengths_2mib_prefix"
+sample_count = 45
+total_size_bytes = 1269384
+output_path = "samples/encode3_wgbs_bismark_read_methylation_call_codes_u8/xm_read_length_u16/"

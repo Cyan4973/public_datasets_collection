@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "pubchem_compound_sdf_2d_depiction_atom_x_f64"
+name = "PubChem Compound CURRENT-Full SDF 2-D Depiction Atom X Coordinate Float64"
+description = "X coordinate of every atom in PubChem's canonical 2-D structure depiction (OEChem V2000 molfile atom block, bond-length units, 4-decimal text), in CID then atom order, from the complete records of a pinned leading 8 MiB byte range of 40 evenly spaced PubChem Compound CURRENT-Full SDF shards; one float64 sample per shard."
+homepage = "https://pubchem.ncbi.nlm.nih.gov/"
+
+[license]
+name = "NCBI public data, no restrictions (PubChem FTP Fair Use Disclaimer)"
+spdx = "LicenseRef-NCBI-No-Restrictions"
+url = "https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/README"
+citation = "Kim S, et al. PubChem 2025 update. Nucleic Acids Res. PubChem, National Center for Biotechnology Information, https://pubchem.ncbi.nlm.nih.gov/."
+notes = "Compound/README and CURRENT-Full/SDF/README-Compound-SDF, Fair Use Disclaimer: 'NCBI itself places no restrictions on the use or distribution of the data contained therein.' The submitter-rights caveat concerns deposited data; the 2-D depiction layout is computed by PubChem (OEChem) for the standardized compound, not deposited. download.sh re-checks the disclaimer sentence in both READMEs on every run."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NCBI PubChem FTP over HTTPS (Compound/CURRENT-Full/SDF); no mirrors. Only one computed numeric coordinate per atom is emitted: no names, identifiers, structures-as-text or depositor data."
+usage_notes = "Public computed chemistry structure data appropriate for reproducible numeric dataset collection."
+
+[[origins]]
+id = "pubchem_ftp_current_full_sdf"
+name = "PubChem FTP, Compound CURRENT-Full SDF (running full dump)"
+url = "https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/CURRENT-Full/SDF/"
+type = "data_portal"
+notes = "359 gzip SDF shards Compound_<lo>_<hi>.sdf.gz of 500,000 CIDs each (25.7 MB to 1.3 GB), each with a published .md5. CURRENT-Full is regenerated in place when records change (every shard was rewritten on 2026-12-20, the state pinned here). Monthly/Weekly directories hold only small incremental subsets, so CURRENT-Full is the only full-record source. download.sh fails with a re-pin hint (discover.sh) when a pinned shard identity changes."
+
+[[resources]]
+id = "sdf_shard_prefixes"
+origin = "pubchem_ftp_current_full_sdf"
+url = "https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/CURRENT-Full/SDF/Compound_{000000001_000500000,004500001_005000000,...,179000001_179500000}.sdf.gz"
+type = "bounded_byte_range_selection"
+version = "CURRENT-Full state of 2026-12-20 (per-shard Last-Modified, Content-Length and published MD5 pinned in shards.tsv, resolved 2026-12-22)"
+access = "Per shard: HTTP Range bytes=0-8388607 with If-Range: <pinned Last-Modified>, resumable by re-requesting from the current length; identity (published MD5, HEAD Content-Length, Last-Modified) checked before and after the fetch."
+size_bytes = 335544320
+sha256 = "computed at download time per prefix into downloads/pubchem_compound_sdf_2d_depiction_atom_x_f64/SHA256SUMS; an optional 5th shards.tsv column pins and enforces it; build and verify re-hash every prefix"
+local_path = "downloads/pubchem_compound_sdf_2d_depiction_atom_x_f64/"
+notes = "40 shards picked round(i*358/39), i=0..39, from the 359 live shards (sorted by CID range) so the sample spans CID 1 to 179.5M, i.e. PubChem deposition history from 2004 to 2026. The leading 8 MiB of each gzip shard is a deterministic prefix (the first records in CID order), not a cherry-picked set."
+
+[[resources]]
+id = "pubchem_readmes"
+origin = "pubchem_ftp_current_full_sdf"
+url = "https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/README ; https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/CURRENT-Full/SDF/README-Compound-SDF"
+type = "file"
+version = "accessed 2026-12-22 (README-Compound-SDF dated 2019-11-24)"
+access = "Direct public download; the Fair Use Disclaimer sentence is checked by download.sh."
+size_bytes = 6400
+sha256 = ""
+local_path = "downloads/pubchem_compound_sdf_2d_depiction_atom_x_f64/README-Compound-FTP"
+notes = "License evidence and layout documentation (CURRENT-Full semantics, CID-range shard naming). Not hash-enforced; the disclaimer text is enforced."
+
+[local_paths]
+downloads = "downloads/pubchem_compound_sdf_2d_depiction_atom_x_f64/"
+filtered = "filtered/pubchem_compound_sdf_2d_depiction_atom_x_f64/"
+index = "index/pubchem_compound_sdf_2d_depiction_atom_x_f64/"
+samples = "samples/pubchem_compound_sdf_2d_depiction_atom_x_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/pubchem_compound_sdf_2d_depiction_atom_x_f64/samples.jsonl"
+summary = "Fetch a version-locked 8 MiB leading byte range of 40 evenly spaced CURRENT-Full SDF shards, decode the truncated gzip with zlib.decompressobj(31), drop the trailing partial record after the last '$$$$', parse each V2000 connection table by fixed columns, and emit the x column of every atom line of every complete record as one little-endian float64 sample per shard."
+deterministic_notes = "Deterministic given the pinned shard identities (shards.tsv: name, Content-Length, Last-Modified, MD5) and the fixed 8,388,608-byte prefix. Records keep source CID order and atoms keep atom-block order. download.sh rejects a prefix unless the server answers 206 under If-Range, the shard identity still matches after the fetch, and the prefix passes check-prefix: gzip magic, at least 1,000 complete records and 100,000 x values, strictly increasing CIDs inside the shard range, title CID == PUBCHEM_COMPOUND_CID tag, OEChem '2D' program line, V2000 counts line, complete atom and bond blocks, 'M  END' present, every coordinate matching the %10.4f text pattern, z == 0.0000 for every atom, at most 1% skipped records (V3000, zero-atom, or failed-layout records with any |x| or |y| >= 1000), at least 90% of records whose minimum x lies in [0, 2.6] (PubChem's layout origin convention), at most 0.1% negative x, at least 1,000 distinct values and a top-value share of at most 50%. build.sh re-hashes every prefix against SHA256SUMS. verify.sh re-derives each sample with an independent path (gzip module read1 loop + a pattern-based four-decimal atom-line split that tolerates run-together columns + the same failed-layout rule + a check that no extra atom line follows the declared count) and byte-compares; it recomputes min/max/distinct from the stored doubles and checks the index rows and manifest totals."
+
+[[series]]
+id = "pubchem_2d_depiction_atom_x_f64"
+description = "X coordinate of every atom (explicit hydrogens included) of PubChem's computed 2-D structure depiction, for the leading complete records of one CURRENT-Full SDF shard, in CID then atom order."
+semantic_meaning = "Horizontal position of each atom in the canonical 2-D drawing of the standardized compound, generated by PubChem with OpenEye OEChem and written in the molfile atom block. Units are drawing units with a bond length of about 1 (aromatic ring offsets 0.5 / 0.866 recur, giving repeated motif values such as 2.0, 2.866, 3.732, 4.5981, 5.4641, 6.3301); each drawing is translated so it starts near x = 2.0 (heavy atoms) with explicit H down to about 1.38. Realized build range -4.949 to 703.446 (244 of 21,258,418 values negative, 0.0011%); most samples top out between 12 and 90."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The SDF carries x as fixed-width decimal text (%10.4f, columns 1-10). Each token is parsed once with Python float() (correctly rounded IEEE-754 binary64), the type every molfile reader (RDKit Point3D, Open Babel vector3, Python) produces. Honest caveat: values have at most about 7 significant digits, so float32 would also round-trip the 4-decimal text for |x| < 128; the float64 bit pattern is the decimal-to-binary rounding of 1e-4 lattice values (almost no value is exactly float32-representable). y is not emitted (one homogeneous component per series; y is the same layout process on the other axis, a sibling clone); z is identically 0.0000 in 2-D records and is asserted, not emitted."
+source_resources = ["sdf_shard_prefixes"]
+source_format = "gzip-compressed MDL SD file (V2000 molfile connection tables written by OEChem, plus PubChem data items)"
+source_field = "atom block columns 1-10 (x coordinate) of every atom line of the V2000 connection table of each record"
+filtered_input_path = "filtered/pubchem_compound_sdf_2d_depiction_atom_x_f64/ingest_stats.json"
+filtering = "All complete records ('$$$$'-terminated) of the pinned 8 MiB prefix of each of the 40 shards and every atom line of each; the trailing partial record cut by the byte range is dropped before parsing, so no partially parsed atom block is ever emitted. No element, size or value filtering."
+missing_value_policy = "No missing values are expected. Records with a V3000 counts line, zero atoms, or a failed 2-D layout (any atom with |x| >= 1000 or |y| >= 1000; e.g. CID 160500559, a Zr salt whose fragments sit at x ~ 70444 and include the %10.4f overflow sentinel 99999.9999) are skipped whole and counted (skipped_records in the index, CIDs in ingest_stats.json), at most 1% per sample; verify.sh applies the same rule. Any malformed title, CID order/range violation, non-2D header, truncated connection table, malformed coordinate text, non-zero z, non-finite x or missing 'M  END' is fatal. No imputation."
+conversion = "Per shard prefix: zlib.decompressobj(31) on the truncated gzip, latin-1 decode, cut after the last '\\n$$$$\\n', split records; per record atoms = int(counts[0:3]), x = float(atom_line[0:10]); concatenate in CID then atom order and write little-endian IEEE-754 binary64 to <shard stem>.bin. The index row records the shard, its MD5 and prefix SHA-256, record/atom counts, first/last CID, skipped records, stored-dtype min/max, distinct count and top-value share."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "per_shard_prefix_atom_x_sequence"
+sample_rank = 1
+sample_axes = ["compound_cid_then_atom_order"]
+natural_record_kind = "pubchem_current_full_sdf_500k_cid_shard_leading_complete_records"
+sample_count = 40
+total_size_bytes = 170067344
+output_path = "samples/pubchem_compound_sdf_2d_depiction_atom_x_f64/pubchem_2d_depiction_atom_x_f64/"

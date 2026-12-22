@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "noaa_nam_conusnest_refc_composite_reflectivity_codes_u16"
+name = "NOAA NAM CONUS Nest Simulated Composite Radar Reflectivity (REFC) 1-h Forecasts, 00 UTC Every 15th Day 2021-2026, GRIB2 Template 5.3 Codes UInt16"
+description = "125 complete NOAA North American Mesoscale (NAM) CONUS-nest (3 km convection-allowing NMMB) simulated composite (column-maximum) radar reflectivity fields from the 00 UTC cycle at forecast hour 1, one every 15th day from 2021-09-16 through 2026-10-20, on the 1799 x 1059 Lambert-conformal CONUS grid. Each field is range-fetched as its single GRIB2 message and decoded from complex packing with order-2 spatial differencing (data template 5.3) into the stored integer codes X (dBZ = (X - 2000) / 100, one 0.01 dBZ lattice, code 0 = the -20 dBZ no-hydrometeor floor) for the 1,905,065 bitmap-present grid points, one field per sample."
+homepage = "https://registry.opendata.aws/noaa-nam/"
+
+[license]
+name = "NOAA open data (NODD), public, no restrictions; attribution requested"
+spdx = "LicenseRef-NOAA-NODD-Open-Data"
+url = "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/noaa-nam.yaml"
+citation = "NOAA / NCEP Environmental Modeling Center, North American Mesoscale Forecast System (NAM) CONUS nest, via the NOAA Open Data Dissemination program (s3://noaa-nam-pds)."
+notes = "AWS Open Data Registry entry noaa-nam.yaml, License field (checked 2026-12-22): 'NOAA data disseminated through NODD are open to the public and can be used as desired. NOAA makes data openly available to ensure maximum use of our data, and to spur and encourage exploration and innovation throughout the industry. NOAA requests attribution for the use or dissemination of unaltered NOAA data. However, it is not permissible to state or imply endorsement by or affiliation with NOAA. If you modify NOAA data, you may not state or imply that it is original, unaltered NOAA data.' Same licence text as the accepted noaa_hrrr_conus_sfc_cape_grib_codes_u16 and noaa_gefs_chem_aod550_total_grib_codes_u16 recipes."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA NODD bucket s3://noaa-nam-pds (us-east-1, not requester-pays), anonymous HTTPS; operational numerical weather prediction output, no personal data."
+usage_notes = "Only the REFC message (message 20 of ~876 idx entries, 0.4-1.7 MB of a ~0.95 GB file) of 125 nam.t00z.conusnest.hiresf01.tm00.grib2 files is fetched by HTTP range request; no other fields, cycles, domains or forecast hours."
+
+[[origins]]
+id = "noaa_nam_pds"
+name = "NOAA NAM on AWS Open Data (NODD)"
+url = "https://noaa-nam-pds.s3.amazonaws.com/"
+type = "bucket"
+notes = "Layout nam.<yyyymmdd>/nam.t<HH>z.conusnest.hiresf<FF>.tm00.grib2 with a wgrib2-style .idx sidecar (message number[.sub] : byte offset : d=<yyyymmddHH> : variable : level : forecast :). The anonymous S3 list-type=2 listing showed 1,875 consecutive daily prefixes nam.20210916 .. nam.20261103 on 2026-12-22. HTTP range requests return 206. The registry entry announces NAM's replacement by RRFS effective 2026-10-14; prefixes continue to 2026-11-03 and the post-cutover candidates still carry generating process 84 (NAM) and the identical layout."
+
+[[resources]]
+id = "nam_conusnest_refc_messages"
+origin = "noaa_nam_pds"
+url = "https://noaa-nam-pds.s3.amazonaws.com/nam.<yyyymmdd>/nam.t00z.conusnest.hiresf01.tm00.grib2"
+type = "file"
+version = "NAM operational CONUS nest, 125 dates on the 15-day stride from 2021-09-16 (2021-09-16 .. 2026-10-20), 00 UTC f01; byte ranges (offset, length) and message sha256 pinned per date in scripts/plan.tsv, resolved 2026-12-22 by discover.sh"
+access = "Anonymous HTTPS range GET (curl -r offset-(offset+length-1), --max-filesize 4 MB, --retry, stall-based abort). Each message must match its pinned length (and sha256 where pinned), start with GRIB, end with 7777, and fully decode with the pinned layout."
+size_bytes = 157453566
+sha256 = ""
+local_path = "downloads/noaa_nam_conusnest_refc_composite_reflectivity_codes_u16/grib/"
+notes = "Always idx message 20 (after TKE on hybrid level 2, followed by VIL). Lengths 407,321 .. 1,712,618 bytes (section 6 bitmap alone is 238,149 bytes). Per-message sha256 values are recorded by download.sh in downloads/<id>/messages.tsv; all 125 from the first full download (2026-12-22) are pinned in scripts/plan.tsv and checked by download, build and verify. The whole-file S3 ETag does not cover byte ranges."
+
+[[resources]]
+id = "nam_conusnest_idx_sidecars"
+origin = "noaa_nam_pds"
+url = "https://noaa-nam-pds.s3.amazonaws.com/nam.<yyyymmdd>/nam.t00z.conusnest.hiresf01.tm00.grib2.idx"
+type = "file"
+version = "same 125 dates"
+access = "Anonymous HTTPS GET; must parse, carry d=<yyyymmdd>00 on every line, have non-decreasing offsets, contain exactly one 'REFC:entire atmosphere (considered as a single layer):1 hour fcst' line, and reproduce the pinned offset and length (next larger offset - offset)."
+size_bytes = 6129789
+sha256 = ""
+local_path = "downloads/noaa_nam_conusnest_refc_composite_reflectivity_codes_u16/idx/"
+notes = "About 876 lines, ~49 KB each; size_bytes is the realized total of the 125 sidecars from the 2026-12-22 download. Sidecars are not checksum-pinned (only the REFC line's offset/length must match)."
+
+[local_paths]
+downloads = "downloads/noaa_nam_conusnest_refc_composite_reflectivity_codes_u16/"
+filtered = "filtered/noaa_nam_conusnest_refc_composite_reflectivity_codes_u16/"
+index = "index/noaa_nam_conusnest_refc_composite_reflectivity_codes_u16/"
+samples = "samples/noaa_nam_conusnest_refc_composite_reflectivity_codes_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/noaa_nam_conusnest_refc_composite_reflectivity_codes_u16/samples.jsonl"
+summary = "Range-GET the 125 pinned REFC GRIB2 messages, walk sections 0-8 with a pure-stdlib reader, assert the pinned grid/product/packing and the fixed section-6 bitmap (1,905,065 present of 1,905,141 points), undo template-5.3 complex packing (group references, widths and lengths, MSB-first packed values) and order-2 spatial differencing over the present points, and emit the 1,905,065 integer codes per field as little-endian uint16 in GRIB scan order, one sample per field."
+deterministic_notes = "Date rule: every 15th day from 2021-09-16 (first daily prefix of the bucket) through 2026-11-03 (last prefix on 2026-12-22): 125 candidate dates, all present and all matching the pin on 2026-12-22 (scripts/candidates_all.tsv); 00 UTC cycle, forecast hour 1. In each file the message is located through the unique idx line 'REFC:entire atmosphere (considered as a single layer):1 hour fcst' (end = next larger idx offset, because sub-messages share offsets). Every kept message must have edition 2, discipline 0, centre 7, reference time <yyyymmdd>00:00:00, grid template 3.30 with 1,905,141 points, Nx 1799, Ny 1059, La1 21.138, Lo1 237.28, LaD/Latin1/Latin2 38.5, LoV 262.5, Dx = Dy = 3 km, scan mode 0x40, product template 4.0 category 16 parameter 196 (REFC) with generating process 2/84 (NAM), forecast time 1 h, surface type 200, data template 5.3 with R = -2000.0, E = 0, D = 2, group-reference width 15 bits, original field type 0, group splitting 1, missing-value management 0, order-2 spatial differencing with 2 extra-descriptor octets and ndata 1,905,065, and bitmap indicator 0 with a full 238,143-byte bitmap whose 76 zero bits form one fixed south-east corner wedge (rows 0-22 from the south, last 1-6 columns). discover.sh would drop a deviating date (none deviated); download, build and verify treat any deviation as fatal; nothing is rescaled or mixed. Decoding asserts that group lengths sum to 1,905,065 and all codes are within 0..65535. verify.sh re-derives each field with an independent section walker, bitmap reader and per-value bit reader and requires byte equality; it rejects constant fields, < 1000 distinct codes, max code < 4000 (20 dBZ), floor share >= 0.99, a non-floor dominant code, duplicate samples, > 50% identical echo points between consecutive samples, differing bitmaps, index/manifest mismatches, and plan dates off the 15-day stride."
+
+[[series]]
+id = "refc_codes_u16"
+description = "GRIB2 template-5.3 integer codes of the NAM CONUS-nest simulated composite radar reflectivity 1-hour forecast, one complete field (1,905,065 bitmap-present points of the 1799 x 1059 grid) per date at 00 UTC + 1 h, 125 dates every 15 days over 2021-09..2026-10."
+semantic_meaning = "Unsigned integer code X per 3 km Lambert-conformal grid point of the NAM CONUS nest's model-diagnosed composite reflectivity (maximum simulated radar reflectivity factor in the column, from the model's hydrometeor fields), valid 01 UTC. Physical value dBZ = (R + X * 2^E) / 10^D = (X - 2000) / 100 for every sample (0.01 dBZ lattice). X = 0 is the -20 dBZ floor NCEP writes where the column holds no hydrometeors (56.9-96.6% of points per realized field, median 75.7%, pooled 74.6%); stratiform and ice-cloud echoes sit at codes ~1,000-4,000 (-10..20 dBZ) and convective cores reach ~8,000-9,500 (60-75 dBZ); 5,747-7,854 distinct codes per realized field."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The codes are the exact integers NOAA stores in the disseminated GRIB2 message: data template 5.3 scales the field to integers with fixed R = -2000, E = 0, D = 2 and then losslessly compresses them by second-order spatial differencing and variable-width group packing over the bitmap-present points. Undoing the packing and differencing recovers the integers exactly. They are not converted to dBZ or to floats and not requantized. R, E, D (and nbits 15) are asserted identical for every message, so all samples share one code lattice. uint16 is the smallest standard container for the ~14-bit-range codes."
+source_resources = ["nam_conusnest_refc_messages", "nam_conusnest_idx_sidecars"]
+source_format = "WMO GRIB edition 2 message, data representation template 5.3 (complex packing with spatial differencing) with section-6 bitmap, NOAA NCEP NAM conusnest hiresf01 file"
+source_field = "REFC:entire atmosphere (considered as a single layer):1 hour fcst GRIB2 section 7 template-5.3 decoded integer X (dBZ = (X - 2000)/100); discipline 0, category 16, number 196, surface type 200, NAM CONUS nest 1799x1059 grid 3.30"
+filtered_input_path = "filtered/noaa_nam_conusnest_refc_composite_reflectivity_codes_u16/field_stats.tsv"
+filtering = "Only the REFC message of the t00z conusnest hiresf01 file, on the 125 dates of the 15-day stride from 2021-09-16 (2021: 8, 2022: 24, 2023: 24, 2024: 25, 2025: 24, 2026: 20 dates; 10-13 dates per calendar month). The stride is content-neutral: no date was dropped and no date is selected or rejected on its reflectivity content (the quiet 2022-08-27 field, 96.6% floor, is kept). Other cycles, forecast hours, domains (CONUS 12 km, Alaska, Hawaii, Puerto Rico, fire weather nests) and fields (REFD, VIL, RETOP, precipitation) are excluded."
+missing_value_policy = "Section 6 carries an explicit bitmap (indicator 0) identical in every message: 76 grid points in the south-east corner wedge (outside the nest's native domain) are absent and are omitted from the sample, which holds the 1,905,065 present points in scan order (verify.sh checks the exact masked positions). Missing-value management is 0, so every present point carries a code; X = 0 (-20 dBZ) is the model's physical no-echo floor, kept as stored, not a sentinel. A missing date or an invalid or changed message is fatal; no date is substituted and nothing is imputed."
+conversion = "Walk GRIB2 sections 0-8 and assert the pinned layout; count the section-6 bitmap bits (must equal ndata 1,905,065); from section 7 read the sign-magnitude extra descriptors h1, h2, hmin (2 octets each), then NG group references (15 bits each), group widths (+reference) and group lengths (reference + k * increment, last group = true last length), each array padded to a byte boundary; unpack each group's values MSB-first (width 0 = constant group), add hmin to entries 2.., set entries 0 and 1 to h1 and h2, and integrate X[i] = d[i] + 2 X[i-1] - X[i-2] over the present-point sequence. Write the 1,905,065 codes in GRIB scan order (scan mode 0x40: rows south to north, columns west to east, 1059 rows of 1799 with the 76 bitmap-absent points skipped) as little-endian uint16, one raw file per date named <yyyymmdd>.bin."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 vector of the bitmap-present grid points in GRIB scan order"
+sample_geometry = "lambert_conformal_grid_2d_bitmap_present_points"
+sample_rank = 1
+sample_axes = ["grib_scan_order_present_points"]
+natural_record_kind = "grib2_message_nam_conusnest_refc_1h_forecast_field_one_cycle"
+sample_count = 125
+total_size_bytes = 476266250
+output_path = "samples/noaa_nam_conusnest_refc_composite_reflectivity_codes_u16/refc_codes_u16/"

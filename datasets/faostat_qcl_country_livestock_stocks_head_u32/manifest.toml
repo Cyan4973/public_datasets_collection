@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "faostat_qcl_country_livestock_stocks_head_u32"
+name = "FAOSTAT QCL: National Live-Animal Stocks in Head (UInt32), One Reference Year per Sample, 1961-2024"
+description = "FAOSTAT Production: Crops and livestock products (QCL), element 5111 'Stocks' in head ('An'): the national inventory of each of 10 live-animal species (asses, buffalo, camels, cattle, goats, horses, mules and hinnies, other camelids, sheep, swine/pigs) for every country/territory, one FAOSTAT reference year per sample (1961-2024), in published row order, with FAO aggregate items, regional aggregates and composite/former parent areas that duplicate their parts removed."
+homepage = "https://www.fao.org/faostat/en/#data/QCL"
+
+[license]
+name = "Creative Commons Attribution 4.0 International (with FAO database terms of use)"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "FAO. 2025. FAOSTAT: Production: Crops and livestock products (QCL), bulk file Production_Crops_Livestock_E_All_Data_(Normalized).zip, updated 2025-12-31. Accessed on 21 December 2026. https://www.fao.org/faostat/en/#data/QCL Licence: CC-BY-4.0."
+notes = "Grant relied on: FAO Database terms of use (https://www.fao.org/contact-us/terms/db-terms-of-use/en/, fetched 2026-12-21): 'Unless specified otherwise in their metadata or webpage, all datasets disseminated through FAO corporate statistical databases (see examples in Annex 1) are licensed under the Creative Commons Attribution-4.0 International licence (CC BY 4.0)'; Annex 1 lists FAOSTAT. Additional terms apply on top of CC BY 4.0: do not use the data for or in conjunction with the promotion of a commercial enterprise or imply FAO endorsement, do not falsify or misrepresent the content, attribute in the format 'FAO. [year]. [database: dataset]. [Accessed on ...]. [URL] Licence: CC-BY-4.0.', and check metadata for third-party restrictions (none stated for QCL). Same grant and caveats as the accepted fao_wapor3_* recipes."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official FAOSTAT bulk download (bulks-faostat.fao.org, CloudFront/S3), listed in the official bulk catalog datasets_E.json. Values are national statistics, not persons or farms."
+usage_notes = "FAOSTAT republishes QCL about once a year under the same URL. The recipe pins size, Last-Modified, the CSV member CRC-32/sizes and the zip SHA-256, and fails on drift; re-pin deliberately."
+
+[[origins]]
+id = "faostat_bulk"
+name = "FAOSTAT bulk downloads (FAO Statistics Division)"
+url = "https://bulks-faostat.fao.org/production/datasets_E.json"
+type = "data_portal"
+notes = "datasets_E.json lists every FAOSTAT domain with FileLocation, FileRows and DateUpdate; QCL entry: DateUpdate 2025-12-31T00:00:00, FileSize 33127KB, FileRows 4209110."
+
+[[resources]]
+id = "qcl_bulk_zip"
+origin = "faostat_bulk"
+url = "https://bulks-faostat.fao.org/production/Production_Crops_Livestock_E_All_Data_(Normalized).zip"
+type = "archive"
+version = "QCL release 2025-12-31 (HTTP Last-Modified Wed, 31 Dec 2025 11:33:28 GMT; ETag \"2e30f9a2b5fe4c289e7b2fc1e1fb3636-5\")"
+access = "Direct public anonymous HTTPS download; Range supported (resumable)."
+size_bytes = 33921825
+sha256 = "c5835418c18f9322e7decbd6800f93a216eaae3cdfa31acb08f0518c0c6d6853"
+local_path = "downloads/faostat_qcl_country_livestock_stocks_head_u32/Production_Crops_Livestock_E_All_Data_(Normalized).zip"
+notes = "5 deflated members. Data member 'Production_Crops_Livestock_E_All_Data_(Normalized).csv': CRC-32 0x4cca34d9, compressed 33,913,450, uncompressed 545,005,770 bytes (from the central directory, pinned and re-checked over the full stream). latin-1, CRLF, all fields quoted except an empty Value (bare) and an empty Note. Header: Area Code, Area Code (M49), Area, Item Code, Item Code (CPC), Item, Element Code, Element, Year Code, Year, Unit, Value, Flag, Note. Sorted by area name, item name, element, year. Values written as 'NNN.000000'. Code tables AreaCodes/Elements/Flags/ItemCodes are also members. SHA-256 recorded from the first driver download (2026-12-21) and enforced by download.sh."
+
+[[resources]]
+id = "bulk_catalog"
+origin = "faostat_bulk"
+url = "https://bulks-faostat.fao.org/production/datasets_E.json"
+type = "file"
+version = "live catalog (advisory)"
+access = "Direct public anonymous HTTPS download."
+size_bytes = 107273
+sha256 = ""
+local_path = "downloads/faostat_qcl_country_livestock_stocks_head_u32/datasets_E.json"
+notes = "Advisory only: logged DateUpdate/FileRows for drift detection; not used to build samples. Size observed 2026-12-21; the catalog changes as any FAOSTAT domain updates."
+
+[local_paths]
+downloads = "downloads/faostat_qcl_country_livestock_stocks_head_u32/"
+filtered = "filtered/faostat_qcl_country_livestock_stocks_head_u32/"
+index = "index/faostat_qcl_country_livestock_stocks_head_u32/"
+samples = "samples/faostat_qcl_country_livestock_stocks_head_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/faostat_qcl_country_livestock_stocks_head_u32/samples.jsonl"
+summary = "Download the pinned QCL bulk zip, stream the normalized CSV member (zipfile + csv, latin-1, no extraction), keep element 5111 'Stocks' rows in head ('An') for the 10 live-animal species, drop FAO aggregate items, regional aggregates (Area Code >= 5000), missing values and composite/former parent areas whose parts are present for the same item-year, group by Year in file order and write Value as little-endian uint32, one sample per reference year."
+deterministic_notes = "Pinned URL, size 33,921,825, Last-Modified (advisory), zip member set with CRC-32/sizes, and zip SHA-256. download.sh rejects member/CRC/size drift, a changed header, rows without 14 fields, element 5111 rows whose element/unit is not 'Stocks'/'An', any 5111 item outside the 10 species + 2 aggregates, non-integer or >= 2^32 values, unknown area codes, Year Code != Year, and a 5111 year set other than 1961..2024. build.sh (csv module) and verify.sh (independent anchored bytes regex) apply the same policy constants from scripts/policy.py. verify.sh re-derives every sample byte-for-byte, rejects duplicate (area,item,year) keys, checks index fields (count, size, min, max, zeros, values > 65535, distinct, flag counts, sha256), checks that dropped 'China' (351) rows equal the sum of their parts in >= 50% of cases, and rejects samples with < 500 values, < 300 distinct values, one value >= 50%, < 1% of values above 65535, duplicate samples, a median sample size < 1,000, and manifest total drift."
+
+[[series]]
+id = "faostat_qcl_country_livestock_stocks_head_u32"
+description = "National live-animal stock (head count) of one species in one country/territory, for every country x species Stocks cell of one FAOSTAT reference year, in published row order."
+semantic_meaning = "FAOSTAT QCL element 5111 'Stocks', unit 'An' (animals): the number of live animals of a species present in a country on the reference date of the year (FAO definition: number of animals in the country at the time of enumeration, including animals raised for draft, meat, milk, wool...). 10 species: Asses (1107), Buffalo (946), Camels (1126), Cattle (866), Goats (1016), Horses (1096), Mules and hinnies (1110), Other camelids (1157), Sheep (976), Swine / pigs (1034). Values range from 0 (reported zero stocks) to a few hundred million head (cattle in India/Brazil, pigs in China mainland). Flags: A official, E estimated, I imputed by FAO, X external organization; all are one FAO-published stock series and are kept."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native non-negative integer head counts (the CSV writes them as 'NNN.000000'; the fractional part is asserted to be all zeros) stored unchanged as uint32. Values > 65,535 occur in every year, and the largest exceed 2^24, so the upper bytes of uint32 are used. Poultry, rabbits and rodents (element 5112, unit '1000 An') and beehives (element 5114, unit 'No') are a different unit lattice and are excluded, never rescaled."
+source_resources = ["qcl_bulk_zip"]
+source_format = "FAOSTAT normalized bulk CSV (latin-1, quoted, 14 columns) inside a ZIP archive, decoded with zipfile + csv"
+source_field = "Value (where Element Code = 5111 'Stocks' and Unit = 'An')"
+filtered_input_path = "filtered/faostat_qcl_country_livestock_stocks_head_u32/ingest_stats.json"
+filtering = "Element Code 5111 rows only (Unit asserted 'An'). Dropped: FAO aggregate items 'Cattle and Buffaloes' (1746) and 'Sheep and Goats' (1749), whose CPC codes start with 'F'; regional and economic-group areas (Area Code >= 5000: World, continents, sub-regions, EU, LDCs, ...); rows with an empty Value or flag M/O; and composite or former parent areas when any of their parts has a value for the same item and year: China (351; parts mainland 41, Hong Kong SAR 96, Macao SAR 128, Taiwan 214), Belgium-Luxembourg (15), Czechoslovakia (51), Ethiopia PDR (62), Serbia and Montenegro (186), Sudan (former) (206), USSR (228), Yugoslav SFR (248). Former states are kept in the years where no successor reports (e.g. USSR up to 1991), so each year is one non-overlapping cross-section of countries."
+missing_value_policy = "Empty Value cells (all flagged M, 'missing value; data cannot exist') and any row flagged M or O are skipped, not imputed. Reported zeros are kept (genuine zero stocks). Non-integer, negative or >= 2^32 values are fatal in download.sh, build.sh and verify.sh. FAO estimates (E) and imputations (I) are kept as published."
+conversion = "Stream the CSV, apply the row policy, group the kept rows by Year (1961..2024), keeping file order within a year (areas in alphabetical name order, species in alphabetical item order within an area), parse Value as an integer, assert 0 <= v <= 2^32-1, write as little-endian uint32. One sample per reference year, named year_YYYY.u32le.bin; years are never concatenated or split."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "country_species_cells_in_published_order"
+sample_rank = 1
+sample_axes = ["country_species_cell"]
+natural_record_kind = "faostat_reference_year_national_livestock_stocks"
+sample_count = 64
+total_size_bytes = 285552
+output_path = "samples/faostat_qcl_country_livestock_stocks_head_u32/faostat_qcl_country_livestock_stocks_head_u32/"

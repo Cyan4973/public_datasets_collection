@@ -1,0 +1,82 @@
+manifest_version = 1
+dataset_id = "noaa_ufs_ngodas_cice6_restart_category_ice_area_aicen_f64"
+name = "NOAA UFS Marine Reanalysis (NG-GODAS 1-degree 3DVar) CICE6 Restart Per-Category Sea-Ice Area Fraction aicen Float64"
+description = "The CICE6 prognostic per-thickness-category sea-ice area fraction aicen[ncat=5][nj=320][ni=360] taken whole from each regular monthly restart file (iced.YYYY-MM-01-43200.nc, 12Z on the 1st) of the NOAA UFS Marine Reanalysis 1979-2019 3DVar cycle (UFS-DATM-MOM6-CICE6 with JEDI-SOCA NG-GODAS, mx100 1-degree tripolar grid), native big-endian netCDF-3 NC_DOUBLE written as little-endian float64. All 116 monthly restarts in the ten published yearly restart archives (1979, 1980, 1985, 1990, 1995, 2000, 2005, 2010, 2015 full years and 2019 January-August)."
+homepage = "https://registry.opendata.aws/noaa-ufs-marinereanalysis/"
+
+[license]
+name = "NOAA Open Data Dissemination (NODD) open data terms (US Government work)"
+spdx = "LicenseRef-NOAA-NODD-open-data"
+url = "https://github.com/awslabs/open-data-registry/blob/main/datasets/noaa-ufs-marinereanalysis.yaml"
+citation = "NOAA UFS Marine Reanalysis: 1979-2019 (UFS-R2O project, NG-GODAS / JEDI-SOCA), NOAA Open Data Dissemination, s3://noaa-ufs-rnrmarine-pds. Documentation https://vlab.noaa.gov/web/ufs-r2o/"
+notes = "Registry License field: 'NOAA data disseminated through NODD are open to the public and can be used as desired. NOAA makes data openly available to ensure maximum use of our data, and to spur and encourage exploration and innovation throughout the industry. NOAA requests attribution for the use or dissemination of unaltered NOAA data. However, it is not permissible to state or imply endorsement by or affiliation with NOAA. If you modify NOAA data, you may not state or imply that it is original, unaltered NOAA data.' Attribute NOAA / UFS-R2O; do not imply endorsement."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA NODD public S3 bucket noaa-ufs-rnrmarine-pds (anonymous HTTPS, us-east-1). Coupled ocean/sea-ice model restart state; no personal data."
+usage_notes = "Only the aicen variable of the CICE6 restart files is emitted. The free run (ng-godas-1deg/noda/), the off-cycle 2019 restarts (_save, _save_noda, 2019-08-31), and cice.res.nc, MOM.res.nc and DATM restarts are never fetched."
+
+[[origins]]
+id = "noaa_nodd_rnrmarine"
+name = "NOAA UFS Marine Reanalysis 1979-2019 on the NOAA Open Data Dissemination program (AWS)"
+url = "https://noaa-ufs-rnrmarine-pds.s3.amazonaws.com/index.html"
+type = "bucket"
+version = "Yearly restart archives last modified 2021-11 (ETags pinned in zip_archives.tsv)"
+notes = "Prefix ng-godas-1deg/3dvar/rst/ holds exactly ten yearly ZIP64 archives (7.15-7.82 GB each): 1979, 1980, 1985, 1990, 1995, 2000, 2005, 2010, 2015, 2019. Each holds per-cycle directories YYYYMMDDHH/ctrl/ with cice.res.nc, DATM_<CFSR|GEFS>.cpl.r.*.nc, iced.*.nc (CICE6 restart, 152,066,692 bytes, DEFLATE ~19-28 MB), ice.restart_file and MOM.res.nc."
+
+[[resources]]
+id = "iced_member_prefixes"
+origin = "noaa_nodd_rnrmarine"
+url = "https://noaa-ufs-rnrmarine-pds.s3.amazonaws.com/ng-godas-1deg/3dvar/rst/{1979,1980,1985,1990,1995,2000,2005,2010,2015,2019}.zip"
+type = "range_extracted_zip_members"
+version = "Archive sizes, S3 ETags and central-directory SHA-256 pinned in zip_archives.tsv; members (local-header offset, compressed size, CRC-32) pinned in members.tsv"
+access = "Anonymous HTTPS byte-range GETs: a 64 KiB suffix of each archive (ZIP64 EOCD + central directory), then for each of the 116 selected members the local header plus a bounded DEFLATE prefix (7 MiB, extended in 2 MiB steps if needed) that inflates past the end of aicen. Every 206 response must carry the pinned archive size and ETag."
+size_bytes = 851443712
+sha256 = ""
+local_path = "downloads/noaa_ufs_ngodas_cice6_restart_category_ice_area_aicen_f64/prefixes/"
+notes = "The archives total 74,247,465,015 bytes and are never fetched whole. size_bytes is 116 x 7 MiB initial prefixes (probes needed 5.4-6.1 MB of compressed stream to pass begin+vsize of aicen = 27,650,692 inflated bytes). Member CRC-32 covers the whole 152 MB member and cannot be checked from a prefix; integrity rests on the pinned ETag/size/central-directory SHA-256, the local-header name, a valid raw-DEFLATE stream, and the full netCDF header/attribute/value validation."
+
+[local_paths]
+downloads = "downloads/noaa_ufs_ngodas_cice6_restart_category_ice_area_aicen_f64/"
+filtered = "filtered/noaa_ufs_ngodas_cice6_restart_category_ice_area_aicen_f64/"
+index = "index/noaa_ufs_ngodas_cice6_restart_category_ice_area_aicen_f64/"
+samples = "samples/noaa_ufs_ngodas_cice6_restart_category_ice_area_aicen_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/noaa_ufs_ngodas_cice6_restart_category_ice_area_aicen_f64/samples.jsonl"
+summary = "Range-extract bounded DEFLATE prefixes of the 116 regular monthly CICE6 restart members from the ten NG-GODAS 3DVar yearly restart archives, inflate to the end of aicen, validate the netCDF-3 header and values, and emit each restart's whole aicen[5][320][360] as one little-endian float64 sample of 576,000 values."
+deterministic_notes = "Selection rule (scripts/cice_tool.py MEMBER_RE): central-directory names matching ^YYYYMM0112/ctrl/iced.YYYY-MM-01-43200.nc$ with matching year/month, which gives 12 per year in 1979-2015 and 8 in 2019 (January-August; the 2019 archive ends with the off-cycle 2019031912_save, 2019032012_save_noda and 2019083112 restarts, excluded). download.sh re-derives zip_archives.tsv and members.tsv from the live central directories and requires byte equality. aicen begin and vsize are read from each member's own netCDF header (CDF-1 and CDF-2 supported; all probed members are CDF-1 with begin 23,042,692), never hard-coded. Required: dims ni=360 nj=320 ncat=5, no record dimension, aicen dims (ncat,nj,ni), type NC_DOUBLE (6), vsize 4,608,000, global attributes month = MM, mday = 1, sec = 43200. Value checks (download, build and, independently, verify): every value in [0,1] (rejects NaN), per-cell sum over the 5 categories <= 1 + 1e-9, non-zero share in [0.08, 0.30], >= 20,000 distinct values; verify also rejects constant samples, an all-zero thickness category, duplicate sample digests, and index/manifest mismatches. Sample order: year, month. Output filenames aicen_YYYY-MM-01T12.f64le.bin."
+
+[[series]]
+id = "cice6_aicen_category_ice_area_fraction_f64"
+description = "CICE6 per-thickness-category sea-ice area fraction (aicen) from the monthly restart state of the NOAA UFS Marine Reanalysis 3DVar cycle, 5 categories x 320 x 360 tripolar cells per sample."
+semantic_meaning = "Fraction (dimensionless, 0-1) of each 1-degree tripolar grid cell covered by sea ice in each of the 5 CICE ice-thickness categories, as written to the CICE6 restart file at 12Z on the 1st of each month; this is the prognostic model state the next cycle restarts from, after JEDI-SOCA 3DVar sea-ice concentration assimilation. Exact 0.0 marks open ocean, land and categories without ice (about 81-87% of values); inside the pack values are full-precision doubles in (0,1] (probes: 77,000-98,000 distinct values per sample, tiny positive fractions below 1e-10 present and kept)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The upstream netCDF-3 files store aicen as big-endian IEEE-754 NC_DOUBLE; samples are the same 576,000 values byte-swapped to little-endian, bit-exact. No masking, clipping, rounding, land fill or re-gridding."
+source_resources = ["iced_member_prefixes"]
+source_format = "netCDF-3 classic (CDF-1) CICE6 restart file iced.YYYY-MM-01-43200.nc, DEFLATE-compressed inside yearly ZIP64 archives"
+source_field = "aicen (ncat=5, nj=320, ni=360), NC_DOUBLE"
+filtered_input_path = "filtered/noaa_ufs_ngodas_cice6_restart_category_ice_area_aicen_f64/build_summary.json"
+filtering = "Only aicen of the 116 regular monthly 3DVar restart members. Sibling per-category fields in the same file (vicen, vsnon, Tsfcn, iage, FY, alvl, vlvl, apnd, hpnd, ipnd, dhs, ffrac, sice*, qice*, qsno*) share aicen's ice mask and are deliberately not emitted; the 2-D dynamics/radiation fields (uvel, vvel, stress*, sw*) are not emitted either."
+missing_value_policy = "CICE restarts have no fill value for aicen: 0.0 is a genuine 'no ice in this category' state over open ocean and land and is kept as stored. Any NaN, value outside [0,1], category sum > 1 + 1e-9, non-zero share outside [0.08,0.30], fewer than 20,000 distinct values, header/attribute mismatch or truncated stream is fatal; nothing is dropped or imputed."
+conversion = "Inflate the member's raw DEFLATE stream (zlib wbits=-15) up to begin+vsize of aicen taken from the member's own netCDF header, slice the 4,608,000 aicen bytes, byte-swap 8-byte big-endian doubles to little-endian, write one file per restart in stored C order [ncat][nj][ni]."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array, C order [ncat=5][nj=320][ni=360]"
+sample_geometry = "model_restart_category_stacked_tripolar_grid_5x320x360"
+sample_rank = 3
+sample_axes = ["ice_thickness_category", "tripolar_grid_j", "tripolar_grid_i"]
+natural_record_kind = "monthly_cice6_model_restart_state_variable"
+sample_count = 116
+total_size_bytes = 534528000
+output_path = "samples/noaa_ufs_ngodas_cice6_restart_category_ice_area_aicen_f64/cice6_aicen_category_ice_area_fraction_f64/"
+measurement_type = "sim_sea_ice_field"
+instrument_line = "NOAA UFS coupled DATM-MOM6-CICE6 (CICE6 sea-ice model, mx100 1-degree tripolar grid), NG-GODAS JEDI-SOCA 3DVar marine reanalysis"
+archive_collection = "noaa_nodd_ufs_marine_reanalysis"

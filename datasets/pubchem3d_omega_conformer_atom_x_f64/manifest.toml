@@ -1,0 +1,91 @@
+manifest_version = 1
+dataset_id = "pubchem3d_omega_conformer_atom_x_f64"
+name = "PubChem3D Computed Conformers (OMEGA/MMFF94s, One per Compound): Per-Atom Cartesian X Coordinate per 25,000-CID SDF Shard, Float64"
+description = "NCBI-computed PubChem3D theoretical 3-D conformers (OpenEye OMEGA conformer models, MMFF94s force field, one diverse low-energy conformer per compound, written by OEChem as SDF V2000): the Cartesian x coordinate in Angstrom of every atom (hydrogens included) of every compound record, in published CID order, one float64 sample per published 25,000-CID SDF shard, 24 shards spread evenly over the 7,144-file 01_conf_per_cmpd release of 2026-12-19/20."
+homepage = "https://ftp.ncbi.nlm.nih.gov/pubchem/Compound_3D/"
+
+[license]
+name = "NCBI public data, no restrictions (PubChem FTP Fair Use Disclaimer)"
+spdx = "LicenseRef-NCBI-No-Restrictions"
+url = "https://ftp.ncbi.nlm.nih.gov/pubchem/Compound_3D/01_conf_per_cmpd/README"
+citation = "Bolton EE, Kim S, Bryant SH. PubChem3D: Conformer generation. J Cheminform 2011;3:4. PubChem, National Center for Biotechnology Information, https://pubchem.ncbi.nlm.nih.gov/."
+notes = "Compound_3D/01_conf_per_cmpd/README, Fair Use Disclaimer: 'Therefore, NCBI itself places no restrictions on the use or distribution of the data contained therein. However, some submitters of the original data may claim patent, copyright, or other intellectual property rights in all or a portion of the data they have submitted.' The conformer coordinates are computed by NCBI (PubChem3D project, OpenEye OMEGA + MMFF94s), not deposited by submitters. Same SPDX ref as the accepted pubchem_cid_monoisotopic_mass_f64 recipe. download.sh re-checks the disclaimer sentence on every run."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NCBI PubChem FTP (HTTPS); no mirrors. Only the per-atom x coordinate is emitted: no structures, element symbols, bonds, names or CIDs."
+usage_notes = "Public computed small-molecule geometry appropriate for reproducible numeric dataset collection."
+
+[[origins]]
+id = "pubchem3d_ftp"
+name = "PubChem FTP, Compound_3D/01_conf_per_cmpd/SDF"
+url = "https://ftp.ncbi.nlm.nih.gov/pubchem/Compound_3D/01_conf_per_cmpd/SDF/"
+type = "data_portal"
+version = "listing dated 2026-12-19/2026-12-20 (accessed 2026-12-22)"
+notes = "7,144 gzip SDF shards named <first CID>_<last CID>.sdf.gz (25,000-CID ranges, 00000001_00025000 .. 179475001_179500000), listed sizes 2.6 KB to ~50 MB, about 170 GB in total. No checksums are published. NCBI regenerates the shards periodically (the OEChem program line carries the export date), so pins rot; download.sh fails with a re-pin hint instead of substituting files."
+
+[[resources]]
+id = "pubchem3d_sdf_shards"
+origin = "pubchem3d_ftp"
+url = "https://ftp.ncbi.nlm.nih.gov/pubchem/Compound_3D/01_conf_per_cmpd/SDF/{03700001_03725000,...,175775001_175800000}.sdf.gz"
+type = "shard"
+version = "2026-12-20 export (per-shard Last-Modified pinned in shards.tsv)"
+access = "Direct anonymous HTTPS download (curl -fL -C - resumable, stall-bounded with --speed-limit/--speed-time, no --max-time). HEAD Content-Length and Last-Modified must equal the pins before any byte is fetched."
+size_bytes = 719441690
+sha256 = "per shard in shards.tsv (upstream publishes no checksums; recorded from the first validated download and enforced by download, build and verify)"
+local_path = "downloads/pubchem3d_omega_conformer_atom_x_f64/"
+notes = "24 shards chosen by scripts/discover.py: shards sorted by first CID, target positions int((k+0.5)*7144/24) for k=0..23, nearest shard with listed size >= 15 MB. Exact names, sizes and Last-Modified are pinned in shards.tsv."
+
+[[resources]]
+id = "pubchem3d_readme"
+origin = "pubchem3d_ftp"
+url = "https://ftp.ncbi.nlm.nih.gov/pubchem/Compound_3D/01_conf_per_cmpd/README"
+type = "file"
+version = "2016-04-11"
+access = "Direct public download; disclaimer sentence and the MMFF94s / default-conformer descriptions are checked by download.sh."
+size_bytes = 3604
+sha256 = "82874e604e2a3615bd91518a3354ea3c62631c75227fed4a6908bcc61c268397"
+local_path = "downloads/pubchem3d_omega_conformer_atom_x_f64/README_01_conf_per_cmpd"
+notes = "License and method evidence (OMEGA 2.1-2.3, MMFF94s without coulombic terms, OEChem 1.5/1.6; compounds with > 50 heavy atoms, > 15 rotatable bonds or elements outside H C N O F P S Cl Br I are excluded). Text-checked, not hash-enforced."
+
+[local_paths]
+downloads = "downloads/pubchem3d_omega_conformer_atom_x_f64/"
+filtered = "filtered/pubchem3d_omega_conformer_atom_x_f64/"
+index = "index/pubchem3d_omega_conformer_atom_x_f64/"
+samples = "samples/pubchem3d_omega_conformer_atom_x_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/pubchem3d_omega_conformer_atom_x_f64/samples.jsonl"
+summary = "Fetch 24 pinned PubChem3D 01_conf_per_cmpd SDF shards, stream-decompress each with stdlib gzip, parse every V2000 record by fixed columns (atom count = counts line cols 1-3, x = atom line cols 1-10), and write the x coordinate of every atom of every record, in file (CID) order, as one little-endian float64 sample per shard."
+deterministic_notes = "Deterministic given the pinned shard bytes (names, sizes, Last-Modified, sha256 in shards.tsv). download.sh: HEAD identity check, resumable curl into .part, gzip magic, sha256 (when pinned), and a full structural parse (scripts/pubchem3d_x.py validate: every record V2000 with OEChem '3D' program line, title CID == PUBCHEM_COMPOUND_CID, CIDs strictly increasing within the file's range, M  END present, finite coordinates, >= 1000 records, x span 5..200 A). build.sh runs a synthetic self-test, then the line state-machine parser. verify.sh re-derives every sample with an independent whole-buffer '$$$$' split + whitespace-token parser, byte-compares, recomputes min/max/distinct/f32-exact share from the stored doubles, checks the 1e-4 lattice, rejects constant/low-distinct/duplicate samples, enforces the floors, the 1 GB cap, sha256 pins and the manifest totals."
+
+[[series]]
+id = "pubchem3d_atom_x_angstrom_f64"
+description = "Cartesian x coordinate (Angstrom) of every atom, explicit hydrogens included, of every compound's PubChem3D default conformer in one 25,000-CID SDF shard, in CID then atom order."
+semantic_meaning = "Atom position along the conformer frame's x axis in Angstrom. PubChem3D conformers are centred and oriented on their principal axes, x being the longest (probe RMS of x/y/z about 4.3/2.1/1.3 A), so x is the in-molecule long-axis coordinate; values span about -25..+25 A, printed on an exact 1e-4 A decimal lattice."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The SDF stores %10.4f decimal text; each token is parsed once with Python float() (correctly rounded IEEE-754 binary64). Only about 0.15-0.2% of values are float32-exact, so float64 is the faithful decoded width (a scaled-integer encoding would be a local remap). y and z are deliberately not emitted (different spread regimes, kept out to keep one homogeneous component); CIDs, elements, bonds and SD data items are not emitted."
+source_resources = ["pubchem3d_sdf_shards"]
+source_format = "gzip-compressed MDL SD file, molfile V2000 records written by OpenEye OEChem (PubChem3D 01_conf_per_cmpd)"
+source_field = "atom block x coordinate (columns 1-10 of each atom line)"
+filtered_input_path = "filtered/pubchem3d_omega_conformer_atom_x_f64/ingest_stats.json"
+filtering = "Every record and every atom of each of the 24 pinned shards is kept; no element, size or value filtering."
+missing_value_policy = "No missing values are expected. A record with 0 atoms is skipped and counted (skipped_zero_atom_records in the index and ingest_stats.json). V3000 or other non-V2000 counts lines, malformed counts or atom lines, non-finite coordinates, a missing M  END, a title/PUBCHEM_COMPOUND_CID mismatch, out-of-range or non-increasing CIDs, and truncated records are fatal. build and verify apply the same policy."
+conversion = "Per shard: gzip decode, per record read counts line (atoms = int(cols 1-3)), x = float(atom line cols 1-10) for each atom, appended in record (CID) then atom order; written as little-endian IEEE-754 float64 to <first CID>_<last CID>.bin. Index min/max are computed from the stored doubles."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "1d_sequence"
+sample_rank = 1
+sample_axes = ["atom_in_cid_then_atom_order"]
+natural_record_kind = "published_pubchem3d_25000_cid_sdf_shard_file_atom_x_column"
+sample_count = 24
+total_size_bytes = 150791912
+output_path = "samples/pubchem3d_omega_conformer_atom_x_f64/pubchem3d_atom_x_angstrom_f64/"

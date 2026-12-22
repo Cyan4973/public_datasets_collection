@@ -1,0 +1,96 @@
+manifest_version = 1
+dataset_id = "pdbredo_dssp_xray_large_protein_secondary_structure_codes_u8"
+name = "DSSP Databank Per-Residue Secondary-Structure Codes, Large X-ray Protein Entries, UInt8"
+description = "Per-residue DSSP 4.x secondary-structure state codes (the native one-byte STRUCTURE column of the legacy DSSP format: H, G, I, P, E, B, T, S, blank) for every modelled residue of every protein chain, one sample per PDB entry, for every 4th X-ray protein-only PDB entry with at least 1,000 deposited residues, taken from the PDB-REDO/NKI DSSP databank."
+homepage = "https://pdb-redo.eu/dssp"
+
+[license]
+name = "DSSP databank usage policy (free of all copyright restrictions; attribution requested); parent PDB data CC0 1.0"
+spdx = "LicenseRef-DSSP-databank-usage-policy"
+url = "https://pdb-redo.eu/dssp/license"
+citation = "M.L. Hekkelman et al., 'DSSP 4: FAIR annotation of protein secondary structure', Protein Science 34(8) (2025) e70208; W. Kabsch and C. Sander, Biopolymers 22 (1983) 2577-2637; wwPDB consortium, 'Protein Data Bank: the single global archive for 3D macromolecular structure data', Nucleic Acids Res. 47 (2019) D520-D528; plus the original depositors of each PDB entry (named in the AUTHOR line of each DSSP file)."
+notes = "License page (fetched 2026-12-21): 'Data files contained in the DSSP databank (rsync://rsync.pdb-redo.eu/dssp; https://pdb-redo.eu/dssp) are free of all copyright restrictions and made fully and freely available for both non-commercial and commercial use. Users of the data should attribute DSSP, the Protein Data Bank and the original authors of that structural data.' Redistribution of modified data files is allowed if the parent data file is attributed; where applicable the PDB usage policy (CC0 1.0) applies. Attribute DSSP, the PDB and the original authors."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official DSSP databank maintained by the Perrakis/Joosten groups (NKI); computed by DSSP 4.x from public wwPDB coordinates. The entry population comes from the official RCSB PDB Search API."
+usage_notes = "Only the per-residue STRUCTURE byte is emitted. Depositor names in the DSSP header are not emitted."
+
+[[origins]]
+id = "dssp_databank"
+name = "PDB-REDO DSSP databank (NKI)"
+url = "https://pdb-redo.eu/dssp"
+type = "data_portal"
+notes = "Per-entry files at https://pdb-redo.eu/dssp/db/pdb_0000<id>/legacy (legacy DSSP text, served gzip-encoded on Accept-Encoding: gzip). The server answers 404 to HEAD; GET works."
+
+[[origins]]
+id = "rcsb_search"
+name = "RCSB PDB Search API v2"
+url = "https://search.rcsb.org/rcsbsearch/v2/query"
+type = "api"
+notes = "Used once (discover.sh, 2026-12-21) to fix the entry population; the result is pinned as population_ids.txt."
+
+[[resources]]
+id = "population_ids"
+origin = "rcsb_search"
+url = "https://search.rcsb.org/rcsbsearch/v2/query"
+type = "api_query_result"
+version = "2026-12-21"
+access = "POST rcsb_query.json (exptl.method = X-RAY DIFFRACTION AND rcsb_entry_info.selected_polymer_entity_types = 'Protein (only)' AND rcsb_entry_info.deposited_polymer_monomer_count >= 1000, experimental entries, return_all_hits). Committed in the recipe as population_ids.txt."
+size_bytes = 171555
+sha256 = "42119043ef767a3c96f35758c56c8fc87a6ef90f96c882f1f7cda1e1854eb5ad"
+local_path = "population_ids.txt (recipe directory)"
+notes = "34,311 lower-case 4-character PDB IDs, sorted ascending, one per line. The PDB grows weekly; download.sh uses this pinned list, never a live query."
+
+[[resources]]
+id = "dssp_legacy_files"
+origin = "dssp_databank"
+url = "https://pdb-redo.eu/dssp/db/pdb_0000{pdb_id}/legacy"
+type = "file"
+version = "DSSP NKI 4.6.1 databank build (DATE=2026-04-21 on every probed file); per-file versions are recorded in the sample index"
+access = "One anonymous GET per selected entry (population_ids.txt lines 1, 5, 9, ...: every 4th, 8,578 entries), paced ~2 requests/s, resumable."
+size_bytes = 634000000
+sha256 = ""
+local_path = "downloads/pdbredo_dssp_xray_large_protein_secondary_structure_codes_u8/legacy/"
+notes = "size_bytes is an estimate from 41 evenly spaced probes (3.03 MB gzip for 41 entries). The databank is recomputed over time, so per-file sha256 values are written to downloads/<id>/selection.tsv at download time rather than pinned. Each file is validated (gzip, DSSP 4.x header, HEADER names the requested entry, residue-line count equals declared total, alphabet). 404 = no legacy file: logged as skipped_404, never replaced by the mmCIF variant. A well-formed file declaring 0 residues (CA-only models, e.g. 1c51) is kept and recorded as 'empty' and then excluded. A payload that fails validation on 3 fresh fetches is recorded as 'invalid' and skipped (the run fails if more than 1% are invalid). Intermittent HTTP 503s are retried."
+
+[local_paths]
+downloads = "downloads/pdbredo_dssp_xray_large_protein_secondary_structure_codes_u8/"
+filtered = "filtered/pdbredo_dssp_xray_large_protein_secondary_structure_codes_u8/"
+index = "index/pdbredo_dssp_xray_large_protein_secondary_structure_codes_u8/"
+samples = "samples/pdbredo_dssp_xray_large_protein_secondary_structure_codes_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/pdbredo_dssp_xray_large_protein_secondary_structure_codes_u8/samples.jsonl"
+summary = "Fetch the legacy DSSP file of every 4th entry of a pinned RCSB population of X-ray, protein-only PDB entries with at least 1,000 deposited residues. Emit the STRUCTURE byte of every non-break residue line as one uint8 sample per entry."
+deterministic_notes = "Selection = population_ids.txt[0::4] (sha256-pinned, sorted). Fallback: if the server throttles persistently, STRIDE=8 bash download.sh takes population[0::8]; selection.tsv records the stride, and build/verify accept only 4 or 8. Realized values must then be updated here. Parsing starts after the '  #  RESIDUE AA STRUCTURE' header; lines with '!' at byte 13 (chain breaks, '!*' chain ends) are dropped; byte 16 is the code. Every residue count must equal the declared TOTAL NUMBER OF RESIDUES (read from fixed columns 0-5 of that line, because 5-digit residue and 3-digit chain counts run together). Entries whose stream has fewer than 2 distinct symbols (no H-bond-derived assignment, e.g. CA-only traces) are excluded as degenerate and listed in filtered/<id>/build_stats.json. If more than 10% of the selection is 404 skips, the run fails. verify.sh re-derives each sample independently (STRUCTURE column found from the table header, breaks by the '!' token in the AA column), compares bytes and sha256, and checks alphabet, floors, pooled symbol share < 0.8, byte-identical samples <= 5%, and that manifest counts match. sample_count and total_size_bytes are the realized values of the 2026-12-21 build (8,277 samples; 295 skipped 404s, 6 empty CA-only entries, 0 invalid)."
+
+[[series]]
+id = "dssp_secondary_structure_code_u8"
+description = "DSSP 4.x per-residue secondary-structure state code stream of one X-ray PDB protein entry."
+semantic_meaning = "For each modelled amino-acid residue, in DSSP file order (chain by chain, residue order within chain): the Kabsch-Sander/DSSP summary secondary-structure state as the ASCII byte stored in the legacy DSSP STRUCTURE column. 'H' (72) alpha helix, 'G' (71) 3-10 helix, 'I' (73) pi helix, 'P' (80) polyproline II helix, 'E' (69) extended strand in a ladder, 'B' (66) isolated beta bridge, 'T' (84) H-bonded turn, 'S' (83) bend, ' ' (32) loop/none."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Categorical state codes emitted byte-for-byte as stored in the source column (no remap). This is a documented 9-symbol machine-readable symbol stream, like the accepted basecall and mask code families. Values are nominal, not magnitudes."
+source_resources = ["population_ids", "dssp_legacy_files"]
+source_format = "legacy DSSP fixed-column text (DSSP NKI version 4.x), gzip transfer-encoded"
+source_field = "STRUCTURE column (byte 16 of each residue line of the '  #  RESIDUE' table)"
+filtered_input_path = "filtered/pdbredo_dssp_xray_large_protein_secondary_structure_codes_u8/build_stats.json"
+filtering = "Every non-break residue line of every selected entry with a legacy file. Chain-break lines ('!' at byte 13) are dropped. Entries with a 404 on /legacy are skipped and logged. Entries whose DSSP file declares 0 residues (CA-only models) are recorded as 'empty' and excluded. Entries with fewer than 2 distinct codes are excluded as degenerate. No residue-count filter is applied beyond the population's deposited >= 1000 criterion, so a few entries model fewer than 1,000 residues and are kept as they are."
+missing_value_policy = "There are no missing values: every residue line carries a code, and blank (32) is the real 'no regular structure' state, not a fill value. Chain-break pseudo-residue lines are not residues and are dropped. Any byte outside the 9-symbol alphabet, a truncated file, or a residue count that differs from the declared total is fatal."
+conversion = "gzip-decompress, split on LF, take byte 16 of each residue line after the table header (skipping '!' lines), and write the bytes unchanged as a raw uint8 array, one file per PDB entry (samples/<id>/dssp_secondary_structure_code_u8/<pdb_id>.u8)."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array of ASCII DSSP state codes"
+sample_geometry = "protein_residue_sequence_1d"
+sample_rank = 1
+sample_axes = ["dssp_residue_order"]
+natural_record_kind = "pdb_entry_dssp_secondary_structure_assignment"
+sample_count = 8277
+total_size_bytes = 15230754
+output_path = "samples/pdbredo_dssp_xray_large_protein_secondary_structure_codes_u8/dssp_secondary_structure_code_u8/"

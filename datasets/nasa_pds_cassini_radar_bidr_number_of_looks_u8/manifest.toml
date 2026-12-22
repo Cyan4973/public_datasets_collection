@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "nasa_pds_cassini_radar_bidr_number_of_looks_u8"
+name = "Cassini RADAR Titan SAR BIDR Number-of-Looks Image (BILQH, 128 pix/deg) UInt8"
+description = "Thirty-two complete Cassini RADAR Titan SAR number-of-looks images from the PDS BIDR archive (every 5th of the 159 Titan BILQH products, flybys Ta/T00A through T126, 2004-10 to 2017-04). Each sample is one product's native uint8 raster: the count of SAR looks averaged into each 128 pixel/degree backscatter pixel, on the oblique-cylindrical swath grid."
+homepage = "https://asc-pds-cassini.s3.us-west-2.amazonaws.com/RADAR/CORADR_0035/AAREADME.TXT"
+
+[license]
+name = "NASA SMD open scientific data policy (NASA PDS mission data, JPL-produced, no use restriction)"
+spdx = "LicenseRef-NASA-SMD-Open-Data"
+url = "https://science.nasa.gov/researchers/science-data/science-information-policy/"
+citation = "Cassini RADAR Team (JPL; instrument lead C. Elachi, contact B. Stiles), CO-SSA-RADAR-5-BIDR-V1.0, Cassini Orbiter SSA RADAR 5 BIDR V1.0, NASA Planetary Data System. Preserve mission, instrument, data-set ID and product IDs."
+notes = "Every selected label declares PRODUCER_INSTITUTION_NAME = \"JET PROPULSION LABORATORY\" (the BIL backplane is a JPL product, unlike the USGS-produced byte sigma0 BIB files of the accepted nasa_pds_cassini_radar_bidr_sigma0_u8). NASA SMD Scientific Information Policy: 'It is Science Mission Directorate (SMD) policy, consistent with NASA and Federal policies, that information produced from SMD-funded scientific research activities be made publicly available.' PDS mission data carry no use restriction; the same NASA SMD policy basis is used by the accepted nasa_pds_cassini_vims_qube_i16 and nasa_pds_cassini_radar_bidr_sigma0_u8."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official PDS3 archive volumes (CORADR_*) served anonymously from the USGS Astrogeology PDS Cassini S3 bucket asc-pds-cassini (us-west-2). No mirrors."
+usage_notes = "Robotic radar processing metadata raster of Titan's surface coverage. Only image pixels are emitted; PDS labels and map-projection metadata are excluded from samples."
+
+[[origins]]
+id = "usgs_asc_pds_cassini"
+name = "USGS Astrogeology PDS Cassini archive (S3)"
+url = "https://asc-pds-cassini.s3.us-west-2.amazonaws.com/?list-type=2&prefix=RADAR/&delimiter=/"
+type = "bucket"
+version = "CORADR volumes as listed 2026-12-22 (234 volumes; RADAR/superseded/ ignored)"
+notes = "Anonymous public S3 bucket. Object ETags are single-part MD5 digests and are pinned in sources.tsv."
+
+[[resources]]
+id = "bilqh_titan_every5th_zips"
+origin = "usgs_asc_pds_cassini"
+url = "https://asc-pds-cassini.s3.us-west-2.amazonaws.com/RADAR/"
+type = "pinned_pds3_product_zip_selection"
+version = "32 products pinned in sources.tsv (28 PRODUCT_VERSION_ID 03, 4 PRODUCT_VERSION_ID 02; one version per flyby/segment)"
+access = "Direct anonymous HTTPS GET of RADAR/<CORADR_vvvv>/DATA/BIDR/<product>.ZIP, resumable (curl -C -)."
+size_bytes = 10660556
+sha256 = "3cc15c8cfcdb09265b8e982c4cb3463574ba984bcec82e9dd1ce6e16ff1151ba"
+local_path = "downloads/nasa_pds_cassini_radar_bidr_number_of_looks_u8/"
+notes = "The SHA-256 identifies the tracked source plan sources.tsv. For each product it pins the population ordinal, volume, ZIP size and MD5 (S3 ETag), ZIP member CRC32 and compressed size, uncompressed .IMG size and MD5 (S3 ETag of the sibling .IMG object), RECORD_BYTES, FILE_RECORDS, LABEL_RECORDS, ^IMAGE, LINES, LINE_SAMPLES, label CHECKSUM, START/STOP_TIME. Produced by discover.sh (metadata only: listings, detached labels, 1 KB ZIP tails)."
+
+[local_paths]
+downloads = "downloads/nasa_pds_cassini_radar_bidr_number_of_looks_u8/"
+filtered = "filtered/nasa_pds_cassini_radar_bidr_number_of_looks_u8/"
+index = "index/nasa_pds_cassini_radar_bidr_number_of_looks_u8/"
+samples = "samples/nasa_pds_cassini_radar_bidr_number_of_looks_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nasa_pds_cassini_radar_bidr_number_of_looks_u8/samples.jsonl"
+summary = "Fetch 32 pinned BILQH product ZIPs, inflate each single-member ZIP, parse the attached PDS3 label, and emit the LINES x LINE_SAMPLES uint8 number-of-looks image unchanged as one sample per product."
+deterministic_notes = "Selection rule (content-blind): take every BILQH* product (B = BIDR, L = number-of-looks backplane, Q = oblique cylindrical, H = 128 pix/deg) of a Titan flyby in the 234 CORADR volumes (159 products; Enceladus BILQH69S301_D232_E016S01_V02 excluded), keep the highest PRODUCT_VERSION per (flyby, segment) (no flyby/segment currently has two versions), sort by (flyby chronological order with T00A first, segment number), number 1..159 and keep population ordinals 1, 6, 11, ..., 156: 32 products from 28 flybys. Excluded: the other BIDR kinds (BIB/BIF/BID/BIS/BIU/BIX/BIE/BIT/BIN/BIM), other resolutions (B-G, I = 256 pix/deg), RADAR/superseded/. download.sh rejects size/MD5/CRC32 mismatches, ZIPs with other than one DEFLATE member named <product>.IMG, label geometry or family-constant drift (including the NOTE text, SAMPLE_BITS 8, SCALING_FACTOR 1, OFFSET 0, MISSING_CONSTANT 0), FILE_RECORDS inconsistency, a populated label CHECKSUM != sum of image bytes (7 of 32 labels carry CHECKSUM = 0, i.e. unpopulated; the pinned IMG MD5 still covers them), and constant or all-missing images. build.sh and verify.sh re-check the same; verify.sh re-derives every sample with an independent ZIP/label decoder and byte-compares. Output order: flyby, then segment."
+
+[[series]]
+id = "cassini_radar_bidr_number_of_looks_u8"
+description = "Cassini RADAR SAR number-of-looks images of Titan: per-pixel count of SAR looks averaged into the BIDR backscatter value, 128 pixels/degree (~351 m/pixel), oblique cylindrical projection, one whole SAR imaging segment per sample."
+semantic_meaning = "Per-pixel integer count of independent Ku-band SAR looks (burst observations) that the JPL BIDR processor combined to form the backscatter value of that pixel (label NOTE: 'The data values in this file are the number of looks used to produce the backscatter values for each pixel'). Larger values mean more averaging and lower speckle noise; the count varies with flyby altitude, beam overlap and along-track position, and is concentrated on multiples of 4. 0 is MISSING_CONSTANT (pixel of the projected frame outside the SAR swath). 255 is the largest representable count (high-look segments such as T00A reach it)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The archived BILQ product itself stores SAMPLE_TYPE = \"UNSIGNED INTEGER\", SAMPLE_BITS = 8, SCALING_FACTOR = 1.00000000, OFFSET = 0.00000000, MISSING_CONSTANT = \"0\" (asserted on every product). The recipe copies those stored bytes without any remap. This is a processing count with magnitude meaning, not a mask, flag or label raster."
+source_resources = ["bilqh_titan_every5th_zips"]
+source_format = "ZIP (single DEFLATE member) containing a PDS3 attached-label fixed-length IMAGE file (CO-SSA-RADAR-5-BIDR-V1.0, BILQH number-of-looks backplane)"
+source_field = "PDS3 IMAGE object: LINES x LINE_SAMPLES UNSIGNED INTEGER 8-bit number-of-looks raster"
+filtered_input_path = "filtered/nasa_pds_cassini_radar_bidr_number_of_looks_u8/ingest_stats.json"
+filtering = "Keep the 32 BILQH Titan products listed in sources.tsv (every 5th of the 159-product population); skip the LABEL_RECORDS*RECORD_BYTES attached label; keep every pixel of the IMAGE object."
+missing_value_policy = "0 (label MISSING_CONSTANT: pixels of the oblique-cylindrical frame outside the SAR swath) is preserved in place, never dropped, cropped or imputed. Several products are more than 80% fill (swaths are narrow strips inside a rectangular frame); this is source structure, not degeneracy. build.sh and verify.sh reject a product that is constant, entirely missing, or whose non-missing pixels are constant; verify.sh additionally requires at least 0.1% and 10,000 non-missing pixels and at least 2 distinct non-missing look counts per product. Label/geometry/checksum mismatches are fatal."
+conversion = "Inflate the ZIP member, parse the attached PDS3 label (RECORD_BYTES 896-8064 and LABEL_RECORDS 1-5 vary per product), seek to (^IMAGE-1)*RECORD_BYTES and copy LINES*LINE_SAMPLES bytes unchanged in line-major order (one line per record). uint8 needs no byte swapping. One sample per product; no cropping, tiling, resampling, or concatenation."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 image, line-major"
+sample_geometry = "map_projected_sar_swath_image_2d"
+sample_rank = 2
+sample_axes = ["line", "sample"]
+natural_record_kind = "cassini_radar_bidr_titan_sar_imaging_segment_number_of_looks_product"
+sample_count = 32
+total_size_bytes = 591347712
+output_path = "samples/nasa_pds_cassini_radar_bidr_number_of_looks_u8/cassini_radar_bidr_number_of_looks_u8/"

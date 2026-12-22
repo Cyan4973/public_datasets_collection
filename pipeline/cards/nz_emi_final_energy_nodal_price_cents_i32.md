@@ -1,0 +1,26 @@
+# NZ Electricity Authority EMI Wholesale Datasets (CC BY 4.0): Final Half-Hourly Nodal Energy Prices (FinalEnergyPrices DollarsPerMegawattHour, 2-decimal $/MWh, stored exactly as signed integer cents) at Every Grid Point of Connection, Published Row Order (trading date, then trading period, then the full set of ~240-280 nodes per period), One Monthly ByMonth File per Sample (quarterly months 1997-2026), Int32
+
+- Candidate id: `nz_emi_final_energy_nodal_price_cents_i32`
+- Width: int32
+- Quantity: Final locational-marginal (nodal) wholesale electricity price at each NZ grid point of connection per half-hour trading period, $/MWh with 2 decimals, held exactly as integer cents
+- Source: https://www.emi.ea.govt.nz/Wholesale/Datasets/DispatchAndPricing/FinalEnergyPrices
+- Resources: https://emidatasets.blob.core.windows.net/publicdata?restype=container&comp=list&prefix=Datasets/Wholesale/DispatchAndPricing/FinalEnergyPrices/ByMonth/, https://emidatasets.blob.core.windows.net/publicdata/Datasets/Wholesale/DispatchAndPricing/FinalEnergyPrices/ByMonth/201001_FinalEnergyPrices.csv, https://emidatasets.blob.core.windows.net/publicdata/Datasets/Wholesale/DispatchAndPricing/FinalEnergyPrices/ByMonth/199701_FinalEnergyPrices.csv
+- License: CC BY 4.0 (Electricity Authority site-wide copyright statement; same licence basis as the accepted nz_emi_metered_reactive_power_net_kvarh_i32 recipe)
+- License evidence: https://www.ea.govt.nz/copyright-disclaimer-transparency/
+- License quote: Unless indicated otherwise for specific items or collections of content ... this copyright material is licensed for re-use under the Creative Commons Attribution (CC-BY) 4.0 international licence.
+- Natural record: One published monthly CSV (ByMonth/YYYYMM_FinalEnergyPrices.csv) holding every node x trading period final price for that month
+- Estimated samples: 120
+- Estimated primary values: 43,000,000
+- Estimated download bytes: 1,200,000,000
+- Estimated primary bytes: 172,000,000
+- Decode path: curl the ByMonth CSVs (blob container listing gives names, Content-Length and Content-MD5 for pinning). Python csv (utf-8-sig) reads TradingDate,TradingPeriod,PointOfConnection,DollarsPerMegawattHour. Parse the price text as decimal and convert exactly to integer cents (all probed values carry exactly 2 decimals). Write little-endian int32 with struct, in published row order. Signed, to cover any negative prices.
+- Novelty kind: new_quantity
+- Measurement type: electricity_nodal_market_price
+- Instrument line: NZ Transpower/Electricity Authority final pricing run (SPD) nodal prices
+- Archive collection: NZ Electricity Authority EMI wholesale datasets (emidatasets blob)
+- Novelty evidence: novelty.py --url on the ByMonth prefix finds only a same-container match: nz_emi_metered_reactive_power_net_kvarh_i32 (Metered_data/Reactive_power, a different data object). No FinalEnergyPrices or nodal-price recipe or ledger entry exists. At 32 bits the corpus holds only offer and bid prices (elexon_bmrs_bod_ccgt_offer_price_pence_i32, omie_mibel_dayahead_offer_curve_price_centi_i32). The only cleared-price family is aemo_nem_dispatch_regional_rrp_f64, which is 64-bit and regional, not nodal. The structure here differs from all of these. Within each trading period about 250 nodes carry near-identical LP-dual prices, separated only by loss and constraint factors, so the stream is runs of near-equal values whose level steps every 250 values. Hydro-spill eras also produce long runs of 0.01-0.05 $/MWh (2025-12-21: 51% of values exactly 0.01).
+- Homogeneity: One quantity, one unit ($/MWh cents), one publisher and one market mechanism (the NZ final pricing run) throughout. The column name and 2-decimal format are identical in 1997, 2010 and 2024 ByMonth files. Use only the ByMonth series; do not mix in the daily 2025-2026 files, which duplicate those months. The node count drifts slowly as the grid changes. That is natural record content, not mixing.
+- Risks: Download of 10 MB text per month. All ~360 months would be about 3.6 GB, so a quarterly subset (Jan/Apr/Jul/Oct) is proposed to stay near 1.2 GB. Price spikes (scarcity, up to about $10k-20k/MWh) still fit int32 cents. Partial early-market months (1996) should be skipped or kept as-is. Strict v2 is not measured. The node-grouped run structure is very different from offer-price families, but the low-cents spill eras could look like other sparse low-value integer streams. It is the same blob container as an accepted recipe, but a different dataset, so it is not the same source file.
+- Probe evidence: Container listing (comp=list) returned 730 blobs under FinalEnergyPrices (ByMonth 1996-2026 plus 2025-2026 dailies, 3.73 GB total). A 1-byte range GET on ByMonth/201001 returned HTTP 206. 1.5 MB prefixes of 199701, 201001 and 202401 all have the header TradingDate,TradingPeriod,PointOfConnection,DollarsPerMegawattHour, rows ordered date -> period -> node, 100% 2-decimal values, ranges 0.00-71.18 (1997), 0.02-161.6 (2010) and 0.01-311.34 (2024), and 4k-17k distinct values per 54k rows. Monthly files are about 9.6-10.8 MB.
+
+Proposed by the autocollect scout on 2026-12-22 (transcript `.data/pipeline/logs/scout_32bit/scout.20261222_081554_661670.jsonl`).

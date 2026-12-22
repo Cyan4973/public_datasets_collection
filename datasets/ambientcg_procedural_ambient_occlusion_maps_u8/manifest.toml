@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "ambientcg_procedural_ambient_occlusion_maps_u8"
+name = "ambientCG Procedural Material Ambient-Occlusion Maps (2K, UInt8)"
+description = "Native 8-bit grayscale baked ambient-occlusion maps (2048x2048) of ambientCG procedural (Substance-style) PBR materials, one per slot of 8 consecutive PBRProcedural assets in assetId order, one complete map per sample."
+homepage = "https://ambientcg.com/list?type=Material"
+
+[license]
+name = "CC0 1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://docs.ambientcg.com/license/"
+citation = "Created using assets from ambientCG.com, licensed under the Creative Commons CC0 1.0 Universal License."
+notes = "docs.ambientcg.com/license (fetched 2026-12-22): 'All ambientCG assets are provided under the Creative Commons CC0 1.0 Universal License. This applies to the downloadable asset files and the material preview renders shown for each asset on the site.' Credit is optional."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ambientCG download links (ambientcg.com/get?file=...) which 302-redirect to the ambientCG Backblaze CDN (acg-download.struffelproductions.com). Anonymous public access."
+usage_notes = "Material-surface texture maps (tiles, bricks, paving, planks, fabric, ground, ...). No people, identities, or personal fields."
+
+[[origins]]
+id = "ambientcg"
+name = "ambientCG public material library"
+url = "https://ambientcg.com/"
+type = "website"
+notes = "Asset metadata from the public v2 API (https://ambientcg.com/api/v2/full_json?type=Material&sort=Alphabet&limit=1000&include=mapData,downloadData, offsets 0/1000/2000); downloads via the official get?file= links."
+
+[[resources]]
+id = "ambient_occlusion_members"
+origin = "ambientcg"
+url = "https://ambientcg.com/get?file=<asset_id>_2K-PNG.zip"
+type = "file"
+version = "asset table pinned 2026-12-22 (scripts/assets.tsv): 773 eligible assets with zip size, AO member local-header offset, data offset, size, CRC32 and IHDR"
+access = "Direct public download; HTTP byte-range GET of only the STORED <asset_id>_2K-PNG_AmbientOcclusion.png member (local file header + PNG bytes) of each needed zip. download.sh requires HTTP 206 with an exact Content-Range whose total equals the pinned zip size, checks the local header (signature, method 0 STORED, no data descriptor, member name, sizes), the member CRC32 against the pinned central-directory value, and the PNG IHDR (2048x2048, 8-bit, colour type 0, non-interlaced)."
+size_bytes = 200167237
+sha256 = ""
+local_path = "downloads/ambientcg_procedural_ambient_occlusion_maps_u8/"
+notes = "Realized 2026-12-22: 111 AmbientOcclusion PNG members, 200,167,237 bytes (97 chosen maps + 14 one-value-dominated maps fetched and skipped by the slot rule; 10 IHDR-ineligible slot candidates were never fetched). The download directory also holds 111 small <id>.screen.json sidecars used only by download.sh (21,660 bytes). Integrity is pinned by CRC32 + size per member (from each zip's central directory), not SHA-256, because the pin was made from metadata range requests only."
+
+[local_paths]
+downloads = "downloads/ambientcg_procedural_ambient_occlusion_maps_u8/"
+filtered = "filtered/ambientcg_procedural_ambient_occlusion_maps_u8/"
+index = "index/ambientcg_procedural_ambient_occlusion_maps_u8/"
+samples = "samples/ambientcg_procedural_ambient_occlusion_maps_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ambientcg_procedural_ambient_occlusion_maps_u8/samples.jsonl"
+summary = "Range-download the AmbientOcclusion PNG member of pinned ambientCG PBRProcedural 2K-PNG zips, strictly decode each 8-bit grayscale PNG with a pure-stdlib decoder, apply the one-value fill rule with a deterministic in-slot fallback, and emit one row-major uint8 sample per material."
+deterministic_notes = "Population: the 773 ambientCG Material assets of the v2 API on 2026-12-22 (2072 materials paged with sort=Alphabet) with creationMethod == 'PBRProcedural', 'ambient-occlusion' in maps, and a 2K-PNG zip (Ground095C/Ground096C list no downloads). The API ignores the method filter and creationMethodName is mislabelled, so filtering is client-side on creationMethod. 756 of the 773 AO members are 2048x2048 8-bit grayscale non-interlaced; 12 are palette PNGs (Leather016, Travertine001-004/007-013) and 5 are non-square (Bricks083 2048x1024, Footsteps003-006 512x2048); these are recorded as ineligible in the table. Decoding all 756 would produce 3.17 GB (> 1 GB cap). Selection: the 773 assets in assetId order form 97 slots of 8 (slot = index // 8; the last slot has 5); each slot contributes its first asset (lowest rank) whose IHDR is eligible and whose decoded map has mode share < 0.80 and >= 16 distinct values. download.sh fetches slot heads, decodes them, and fetches the next in-slot candidate only where needed; build.sh and verify.sh re-derive the same selection from local files and fail if a required candidate is missing. PNG chunk CRCs, IHDR, no PLTE/tRNS/sBIT, contiguous IDAT, complete zlib stream, exact scanline sizes and all five filter types are enforced; the decoder was cross-checked byte-identical against ffmpeg on three real members. verify.sh re-decodes every chosen source, compares bytes, recomputes statistics from the stored files, re-applies the fill rule, checks uniqueness, totals, the aggregate hash, the slot log, the manifest sample_count, and that the sample directory matches the index exactly."
+
+[[series]]
+id = "ambient_occlusion_u8"
+description = "Baked per-texel ambient-occlusion maps of procedurally generated (Substance-style) PBR materials."
+semantic_meaning = "Per texel, the baked ambient-occlusion term of the material's own height-field relief: the fraction of the hemisphere above the texel that is not blocked by surrounding relief, quantized to 0..255 (255 = fully unoccluded; darker values = grout, crevices, cavities)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Each source PNG natively stores one 8-bit grayscale sample per texel; decoding reverses only zlib and the PNG row filters. No rescaling, gamma, or channel conversion."
+source_resources = ["ambient_occlusion_members"]
+source_format = "PNG, bit depth 8, colour type 0 (grayscale), non-interlaced, 2048x2048, STORED member <asset_id>_2K-PNG_AmbientOcclusion.png inside <asset_id>_2K-PNG.zip"
+source_field = "Decoded grayscale sample plane of the AmbientOcclusion texture"
+filtered_input_path = "filtered/ambientcg_procedural_ambient_occlusion_maps_u8/ingest_stats.json"
+filtering = "One asset per slot of 8 consecutive PBRProcedural assets in assetId order (first eligible, non-dominated map in the slot). Maps whose pinned IHDR is not 2048x2048 8-bit grayscale, or whose most frequent value fills >= 80% of texels (or with < 16 distinct values), are skipped in favour of the next asset of the slot and listed in ingest_stats.json. All texels of each chosen map are kept. Colour, roughness, metalness, normal, displacement and opacity members, other resolutions, and non-procedural creation methods are not taken."
+missing_value_policy = "PNG maps have no missing texels. Any size/CRC mismatch, malformed PNG, unsupported layout, or a missing required source member is fatal in build.sh and verify.sh; one-value-dominated maps are excluded by the documented slot rule, never imputed or altered."
+conversion = "Inflate concatenated IDAT, reverse per-row PNG filters (None/Sub/Up/Average/Paeth, bpp 1), and write the 8-bit samples in row-major texel order; one file per material named <asset_id>_AmbientOcclusion_h2048_w2048_u8.bin."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 ambient-occlusion map"
+sample_geometry = "2d_ambient_occlusion_map"
+sample_rank = 2
+sample_axes = ["texture_y", "texture_x"]
+natural_record_kind = "material_ambient_occlusion_map"
+sample_count = 97
+total_size_bytes = 406847488
+output_path = "samples/ambientcg_procedural_ambient_occlusion_maps_u8/ambient_occlusion_u8/"

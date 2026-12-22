@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "nhc_slosh_mom_storm_surge_inundation_feet_u8"
+name = "NOAA NHC SLOSH Maximum-of-MEOWs storm-surge inundation (high-tide scenario), native uint8 1-foot depth-bin codes, 42 basin x hurricane-category rasters"
+description = "Native uint8 storm-surge inundation depth-bin codes (1 = 0-1 ft above ground ... 20 = 19-20 ft, 21 = more than 20 ft) from the NOAA National Hurricane Center Storm Surge Unit's SLOSH Maximum-of-MEOWs (MOM) inundation rasters, high-tide scenario, v3/v4 '_HIGH' releases, for 9 non-CONUS basins (Jamaica, Southern California, Guam, American Samoa, Little Cayman/Cayman Brac, Central Bahamas, Northwest Bahamas, Grand Cayman, Southeast Bahamas/Turks and Caicos) and every published hurricane category (1-5; Southern California publishes only 1-2). One sample per raster: every depth-bin cell in native row-major order, with nodata (255) and 'area not mapped' (100) cells dropped. Decoded from the producer's LZW-tiled GeoTIFFs with a pure-Python decoder; codes are written unchanged."
+homepage = "https://www.nhc.noaa.gov/nationalsurge/"
+
+[license]
+name = "US Government work, public domain (NOAA National Weather Service / National Hurricane Center)"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.weather.gov/disclaimer"
+citation = "NOAA/NWS National Hurricane Center, Storm Surge Unit. SLOSH MOM Inundation (HIGH Tide Scenario), Storm Surge Hazard Maps. https://www.nhc.noaa.gov/nationalsurge/"
+notes = "NWS disclaimer (https://www.weather.gov/disclaimer, fetched 2026-12-21): 'The information on National Weather Service (NWS) Web pages are in the public domain, unless specifically noted otherwise, and may be used without charge for any lawful purpose so long as you do not: 1) claim it is your own (e.g., by claiming copyright for NWS information ...), 2) use it in a manner that implies an endorsement or affiliation with NOAA/NWS, or 3) modify its content and then present it as official government material.' and 'The information on National Weather Service Web servers and Web sites is in the public domain, unless specifically annotated otherwise, and may be used freely by the public.' The per-raster FGDC metadata (.tif.xml, origin 'NHC Storm Surge Unit') useconst only adds a planning-use / as-is disclaimer ('should only be used as a tool for general education/awareness of the storm surge hazard at a city/community level ...'); no reuse restriction. The recipe output is a decoded subset and is not presented as official NOAA material."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NHC download directory https://www.nhc.noaa.gov/gis/hazardmaps/ (linked from the National Storm Surge Hazard Maps page). No mirrors."
+usage_notes = "Hydrodynamic model output on coastal grids; no personal data. Not for parcel-level risk use (producer disclaimer)."
+
+[[origins]]
+id = "nhc_hazardmaps"
+name = "NOAA NHC Storm Surge Hazard Maps GIS directory"
+url = "https://www.nhc.noaa.gov/gis/hazardmaps/"
+type = "website"
+notes = "Static zips per basin/release. Pinned by Content-Length and Last-Modified (HEAD, 2026-12-21), and per-member CRC32 read from each zip's central directory with tail range requests (scripts/discover_pins.sh)."
+
+[[resources]]
+id = "slosh_mom_zips"
+origin = "nhc_hazardmaps"
+url = "https://www.nhc.noaa.gov/gis/hazardmaps/"
+type = "archive"
+version = "v3 (Last-Modified 2022-06-24: Southern California, Guam, American Samoa) and v4 20250923 (Last-Modified 2025-09-25: Jamaica, Little Cayman/Cayman Brac, Central Bahamas, Northwest Bahamas, Grand Cayman, Southeast Bahamas/Turks and Caicos)"
+access = "Anonymous HTTPS GET of the 9 zips listed in sources.tsv (<base>/<zip_file>)."
+size_bytes = 233448312
+sha256 = ""
+local_path = "downloads/nhc_slosh_mom_storm_surge_inundation_feet_u8/"
+notes = "Per-zip size pinned in sources.tsv (SHA-256 also pinned for the six zips up to 28 MB). members.tsv pins the 126 members used (42 x .tif, .tif.aux.xml, .tif.vat.dbf) by uncompressed size and CRC32; download.sh rejects any zip that lacks a pinned member, has a size/CRC mismatch, or whose rasters/RAT do not match the expected layout and labels. Deliberately not fetched: Yucatan_SLOSH_MOM_Inundation_v3.zip (318,956,814 bytes, ~760 M depth cells, would exceed the 1 GB output cap on its own), US_SLOSH_MOM_Inundation_v4.zip (CONUS, 1.65 GB) and the 2018 '_HighTide' releases PR/USVI/Hawaii/Hispaniola (older 2018 processing generation ('_HighTide' members; the un-dated PR/USVI/Hawaii/Hispaniola zips are identical copies of the *_11_2018.zip files), no code 100, Hispaniola adds a Category 0 raster)."
+
+[local_paths]
+downloads = "downloads/nhc_slosh_mom_storm_surge_inundation_feet_u8/"
+filtered = "filtered/nhc_slosh_mom_storm_surge_inundation_feet_u8/"
+index = "index/nhc_slosh_mom_storm_surge_inundation_feet_u8/"
+samples = "samples/nhc_slosh_mom_storm_surge_inundation_feet_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nhc_slosh_mom_storm_surge_inundation_feet_u8/samples.jsonl"
+summary = "Download 9 pinned NHC SLOSH MOM zips, read each pinned *_CategoryN_MOM_Inundation_HIGH.tif member in memory, decode it (classic little-endian TIFF, uint8, LZW, predictor 1, 128x128 tiles) with a pure-Python decoder, clip edge-tile padding, walk the raster row-major and keep the cells whose code is a depth bin 1..21, cross-check per-code counts with the producer's .aux.xml histogram and .vat.dbf RAT, and write one raw uint8 sample per raster."
+deterministic_notes = "Fixed zip list (sources.tsv) and member pins (members.tsv); no live listing at download time. Samples are samples/<id>/slosh_mom_inundation_depth_ft_bin_u8/<basin_key>_cat<N>.bin in sources.tsv order then category order. The decoder self-test (synthetic LZW streams incl. KwKwK, 12-bit growth, table-full and explicit clears, truncation; synthetic tiled TIFF with edge padding, an all-nodata tile, 255/100 cells, stray 0 rejection; predictor 2 rejection; dBase VAT round trip) runs in download, build and verify. Build and verify require the decoded per-code counts (1..21 and the dropped 100) to equal the producer's .tif.aux.xml HistCounts and .tif.vat.dbf Count column exactly, every RAT label to be the expected 1-foot-bin text, and no codes other than 1..21/100/255 inside the image. Verify re-decodes every raster and requires byte equality, cross-checks up to 200 non-trivial tiles per raster with an independent bit-serial LZW decoder, and fails on < 10,000 cells, < 4 distinct codes or mode share >= 0.95 in any sample, duplicate samples, consecutive categories of a basin with histogram L1 < 0.05, median < 1,000 values, or totals differing from this manifest. Expected totals were taken from the producer histograms before download: 42 samples, 607,941,116 values (median 2,356,323 as the mean of the two middle samples; verify's v[n//2] is 2,489,799; min 24,822 Little Cayman Cat1; max 106,173,764 Grand Cayman Cat5)."
+
+[[series]]
+id = "slosh_mom_inundation_depth_ft_bin_u8"
+description = "SLOSH Maximum-of-MEOWs storm-surge inundation depth-bin code per mapped grid cell, high-tide scenario, one basin x one hurricane category raster per sample."
+semantic_meaning = "uint8 ordinal depth bin of simulated near-worst-case storm-surge inundation above ground level: code k (1..20) = (k-1) to k feet above ground, 21 = greater than 20 feet (labels from the producer's raster attribute table). Each raster is the cell-wise maximum over the SLOSH model's Maximum Envelopes of Water for thousands of hypothetical hurricanes of one Saffir-Simpson category (varying track, forward speed, size and landfall) at high tide, mapped to the basin's land grid. Cells are in native raster row-major order (rows north to south, columns west to east) with non-inundated/outside cells removed, so each sample is the sequence of inundated cells of one map."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The producer distributes these maps only as uint8 GeoTIFF bin codes with an ESRI RAT; the codes are written unchanged. The recipe undoes the lossless LZW compression and the 128x128 tiling, clips edge-tile padding, and drops the two non-depth codes (255 GDAL nodata, 100 'Area not mapped for inundation') so that the sample is purely the ordinal depth field. No remapping, rescaling or reordering."
+source_resources = ["slosh_mom_zips"]
+source_format = "GeoTIFF inside ZIP (little-endian classic TIFF, one IFD; uint8, 1 band, LZW compression 5, predictor 1, 128 x 128 tiles, GDAL_NODATA '255', geographic lat/lon grid (Grand Cayman v4: projected 1 m grid, UTM 17N per its .tfw) with ModelPixelScale/ModelTiepoint, ESRI .tif.vat.dbf raster attribute table and GDAL .tif.aux.xml histogram as sidecars)"
+source_field = "band 1 of <basin>_Category<N>_MOM_Inundation_HIGH.tif: storm surge inundation depth bin code (RAT field Value, label field data_range)"
+filtered_input_path = "filtered/nhc_slosh_mom_storm_surge_inundation_feet_u8/build_stats.json"
+filtering = "All '_HIGH' MOM rasters (every published category) of the 9 kept v3/v4 zips: Jamaica v4 (Cat 1-5), Southern California v3 (Cat 1-2, the only ones published), Guam v3, American Samoa v3, Little Cayman/Cayman Brac v4, Central Bahamas v4, Northwest Bahamas v4, Grand Cayman v4, Southeast Bahamas/Turks and Caicos v4 (Cat 1-5 each) = 42 rasters. Within each raster, only cells with code 1..21 are kept. Excluded basins/releases: see resources notes (Yucatan for the size cap, CONUS for size, 2018 '_HighTide' releases: older 2018 processing generation ('_HighTide' members; the un-dated PR/USVI/Hawaii/Hispaniola zips are identical copies of the *_11_2018.zip files), no code 100, Hispaniola adds a Category 0 raster)."
+missing_value_policy = "Code 255 (GDAL_NODATA: outside the SLOSH basin, open water, or not inundated) and code 100 (inside the basin but 'Area not mapped for inundation'; present only in the Jamaica v4 rasters, 379,184 cells each) are dropped, not remapped; their counts are recorded per sample in the index (100) and checked against the producer histogram. Any other code (including 0) inside the image is fatal. Edge-tile padding outside the image is clipped before filtering."
+conversion = "Read the member from the zip (size and CRC32 checked); parse the classic TIFF IFD with struct; require uint8, LZW, predictor 1, 128x128 tiles, nodata '255'; for each tile row, TIFF-LZW-decode each tile (MSB-first 9-12 bit codes, Clear 256, EOI 257, early change) to 16,384 bytes, skip tiles that decode to all 255, then for each image row concatenate the tiles' row segments (last tile column clipped to the image width), delete bytes 255 and 100 and append; write the result as raw uint8."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw uint8 sequence of inundated cells in raster row-major order"
+sample_geometry = "masked_raster_cells_row_major"
+sample_rank = 1
+sample_axes = ["inundated_cell_row_major"]
+natural_record_kind = "slosh_mom_inundation_raster_basin_category"
+sample_count = 42
+total_size_bytes = 607941116
+output_path = "samples/nhc_slosh_mom_storm_surge_inundation_feet_u8/slosh_mom_inundation_depth_ft_bin_u8/"

@@ -1,0 +1,84 @@
+manifest_version = 1
+dataset_id = "encode_lrrnaseq_sequel2_bam_cigar_op_word_u32"
+name = "ENCODE Long-Read RNA-seq (PacBio Sequel II, minimap2 2.15 splice + TranscriptClean 2.0.2 + TALON 5.0, GRCh38): Native BAM CIGAR Operation Words of Alignment Records in a Bounded 8 MiB Leading Prefix of One Labeled Alignments BAM per Experiment, UInt32"
+description = "The native uint32 CIGAR words (op_len<<4 | op; M/I/D/N/S, N = intron gaps up to several Mb) of every mapped alignment record on GRCh38 chr1-22/X/Y in the leading 8 MiB of compressed BGZF of one ENCODE Processing Pipeline long-read RNA-seq 'alignments' BAM per experiment, for the 84 released human experiments whose raw data are all PacBio Sequel II. Each BAM is TALON-labeled, TranscriptClean-corrected full-length cDNA reads aligned by minimap2 2.15 (-ax splice -uf --secondary=no -C5). One sample per BAM, words copied unchanged in native record order, little-endian uint32."
+homepage = "https://www.encodeproject.org/"
+
+[license]
+name = "ENCODE Data Use Policy for External Users (no restrictions)"
+spdx = "LicenseRef-ENCODE-Data-Use-Policy"
+url = "https://www.encodeproject.org/help/citing-encode/"
+citation = "ENCODE Project Consortium. Expanded encyclopaedias of DNA elements in the human and mouse genomes. Nature 583, 699-710 (2020); Li, Minimap2: pairwise alignment for nucleotide sequences, Bioinformatics 34, 3094-3100 (2018); Wyman & Mortazavi, TranscriptClean, Bioinformatics 35, 340-342 (2019). Cite the file accessions in sources.tsv."
+notes = "The citing-encode page states: 'External data users may freely download, analyze and publish results based on any ENCODE data without restrictions.' download.sh re-fetches the page JSON and fails if this sentence is absent. This is a policy statement, not a CC licence; the same policy backs the accepted encode_rnaseq_star_bam_template_length_i32, encode_hic_intrachrom_1mb_contact_counts_u32 and encode_atac_fold_change_signal_f32 recipes."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Released open-access ENCODE long-read RNA-seq alignments of cell lines, in vitro differentiated cells, primary cells and ENTEx/ENCODE4 donor tissues (all released by ENCODE for unrestricted use). Only the CIGAR words are emitted: no read names, sequences, qualities, positions, MD/NM or TALON tags. TranscriptClean corrects small indels and mismatches toward the reference, so the I/D words carry little residual genotype information. Raw prefix bytes (which do contain read sequences) stay under the gitignored .data/downloads/."
+usage_notes = "Single primary series. POS, FLAG, MAPQ, sequence and tags are deliberately not emitted. The packed word is the BAM-specification typed field and is not split into length and op-code streams."
+
+[[origins]]
+id = "encode_portal"
+name = "ENCODE Portal search API"
+url = "https://www.encodeproject.org/search/?type=File&file_format=bam&assay_title=long+read+RNA-seq&output_type=alignments&status=released&assembly=GRCh38&lab.title=ENCODE+Processing+Pipeline"
+type = "api"
+notes = "Used once by discover.sh (2026-12-22) to freeze sources.tsv: 172 pipeline alignments BAMs; platform taken from each experiment's raw-data files (separate raw-data File search, 908 objects); 127 BAMs in 84 pure-Sequel-II experiments; one BAM per experiment kept."
+
+[[origins]]
+id = "encode_public_s3"
+name = "ENCODE public S3 bucket (AWS Open Data)"
+url = "https://encode-public.s3.amazonaws.com/"
+type = "bucket"
+notes = "Anonymous HTTPS; each file's cloud_metadata.url (stable unsigned object URL, not the @@download pre-signed redirect). Range reads are served as HTTP 206 with Content-Range and the object ETag."
+
+[[resources]]
+id = "lrrnaseq_labeled_bam_prefixes"
+origin = "encode_public_s3"
+url = "https://encode-public.s3.amazonaws.com/"
+type = "file"
+version = "84 ENCFF accessions pinned in sources.tsv (file_size, md5sum, S3 ETag frozen 2026-12-22)"
+access = "Per file: bytes 0-8388607 (HTTP range). Every response must be HTTP 206 with Content-Range total equal to the pinned file_size and the pinned ETag; partial transfers resume with a range starting at the stored size."
+size_bytes = 704643072
+sha256 = ""
+local_path = "downloads/encode_lrrnaseq_sequel2_bam_cigar_op_word_u32/prefix/"
+notes = "84 x 8,388,608 bytes. Whole BAMs are 95-878 MB (29.6 GB for the 84) and are never fetched. The whole-file md5sum cannot validate a prefix; identity is Content-Range total plus S3 ETag, and every prefix is fully decoded (BGZF CRC32/ISIZE, BAM magic, @HD SO:coordinate, @PG minimap2 VN:2.15-r905, strict record checks) before it is accepted."
+
+[local_paths]
+downloads = "downloads/encode_lrrnaseq_sequel2_bam_cigar_op_word_u32/"
+filtered = "filtered/encode_lrrnaseq_sequel2_bam_cigar_op_word_u32/"
+index = "index/encode_lrrnaseq_sequel2_bam_cigar_op_word_u32/"
+samples = "samples/encode_lrrnaseq_sequel2_bam_cigar_op_word_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/encode_lrrnaseq_sequel2_bam_cigar_op_word_u32/samples.jsonl"
+summary = "Range-fetch the leading 8 MiB of 84 pinned ENCODE long-read RNA-seq (Sequel II) labeled alignments BAMs, inflate complete BGZF blocks, walk complete BAM records, and emit the CIGAR words of mapped records on chr1-22/X/Y as little-endian uint32, one sample per BAM."
+deterministic_notes = "Selection frozen in sources.tsv by discover.sh / scripts/select_files.py: alignments BAM, GRCh38, released, lab ENCODE Processing Pipeline, analysis step long-read-rna-seq-filtering-step-v-2-0 with exactly TranscriptClean 2.0.2 / TALON 5.0 / samtools 1.9 / R 3.3.2 (all 172 candidates share it, so no version outliers), submitted name *_labeled.bam; the experiment's raw-data files must all be 'Pacific Biosciences Sequel II' (Sequel I and ONT experiments dropped); one BAM per experiment = lowest biological replicate then lowest accession. Prefix = bytes 0-8388607. Decoding: complete BGZF blocks only (CRC32/ISIZE checked), trailing cut block dropped; BAM header and n_ref entries skipped; records walked until the first record cut by the prefix end (never partial). Record policy: keep FLAG without 0x4 whose reference is chr1-22/X/Y; secondary/supplementary kept if present (none observed); kSmN placeholder CIGARs replaced by their CG:B,I array (none observed). A BAM is excluded (logged) if it yields < 20,000 words or one word fills >= 80%. verify.sh re-derives every sample with an independent parser (gzip-member inflation, own header and record walker, BAI bin == reg2bin(CIGAR span) on every mapped record), compares bytes and sha256, and rejects samples with < 100 distinct words, < 0.1% words > 65535, N-op fraction < 5% or op code > 8, then checks floors, the 1 GB cap and the manifest totals."
+
+[[series]]
+id = "bam_cigar_op_word_u32"
+description = "Native BAM CIGAR operation words of every kept alignment record in the leading 8 MiB of one ENCODE long-read RNA-seq (PacBio Sequel II) labeled alignments BAM."
+semantic_meaning = "Each word is one CIGAR operation of a spliced full-length-cDNA alignment: op length in bp in the upper 28 bits, op code in the low 4 bits (0=M aligned, 1=I insertion, 2=D deletion, 3=N reference skip = intron, 4=S soft clip). Probe mix: M ~51%, N ~38-45%, S ~3-10%, I/D < 1.5%; median word ~2,400-2,800, 3-7% of words exceed 65,535 (introns > 4 kb), maximum several million (long introns). Isoforms of one gene repeat whole exon/intron word tuples in coordinate order."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "uint32 cigar[n_cigar_op] is the native typed field of each BAM alignment record (SAMv1 section 4.2), copied unchanged; length and op code are not split or remapped. Words routinely exceed 65,535, so uint32 is the native width, not a widening."
+source_resources = ["lrrnaseq_labeled_bam_prefixes"]
+source_format = "BAM (BGZF-compressed; coordinate-sorted per contig, contig chunks in file-specific order) written by the ENCODE long-read RNA-seq pipeline (minimap2 2.15-r905, TranscriptClean 2.0.2, TALON 5.0 label_reads)"
+source_field = "BAM alignment record cigar[n_cigar_op] (uint32 op_len<<4|op)"
+filtered_input_path = "filtered/encode_lrrnaseq_sequel2_bam_cigar_op_word_u32/ingest_stats.json"
+filtering = "Per BAM: every complete record of the 8 MiB prefix in file order; kept when FLAG lacks 0x4 and the reference is one of chr1-22, chrX, chrY. Dropped and counted: unmapped records (n_cigar_op = 0, contribute nothing), ERCC/SIRV spike-in contigs, chrM, chrEBV, *_random and chrUn_* contigs. Secondary/supplementary records would be kept in native order (none observed; minimap2 ran with --secondary=no)."
+missing_value_policy = "CIGAR words have no missing sentinel. Records cut by the prefix end and the trailing partial BGZF block are excluded, never emitted partially. Malformed blocks or records inside complete blocks are fatal. Nothing is imputed."
+conversion = "Inflate the complete BGZF blocks of the 8 MiB prefix (raw deflate, CRC32/ISIZE checked), check 'BAM\\1', skip l_text and the n_ref entries, walk records (block_size; l_read_name at byte 8; n_cigar_op <H at byte 12; cigar = n_cigar_op LE uint32 at 32+l_read_name), apply the record policy, and write the kept words as little-endian uint32 in record order. One file per BAM: <accession>.u32."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "1d_sequence"
+sample_rank = 1
+sample_axes = ["cigar_operation_in_record_order"]
+natural_record_kind = "encode_lrrnaseq_labeled_bam_bounded_8mib_prefix"
+sample_count = 84
+total_size_bytes = 195659664
+output_path = "samples/encode_lrrnaseq_sequel2_bam_cigar_op_word_u32/bam_cigar_op_word_u32/"

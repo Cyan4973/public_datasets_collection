@@ -1,0 +1,85 @@
+manifest_version = 1
+dataset_id = "ixi_guys_philips15t_tof_mra_i16"
+name = "IXI Guy's Hospital Philips 1.5T Time-of-Flight MR Angiography Volumes (Int16)"
+description = "Eighteen complete native-int16 3D time-of-flight MR angiography volumes (512x512x100, 0.46875x0.46875x0.8 mm) of eighteen distinct healthy adults scanned at Guy's Hospital on a Philips 1.5T system, from the CC BY-SA 3.0 IXI dataset."
+homepage = "https://brain-development.org/ixi-dataset/"
+
+[license]
+name = "Creative Commons Attribution-ShareAlike 3.0 Unported"
+spdx = "CC-BY-SA-3.0"
+url = "https://creativecommons.org/licenses/by-sa/3.0/legalcode"
+citation = "IXI Dataset, Information eXtraction from Images (EPSRC GR/S21533/02), Biomedical Image Analysis Group, Imperial College London, https://brain-development.org/ixi-dataset/"
+notes = "The IXI dataset page states: 'This data is made available under the Creative Commons CC BY-SA 3.0 license. If you use the IXI data please acknowledge the source of the IXI data, e.g. this website.' Attribution to IXI / brain-development.org is required; derivatives must be shared under the same license (share-alike). download.sh re-checks the statement and the legalcode link on every run."
+
+[safety]
+contains_sensitive_data = true
+contains_personal_data = false
+provenance_notes = "Official IXI distribution tar on the Imperial College BioMedIA host; deidentified MR images of healthy volunteers released publicly by the project."
+usage_notes = "Only the anonymised voxel arrays of 18 MRA volumes are kept. Demographic spreadsheets, T1/T2/PD/DTI images and any NIfTI header text are not used or emitted. The images are the project's own public, deidentified release; no subject identifiers beyond the IXI numeric ID in the member name are carried."
+
+[[origins]]
+id = "ixi"
+name = "IXI Dataset (Imperial College London, Biomedical Image Analysis Group)"
+url = "https://brain-development.org/ixi-dataset/"
+type = "data_portal"
+notes = "Dataset page with license statement and links to the per-modality tar archives."
+
+[[resources]]
+id = "ixi_dataset_page"
+origin = "ixi"
+url = "https://brain-development.org/ixi-dataset/"
+type = "file"
+access = "Public HTML page; downloader requires the CC BY-SA 3.0 statement, the by-sa/3.0 legalcode link and the IXI-MRA.tar link."
+local_path = "downloads/ixi_guys_philips15t_tof_mra_i16/ixi_dataset_page.html"
+
+[[resources]]
+id = "ixi_mra_tar_members"
+origin = "ixi"
+url = "https://biomedic.doc.ic.ac.uk/brain-development/downloads/IXI/IXI-MRA.tar"
+type = "archive"
+version = "Last-Modified 2014-10-07T17:39:30Z, ETag \"2e1c4e800-504d8ae7e6cfa\", 12,377,712,640 bytes"
+access = "Anonymous HTTPS with Accept-Ranges: bytes. Only the 18 pinned members (and their 512-byte tar headers) are fetched by HTTP range requests at offsets recorded in selection.tsv; the 12.4 GB tar is never downloaded."
+size_bytes = 266483107
+local_path = "downloads/ixi_guys_philips15t_tof_mra_i16/members/"
+notes = "570 members (316 Guys, 181 HH, 73 IOP). selection.tsv pins name, header/data offsets, size and mtime of each selected member; the ETag/length pin guarantees the offsets. Member sha256 values (from the first acquisition on 2026-12-22) are pinned in selection.tsv and enforced by download, build and verify."
+
+[local_paths]
+downloads = "downloads/ixi_guys_philips15t_tof_mra_i16/"
+filtered = "filtered/ixi_guys_philips15t_tof_mra_i16/"
+index = "index/ixi_guys_philips15t_tof_mra_i16/"
+samples = "samples/ixi_guys_philips15t_tof_mra_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ixi_guys_philips15t_tof_mra_i16/samples.jsonl"
+summary = "Range-fetch 18 evenly spaced eligible Guys TOF-MRA NIfTI members from IXI-MRA.tar, gunzip, assert one shared NIfTI geometry/representation, and emit each complete int16 voxel array unchanged as one little-endian sample."
+deterministic_notes = "discover.sh walked all 570 tar headers and probed the NIfTI header of all 316 Guys members. 85 are excluded: non-unit scl_slope (83 members, 4.3-9.1, Philips-rescaled exports, exactly sessions 0696-0788) or 0.488 mm in-plane spacing (6 members, 4 overlapping). Of the remaining 231 identical-geometry members (datatype 4, bitpix 16, dims 512x512x100, pixdim 0.46875/0.46875/0.8 mm, slope 1, intercept 0, vox_offset 352), 18 are taken at round(i*230/17) in name order. download.sh pins tar ETag and length, validates each tar header checksum/name/size, gzip CRC32/ISIZE, single-member gzip, NIfTI header and exact payload length. build and verify re-assert the header; verify re-inflates sources with a separate streaming path and compares sample SHA-256, index fields, ranges and manifest totals."
+
+[[series]]
+id = "ixi_guys_tof_mra_i16"
+description = "Complete stored int16 3D time-of-flight MR angiography volumes, one per subject."
+semantic_meaning = "Magnitude intensity codes of a 3D TOF MR angiography slab of the head: background-suppressed stationary tissue (mostly codes 0-10, Rician noise floor) with bright inflow-enhanced arteries (hundreds of codes). Single scanner (Guy's Hospital Philips 1.5T), single protocol, identity scaling."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Source NIfTI-1 files declare datatype 4 (signed int16), bitpix 16, little-endian, scl_slope 1, scl_inter 0. Stored codes are preserved exactly."
+source_resources = ["ixi_mra_tar_members"]
+source_format = "NIfTI-1 single-file (.nii.gz) inside POSIX tar"
+source_field = "3D MRA image voxel array (datatype 4 int16)"
+filtered_input_path = "filtered/ixi_guys_philips15t_tof_mra_i16/ingest_stats.json"
+filtering = "Guys members only; Hammersmith (Philips 3T) and IOP (GE 1.5T) are a different scanner regime and are excluded. Within Guys, only members with identity scaling and the 0.46875x0.46875x0.8 mm 512x512x100 geometry are eligible (231 of 316); 18 evenly spaced eligible subjects are kept."
+missing_value_policy = "The MRA volumes have no missing-value sentinel; code 0 is genuine background signal and is kept (about 27% of voxels). No voxel is dropped, masked or imputed. Negative codes, constant volumes or axial slices, zero fraction above 0.8, duplicate volumes, changed tar object, bad tar header, gzip CRC/length errors, NIfTI geometry/representation drift or wrong payload length are fatal."
+conversion = "gunzip the member, skip the 352-byte NIfTI-1 header (vox_offset 352), and write the 26,214,400 stored int16 codes unchanged in NIfTI order (i fastest, then j, then k axial slice). Source and output are both little-endian signed int16; no scaling, cropping, reorientation or resampling."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian signed-int16 3D volume"
+sample_rank = 3
+sample_shape = [512, 512, 100]
+sample_axes = ["i", "j", "k"]
+spatial_voxel_size_mm = [0.46875, 0.46875, 0.8]
+natural_record_kind = "complete_subject_tof_mra_nifti_volume"
+sample_count = 18
+total_size_bytes = 943718400
+output_path = "samples/ixi_guys_philips15t_tof_mra_i16/ixi_guys_tof_mra_i16/"

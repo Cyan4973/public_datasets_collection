@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "nasa_pds_msl_chemin_etr_raw_ccd_frame_u16"
+name = "MSL Curiosity CheMin Raw X-ray CCD Frames on Mars (ETR 'ChmnTransmitRaw', APID 162): Unprocessed 12-bit 582x600 Detector DN Readouts, 2 per Sol over 344 Sols (27-4926), Native Big-Endian UInt16 Stored Little-Endian"
+description = "688 raw CCD frames pinned from the NASA PDS data set MSL-M-CHEMIN-2-EDR-V1.0 (volume mslcmn_0xxx), product type CHEMIN_ETR: 2 evenly spaced X-ray-on analysis frames from each of the 344 sols that have one (sol 27-4926, 2012-2026). Each sample is the SCIENCE_DATA column of one TRANSMIT_RAW_TABLE row: the complete 582 x 600 readout of CheMin's e2v CCD-224 after a 10 s integration, as unprocessed 12-bit ADC digital numbers (cooled-CCD bias pedestal ~440-520 DN with noise, plus sparse single-photon X-ray events from Co-anode diffraction and sample fluorescence, hot pixels and cosmic rays, up to 4095), before any onboard energy windowing or photon counting. This is the detector input from which CheMin's FPGA derives the EDA photon-count maps and EEA energy histograms."
+homepage = "https://pds-geosciences.wustl.edu/missions/msl/chemin.htm"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal (NASA science data license for NASA-led mission data)"
+spdx = "CC0-1.0"
+url = "https://science.data.nasa.gov/about/license"
+citation = "Vaniman, D., Mars Science Laboratory Chemistry & Mineralogy EDR Data V1.0, MSL-M-CHEMIN-2-EDR-V1.0, NASA Planetary Data System, 2012 (PDS Geosciences Node, volume mslcmn_0xxx). Preserve mission, instrument, DATA_SET_ID and PRODUCT_IDs."
+notes = "science.data.nasa.gov/about/license (checked 2026-12-22): 'Unless the data file is marked with a restrictive notice or license, data that is provided from a NASA-led mission including observations, engineering, calibration, and auxiliary data are licensed as Creative Commons Zero. There are no restrictions on the usage of these data.' MSL is a NASA-led mission; the ETR labels and the volume carry no restrictive notice. Also consistent with the NASA SMD scientific information policy basis used by the accepted CheMin EDA (u8) and EEA (u32) recipes from the same volume."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official PDS3 archive volume mslcmn_0xxx of data set MSL-M-CHEMIN-2-EDR-V1.0 served anonymously over HTTPS by the PDS Geosciences Node (Washington University in St. Louis). No mirrors."
+usage_notes = "Raw detector frames of a robotic X-ray diffraction/fluorescence instrument on Mars. No people or personal data."
+
+[[origins]]
+id = "pds_geosciences_chemin_edr"
+name = "PDS Geosciences Node: MSL CheMin EDR volume mslcmn_0xxx"
+url = "https://pds-geosciences.wustl.edu/msl/msl-m-chemin-2-edr-v1/mslcmn_0xxx/"
+type = "data_portal"
+version = "index/index.tab of 2026-10-30 (17,937,660 bytes, MD5 d816fba2dd03a1bda0e483710b723cef, 26,535 rows, 2,741 CHEMIN_ETR) and volume MD5 manifest mslcmn_0xxx_261207.md5 (5,722,802 bytes, sha256 16a7b1021db20a2c088740518564ac377db51774006839a9fd1f030af41a9a98)"
+notes = "Anonymous HTTPS; byte-range requests are honoured (HTTP 206). The host returns an HTTP 200 HTML page for wrong names, so every fetched file is validated semantically. Only discover.sh reads index.tab, the MD5 manifest and the per-row headers; download.sh relies on the pins in sources.tsv."
+
+[[resources]]
+id = "chemin_etr_frames"
+origin = "pds_geosciences_chemin_edr"
+url = "https://pds-geosciences.wustl.edu/msl/msl-m-chemin-2-edr-v1/mslcmn_0xxx/data/"
+type = "pinned_pds3_table_row_selection"
+version = "688 TRANSMIT_RAW_TABLE rows (byte ranges of 377 CHEMIN_ETR .dat products) plus the 377 detached .lbl labels, pinned in sources.tsv (sha256 f842a77a3b40bcd32721c4e0b3af9f2804029d7c4ea76470ec1ca34991183964)"
+access = "Direct anonymous HTTPS: one byte-range GET per frame (bytes row*698716 .. row*698716+698715 of data/solNNNNN/cm[ab]_*etr*.dat) and one GET per label, 6 in parallel, retried."
+size_bytes = 483364368
+sha256 = "f842a77a3b40bcd32721c4e0b3af9f2804029d7c4ea76470ec1ca34991183964"
+local_path = "downloads/nasa_pds_msl_chemin_etr_raw_ccd_frame_u16/"
+notes = "size_bytes = 688 x 698,716-byte frame rows (480,716,608) + 377 labels (2,647,760). The sha256 identifies sources.tsv. Frame rows cannot be checked against the volume MD5s (those cover whole products), so each row is pinned by the SHA-256 of its 312-byte frame header + housekeeping block (which carries the per-frame acquisition TIME and RAW_FRAME_NUMBER) and by its trailing 4-byte SCI_FRAME_CHECKSUM word, both read in discovery with byte ranges; labels are pinned by size and volume-manifest MD5."
+
+[local_paths]
+downloads = "downloads/nasa_pds_msl_chemin_etr_raw_ccd_frame_u16/"
+filtered = "filtered/nasa_pds_msl_chemin_etr_raw_ccd_frame_u16/"
+index = "index/nasa_pds_msl_chemin_etr_raw_ccd_frame_u16/"
+samples = "samples/nasa_pds_msl_chemin_etr_raw_ccd_frame_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nasa_pds_msl_chemin_etr_raw_ccd_frame_u16/samples.jsonl"
+summary = "Fetch 688 pinned CheMin ETR frame rows by byte range plus their labels, validate label (MD5, PDS3 layout), row size, pinned header SHA-256 and checksum word, header words and housekeeping, slice SCIENCE_DATA (row bytes 312..698,711; the 12-byte frame header, 300-byte housekeeping and 4-byte checksum are never emitted) and write it as one little-endian uint16 [582, 600] sample per frame, without scaling, cropping or tiling."
+deterministic_notes = "Selection (discover.sh, scripts/etr.py): candidates = all 2,741 index.tab rows with PRODUCT_TYPE == CHEMIN_ETR (356 sols, sol 12-4926); all labels pass check_label (single TRANSMIT_RAW_TABLE, ROW_BYTES 698716, RECORD_BYTES = ROWS x 698716, ^STRUCTURE CHMN_EDR_TRANSMIT_RAW.FMT, APID 162 ChmnTransmitRaw, COMPLETE_CHECKSUM_PASS, MD5 = volume manifest); ROWS is 0 (201 products) to 20, 14,141 frames in total (9.88 GB, above the cap). The 312-byte header of every row was read by byte range. A frame is eligible when its header words are (698712, 0x4FA00001, 698700), its housekeeping PARAMETERS show the nominal raw mode ([26] CCD rows 582, [28] integration 10 s, [36]/[37] threshold 0/4095 = none; 9 frames fail, 8 of them with 0xFF00-filled housekeeping), and its housekeeping INSTRUMENT_STATUS has ANALYSIS_MODE (0x0100), XRAY_SOURCE_ENABLE_ASSERT (0x0080), XRAY_SOURCE_POWER_MODE (0x0040) and CRYO_COOLER_COOLING_MODE (0x0020) all set (bit layout of SCI_FRM_CONTROL_AND_STATUS bits 17-32, which INSTRUMENT_STATUS 'mimics' per CHMN_EDR_HOUSEKEEPING.FMT; 577 further frames fail, mostly frame 0 of an analysis or post-analysis frames with status 0x8161: piezo off and X-ray source not enabled). In global (sol, label SCLK, product, row) order, a frame whose housekeeping acquisition key (TIME BE uint32 at housekeeping bytes 192:196, RAW_FRAME_NUMBER BE uint16 at 218:220) was already seen is a re-downlink of a stored frame and is excluded (99 frames; e.g. sol 492 repeats sol 489, sol 1236 repeats sol 1229). That leaves 13,456 eligible frames on 344 sols (sols 12, 84, 301, 1332 and 1505 have none). Per sol, eligible frames sorted by (SCLK, row) are taken at positions floor((2j+1)n/4), j = 0..1 (every sol has >= 2), giving 688 frames. Build-time pixel policy (build and verify): a frame with a value above 4095 is fatal (misaligned decode); a frame is dropped and logged when its median exceeds 1000 DN (warm CCD; nominal 430-530), it has fewer than 100 distinct values, more than 1% of pixels at 4095, or its SCIENCE_DATA bytes equal an earlier kept frame. Output order = sources.tsv ordinal. verify.sh re-derives everything with its own label scanner, header offsets and struct decoding, byte-compares every sample, re-applies the policy and requires the same drop set, checks index fields and manifest totals, and rejects constant samples or a pull under 100 frames / 100 sols."
+
+[[series]]
+id = "chemin_etr_raw_ccd_dn_u16"
+description = "One raw CheMin CCD readout: 582 CCD lines x 600 samples of unprocessed 12-bit ADC digital numbers, row-major uint16. Probed frames: bias median 439-517 DN, 1st percentile 417-479, 99th percentile 475-850, maximum 3,680-4,095, 750-1,500 distinct codes; X-ray photon events and hot pixels are a few thousand to ~15,000 pixels above median + 50."
+semantic_meaning = "CCD pixel signal in raw ADC digital numbers (DN, 12-bit, 0..4095) after one 10 s integration of CheMin's cooled e2v CCD-224 during an X-ray analysis: electronic bias pedestal plus read noise, plus charge from individual X-ray photons (Co-K diffraction from the powdered sample, sample fluorescence), hot pixels and cosmic-ray hits. No unit conversion, bias subtraction or energy filtering has been applied. No fill value."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "CHMN_EDR_TRANSMIT_RAW.FMT declares SCIENCE_DATA as MSB_UNSIGNED_INTEGER, 349,200 items of 2 bytes; values are copied unchanged and only the byte order changes (big-endian to little-endian). All values fit in 12 bits (verified, else fatal)."
+source_resources = ["chemin_etr_frames"]
+source_format = "PDS3 TRANSMIT_RAW_TABLE (CheMin EDR CM[AB]_*ETR*.DAT, rows of 698,716 bytes per CHMN_EDR_TRANSMIT_RAW.FMT) with detached ODL label (.LBL)"
+source_field = "SCIENCE_DATA (START_BYTE 313, 349,200 x MSB_UNSIGNED_INTEGER 2 bytes = 582 CCD lines x 600 samples)"
+filtered_input_path = "filtered/nasa_pds_msl_chemin_etr_raw_ccd_frame_u16/build_summary.json"
+filtering = "Only CHEMIN_ETR products (APID 162 ChmnTransmitRaw); X-ray-on, nominal-mode, non-duplicate frames; 2 evenly spaced frames per sol (see processing.deterministic_notes). build_summary.json records per frame the sol, SCLK, sequence id, housekeeping TIME, RAW_FRAME_NUMBER, INSTRUMENT_STATUS, SAMPLE_WHEEL_POSITION, frames-per-major-frame and the 16 raw temperature words, plus pixel statistics, as auxiliary metadata (not emitted as series). Header, housekeeping and checksum bytes never enter the primary output."
+missing_value_policy = "The raw frame has no fill value; every pixel is emitted unchanged. A structurally different label or frame (size, pinned header hash, checksum word, header words, housekeeping key, a value above 4095) is fatal in download, build and verify. Frames failing the pixel policy (median > 1000 DN, < 100 distinct values, > 1% saturated at 4095) or duplicating an earlier kept SCIENCE_DATA payload are dropped and listed in build_summary.json; verify recomputes the same rules independently and requires the same drop set."
+conversion = "science = row[312:312 + 698400] decoded as 349,200 big-endian uint16 and written as little-endian uint16 in the same row-major order (line-major, 600 samples per line). One sample file per TRANSMIT_RAW_TABLE row (one CCD frame); no scaling, bias subtraction, cropping, binning, tiling or concatenation."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 row-major matrix [ccd_line, ccd_sample]"
+sample_geometry = "detector_image_2d"
+sample_rank = 2
+sample_axes = ["ccd_line", "ccd_sample"]
+natural_record_kind = "chemin_etr_raw_ccd_frame_row"
+sample_count = 688
+total_size_bytes = 480499200
+output_path = "samples/nasa_pds_msl_chemin_etr_raw_ccd_frame_u16/chemin_etr_raw_ccd_dn_u16/"

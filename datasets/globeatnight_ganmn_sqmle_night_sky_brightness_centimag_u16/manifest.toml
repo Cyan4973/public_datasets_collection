@@ -1,0 +1,96 @@
+manifest_version = 1
+dataset_id = "globeatnight_ganmn_sqmle_night_sky_brightness_centimag_u16"
+name = "Globe at Night Monitoring Network SQM-LE Zenith Night-Sky Brightness, 30 s Station-Months (UInt16 centi-mag/arcsec^2)"
+description = "Zenith night-sky surface brightness (light pollution / natural sky glow) from the networked Unihedron SQM-LE photometers of the Globe at Night Sky Brightness Monitoring Network (GaN-MN, NSF NOIRLab), from 10 official monthly CSV releases spread over 2022-2026 and over the seasons. Only the nsb column of 2-decimal, ~30 s cadence stations is kept, stored exactly as integer centi-mag/arcsec^2 in uint16 (0 = daylight/saturated reading as reported by the meter). One sample per station per monthly file."
+homepage = "https://globeatnight.org/gan-mn/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Globe at Night - Sky Brightness Monitoring Network (GaN-MN), NSF NOIRLab, https://globeatnight.org/gan-mn/ (monthly CSV releases GaN-MN_<Month>_<Year>.csv)."
+notes = "The Globe at Night Maps & Data page (https://globeatnight.org/maps-data/) states: 'Globe at Night data is made available under a Creative Commons Attribution 4.0 International License.' The GaN-MN page, listed under the same Maps & Data menu, states: 'About the GaN-MN Data: Globe at Night is hosting data taken by this network. It can be downloaded as a CSV file ...' and links the monthly CSVs. The CC BY statement is site/program level rather than printed next to the GaN-MN links; see README for the coverage argument. Attribution to Globe at Night / NSF NOIRLab and the GaN-MN station operators is required."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official monthly CSVs published by Globe at Night (NSF NOIRLab) on Google Drive and linked (via bit.ly) from https://globeatnight.org/gan-mn/; Drive file IDs, file names, byte counts and Last-Modified dates are pinned in months.tsv and SHA-256 values are recorded by download.sh."
+usage_notes = "Physical photometer readings from fixed monitoring stations identified only by short station codes; no personal information is emitted (station code and SQM-LE serial number are kept as index metadata only)."
+
+[[origins]]
+id = "globeatnight"
+name = "Globe at Night Sky Brightness Monitoring Network (GaN-MN), NSF NOIRLab"
+url = "https://globeatnight.org/gan-mn/"
+type = "website"
+notes = "Official page listing the monthly CSV releases 2022-2026 (bit.ly links to Google Drive files) and the CSV column definitions."
+
+[[origins]]
+id = "google_drive"
+name = "Google Drive public file download (drive.usercontent.google.com)"
+url = "https://drive.usercontent.google.com/download"
+type = "other"
+notes = "Anonymous public download endpoint with confirm=t; honours HTTP Range (206 + Content-Range verified while authoring)."
+
+[[resources]]
+id = "ganmn_monthly_csvs"
+origin = "google_drive"
+url = "https://drive.usercontent.google.com/download?id=<drive_id from months.tsv>&export=download&confirm=t"
+type = "file"
+version = "10 monthly releases: 2022-07, 2023-01, 2023-04, 2023-10, 2024-01, 2024-07, 2024-10, 2025-04, 2025-07, 2026-01 (Last-Modified pinned per file in months.tsv)"
+access = "Direct public download with curl -C - resume and stall detection into .part files. Each file must match its pinned byte count (Content-Range/Content-Length total and on-disk size), Content-Disposition file name, exact BOM-prefixed header line, CRLF-terminated last row and first/last received_utc inside its month; HTML (Drive quota / interstitial) responses are rejected with a clear error."
+size_bytes = 2120765074
+sha256 = ""
+local_path = "downloads/globeatnight_ganmn_sqmle_night_sky_brightness_centimag_u16/"
+notes = "Per-file SHA-256 recorded in downloads/<id>/download_manifest.tsv at download time and enforced by build.sh/verify.sh (and pinned in months.tsv once known). The 2014-2021 releases (Drive folders) and the other 2022-2026 months are not used."
+
+[[resources]]
+id = "license_page"
+origin = "globeatnight"
+url = "https://globeatnight.org/maps-data/"
+type = "other"
+version = "checked 2026-12-21"
+access = "Public web page (not downloaded by the recipe)."
+size_bytes = 0
+sha256 = ""
+local_path = ""
+notes = "Carries the CC BY 4.0 statement for Globe at Night data."
+
+[local_paths]
+downloads = "downloads/globeatnight_ganmn_sqmle_night_sky_brightness_centimag_u16/"
+filtered = "filtered/globeatnight_ganmn_sqmle_night_sky_brightness_centimag_u16/"
+index = "index/globeatnight_ganmn_sqmle_night_sky_brightness_centimag_u16/"
+samples = "samples/globeatnight_ganmn_sqmle_night_sky_brightness_centimag_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/globeatnight_ganmn_sqmle_night_sky_brightness_centimag_u16/samples.jsonl"
+summary = "Download 10 pinned GaN-MN monthly CSVs, group rows by station (device_code), sort by (received_utc, id), drop repeated ids, keep station-months that are pure 2-decimal, ~30 s cadence, >= 20,000 rows and < 80 % zeros, and write each as one little-endian uint16 array of nsb in centi-mag/arcsec^2."
+deterministic_notes = "Months pinned in months.tsv (Drive id, name, size, Last-Modified). build.sh runs a synthetic self-test, then parses each CSV with a byte splitter (exact digit arithmetic: centi = int(whole)*100 + fraction right-padded to 2 digits) and processes months in parallel; outputs are ordered by month then station code. Station-month selection (identical in verify): reject whole station-month if any nsb is empty/malformed/negative or has > 2 fraction digits (e.g. PAOF's 3-decimal firmware), fewer than 20,000 rows after id de-duplication, median timestamp step outside 25-35 s (drops 60 s, ~49 s, 300 s, 600 s and 900 s stations), zero fraction >= 0.80, max > 30.00 mag or < 50 distinct values. All decisions with reasons go to filtered/<id>/station_month_decisions.jsonl. verify.sh re-derives everything with csv.reader + Decimal + strptime, compares bytes, sha256 and per-sample statistics, rejects constant/mostly-zero/low-distinct series, and checks manifest totals. sample_count and total_size_bytes are filled from the realized build."
+
+[[series]]
+id = "ganmn_sqmle_nsb_centimag_u16"
+description = "Zenith night-sky brightness from one GaN-MN SQM-LE station over one monthly release, ~30 s cadence, integer centi-mag/arcsec^2."
+semantic_meaning = "Sky surface brightness at zenith measured by a Unihedron SQM-LE (networked Sky Quality Meter) in magnitudes per square arcsecond, times 100. Larger = darker sky: urban sites sit around 1500-1900, dark rural sites 2000-2200. During daylight or when the sensor saturates the meter reports exactly 0, so each night appears as a block of 1000-2200 values bracketed by twilight ramps and zero runs; clouds, moon phase and artificial lighting schedules modulate the night level. Values are in (received_utc, id) order."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source writes nsb as a decimal with at most 2 fraction digits (trailing zeros stripped: '13.4' = 13.40, '0' = 0.00), i.e. on an exact 0.01 mag/arcsec^2 lattice. centi = nsb * 100 is an exact, lossless integer rescaling computed from the digits (no float rounding); uint16 is the smallest native integer width holding the 0..~2300 range. Stations whose firmware writes 3 decimals are excluded rather than rounded."
+source_resources = ["ganmn_monthly_csvs"]
+source_format = "CSV"
+source_field = "nsb"
+filtered_input_path = "filtered/globeatnight_ganmn_sqmle_night_sky_brightness_centimag_u16/station_month_decisions.jsonl"
+filtering = "Only the nsb column; rows grouped by device_code within each monthly file. sensor_frequency, sensor_period_count, sensor_period_second and temperature are excluded (different quantities). Station-months are kept or dropped whole by the rules in deterministic_notes; no individual readings are removed except repeated ids."
+missing_value_policy = "No imputation, clamping or rounding. 0 is kept as the meter's own daylight/saturation reading (not a fill inserted by the recipe); a station-month that is >= 80 % zeros is dropped whole. Any empty, malformed, negative or > 2-decimal nsb value drops its whole station-month. Malformed rows (field count, timestamp, header, non-CRLF / truncated last line) are fatal. Timestamp gaps (> 45 s) are kept as-is and counted per sample in samples.jsonl (gap_count, max_step_s, nonpositive_steps); repeated ids are dropped (dup_ids_dropped) and rows outside the calendar month counted (out_of_month_rows)."
+conversion = "Read the CSV as bytes, split each CRLF line on ',', parse received_utc to epoch seconds, convert the nsb text 'W[.F[F]]' to W*100 + F padded to 2 digits, append to per-station arrays, sort by (epoch, id), drop repeated ids, and write the station-month as one raw little-endian uint16 array <tag>_<station>.u16."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array"
+sample_geometry = "time_series_30s"
+sample_rank = 1
+sample_axes = ["time_30s"]
+natural_record_kind = "ganmn_station_month_sqmle_readings"
+sample_count = 257
+total_size_bytes = 39525234
+output_path = "samples/globeatnight_ganmn_sqmle_night_sky_brightness_centimag_u16/ganmn_sqmle_nsb_centimag_u16/"

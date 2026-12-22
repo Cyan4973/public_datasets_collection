@@ -1,0 +1,108 @@
+manifest_version = 1
+dataset_id = "pdbredo_xray_final_model_atom_bfactor_centi_u16"
+name = "PDB-REDO Re-Refined X-ray Models: Per-Atom B_iso_or_equiv (centi-A^2) as UInt16, 1.8-2.8 A Isotropic-B Entries"
+description = "Per-atom isotropic/equivalent-isotropic atomic displacement parameter (B-factor, mmCIF _atom_site.B_iso_or_equiv, printed with exactly 2 decimals) from the PDB-REDO databank's automated Refmac re-refinement of PDB X-ray entries, emitted exactly as integer centi-A^2 (B x 100) in uint16, all non-hydrogen atom_site rows in file order, one sample per PDB-REDO entry. Entries are every 25th ID of a pinned RCSB population of X-ray entries with resolution 1.8-2.8 A and 3,000-60,000 deposited atoms, restricted to entries whose PDB-REDO B-factor model is individual isotropic (BREFTYPE = ISOT) and whose B_iso_or_equiv is the total B: TLS-refined entries are kept only if every polymer atom has an _atom_site_anisotrop row whose equivalent-isotropic B matches B_iso_or_equiv to 0.02 A^2 (older PDB-REDO cif files of TLS entries print the residual-only B and are excluded)."
+homepage = "https://pdb-redo.eu/"
+
+[license]
+name = "PDB-REDO databank usage policy (free of all copyright restrictions; attribution requested); parent PDB data CC0 1.0"
+spdx = "LicenseRef-PDB-REDO-databank-usage-policy"
+url = "https://pdb-redo.eu/license"
+citation = "R.P. Joosten, F. Long, G.N. Murshudov, A. Perrakis, 'The PDB_REDO server for macromolecular structure model optimization', IUCrJ 1 (2014) 213-220; R.P. Joosten et al., 'PDB_REDO: constructive validation, more than just looking for errors', Acta Cryst. D68 (2012) 484-496; wwPDB consortium, 'Protein Data Bank: the single global archive for 3D macromolecular structure data', Nucleic Acids Res. 47 (2019) D520-D528; plus the original depositors of each PDB entry."
+notes = "Usage Policy page (https://pdb-redo.eu/license, fetched 2026-12-22): 'Data files contained in the PDB-REDO databank (rsync://rsync.pdb-redo.eu; https://pdb-redo.eu/db) are free of all copyright restrictions and made fully and freely available for both non-commercial and commercial use. Users of the data should attribute PDB-REDO and the original authors of that structural data. ... Data files within the archive may be redistributed in original form without restriction. Redistribution of modified data files is allowed only if the parent data file is attributed. Where applicable, the usage policy of the parent PDB archive entries applies.' Parent wwPDB data are CC0 1.0. Attribute PDB-REDO, the PDB and the original authors; the parent entry ID of every sample is kept in the sample file name and index (pdb_id)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official PDB-REDO databank (NKI Amsterdam / Joosten and Perrakis groups), automated re-refinement of public wwPDB X-ray entries. The entry population comes from the official RCSB PDB Search API."
+usage_notes = "Only the per-atom B_iso_or_equiv values are emitted. Author names in the mmCIF metadata are not emitted."
+
+[[origins]]
+id = "pdbredo_databank"
+name = "PDB-REDO databank"
+url = "https://pdb-redo.eu/db"
+type = "data_portal"
+notes = "Per-entry files at https://pdb-redo.eu/db/<id>/<id>_final.cif and https://pdb-redo.eu/db/<id>/data.json. The server (libzeep) ignores Range headers, answers chunked without Content-Length, and serves no compressed variant; missing entries answer HTTP 404 with a small JSON error body."
+
+[[origins]]
+id = "rcsb_search"
+name = "RCSB PDB Search API v2"
+url = "https://search.rcsb.org/rcsbsearch/v2/query"
+type = "api"
+notes = "Used once (discover.sh, 2026-12-22) to fix the entry population; the result is pinned as population_ids.txt."
+
+[[resources]]
+id = "population_ids"
+origin = "rcsb_search"
+url = "https://search.rcsb.org/rcsbsearch/v2/query"
+type = "api_query_result"
+version = "2026-12-22"
+access = "POST rcsb_query.json (exptl.method = X-RAY DIFFRACTION AND rcsb_entry_info.resolution_combined in [1.8, 2.8] AND rcsb_entry_info.deposited_atom_count in [3000, 60000]; experimental entries; return_all_hits). Committed in the recipe as population_ids.txt."
+size_bytes = 409525
+sha256 = "e17739007e5351f8c443b6d87c0dba1771fcb77161d8b5a283a3aaf4471b20d3"
+local_path = "population_ids.txt (recipe directory)"
+notes = "81,905 lower-case 4-character PDB IDs, sorted ascending (extended-alphabet IDs such as 10ah sort first), one per line. download.sh uses this pinned list, never a live query."
+
+[[resources]]
+id = "pdbredo_data_json"
+origin = "pdbredo_databank"
+url = "https://pdb-redo.eu/db/{pdb_id}/data.json"
+type = "file"
+version = "PDB-REDO databank state at download time (per-entry PDB-REDO VERSION recorded in selection.tsv and the index)"
+access = "One anonymous GET per selected entry before the model file."
+size_bytes = 285000000
+sha256 = ""
+local_path = "downloads/pdbredo_xray_final_model_atom_bfactor_centi_u16/json/"
+notes = "size_bytes is an estimate (25-150 KB per entry; the rama-angles block scales with residue count). Used only as a gate: BREFTYPE must be ISOT (individual isotropic B; ANISOT, OVER and other B models are skipped and recorded); DOTLS, RESOLUTION and VERSION are recorded. Per-file sha256 values are recorded in selection.tsv."
+
+[[resources]]
+id = "pdbredo_final_cif"
+origin = "pdbredo_databank"
+url = "https://pdb-redo.eu/db/{pdb_id}/{pdb_id}_final.cif"
+type = "file"
+version = "PDB-REDO databank state at download time; per-file upstream sha256 and size recorded in selection.tsv"
+access = "One anonymous full-file GET per selected ISOT entry (population_ids.txt lines 1, 26, 51, ...: every 25th, 3,277 entries), paced, resumable per entry."
+size_bytes = 6000000000
+sha256 = ""
+local_path = "downloads/pdbredo_xray_final_model_atom_bfactor_centi_u16/cif/<pdb_id>_final.cif.gz"
+notes = "size_bytes is the estimated transfer (~205 bytes per atom for TLS entries, which carry an _atom_site_anisotrop loop; mean 8,752 deposited atoms over a 205-entry probe). After validation each file is stored gzip -n compressed (~4x smaller, ~1.5 GB locally); build and verify check the decompressed bytes against the recorded upstream sha256 and size. PDB-REDO re-runs entries over time, so the sha256 values are recorded at download time rather than pinned in advance. 404 = entry not in PDB-REDO (logged as skipped_404)."
+
+[local_paths]
+downloads = "downloads/pdbredo_xray_final_model_atom_bfactor_centi_u16/"
+filtered = "filtered/pdbredo_xray_final_model_atom_bfactor_centi_u16/"
+index = "index/pdbredo_xray_final_model_atom_bfactor_centi_u16/"
+samples = "samples/pdbredo_xray_final_model_atom_bfactor_centi_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/pdbredo_xray_final_model_atom_bfactor_centi_u16/samples.jsonl"
+summary = "For every 25th entry of a pinned RCSB population of 1.8-2.8 A X-ray entries, gate on PDB-REDO data.json BREFTYPE = ISOT, fetch the PDB-REDO final re-refined mmCIF model, drop TLS entries whose B_iso_or_equiv is not the total B (no or incomplete polymer _atom_site_anisotrop coverage, or Beq mismatch), and emit the _atom_site.B_iso_or_equiv of every non-hydrogen atom in file order as exact uint16 centi-A^2, one sample per entry."
+deterministic_notes = "Selection = population_ids.txt[0::25] (sha256-pinned, sorted). Fallback: STRIDE=50 bash download.sh; selection.tsv records the stride and build/verify accept only 25 or 50 (realized values must then be updated here). Why mmCIF and not <id>_final.pdb: for TLS-refined entries (most of the population) the PDB-format B column holds the RESIDUAL B only ('U VALUES : RESIDUAL ONLY'; e.g. 6lu7 atom 1: 16.50 in the .pdb vs 42.69 in the .cif), while the mmCIF B_iso_or_equiv is the full equivalent isotropic B = 8*pi^2*trace(U)/3 of the TLS+residual U (checked on 6lu7: the _atom_site_anisotrop U of atom 1 gives 42.69). Non-TLS entries carry the plain isotropic B in both. This holds only for cif files that carry a full _atom_site_anisotrop loop: in 430 older PDB-REDO cif files of TLS entries in this selection (data.json VERSION mostly 7.29-8.13, 18 at 8.2-8.22) the loop is missing (183) or does not cover every polymer atom (247), and B_iso_or_equiv there is the residual B (judge check: in 6h2n B is below the per-atom TLS contribution computed from the file's own T/L/S tensors for ~94% of polymer atoms; these files also hold the 2.00 A^2 floor pile-ups, e.g. 6h2n 30%, 8ryi 31%, 7th2 20%). The build therefore keeps a TLS entry only if (a) every kept group_PDB = ATOM row has an anisotrop row with the same id and (b) every matched row has |8*pi^2/3*(U11+U22+U33) - B_iso_or_equiv| <= 0.02 A^2; otherwise the entry is excluded (tls_b_not_total), never reconstructed. The _refine.details 'U VALUES' text is not used as the criterion ('RESIDUAL ONLY' also appears in genuine total-B files). With that rule the mmCIF keeps one quantity (total B in A^2) across all entries. The _atom_site loop is located by its header (column order varies); tokens are mmCIF whitespace tokens with quote handling; ';' text fields are skipped. sample_count and total_size_bytes are the realized values of the build and are set after the first build."
+
+[[series]]
+id = "atom_b_iso_or_equiv_centi_u16"
+description = "Per-atom total isotropic/equivalent-isotropic B-factor of one PDB-REDO re-refined X-ray model, in centi-A^2."
+semantic_meaning = "For each non-hydrogen atom_site row of the PDB-REDO final model (protein, nucleic acid, ligand, ion and water atoms, including every alternate-conformer row), in file order: the refined atomic displacement parameter B_iso_or_equiv in units of 0.01 A^2. For TLS-refined entries this is the equivalent isotropic B of the TLS+residual displacement tensor (only entries whose cif carries a matching anisotrop row for every polymer atom are kept); otherwise the refined individual isotropic B."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source prints B with exactly two decimals; B x 100 is the exact integer on the source's own 0.01 A^2 print lattice (conversion by removing the decimal point, no floating point), so the uint16 code is a lossless rendering of the source text, not a quantization."
+source_resources = ["population_ids", "pdbredo_data_json", "pdbredo_final_cif"]
+source_format = "PDBx/mmCIF text (PDB-REDO <id>_final.cif, Refmac re-refined model)"
+source_field = "_atom_site.B_iso_or_equiv"
+filtered_input_path = "filtered/pdbredo_xray_final_model_atom_bfactor_centi_u16/build_stats.json"
+filtering = "Entries: population[0::25]; skipped if data.json or final.cif is 404, or if PDB-REDO BREFTYPE != ISOT (keeps the individual-isotropic B regime; anisotropic high-resolution and overall/grouped-B low-resolution models are out). Atoms: rows with pdbx_PDB_model_num != 1 make the entry excluded_policy (none expected for X-ray). Rows with type_symbol H or D are dropped (riding hydrogens copy the parent atom's B; PDB-REDO final models normally contain none - 0 of 12,480 atoms in the probe entries). All other rows are kept in file order: alternate conformers, waters, ligands and zero-occupancy atoms are not filtered. Build-time TLS total-B rule (re-derived independently by verify): for ok entries with data.json DOTLS = True, require (a) an _atom_site_anisotrop row (matched by id) for 100% of kept group_PDB = ATOM rows (uncovered HETATM/water rows allowed) and (b) |8*pi^2/3*(U11+U22+U33) - B_iso_or_equiv| <= 0.02 A^2 for every matched kept atom; failures are excluded as tls_b_not_total (realized: 430 of 2,357 ok TLS entries; 183 without an anisotrop loop, 247 with partial polymer coverage, 0 with a Beq mismatch under full coverage). Non-TLS entries are unaffected. Then the degeneracy rule (re-derived by verify): an entry is dropped if its B values are constant or one value covers >= 50% of its atoms (in practice the Refmac 2.00 A^2 floor; realized: 5ech constant 2.00, 8sui 52%; 4ye9 and 3sju, previously dropped as degenerate, now fail the TLS rule first). Realized download (2026-12-22, stride 25): 3,277 selected; 2,900 ok; 133 skipped_404; 45 skipped_breftype; 199 excluded_policy; 0 invalid. 198 of the 199 policy exclusions are entries whose cif prints B with 3-4 decimals (PDB-REDO versions 8.15-8.21; these entries are not on the 2-decimal lattice, so they are excluded rather than rounded). This biases the sample away from recently re-refined entries (75 of the 199 are 9xxx IDs). The remaining exclusion is one 999.00 value. Final: 2,468 samples (541 non-TLS, 1,927 TLS with full anisotrop coverage)."
+missing_value_policy = "No missing values are allowed in kept rows. A B_iso_or_equiv token that is '?', '.', not of the form [0-9]{1,3}.[0-9]{2}, <= 0.00 or > 655.35 makes the whole entry excluded_policy at download time (recorded in selection.tsv with the reason, never patched or clipped). Malformed payloads (HTML/JSON error bodies, truncation, missing columns) are refetched up to 3 times, then recorded as invalid; download fails if more than 1% of the selection is invalid or more than 20% is 404."
+conversion = "gzip-decompress the stored cif, verify the upstream sha256, locate the _atom_site loop from its header, take the B_iso_or_equiv token of every kept row, convert int(text without '.') -> uint16 little-endian, one file per entry at samples/<id>/atom_b_iso_or_equiv_centi_u16/<pdb_id>.u16. Index min/max are computed from the stored uint16 values."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 little-endian array"
+sample_geometry = "macromolecular_model_atom_sequence_1d"
+sample_rank = 1
+sample_axes = ["atom_site_file_order"]
+natural_record_kind = "pdbredo_entry_final_model_atom_b_factors"
+sample_count = 2468
+total_size_bytes = 37988354
+output_path = "samples/pdbredo_xray_final_model_atom_bfactor_centi_u16/atom_b_iso_or_equiv_centi_u16/"

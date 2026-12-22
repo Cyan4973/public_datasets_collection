@@ -1,0 +1,117 @@
+manifest_version = 1
+dataset_id = "noaa_gdp_hourly_drifter_trajectory_lat_f32"
+name = "NOAA Global Drifter Program Hourly v2.01.1 GPS Drifter Trajectories (latitude, longitude) Float32"
+description = "Hourly latitude and longitude of GPS-tracked NOAA Global Drifter Program surface drifters, one complete trajectory per sample, as two separate homogeneous float32 series. The values are the GDP DAC's QC'd, interpolated hourly position estimates (Elipot et al. 2016 method; not raw GPS fixes). They are stored as <f8 in the zarr store but are exactly float32 for every drifter whose trajectory ended before 2020 (the scope here), and are narrowed losslessly, with the exactness asserted for every value."
+homepage = "https://www.aoml.noaa.gov/phod/gdp/hourly_data.php"
+
+[license]
+name = "NOAA open data (US Government work; NOAA Open Data Dissemination terms)"
+spdx = "LicenseRef-NOAA-NODD-Open-Data"
+url = "https://registry.opendata.aws/noaa-oar-hourly-gdp/"
+citation = "Elipot, Shane; Sykulski, Adam; Lumpkin, Rick; Centurioni, Luca; Pazos, Mayra (2022). Hourly location, current velocity, and temperature collected from Global Drifter Program drifters world-wide. [lat/lon of GPS drifters ending before 2020]. NOAA National Centers for Environmental Information. Dataset. https://doi.org/10.25921/x46c-3620. Elipot et al. (2016), J. Geophys. Res. Oceans 121, doi:10.1002/2016JC011716."
+notes = "AWS Open Data registry entry (awslabs/open-data-registry datasets/noaa-oar-hourly-gdp.yaml): 'NOAA data disseminated through NODD are open to the public and can be used as desired. ... NOAA requests attribution for the use or dissemination of unaltered NOAA data. However, it is not permissible to state or imply endorsement by or affiliation with NOAA. If you modify NOAA data, you may not state or imply that it is original, unaltered NOAA data.' Zarr global attribute: license = 'freely available', institution = 'NOAA Atlantic Oceanographic and Meteorological Laboratory'. NCEI ISO record for accession 0248584: useLimitation 'accessLevel: public'; the other constraints are a citation statement and liability disclaimers. Narrowing <f8 to float32 is exact, so the values are unaltered."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA NODD public S3 bucket (noaa-oar-hourly-gdp-pds, anonymous HTTPS); objects pinned by size and single-part MD5 ETag in resources.tsv."
+usage_notes = "Ocean-surface drifter positions (scientific instruments, no personal data). Cite the dataset DOI; do not imply NOAA endorsement."
+
+[[origins]]
+id = "noaa_nodd_gdp_hourly"
+name = "NOAA NODD on AWS: hourly GDP drifter dataset"
+url = "https://noaa-oar-hourly-gdp-pds.s3.amazonaws.com/index.html"
+type = "bucket"
+notes = "latest/gdp-v2.01.1.zarr (zarr v2, consolidated .zmetadata; date_created 2024-07-30T19:02:16, history 'version 2.01.1'). Coverage 1987-10-02 to 2022-10-31; 19,396 trajectories; 197,214,787 hourly observations as a contiguous ragged array (rowsize)."
+
+[[resources]]
+id = "gdp_zarr_metadata_and_traj_arrays"
+origin = "noaa_nodd_gdp_hourly"
+url = "https://noaa-oar-hourly-gdp-pds.s3.amazonaws.com/latest/gdp-v2.01.1.zarr/{.zmetadata,rowsize/0,location_type/0,id/0,end_date/0}"
+type = "file"
+version = "gdp-v2.01.1 (zarr date_created 2024-07-30)"
+access = "Public anonymous HTTPS GET."
+size_bytes = 209246
+sha256 = ""
+local_path = "downloads/noaa_gdp_hourly_drifter_trajectory_lat_f32/zarr/"
+notes = "Consolidated metadata plus the single chunk of each per-trajectory array (rowsize <i4, location_type |i1 with comments '0 (Argos), 1 (GPS)', id <i8, end_date <f4 seconds since 1970). Size and MD5 per object pinned in resources.tsv."
+
+[[resources]]
+id = "gdp_zarr_lat_lon_chunks"
+origin = "noaa_nodd_gdp_hourly"
+url = "https://noaa-oar-hourly-gdp-pds.s3.amazonaws.com/latest/gdp-v2.01.1.zarr/{lat,lon}/<chunk>"
+type = "shard"
+version = "gdp-v2.01.1 (zarr date_created 2024-07-30)"
+access = "Public anonymous HTTPS GET, resumable (curl -C -)."
+size_bytes = 681858678
+sha256 = ""
+local_path = "downloads/noaa_gdp_hourly_drifter_trajectory_lat_f32/zarr/"
+notes = "233 lat + 233 lon zarr chunks (indices 134..458, non-contiguous; each 385,186 x <f8, c-blosc v1 LZ4 clevel 5 byte-shuffle, 1.0-2.3 MB compressed): exactly the chunks overlapping a selected trajectory, so every kept trajectory is complete across chunk boundaries. Size and MD5 (S3 single-part ETag, no '-N' suffix) per object pinned in resources.tsv; validate_download.py re-derives the chunk set from the metadata and decodes every chunk."
+
+[local_paths]
+downloads = "downloads/noaa_gdp_hourly_drifter_trajectory_lat_f32/"
+filtered = "filtered/noaa_gdp_hourly_drifter_trajectory_lat_f32/"
+index = "index/noaa_gdp_hourly_drifter_trajectory_lat_f32/"
+samples = "samples/noaa_gdp_hourly_drifter_trajectory_lat_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/noaa_gdp_hourly_drifter_trajectory_lat_f32/samples.jsonl"
+summary = "Fetch the pinned zarr metadata, per-trajectory arrays and the lat/lon chunks covering the selected GPS drifters; decode c-blosc/LZ4 with a pure-stdlib decoder; split the ragged obs dimension by cumulative rowsize; narrow each selected trajectory's <f8 lat and lon exactly to float32; one sample per trajectory per series."
+deterministic_notes = "Selection (from metadata only, discover.py / selection.py): location_type == 1 (GPS, per the array's 'comments' attribute '0 (Argos), 1 (GPS)'; Argos drifters excluded), rowsize >= 1000 hourly points, end_date finite and < 2020-01-01T00:00:00Z. Result: 2,592 of 19,396 trajectories (12,408 Argos, 770 GPS < 1000 points, 706 GPS with NaN end_date, 2,920 GPS ending 2020+ excluded). Why end_date < 2020: in v2.01.1, trajectories ending 2020+ carry full float64 positions (they are a different precision regime and would not narrow), while earlier ones are float32-exact. Probe 2026-12-22: 71/71 sampled pre-2020 GPS drifters exact, 94/94 sampled 2020+ GPS drifters not exact. build.py records the same diagnostic over every 2020+ GPS drifter lying fully inside the pinned chunks. Every lat and lon value of a selected drifter must be finite and round-trip exactly through struct.pack('<f'); otherwise the whole drifter is dropped from both series and counted in filtered/<id>/build_stats.json (realized: 1 drop). Samples are named gdp_<traj_index>_<drifter_id>.bin, in source time order, identical file sets for lat and lon. Decoder: the LZ4/c-blosc core is copied from the accepted hf_grandtour_anymal_anydrive_joint_position_f32 gt_zarr.py; a synthetic self-test (split/non-split/stored/memcpy/leftover/out-of-order, typesize 1/4/8, malformed rejects) plus two real chunk header checks runs in build and verify. verify.py re-implements the selection, re-decodes every trajectory and requires byte-exact equality, checks the index, stored-float32 min/max, ranges, NaN-free, >= 100 distinct values, no duplicates, floors and the manifest counts. Realized build 2026-12-22: 2,592 selected, 1 dropped (traj 15058 / drifter 300234064824080, ends 2019-11-03, full float64 positions, so the end-date cut is a close but not exact proxy for the precision regime), 2,591 written; 21,499,342 values per series; trajectory length median 5,712 (min 1,005, max 46,895). 4 of 1,248 fully pinned 2020+ GPS drifters are float32-exact but stay excluded (selection is metadata-only). Strict v2 on the full output: OK (lat nearest LOLA spot radius fdist 0.200; lon nearest CogWear PPG fdist 0.325; no sibling clone)."
+
+[[series]]
+id = "lat"
+description = "Hourly latitude (degrees_north) along one GPS-tracked GDP surface drifter trajectory."
+semantic_meaning = "GDP DAC hourly interpolated latitude estimate of one SVP-type Lagrangian surface drifter (drogued or undrogued), positioned by GPS, over its whole quality-controlled trajectory (first to last good date), 1-hour step. The hourly product leaves gaps where the underlying fixes are too sparse, so rare multi-day time gaps exist inside a trajectory. Values continue after a gap without fill. About 0.05% of steps are not 1 h (probe of chunk 380). A few records span multi-year gaps: 239 of 2,591 drifters have at least one hourly |dlat| > 1 degree (max 44.4), and the four largest jumps sit on source time gaps of 12,574-24,836 h."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The GDP hourly zarr stores lat as <f8, but for every trajectory in scope each value is exactly a float32. The low 29 mantissa bits are zero: the DAC computed these positions in float32 before the store widened them. Narrowing is exact (asserted per value, re-checked by verify), so the payload is the source's own float32 values, not a remap."
+source_resources = ["gdp_zarr_metadata_and_traj_arrays", "gdp_zarr_lat_lon_chunks"]
+source_format = "zarr v2 1-D <f8 array (c-blosc v1 LZ4 byte-shuffle chunks of 385,186), contiguous ragged array indexed by rowsize"
+source_field = "lat (obs dimension; long_name Latitude, units degrees_north)"
+filtered_input_path = "filtered/noaa_gdp_hourly_drifter_trajectory_lat_f32/build_stats.json"
+filtering = "Trajectories with location_type == 1 (GPS), rowsize >= 1000 and end_date < 2020-01-01; complete trajectory (all rowsize values), never truncated. Argos-positioned drifters, short GPS trajectories, and 2020+ (full-float64-regime) trajectories are excluded."
+missing_value_policy = "zarr fill_value is NaN. Any NaN, inf, or non-float32-exact value in a selected trajectory's lat or lon drops the whole drifter from both series; the drops are counted in build_stats.json. No NaN is written and nothing is imputed. Time gaps inside a trajectory are source structure, not missing values, and are kept as published."
+conversion = "Blosc1/LZ4 decode -> unshuffle -> struct.unpack('<385186d') per chunk; slice [cumsum(rowsize)[i-1], cumsum(rowsize)[i]) across chunk boundaries; struct.pack('<Nf') little-endian float32 (exact). One file per trajectory."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 vector"
+sample_geometry = "per_drifter_hourly_trajectory"
+sample_rank = 1
+sample_axes = ["hourly_observation"]
+natural_record_kind = "gdp_drifter_trajectory_hourly_latitude"
+sample_count = 2591
+total_size_bytes = 85997368
+output_path = "samples/noaa_gdp_hourly_drifter_trajectory_lat_f32/lat/"
+
+[[series]]
+id = "lon"
+description = "Hourly longitude (degrees_east, -180..180) along one GPS-tracked GDP surface drifter trajectory."
+semantic_meaning = "GDP DAC hourly interpolated longitude estimate of the same drifter trajectories as the lat series, in -180..180 degrees_east (jumps of ~360 occur when a drifter crosses the antimeridian). It is a separate physical axis with its own range and statistics, not a sibling clone of lat: the author-phase Strict v2 probe on 71 drifters gave lat best_bf 2.61 and lon 3.13, and neither was flagged as a sibling clone or as redundant."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Stored as <f8 in the zarr; every value of every trajectory in scope is exactly float32 (asserted per value), narrowed losslessly."
+source_resources = ["gdp_zarr_metadata_and_traj_arrays", "gdp_zarr_lat_lon_chunks"]
+source_format = "zarr v2 1-D <f8 array (c-blosc v1 LZ4 byte-shuffle chunks of 385,186), contiguous ragged array indexed by rowsize"
+source_field = "lon (obs dimension; long_name Longitude, units degrees_east)"
+filtered_input_path = "filtered/noaa_gdp_hourly_drifter_trajectory_lat_f32/build_stats.json"
+filtering = "Same trajectories as the lat series (identical file names)."
+missing_value_policy = "Same as lat: a NaN, inf or non-float32-exact value in lat or lon drops the whole drifter from both series and is counted. No NaN is written."
+conversion = "Same as lat, applied to the lon array."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 vector"
+sample_geometry = "per_drifter_hourly_trajectory"
+sample_rank = 1
+sample_axes = ["hourly_observation"]
+natural_record_kind = "gdp_drifter_trajectory_hourly_longitude"
+sample_count = 2591
+total_size_bytes = 85997368
+output_path = "samples/noaa_gdp_hourly_drifter_trajectory_lat_f32/lon/"

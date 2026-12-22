@@ -1,0 +1,84 @@
+manifest_version = 1
+dataset_id = "noaa_mrms_conus_flash_crest_maxstreamflow_codes_u32"
+name = "NOAA MRMS FLASH CREST CONUS Maximum Streamflow Grids 2021-2025, GRIB2 Template 5.41 24-bit Codes as UInt32"
+description = "Nine complete CONUS 0.01 deg (7000 x 3500) NOAA MRMS FLASH_CREST_MAXSTREAMFLOW analysis fields (the 12:00:00 UTC issuance on nine selected days, 2021-2025, mixing major flash-flood events with low-flow days), decoded from the PNG-packed GRIB2 message (template 5.41, 24 bits) to the stored integer codes, widened to little-endian uint32, one field per sample."
+homepage = "https://registry.opendata.aws/noaa-mrms-pds/"
+
+[license]
+name = "NOAA open data (NODD), public, no restrictions; attribution requested"
+spdx = "LicenseRef-NOAA-NODD-Open-Data"
+url = "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/noaa-mrms-pds.yaml"
+citation = "NOAA National Severe Storms Laboratory / NCEP, Multi-Radar/Multi-Sensor System (MRMS), FLASH (Flooded Locations And Simulated Hydrographs) CREST maximum streamflow product, via the NOAA Open Data Dissemination program (s3://noaa-mrms-pds). Gourley et al. (2017), BAMS, doi:10.1175/BAMS-D-15-00247.1."
+notes = "AWS Open Data Registry entry noaa-mrms-pds.yaml, License field (re-read 2026-12-21): 'NOAA data disseminated through NODD are open to the public and can be used as desired. NOAA makes data openly available to ensure maximum use of our data, and to spur and encourage exploration and innovation throughout the industry. NOAA requests attribution for the use or dissemination of unaltered NOAA data. However, it is not permissible to state or imply endorsement by or affiliation with NOAA. If you modify NOAA data, you may not state or imply that it is original, unaltered NOAA data.' Same basis as the accepted noaa_mrms_conus_echotop18_codes_u16 and noaa_mrms_conus_precipflag_codes_u8 recipes."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA NODD bucket s3://noaa-mrms-pds (us-east-1), anonymous HTTPS; operational hydrologic-model output grid, no personal data."
+usage_notes = "Only 9 FLASH_CREST_MAXSTREAMFLOW_00.00 objects (one per selected day) are fetched; no other FLASH models (SAC-SMA, hydrophobic), FLASH quantities, MRMS products or times."
+
+[[origins]]
+id = "noaa_mrms_pds"
+name = "NOAA MRMS on AWS Open Data (NODD)"
+url = "https://noaa-mrms-pds.s3.amazonaws.com/"
+type = "bucket"
+notes = "Public bucket listing allowed (list-type=2). Layout CONUS/FLASH_CREST_MAXSTREAMFLOW_00.00/<yyyymmdd>/MRMS_FLASH_CREST_MAXSTREAMFLOW_00.00_<yyyymmdd>-<hhmmss>.grib2.gz, one object every 10 minutes (144/day), date prefixes continuous from 20201014 (2,261 day prefixes listed on 2026-12-21, no gaps)."
+
+[[origins]]
+id = "nssl_mrms_grib2_tables"
+name = "NSSL MRMS GRIB2 user table v12.2"
+url = "https://raw.githubusercontent.com/NOAA-National-Severe-Storms-Laboratory/mrms-support/main/GRIB2_TABLES/UserTable_MRMS_v12.2.csv"
+type = "repository"
+notes = "Documentation only (not downloaded by the recipe): row '209,12,1,FLASH_CREST_MAXSTREAMFLOW,10-min,m^3/s,-9999,n/a,-9999,FLASH QPE-CREST Streamflow'."
+
+[[resources]]
+id = "flash_crest_maxstreamflow_objects"
+origin = "noaa_mrms_pds"
+url = "https://noaa-mrms-pds.s3.amazonaws.com/CONUS/FLASH_CREST_MAXSTREAMFLOW_00.00/<yyyymmdd>/MRMS_FLASH_CREST_MAXSTREAMFLOW_00.00_<yyyymmdd>-120000.grib2.gz"
+type = "file"
+version = "MRMS v12 operational FLASH, 2021-2025; 9 objects pinned in scripts/plan.tsv (key, size, MD5 = single-part S3 ETag), resolved 2026-12-21 by discover.sh as the first object at or after 12:00:00 UTC on each selected day (all realized at exactly 12:00:00)"
+access = "Anonymous HTTPS GET with curl -fL -C - (resumable, stall-based abort). Each object must match its pinned size and MD5, pass gzip -t, and fully decode with the pinned GRIB2 layout and product semantics."
+size_bytes = 42146969
+sha256 = ""
+local_path = "downloads/noaa_mrms_conus_flash_crest_maxstreamflow_codes_u32/objects/"
+notes = "Objects range from 4,139,505 bytes (2025-01-21) to 4,971,119 bytes (2022-07-28). Per-object MD5 is pinned in scripts/plan.tsv; download.sh writes the per-object SHA-256 to objects/SHA256SUMS, and the index records both the source SHA-256 and the decoded-sample SHA-256."
+
+[local_paths]
+downloads = "downloads/noaa_mrms_conus_flash_crest_maxstreamflow_codes_u32/"
+filtered = "filtered/noaa_mrms_conus_flash_crest_maxstreamflow_codes_u32/"
+index = "index/noaa_mrms_conus_flash_crest_maxstreamflow_codes_u32/"
+samples = "samples/noaa_mrms_conus_flash_crest_maxstreamflow_codes_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/noaa_mrms_conus_flash_crest_maxstreamflow_codes_u32/samples.jsonl"
+summary = "Fetch 9 pinned FLASH_CREST_MAXSTREAMFLOW GRIB2 objects, gunzip, walk GRIB2 sections with a pure-stdlib reader, inflate the section 7 PNG (8-bit RGB = 24-bit codes), undo PNG scanline filters 0-4 with bpp 3, read each pixel as a big-endian 24-bit unsigned code, and emit the 24,500,000 codes as little-endian uint32, one sample per field."
+deterministic_notes = "Days fixed in discover.sh/scripts/plan.tsv: 20210902, 20220728, 20221020, 20230109, 20240615, 20240927, 20250121, 20250406, 20250704; for each, the first object with timestamp >= 12:00:00 UTC (realized exactly 12:00:00). Every message must have discipline 209, edition 2, centre 161, master table 255, local table 1, grid template 3.0 with 24,500,000 points, Ni 7000, Nj 3500, 0.01 deg increments, corners La1 54.995 Lo1 230.005 La2 20.005 Lo2 299.995 (+-1e-5 deg; the encoder writes e.g. Lo1 230.005004), scan mode 0, product template 4.0 category 12 number 1 (FLASH_CREST_MAXSTREAMFLOW), data template 5.41 with npts 24,500,000, R = -999900.0, E = 0, D = 2, 24 bits, bitmap indicator 255, and a single PNG with IHDR 7000x3500, bit depth 8, colour type 2 (RGB), no interlace; reference time must equal the key timestamp. Any deviation (e.g. a switch to the 32-bit RGBA packing seen on the sibling FLASH_HP product) is fatal in download, build and verify, so regimes are never mixed. PNG chunk CRCs, zlib adler32 and the gzip CRC are all checked. verify.sh re-derives each sample with an independent section walker and naive per-byte PNG unfilter and requires byte equality; it rejects fields with < 2,000 distinct codes, < 1,000,000 flowing cells, any code in (0, 999900) (negative flow), a fill fraction outside [0.55, 0.72], a single code >= 80% of a field, a maximum code < 2^20 or saturating 2^24-1, duplicate samples, fill masks agreeing < 99.5% between fields, a key not at 12:00:00 UTC, and manifest/realized mismatches."
+
+[[series]]
+id = "flash_crest_maxstreamflow_codes_u32"
+description = "GRIB2 template 5.41 24-bit codes of the MRMS FLASH CREST CONUS maximum-streamflow grid, one complete 7000 x 3500 field per selected day (12:00 UTC issuance), widened to uint32."
+semantic_meaning = "Unsigned integer code X per 0.01 deg (~1 km) grid point of the MRMS FLASH_CREST_MAXSTREAMFLOW product: the maximum surface-water flow simulated by the CREST distributed hydrologic model (EF5 framework, forced by MRMS radar-only QPE) at that grid cell during the model run from 30 minutes before to 12 hours after the issuance time (NWS WDTD product guide). Physical value = (R + X * 2^E) / 10^D = (X - 999900) / 100 m^3/s. X = 0 (physical -9999, the table's missing/no-coverage value) marks cells outside the FLASH model domain (oceans, Gulf, Canada, Mexico), a static footprint of 64.02% of the grid (exactly 15,684,594 cells in all 9 built fields); X = 999900 is 0.00 m^3/s (in-domain cells with no simulated flow, 21.8-23.3%). Flowing cells (12.7-14.2%, 3.11-3.48 million per field) take codes >= 999910 on a 10-code (0.1 m^3/s) lattice with a river-network heavy tail (field maxima from 1,949,220 = 9,493 m^3/s on 2022-10-20 to 10,850,830 = 98,509 m^3/s on 2025-04-06, the latter uncalibrated model output above any observed discharge), so codes use all 24 packed bits; 12,097-21,412 distinct codes per field. No codes occur in (0, 999900)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The codes are the exact integers stored by NOAA in the disseminated GRIB2 message (data representation template 5.41: the field is scaled to integers with fixed R, E, D and losslessly packed as a 24-bit 8-bit-per-channel RGB PNG). Decoding the PNG recovers them exactly; the only change is container width/byte order (3-byte big-endian pixel to 4-byte little-endian uint32, the narrowest standard width holding 24 bits). Not converted to m^3/s or floats and not requantized. R, E, D, nbits are identical for every message (asserted), so all samples share one code lattice."
+source_resources = ["flash_crest_maxstreamflow_objects"]
+source_format = "WMO GRIB edition 2 message, data template 5.41 (PNG, 24-bit RGB), gzip-compressed object (NOAA MRMS FLASH)"
+source_field = "Section 7 data values (PNG-decoded 24-bit RGB pixel codes) of MRMS FLASH_CREST_MAXSTREAMFLOW (discipline 209, category 12, number 1, m^3/s), CONUS 0.01 deg grid"
+filtered_input_path = "filtered/noaa_mrms_conus_flash_crest_maxstreamflow_codes_u32/field_stats.tsv"
+filtering = "Only the FLASH_CREST_MAXSTREAMFLOW_00.00 product (CREST model); one object per selected day, the 12:00:00 UTC issuance, on 9 pinned days chosen to mix major flood regimes (Ida remnants 2021-09-02, eastern Kentucky 2022-07-28, California atmospheric river 2023-01-09, Helene 2024-09-27, Ohio/Mississippi Valley 2025-04-06, Texas Hill Country 2025-07-04) with low-flow and routine days (2022-10-20 drought, 2024-06-15 summer, 2025-01-21 arctic outbreak). Excluded: FLASH_SAC/FLASH_HP maximum streamflow (same quantity from other models, clone siblings), MAXUNITSTREAMFLOW, MAXSOILSAT, QPE ARI/FFG ratios, and all other MRMS products and times."
+missing_value_policy = "The GRIB2 message has no bitmap (indicator 255); every grid point carries a code. The outside-domain fill (code 0 = -9999) and the zero-flow state (code 999900 = 0 m^3/s) are preserved as stored, not dropped or remapped. A missing or invalid object, or any deviation from the pinned packing/layout or code semantics, is fatal; nothing is imputed."
+conversion = "gzip-decompress; walk GRIB2 sections 0-8 and assert the pinned layout; take the section 7 PNG, verify chunk CRCs, concatenate IDAT, zlib-inflate, undo PNG filters 0-4 per scanline (bpp 3), read each 3-byte pixel as a big-endian unsigned 24-bit code X = R*65536 + G*256 + B in GRIB scan order (rows north to south from 54.995N, columns eastward from 129.995W), write X as little-endian uint32 (high byte 0), one raw file per field named <yyyymmdd-hhmmss>.bin."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array, row-major 3500 x 7000"
+sample_geometry = "conus_regular_latlon_grid_2d"
+sample_rank = 2
+sample_axes = ["latitude_north_to_south", "longitude_eastward"]
+natural_record_kind = "grib2_message_conus_flash_crest_max_streamflow_field_one_issuance"
+sample_count = 9
+total_size_bytes = 882000000
+output_path = "samples/noaa_mrms_conus_flash_crest_maxstreamflow_codes_u32/flash_crest_maxstreamflow_codes_u32/"

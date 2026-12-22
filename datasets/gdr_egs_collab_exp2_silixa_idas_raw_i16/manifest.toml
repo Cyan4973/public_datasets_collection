@@ -1,0 +1,84 @@
+manifest_version = 1
+dataset_id = "gdr_egs_collab_exp2_silixa_idas_raw_i16"
+name = "EGS Collab Experiment 2 Silixa iDAS Raw Distributed Acoustic Sensing Records (int16)"
+description = "Native signed 16-bit Silixa iDAS 'Differential' acoustic output from the EGS Collab Experiment 2 borehole fibre loop at SURF (960 channels at 1 m spacing, 10 m gauge, 500 Hz), one complete 30 s TDMS acquisition file per sample, 30 files spanning 2022-03-21 to 2022-09-06."
+homepage = "https://gdr.openei.org/submissions/1606"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Rodriguez Tribaldos, V., & Hopp, C. (2024). EGS Collab Experiment 2: Distributed Fiber Optic Acoustic Data (DAS). [Data set]. Geothermal Data Repository. Lawrence Berkeley National Laboratory. https://gdr.openei.org/submissions/1606"
+notes = "GDR submission 1606 is marked 'Publicly accessible' and its License badge links to https://creativecommons.org/licenses/by/4.0/; the GDR site footer states content is available under CC BY 4.0 unless otherwise noted. The submission points to s3://gdr-data-lake/egs_collab/experiment_2/DAS/ (anonymous --no-sign-request access). Attribute the authors and the DOE Geothermal Data Repository."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official DOE Geothermal Data Repository data lake objects (AWS Open Data program bucket gdr-data-lake), fetched anonymously over HTTPS; no mirrors."
+usage_notes = "Fibre-optic strain-rate-proportional acoustic measurements in an underground geothermal testbed; no people, locations of individuals or personal data."
+
+[[origins]]
+id = "gdr_data_lake"
+name = "DOE Geothermal Data Repository data lake (AWS Open Data)"
+url = "https://registry.opendata.aws/gdr-data-lake/"
+type = "bucket"
+notes = "Bucket gdr-data-lake, prefix egs_collab/experiment_2/DAS/iDAS/, public anonymous ListObjectsV2 and GET."
+
+[[origins]]
+id = "gdr_submission_1606"
+name = "GDR submission 1606: EGS Collab Experiment 2 Distributed Fiber Optic Acoustic Data (DAS)"
+url = "https://gdr.openei.org/submissions/1606"
+type = "data_portal"
+notes = "Landing page with description, authors, citation and CC BY 4.0 license badge."
+
+[[resources]]
+id = "idas_tdms_selection"
+origin = "gdr_data_lake"
+url = "https://gdr-data-lake.s3.amazonaws.com/egs_collab/experiment_2/DAS/iDAS/"
+type = "file"
+version = "30 objects listed 2026-12-21 (LastModified 2024-04-25/26), pinned in sources.tsv"
+access = "Direct anonymous HTTPS GET of the 30 exact keys in sources.tsv; each validated for size 28,853,248 bytes and its S3 multipart ETag (4 parts of 8 MiB), then TDMS-parsed; SHA-256 recorded in downloads/gdr_egs_collab_exp2_silixa_idas_raw_i16/download_manifest.tsv."
+size_bytes = 865597440
+sha256 = ""
+local_path = "downloads/gdr_egs_collab_exp2_silixa_idas_raw_i16/tdms/"
+notes = "Selection rule documented in discover.sh: 30 evenly spaced dates 2022-03-21..2022-09-07 alternating 06:00 and 18:00 UTC, first complete file at or after the target. Terra15, Optasense and iDAS/preConfigMarch19/ are excluded."
+
+[local_paths]
+downloads = "downloads/gdr_egs_collab_exp2_silixa_idas_raw_i16/"
+filtered = "filtered/gdr_egs_collab_exp2_silixa_idas_raw_i16/"
+index = "index/gdr_egs_collab_exp2_silixa_idas_raw_i16/"
+samples = "samples/gdr_egs_collab_exp2_silixa_idas_raw_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/gdr_egs_collab_exp2_silixa_idas_raw_i16/samples.jsonl"
+summary = "Download 30 pinned iDAS TDMS files, parse every TDMS segment with a pure-stdlib reader, enforce one acquisition configuration, and write each file's int16 raw-data region unchanged as one little-endian sample in native time-major channel-interleaved order."
+deterministic_notes = "sources.tsv pins keys, sizes and S3 ETags; download_manifest.tsv records SHA-256. Every file must have 962 objects (root, group, channels /'Measurement'/'0'..'959' in order), all channels I16 (type 2) dim 1 with identical raw index, interleaved little-endian raw data, a whole number of 960-channel rows totalling 15,000 time steps, and root properties SamplingFrequency[Hz]=500, MeasureLength[m]=960, GaugeLength=10, SpatialResolution[m]=1, Acoustic Output=Differential, Unit Calibration (nm)=116, Norm Offset=-7500, Receiver Gain=73;73;73, Time Decimation=20, Start Distance (m)=-215.6304, iDASVersion=2.6.1.4. The value count comes from segment raw sizes, never from whole 546-value chunks (the last chunk is partial). Files whose lead-in carries the TDMS incomplete-segment marker (next-segment offset all ones, the 2022-05-17/18 acquisition epoch) are read to EOF per the TDMS spec and must still hold exactly 15,000 rows. verify.sh re-parses each source, checks sample bytes equal the raw region, recomputes min/max/distinct/top-value/per-channel statistics, and rejects constant, low-cardinality (<1000 distinct), single-value-dominated (>=50%) or mostly constant-channel samples and duplicate samples."
+
+[[series]]
+id = "idas_differential_i16"
+description = "Silixa iDAS native int16 'Differential' acoustic output, 960 fibre channels x 15,000 time steps per 30 s file."
+semantic_meaning = "Interrogator output codes proportional to optical phase rate (strain rate) averaged over a 10 m gauge at 1 m channel spacing along the EGS Collab Experiment 2 fibre (lead-in cable plus the loop grouted in four monitoring boreholes), sampled at 500 Hz. Physical scaling is undocumented upstream (formal report in progress); root properties Unit Calibration (nm)=116, Receiver Gain 73;73;73 and Norm Offset -7500 are kept as index/manifest metadata only."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The TDMS raw-data region is already little-endian int16; it is emitted byte-for-byte with no scaling, offset, transposition, channel dropping or tiling."
+source_resources = ["idas_tdms_selection"]
+source_format = "NI TDMS 2.0 (version 4713), Silixa iDAS 2.6.1.4 single-zone acquisition file"
+source_field = "/'Measurement'/'0'..'959' channel values (tdsTypeI16), interleaved raw data"
+filtered_input_path = "filtered/gdr_egs_collab_exp2_silixa_idas_raw_i16/build_stats.json"
+filtering = "All 960 channels and all 15,000 time steps of each of the 30 selected files are kept, including the high-amplitude lead-in/loop-end channels; no channel or time window is removed."
+missing_value_policy = "The iDAS format has no missing-value sentinel. Any parse error, configuration drift, dtype other than I16, channel-count change, partial file, row count other than 15,000, checksum mismatch or degenerate sample is fatal; nothing is dropped, filled or clipped."
+conversion = "Parse all TDMS segments, concatenate the raw-data regions in file order (one region in all observed files), and write them unchanged: value index = time_step * 960 + channel, little-endian int16. Index min/max and statistics are computed from the stored int16 values."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian int16 array, time-major with the 960 channels interleaved per time step"
+sample_geometry = "das_time_by_channel_2d"
+sample_rank = 2
+sample_axes = ["time_step_500hz", "fibre_channel_1m"]
+natural_record_kind = "silixa_idas_30s_tdms_acquisition_file"
+sample_count = 30
+total_size_bytes = 864000000
+output_path = "samples/gdr_egs_collab_exp2_silixa_idas_raw_i16/idas_differential_i16/"

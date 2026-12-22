@@ -1,0 +1,26 @@
+# UCI Condition Monitoring of Hydraulic Systems (ZeMA Saarbrücken test rig, UCI id 447, CC BY 4.0): 100 Hz Main-Circuit Pressure PS1 on the Exact 0.01 bar Text Lattice (UInt16 centibar, ~14,100-19,200) and 100 Hz Pump-Motor Electrical Power EPS1 on the Exact 0.2 W Lattice (UInt16 code = W x 5, ~11,000-14,800), One 60-s Constant-Load Working Cycle (6,000 values) per Sample, 2,205 Cycles under Superimposed Cooler/Valve/Pump-Leak/Accumulator Fault Grades
+
+- Candidate id: `uci_zema_hydraulic_rig_ps1_pressure_eps1_motor_power_u16`
+- Width: uint16
+- Quantity: Series 1: hydraulic pressure at the PS1 transducer (bar x 100). Series 2: electrical power of the main-pump motor EPS1 (W x 5). Both are integer codes rescaled exactly from the published decimal text (PS1 has at most 2 decimals; every EPS1 value is an even tenth of a watt).
+- Source: https://archive.ics.uci.edu/dataset/447/condition+monitoring+of+hydraulic+systems
+- Resources: https://archive.ics.uci.edu/static/public/447/condition+monitoring+of+hydraulic+systems.zip
+- License: CC BY 4.0
+- License evidence: https://archive.ics.uci.edu/dataset/447/condition+monitoring+of+hydraulic+systems
+- License quote: This dataset is licensed under a Creative Commons Attribution 4.0 International (CC BY 4.0) license.
+- Natural record: One row of PS1.txt / EPS1.txt. Each row is one 60-second working cycle of the test rig sampled at 100 Hz, giving 6,000 tab-separated values. Rows are in the dataset's native chronological cycle order. A sample is one cycle of one sensor, with the series split by sensor.
+- Estimated samples: 4,410
+- Estimated primary values: 26,460,000
+- Estimated download bytes: 75,000,000
+- Estimated primary bytes: 52,920,000
+- Decode path: Pure stdlib: zipfile (deflate) reads PS1.txt and EPS1.txt from the single UCI zip. Split each line on tabs and convert decimal text to an exact integer with Decimal or string arithmetic: PS1 code = round(v*100), EPS1 code = round(v*5). Assert exactness (v*100 and v*5 are integral), assert 0 <= code <= 65535, and pack little-endian '<H'. Each file is 2,205 lines x 6,000 values.
+- Novelty kind: new_source
+- Measurement type: hydraulic_circuit_pressure
+- Instrument line: ZeMA hydraulic condition-monitoring test rig (primary working circuit with pressure transducers PS1-PS6 and the main-pump motor power meter EPS1, 100 Hz DAQ)
+- Archive collection: uci_ml_repository
+- Novelty evidence: novelty.py --terms hydraulic / 'hydraulic condition' / 'test rig' finds nothing in recipes, staging, registry or ledger. The UCI zip URL (dataset 447) is not in any manifest; the UCI recipes present are appliances, beijing air, bike sharing, covertype, electricity load, gas sensor drift, HAR, household power, MAGIC and sensorless drive. --type hydraulic_system_pressure returns 0. The vocabulary has no hydraulic-circuit pressure type; the nearest are physiological pressure (bladder, GI manometry), subsea well TPT pressure f32 and meteorological pressure. The pump-motor power series is industrial machine power at 100 Hz with sample-and-hold, not household or grid metering.
+- Homogeneity: One test rig, one DAQ and one sampling rate (100 Hz) for both series; one quantity per series, never interleaved. PS1 and EPS1 are different physical quantities with very different byte statistics. A probe of every 40th cycle (222k PS1 values, 336k EPS1 values) gave: PS1 zlib 1.81x, xz 2.59x, 5.8% zero deltas, delta entropy 5.45 bits, 3,585 distinct codes. EPS1 zlib 4.77x, xz 7.66x, 67.6% held (zero-delta) samples, delta entropy 2.25 bits, 4,031 distinct codes, 100% even deciwatt (0.2 W lattice). The PS2-PS6, FS, TS and VS siblings are deliberately left out (PS2 likely duplicates the PS1 regime; FS1 has mixed 0-3-decimal text).
+- Risks: (1) Near-duplicate fixed-length samples: every cycle runs the same constant load profile, so the 2,205 cycles share a periodic motif and differ only by fault grade and noise. The judge may see the repetition as low diversity, though this is the natural record of the source. (2) Strict v2: PS1 (about 1.8x zlib, smooth-plus-steps) could land near an existing smooth 16-bit physiological or pressure waveform. EPS1's held-value 0.2 W lattice regime is more distinctive, but power series at u16 have been screened as saturated before (the DCGM GPU deciwatt case). (3) The UCI static zip does not honour Range requests (HTTP 200 on a range GET, no Content-Length), so the download is a single full stream of about 75 MB; the exact total size is an estimate from the member headers seen in the first 19 MB. (4) Each sample is small (12 KB).
+- Probe evidence: curl -L stream of the first 19 MB of the zip (HTTP 200) parsed local headers: CE.txt (220,629 B compressed), CP.txt, description.txt, EPS1.txt (5,963,787 B compressed / 87,411,594 B, 2,205 rows x 6,000), FS1.txt, FS2.txt, profile.txt, PS1.txt (13,958,273 B compressed / 91,391,892 B, rows x 6,000). Value checks on the first 50 rows: PS1 decimals {2: 276,960, 1: 20,455, 0: 2,585}, range 141.17-191.51 bar; EPS1 decimals {1: 240,603, 0: 59,397}, range 2213.8-2951.6 W, all even deciwatts. The UCI landing page HTML contains 'Creative Commons Attribution 4.0 International' and links licenses/by/4.0/legalcode.
+
+Proposed by the autocollect scout on 2026-12-22 (transcript `.data/pipeline/logs/scout_16bit/scout.20261222_044902_050434.jsonl`).

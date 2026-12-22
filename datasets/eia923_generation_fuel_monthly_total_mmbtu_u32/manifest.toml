@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "eia923_generation_fuel_monthly_total_mmbtu_u32"
+name = "EIA-923 Page 1 Monthly Total Fuel Heat Input (Tot_MMBtu) UInt32"
+description = "Native integer monthly total fuel consumption in MMBtu (Tot_MMBtu January-December) for every combustible-fuel plant x prime mover x reported fuel row of the US EIA Form EIA-923 Page 1 Generation and Fuel Data, one little-endian uint32 sample per annual final release, 2011-2025."
+homepage = "https://www.eia.gov/electricity/data/eia923/"
+
+[license]
+name = "US Government work, public domain (EIA copyright and reuse statement)"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.eia.gov/about/copyrights_reuse.php"
+citation = "Source: U.S. Energy Information Administration, Form EIA-923 Power Plant Operations Report, detailed data files (f923_2011.zip ... f923_2025.zip)."
+notes = "EIA states: 'U.S. government publications are in the public domain and are not subject to copyright protection. You may use and/or distribute any of our data, files, databases, reports, graphs, charts, and other information products that are on our website...'. EIA asks for an acknowledgment that includes the publication date."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official EIA detailed data archives downloaded directly from www.eia.gov. Rows describe power plants (facilities) operated by utilities and companies; no personal data."
+usage_notes = "Only the twelve Tot_MMBtu month columns are emitted. Plant names, operator names, IDs, codes and all other columns are used for row filtering only and are not emitted."
+
+[[origins]]
+id = "eia_eia923"
+name = "U.S. Energy Information Administration - Form EIA-923 detailed data"
+url = "https://www.eia.gov/electricity/data/eia923/"
+type = "website"
+notes = "The EIA-923 page links archive/xls/f923_<year>.zip for 2008-2025 (2025 also at xls/f923_2025.zip, byte-identical, same ETag). 2008-2010 contain only BIFF .xls workbooks and are excluded; 2011-2025 contain OOXML .xlsx."
+
+[[resources]]
+id = "f923_2011_2025_final_archives"
+origin = "eia_eia923"
+url = "https://www.eia.gov/electricity/data/eia923/archive/xls/"
+type = "archive"
+version = "Annual final releases 2011-2025 as served 2026-12-21 (Last-Modified 2020-05-26 .. 2026-09-11)"
+access = "Direct public HTTPS download of 15 ZIP archives f923_<year>.zip; exact URL, byte size, SHA-256, inner Schedules 2-5 workbook name, inner CRC32 and inner size pinned per year in sources.tsv."
+size_bytes = 317264525
+sha256 = ""
+local_path = "downloads/eia923_generation_fuel_monthly_total_mmbtu_u32/"
+notes = "Per-file SHA-256 values are in sources.tsv (one archive per year, so no single aggregate hash). EIA revises archives occasionally; a SHA-256 mismatch makes download.sh fail rather than silently accept a revision."
+
+[local_paths]
+downloads = "downloads/eia923_generation_fuel_monthly_total_mmbtu_u32/"
+filtered = "filtered/eia923_generation_fuel_monthly_total_mmbtu_u32/"
+index = "index/eia923_generation_fuel_monthly_total_mmbtu_u32/"
+samples = "samples/eia923_generation_fuel_monthly_total_mmbtu_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/eia923_generation_fuel_monthly_total_mmbtu_u32/samples.jsonl"
+summary = "Download 15 pinned EIA-923 annual archives, open the inner Schedules 2-5 xlsx, locate the 'Page 1 Generation and Fuel Data' sheet via workbook.xml + rels, locate the header row by cell text, keep combustible-fuel rows by a fixed fuel-code list, and emit the 12 Tot_MMBtu month values of each kept row, row-major in published order, as one little-endian uint32 sample per data year."
+deterministic_notes = "Pure stdlib (zipfile, xml.etree iterparse, decimal). Fixed policy identical for all years: keep Reported Fuel Type Code in {ANT BIT LIG SUB RC WC SC SGC DFO RFO JF KER PC WO PG SGP NG BFG OG H2 AB MSB MSN MSW OBG OBL OBS BLQ LFG SLW TDF WDL WDS}; drop {SUN WND WAT NUC GEO WH MWH OTH PUR}; any other code is fatal. Drop Plant Id 99999 (EIA 'State-Fuel Level Increment' imputation rows) and Plant State PR. Rows with any '.' or blank Tot_MMBtu month cell, or any negative month value (2 rows in 15 years: 2012 plant 2963 DFO, 2023 plant 6264 DFO), are dropped whole (never imputed or clipped). Every kept cell must be an exact integer in [0, 2^32-1]; a year with any non-integer or out-of-range kept cell would be dropped whole (none occur in 2011-2025). verify.sh re-derives every sample with an independent regex SpreadsheetML scanner and compares bytes, checks source SHA-256, index fields, manifest totals, uniqueness, and rejects degenerate samples (fewer than 1,000 distinct values, >=80% zeros, or max <= 65535)."
+
+[[series]]
+id = "eia923_page1_tot_mmbtu_monthly_u32"
+description = "Monthly total fuel heat input (MMBtu) per combustible plant x prime mover x fuel row, EIA-923 Page 1, one sample per data year."
+semantic_meaning = "Tot_MMBtu: total heat content of fuel consumed for all uses (electricity generation plus useful thermal output) in one calendar month at one plant / reported prime mover / reported fuel combination, in whole million British thermal units. EIA compiles it as reported fuel quantity x reported heat content."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "EIA publishes Tot_MMBtu as whole-number MMBtu; values are stored exactly as unsigned 32-bit integers without scaling or rounding."
+source_resources = ["f923_2011_2025_final_archives"]
+source_format = "EIA-923 Schedules 2-5 OOXML workbook (xlsx), sheet 'Page 1 Generation and Fuel Data'"
+source_field = "Tot_MMBtu January..December columns (header spelling varies by year, e.g. 'Tot_MMBtuJan' in 2011/2013 and 'Tot_MMBtu<newline>January' in 2016/2025; matched after lowercasing and stripping non-alphanumerics)"
+filtered_input_path = "filtered/eia923_generation_fuel_monthly_total_mmbtu_u32/ingest_stats.json"
+filtering = "Keep rows whose Reported Fuel Type Code is in the fixed combustible list (coal, petroleum, gaseous, combustible biomass/waste); drop SUN, WND, WAT, NUC, GEO, WH, MWH, OTH, PUR (non-combustion or EIA heat-rate-equivalent / purchased-steam / unspecified), Plant Id 99999 state-fuel increment rows, and Puerto Rico rows. Quantity, Elec_Quantity, MMBtuPer_Unit, Elec_MMBtu, Netgen and annual-total columns are never read into the sample."
+missing_value_policy = "A '.' or blank Tot_MMBtu cell (months before a plant entered service or after retirement) drops the whole row so every kept row contributes exactly 12 months; dropped-row counts are logged per year in ingest_stats.json. Zero is a genuine reported value (idle month) and is kept. Non-numeric text other than '.', unknown fuel codes, or a missing header are fatal. A negative month value drops the whole row (2 rows in 2011-2025, listed in ingest_stats.json negative_rows). Non-integer or > 2^32-1 values would drop the whole year (none occur)."
+conversion = "Parse the xlsx numeric cell text exactly with Decimal, require integrality, pack as '<u4' in published row order, 12 consecutive months (Jan..Dec) per kept row."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "annual_plant_fuel_rows_by_12_months"
+sample_rank = 1
+sample_axes = ["plant_fuel_row_major_month"]
+natural_record_kind = "eia923_annual_final_release_page1_tot_mmbtu_table"
+sample_count = 15
+total_size_bytes = 5424768
+output_path = "samples/eia923_generation_fuel_monthly_total_mmbtu_u32/eia923_page1_tot_mmbtu_monthly_u32/"

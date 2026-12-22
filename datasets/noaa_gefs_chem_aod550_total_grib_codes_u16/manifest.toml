@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "noaa_gefs_chem_aod550_total_grib_codes_u16"
+name = "NOAA GEFS-Aerosols Global 0.25-degree Total Aerosol Optical Depth at 550 nm Analyses (00 UTC, 2021-2025), GRIB2 Template 5.3 Codes UInt16"
+description = "128 complete global 1440 x 721 (0.25 degree) analysis fields (00 UTC cycle, forecast hour 0) of column total aerosol optical depth at 550 nm from NOAA GEFSv12 GEFS-Aerosols (FV3-GOCART), taken on a fixed 5-day date stride over 2021-2025 and restricted to messages packed on one code lattice (binary scale E=13, decimal scale D=8). Each field is range-fetched as its single GRIB2 message and decoded from complex packing with order-2 spatial differencing (data template 5.3) into the stored integer codes X (AOD = (R + X * 2^13) / 10^8), one field per sample."
+homepage = "https://registry.opendata.aws/noaa-gefs/"
+
+[license]
+name = "NOAA open data (NODD), public, no restrictions; attribution requested"
+spdx = "LicenseRef-NOAA-NODD-Open-Data"
+url = "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/noaa-gefs.yaml"
+citation = "NOAA / NCEP Environmental Modeling Center, Global Ensemble Forecast System v12 Aerosols (GEFS-Aerosols), via the NOAA Open Data Dissemination program (s3://noaa-gefs-pds)."
+notes = "AWS Open Data Registry entry noaa-gefs.yaml, License field (checked 2026-12-22): 'NOAA data disseminated through NODD are open to the public and can be used as desired. NOAA makes data openly available to ensure maximum use of our data, and to spur and encourage exploration and innovation throughout the industry. NOAA requests attribution for the use or dissemination of unaltered NOAA data. However, it is not permissible to state or imply endorsement by or affiliation with NOAA. If you modify NOAA data, you may not state or imply that it is original, unaltered NOAA data.' Same licence text as the accepted noaa_hrrr_conus_sfc_cape_grib_codes_u16 recipe."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA NODD bucket s3://noaa-gefs-pds (us-east-1, not requester-pays), anonymous HTTPS; operational numerical model output, no personal data."
+usage_notes = "Only the total-AOD-550 analysis message (message 5 of ~40, ~0.95 MB of a ~25 MB file) of 128 gefs.chem.t00z.a2d_0p25.f000 files is fetched by HTTP range request; no other aerosol species, wavelengths, cycles, members or forecast hours."
+
+[[origins]]
+id = "noaa_gefs_pds"
+name = "NOAA GEFS on AWS Open Data (NODD)"
+url = "https://noaa-gefs-pds.s3.amazonaws.com/"
+type = "bucket"
+notes = "Layout gefs.<yyyymmdd>/00/chem/pgrb2ap25/gefs.chem.t00z.a2d_0p25.f000.grib2 with a wgrib2-style .idx sidecar (message number : byte offset : d=<yyyymmddHH> : variable : level : forecast : aerosol descriptors). HTTP range requests return 206. Chem (GEFS-Aerosols) output exists from late 2020 onward."
+
+[[resources]]
+id = "gefs_chem_aod550_messages"
+origin = "noaa_gefs_pds"
+url = "https://noaa-gefs-pds.s3.amazonaws.com/gefs.<yyyymmdd>/00/chem/pgrb2ap25/gefs.chem.t00z.a2d_0p25.f000.grib2"
+type = "file"
+version = "GEFSv12 GEFS-Aerosols operational, 128 dates on the 5-day stride from 2021-01-01 (2021-01-11 .. 2025-12-21) whose total-AOD-550 message has E=13, D=8; 00 UTC f000; message number and byte range (offset, length) pinned per date in scripts/plan.tsv, resolved 2026-12-22 by discover.sh"
+access = "Anonymous HTTPS range GET (curl -r offset-(offset+length-1), --retry, stall-based abort). Each message must match its pinned length (and sha256 where pinned), start with GRIB, end with 7777, and decode with the pinned layout."
+size_bytes = 122140000
+sha256 = ""
+local_path = "downloads/noaa_gefs_chem_aod550_total_grib_codes_u16/grib/"
+notes = "Always message 5 (after AOTK 340 nm, ASYSFK, SSALBK 340 nm and AOTK 440 nm; followed by SCTAOTK 550 nm total). Lengths 890,719 .. 1,044,614 bytes. Per-message sha256 values are recorded by download.sh in downloads/<id>/messages.tsv; all 128 were pinned into scripts/plan.tsv from the first full download (2026-12-22, 122,140,000 message bytes realized) and are enforced by download, build and verify. The whole-file S3 ETag does not cover byte ranges."
+
+[[resources]]
+id = "gefs_chem_idx_sidecars"
+origin = "noaa_gefs_pds"
+url = "https://noaa-gefs-pds.s3.amazonaws.com/gefs.<yyyymmdd>/00/chem/pgrb2ap25/gefs.chem.t00z.a2d_0p25.f000.grib2.idx"
+type = "file"
+version = "same 128 dates"
+access = "Anonymous HTTPS GET; must parse, carry d=<yyyymmdd>00 on every line, and list the pinned message number as an AOTK line at the pinned offset with the pinned length (next offset - offset)."
+size_bytes = 489719
+sha256 = ""
+local_path = "downloads/noaa_gefs_chem_aod550_total_grib_codes_u16/idx/"
+notes = "About 40 lines, ~3.8 KB each (size_bytes is the realized total for the 128 sidecars on 2026-12-22). The aerosol label case differs by year ('Total Aerosol' in 2023, 'Total aerosol' in 2024), so the label is never used for identification."
+
+[local_paths]
+downloads = "downloads/noaa_gefs_chem_aod550_total_grib_codes_u16/"
+filtered = "filtered/noaa_gefs_chem_aod550_total_grib_codes_u16/"
+index = "index/noaa_gefs_chem_aod550_total_grib_codes_u16/"
+samples = "samples/noaa_gefs_chem_aod550_total_grib_codes_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/noaa_gefs_chem_aod550_total_grib_codes_u16/samples.jsonl"
+summary = "Range-GET the 128 pinned total-AOD-550 GRIB2 messages, walk sections 0-8 with a pure-stdlib reader, assert the section-4 identity and the E=13/D=8 lattice, undo template-5.3 complex packing (group references, widths and lengths, MSB-first packed values) and order-2 spatial differencing, and emit the 1,038,240 integer codes per field as little-endian uint16, one sample per field."
+deterministic_notes = "Date rule: candidates are every 5th day from 2021-01-01 to 2025-12-31 (366 dates, all present on 2026-12-22), 00 UTC, f000. In each file the message is selected by section 4, not by idx text: product template 4.48, category 20, number 102 (aerosol optical thickness), aerosol type 62000 (Total aerosol), size interval type 0 (< 20e-6 m), wavelength interval type 7 545e-9..565e-9 m, generating process 2/96, forecast time 0 h, surface type 10 (entire atmosphere); exactly one message per file matches. A date is kept only if that message has binary scale E=13 and decimal scale D=8 (128 of 366; the other 238 have E 11-14 / D 6-8 and are skipped, listed in scripts/candidates_all.tsv). Every kept message must also have edition 2, discipline 0, centre 7, reference time <yyyymmdd>00:00:00, grid template 3.0 with 1440 x 721 points from (90N, 0E) to (90S, 359.75E) at 0.25 degree, scan mode 0, data template 5.3 with original field type 0, group splitting 1, missing-value management 0, order-2 spatial differencing with 2 or 3 extra-descriptor octets, group-reference width nbits 1..16 (hard limit; nbits 14-16 realized) and bitmap indicator 255. R (the field minimum in scaled units) varies per message and is recorded per sample. Any other deviation is fatal in download, build and verify; nothing is rescaled. Decoding asserts that group lengths sum to 1,038,240 and all codes are within 0..65535. verify.sh re-derives each field with an independent section walker and per-value bit reader and requires byte equality; it rejects constant fields, < 100 distinct codes, max code < 4096, any single code >= 80% of a field, duplicate samples, index/manifest mismatches, and plan dates off the 5-day stride or not spanning 2021-2025."
+
+[[series]]
+id = "aod550_total_codes_u16"
+description = "GRIB2 template-5.3 integer codes of the NOAA GEFS-Aerosols total aerosol optical depth at 550 nm analysis, one complete global 0.25-degree field per date at 00 UTC, 128 dates over 2021-2025 on one E=13/D=8 code lattice."
+semantic_meaning = "Unsigned integer code X per 0.25-degree latitude/longitude grid point of the GEFSv12 GEFS-Aerosols (FV3-GOCART, with aerosol initial conditions cycled from the previous run) f000 field of column-integrated total aerosol optical depth at 550 nm (dust, sea salt, sulphate, organic matter and black carbon combined; dimensionless). Physical value AOD = (R + X * 2^E) / 10^D with E = 13 and D = 8 for every sample (lattice step 8.192e-5) and R recorded per sample (R/10^8 is the field minimum, 0.00097-0.0055 over the 128 fields). Codes are strongly right-skewed: clean ocean sits at a few hundred (AOD ~0.03-0.05), while Saharan dust outflow, biomass-burning smoke and Asian haze plumes reach per-field maximum codes of 27,145-63,707 (median 43,136; AOD 2.2-5.2) in the 128 realized fields, with 8,422-19,152 distinct codes per field."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The codes are the exact integers NOAA stores in the disseminated GRIB2 message: data template 5.3 scales the field to integers with per-message R and fixed E = 13, D = 8 here, and then losslessly compresses them by second-order spatial differencing and variable-width group packing. Undoing the packing and differencing recovers the integers exactly. They are not converted to AOD or to floats and not requantized. NCEP chooses E per message (E 11-14 and D 6-8 occur over 2021-2025); the recipe keeps only E=13/D=8 messages, so all samples share one lattice spacing, and only the offset R differs (recorded per sample, as in the accepted ecmwf_opendata_ifs_vo500_grib_u16 recipe). uint16 is the smallest standard container for the 15-16-bit-range codes."
+source_resources = ["gefs_chem_aod550_messages", "gefs_chem_idx_sidecars"]
+source_format = "WMO GRIB edition 2 message, data representation template 5.3 (complex packing with spatial differencing), NOAA NCEP GEFS chem a2d_0p25 file"
+source_field = "AOTK total aerosol 545-565 nm GRIB2 section 7 template-5.3 decoded integer X (AOD = (R + X*2^13)/10^8); discipline 0, product template 4.48, category 20, number 102, aerosol type 62000, entire atmosphere, f000; 0.25-degree grid 3.0"
+filtered_input_path = "filtered/noaa_gefs_chem_aod550_total_grib_codes_u16/field_stats.tsv"
+filtering = "Only the total-AOD-550 message of the gefs.chem.t00z.a2d_0p25.f000 file, on the 128 dates of the 5-day stride from 2021-01-01 through 2025-12-31 whose message is packed with E=13/D=8 (2021: 29, 2022: 27, 2023: 21, 2024: 26, 2025: 25 kept dates; skipped dates are listed in scripts/candidates_all.tsv). The E-based selection is a packing-lattice filter, but because NCEP chooses E from the field's range it is not content-neutral: it keeps only dates whose global maximum AOD falls in roughly 2.7-5.4. Realized kept dates per month: Jan 12, Feb 14, Mar 15, Apr 15, May 14, Jun 14, Jul 5, Aug 8, Sep 9, Oct 7, Nov 6, Dec 9, so July-November are under-represented (5-9 dates per month against 12-15 for January-June). Other wavelengths (340-11,100 nm), species (dust, sea salt, sulphate, organic matter, black carbon), scattering AOD, asymmetry, single-scattering albedo, PM and column mass fields are excluded."
+missing_value_policy = "The message has no bitmap (indicator 255) and missing-value management 0: every grid point carries a code, and all codes are kept as stored (X = 0 is the field minimum, not a sentinel). A missing date or an invalid or changed message is fatal; no date is substituted and nothing is imputed. All 366 candidate dates were present when pinned (2026-12-22)."
+conversion = "Walk GRIB2 sections 0-8 and assert the pinned layout; from section 7 read the sign-magnitude extra descriptors h1, h2, hmin (2 or 3 octets each), then NG group references (nbits each), group widths (+reference) and group lengths (reference + k * increment, last group = true last length), each array padded to a byte boundary; unpack each group's values MSB-first (width 0 = constant group), add hmin to entries 2.., set entries 0 and 1 to h1 and h2, and integrate X[i] = d[i] + 2 X[i-1] - X[i-2]. Write the 1,038,240 codes in GRIB scan order (scan mode 0: rows north to south from 90N to 90S, columns eastward from 0E to 359.75E; 721 rows of 1440) as little-endian uint16, one raw file per date named <yyyymmdd>.bin."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array, row-major 721 x 1440"
+sample_geometry = "global_regular_latlon_grid_2d"
+sample_rank = 2
+sample_axes = ["latitude_north_to_south", "longitude_east_from_0"]
+natural_record_kind = "grib2_message_gefs_aerosols_total_aod550_analysis_field_one_cycle"
+sample_count = 128
+total_size_bytes = 265789440
+output_path = "samples/noaa_gefs_chem_aod550_total_grib_codes_u16/aod550_total_codes_u16/"

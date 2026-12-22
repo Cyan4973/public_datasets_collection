@@ -1,0 +1,26 @@
+# TCIA Pancreatic-CT-CBCT-SEG (CC BY 4.0) MIM Software RTSTRUCT Structure Sets on Planning CT and Daily CBCT: Patient-Space Contour Vertex X Coordinate (ContourData, mm, 3-decimal DS on the image pixel staircase), One Structure Set per Sample, Float64
+
+- Candidate id: `tcia_pancreatic_ct_cbct_seg_mim_rtstruct_contour_x_f64`
+- Width: float64
+- Quantity: The x coordinate (patient LPS, mm) of every vertex of every ROI contour in ROIContourSequence/ContourSequence/ContourData (3006,0050). It is parsed from DICOM DS text written by MIM 6.9.7 and 7.1.6 with 3 decimals and 3-6 significant digits. The contours follow voxel boundaries, so consecutive x values step in pixel-spacing increments of about 0.244 mm and form long staircase runs. Only x is kept, as one series; y is a symmetric sibling and z is constant on each plane.
+- Source: https://www.cancerimagingarchive.net/collection/pancreatic-ct-cbct-seg/
+- Resources: https://services.cancerimagingarchive.net/nbia-api/services/v1/getSeries?Collection=Pancreatic-CT-CBCT-SEG&Modality=RTSTRUCT, https://services.cancerimagingarchive.net/nbia-api/services/v1/getImage?SeriesInstanceUID=<SeriesInstanceUID>
+- License: CC BY 4.0
+- License evidence: https://creativecommons.org/licenses/by/4.0/
+- License quote: Two sources say so. The NBIA getSeries rows give "LicenseName": "Creative Commons Attribution 4.0 International License", "LicenseURI": "https://creativecommons.org/licenses/by/4.0/". The LICENSE file inside every getImage ZIP says: "License Information. The Pancreatic-CT-CBCT-SEG collection is distributed under the CC BY 4.0 at https://creativecommons.org/licenses/by/4.0/"
+- Natural record: One DICOM RTSTRUCT structure set, which is one NBIA series holding a single 00000001.dcm object (planning CT or one CBCT fraction of one patient).
+- Estimated samples: 130
+- Estimated primary values: 19,000,000
+- Estimated download bytes: 90,000,000
+- Estimated primary bytes: 155,000,000
+- Decode path: curl one getSeries JSON listing (about 1 MB) and one getImage ZIP per series. NBIA streams the ZIP whole and ignores Range; each is about 0.4 MB compressed for a 2 MB DICOM. Python zipfile reads 00000001.dcm. A small explicit-VR little-endian DICOM walker (the same approach as the accepted tcia_vs_seg recipe's scripts/rtstruct_dicom.py) descends ROIContourSequence (3006,0039) -> ContourSequence (3006,0040) -> ContourData (3006,0050) DS. Split on backslash, float() each value, take every 3rd starting at 0 (x), and pack '<d'.
+- Novelty kind: new_content_same_modality
+- Measurement type: rt_structure_contour
+- Instrument line: MIM Software 6.9.7/7.1.6 RTSTRUCT on planning CT and daily CBCT (pancreatic adaptive radiotherapy)
+- Archive collection: tcia_nbia_pancreatic_ct_cbct_seg
+- Novelty evidence: The registry has one rt_structure_contour family: tcia_vs_seg_gammaplan_rtstruct_contour_xyz_f64 (Elekta GammaPlan on MRI, interleaved xyz, 6-9 significant digits). novelty.py --terms 'pancreatic-ct-cbct' finds 0 matches in recipes, registry, ledger and downstream. The material differs: it comes from a different TPS writer (MIM), sits on CT/CBCT, is a single component, and lies on a 0.001 mm decimal lattice tracking voxel-boundary staircases. In my probe of one series (2.04 MB DICOM, 172 contours, 278,931 values), x compressed 17.6x with zlib and 2.1% of values were float32-exact. GammaPlan's free-form 9-digit vertices sit in a very different compression regime.
+- Homogeneity: All 130 public RTSTRUCT series of the collection are Manufacturer 'MIM Software Inc.': 120 from MIM 6.9.7 and 10 from 7.1.6. That is one writer and one DS precision convention, from 40 patients (planning CT plus CBCT fractions). The series holds only patient-space mm x coordinates. ROI types (pancreas, duodenum, stomach, bowel and other abdominal OARs) share the same unit and lattice.
+- Risks: 1) Same modality as the accepted GammaPlan contour family, so a Strict v2 clone is possible, though compressibility differs strongly (17x vs. free-form). 2) The CBCT structure sets may be MIM deformable propagations of the planning-CT contours, close to the CT ones but not identical; the builder should keep them as separate natural records and not deduplicate by value. 3) The 3-decimal lattice could prompt a width-honesty challenge (it fits i32 in micrometres). The precedent is geobasis_nrw (1 mm lattice f64, accepted) and the DS-to-binary64 convention of the GammaPlan recipe. 4) The NBIA getImage endpoint streams with no Range support, so each small ZIP must be fetched whole, resumable only per file.
+- Probe evidence: I made one getSeries?Modality=RTSTRUCT call (67,844 rows). For Collection=Pancreatic-CT-CBCT-SEG it returned 130 series, all MIM Software Inc. and CC BY 4.0, with a median FileSize of 2,983,504 bytes and a total of 422,956,282. I downloaded one getImage ZIP (p25 series): LICENSE (979 B) plus 00000001.dcm (2,041,634 B, 416,170 compressed). Its ContourData parsed to 172 contours and 278,931 DS values, starting '30.273','-51.514','-104.25','30.517','-51.758'. Significant digits were 5 (55%), 4 (35%), 3 (5%) and 6 (4%). x was 2.08% float32-exact and compressed 17.6x with zlib -9.
+
+Proposed by the autocollect scout on 2026-12-22 (transcript `.data/pipeline/logs/scout_64bit/scout.20261222_072955_285610.jsonl`).

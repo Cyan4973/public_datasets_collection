@@ -1,0 +1,26 @@
+# TCIA Pediatric-CT-SEG (CC BY 4.0) Varian ARIA RTM Multi-Organ RTSTRUCT Structure Sets on Pediatric CT: Patient-Space Contour Vertex X Coordinate (ContourData, mm, 0.01 mm DS lattice), One Structure Set per Sample, Float64
+
+- Candidate id: `tcia_pediatric_ct_seg_aria_rtstruct_contour_x_f64`
+- Width: float64
+- Quantity: The x coordinate (patient LPS, mm) of every vertex of every organ contour in ROIContourSequence/ContourSequence/ContourData (3006,0050) of the pediatric multi-organ (29-organ) CT segmentations. Varian ARIA RTM 4.2.7.0 writes them as DS text with 1-2 decimals. Only x is kept, as a single component. z (the plane position) is constant within each contour, and y is a symmetric sibling.
+- Source: https://www.cancerimagingarchive.net/collection/pediatric-ct-seg/
+- Resources: https://services.cancerimagingarchive.net/nbia-api/services/v1/getSeries?Collection=Pediatric-CT-SEG&Modality=RTSTRUCT, https://services.cancerimagingarchive.net/nbia-api/services/v1/getImage?SeriesInstanceUID=<SeriesInstanceUID>
+- License: CC BY 4.0
+- License evidence: https://creativecommons.org/licenses/by/4.0/
+- License quote: Two sources say so. The NBIA getSeries rows give "LicenseName": "Creative Commons Attribution 4.0 International License", "LicenseURI": "https://creativecommons.org/licenses/by/4.0/" (CollectionURI https://doi.org/10.7937/tcia.x0h0-1706). The LICENSE file inside the getImage ZIP says: "License Information. The Pediatric-CT-SEG collection is distributed under the CC BY 4.0 at https://creativecommons.org/licenses/by/4.0/"
+- Natural record: One DICOM RTSTRUCT structure set (one NBIA series, a single 00000001.dcm), the full organ segmentation of one pediatric CT exam.
+- Estimated samples: 48
+- Estimated primary values: 50,000,000
+- Estimated download bytes: 270,000,000
+- Estimated primary bytes: 410,000,000
+- Decode path: This is the same path as the accepted tcia_vs_seg recipe. One getSeries listing pins SeriesInstanceUID, FileSize and LicenseURI. One getImage ZIP per selected series is fetched whole, since NBIA ignores Range (about 25% of DICOM size). zipfile reads 00000001.dcm. An explicit-VR little-endian DICOM sequence walker extracts ContourData DS; values are split on backslash, float() each value, x taken as every 3rd value, and packed '<d'. Select about 48 of the 359 series evenly across patients (one series per patient) to stay well under the 1 GB primary cap. The mean series is about 21 MB of DICOM and about 1M x values.
+- Novelty kind: new_content_same_modality
+- Measurement type: rt_structure_contour
+- Instrument line: Varian ARIA RTM 4.2.7.0 RTSTRUCT multi-organ segmentation on pediatric CT
+- Archive collection: tcia_nbia_pediatric_ct_seg
+- Novelty evidence: The registry has one rt_structure_contour family, tcia_vs_seg_gammaplan_rtstruct_contour_xyz_f64 (GammaPlan on MRI, interleaved xyz, 6-9 significant digits). novelty.py --terms pediatric-ct-seg finds no recipe, registry, ledger or downstream match; the only rtstruct hit is the GammaPlan family. This candidate differs in writer (Varian ARIA RTM), anatomy and imaging (whole-body pediatric CT organs, 42 axial planes in the probe) and lattice: 0.01 mm DS, 60% 2-decimal and 39% 1-decimal values. The registry note tcia_rtplan_mlc_positions_f32 concerned RTPLAN, not RTSTRUCT. In my probe, x compressed 5.2x with zlib, which separates it from both the GammaPlan family and the MIM candidate (17.6x).
+- Homogeneity: All 359 public RTSTRUCT series are 'Varian Medical Systems' / 'ARIA RTM' / SoftwareVersions 4.2.7.0, one per patient (359 patients), so there is one writer and one DS convention. The series is a single coordinate component in mm. Organs differ in contour size but share unit, lattice and generation process.
+- Risks: 1) Same modality as the accepted GammaPlan contour family, so a Strict v2 clone is possible. Lattice and compressibility differ, but the gate decides. 2) The 0.01 mm DS lattice could draw a width-honesty challenge (centi-mm fits i32). The precedent is geobasis_nrw 1 mm lattice f64 (accepted) and DS-to-binary64 parsing. 3) The full collection is 7.7 GB of DICOM (about 1.9 GB of ZIPs), so a pinned subset is required. The builder must choose it by a fixed rule (one series per patient, evenly spaced), not by size. 4) If the pipeline accepts the MIM Pancreatic candidate first, this one is compared against it as well, though their compression regimes differ about 3x.
+- Probe evidence: getSeries?Modality=RTSTRUCT returned 359 Pediatric-CT-SEG rows, all ARIA RTM 4.2.7.0 and CC BY 4.0, with a median FileSize of 14,059,730 B (p10 9.8 MB, p90 52 MB, total 7,700,854,590 B) across 359 distinct PatientIDs. I downloaded the smallest series ZIP (1.3.6.1.4.1.14519.5.2.1.226400465513611285967684710801708556082): 692,575 B holding LICENSE plus a 2,812,058 B DICOM. ContourData gave 372 contours and 417,252 DS values, starting '-88.33','-9.07','-309.4','-87.4','-8.96'. Decimals were 2 (60%), 1 (39%) and 0 (1%). x had 16,320 distinct values and z had 42. x was 4.4% float32-exact and compressed 5.2x with zlib and 8.8x with xz.
+
+Proposed by the autocollect scout on 2026-12-22 (transcript `.data/pipeline/logs/scout_64bit/scout.20261222_072955_285610.jsonl`).

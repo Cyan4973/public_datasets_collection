@@ -1,0 +1,87 @@
+manifest_version = 1
+dataset_id = "mpc_sentinel3_slstr_lst_flags_cloud_in_test_bitmask_u16"
+name = "Sentinel-3A SLSTR L2 LST cloud_in Cloud-Screening Test Word (uint16, 14 defined tests, 13 observed), Daytime 1 km Nadir Granules over 24 Months x 4 Latitude Bands"
+description = "Ninety-two complete Sentinel-3A SLSTR SL_2_LST granules (Level-2 land surface temperature product, NT timeliness, PS1 processing centre, baseline 004), at most one per (calendar month, 30-degree latitude band) cell for 2023-07 .. 2025-06 x {-60..-30, -30..0, 0..30, 30..60} (92 of 96 cells filled; 4 cells had no candidate passing the content rule), daytime (descending) frames with 15-85 % STAC cloud cover. Each sample is the native uint16 cloud_in raster of the granule's flags_in.nc (1 km nadir TIR grid, 1200..1202 rows x 1500 columns): the per-pixel word of the SLSTR cloud-screening test outcomes, bit k set when test k flagged the pixel as cloudy (visible, 1.37 um threshold, 1.6/2.25 um small and large histogram, 11 um spatial coherence, gross cloud, thin cirrus, medium/high, fog/low stratus, 11-12 um and 3.7-11 um view difference, thermal histogram; bits 14-15 spare)."
+homepage = "https://planetarycomputer.microsoft.com/dataset/sentinel-3-slstr-lst-l2-netcdf"
+
+[license]
+name = "Copernicus Sentinel Data legal notice (free, full and open access; Regulation (EU) No 377/2014 and Delegated Regulation (EU) No 1159/2013)"
+spdx = "LicenseRef-Copernicus-Sentinel-Data"
+url = "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
+citation = "Contains modified Copernicus Sentinel data 2023-2025 (Sentinel-3A SLSTR SL_2_LST, ESA land surface temperature processor IPF-SL-2), accessed through Microsoft Planetary Computer collection sentinel-3-slstr-lst-l2-netcdf."
+notes = "Same legal notice and evidence chain as the accepted recipes mpc_sentinel3_olci_lfr_lqsf_flag_word_u32, mpc_sentinel3_olci_wfr_chl_oc4me_u8 and mpc_sentinel3_sral_sar_ku_waveform_u16 (same Planetary Computer sentinel-3 container). Notice text: 'the law provides that users shall have a free, full and open access to Copernicus Sentinel Data ... EU law grants free access to Copernicus Sentinel Data and Service Information for the purpose of the following use in so far as it is lawful: (a) reproduction; (b) distribution; (c) communication to the public; (d) adaptation, modification and combination with other data and information; (e) any combination of points (a) to (d).' Required notice: 'Contains modified Copernicus Sentinel data [Year]' when adapted (here: decoded from NetCDF4 and re-serialized). The Planetary Computer STAC collection license field reads 'proprietary' with no license link; it is not relied on as the grant, the Copernicus legal notice is."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Operational EU Copernicus satellite cloud-screening flags; no people, personal data, or sensitive content. Files are the ESA SL_2_LST products mirrored by Microsoft Planetary Computer; Azure Content-MD5 equals the STAC file:checksum (HEAD-checked for all 288 pinned files)."
+usage_notes = "Keep the Copernicus attribution notice."
+
+[[origins]]
+id = "planetary_computer_s3_slstr_lst"
+name = "Microsoft Planetary Computer sentinel-3-slstr-lst-l2-netcdf STAC collection"
+url = "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-3-slstr-lst-l2-netcdf"
+type = "api"
+notes = "STAC items, one per SL_2_LST SAFE product (one 3-minute frame), with one asset per product member; asset slstr-flags-in ('Global flags for the 1km TIR grid, nadir view') is the flags_in.nc member. Blob access requires an anonymous short-lived SAS from https://planetarycomputer.microsoft.com/api/sas/v1/token/sentinel3euwest/sentinel-3; no account, key, or login."
+
+[[origins]]
+id = "copernicus_legal_notice"
+name = "Legal notice on the use of Copernicus Sentinel Data and Service Information"
+url = "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
+type = "website"
+notes = "European Commission legal notice granting reproduction, distribution, communication to the public and adaptation."
+
+[[resources]]
+id = "s3a_sl_2_lst_flags_in_004"
+origin = "planetary_computer_s3_slstr_lst"
+url = "https://sentinel3euwest.blob.core.windows.net/sentinel-3/SLSTR/SL_2_LST___/"
+type = "file"
+version = "288 exact STAC items S3A_SL_2_LST 2023-07 .. 2025-06 (ranks 1..3 for each of 96 month x latitude-band cells), SAFE products ..._PS1_O_NT_004.SEN3, member flags_in.nc; hrefs, sizes and MD5 pinned in download.sh; processing_baseline SL__LST.004.xx.xx (realized: 004.07.00 / 004.07.02 / 004.07.03 / 004.08.00 with IPF-SL-2 06.21 / 06.22 / 06.23 / 06.24, identical flag tables), institution PS1"
+access = "Public anonymous HTTPS with a Planetary Computer SAS appended (refreshed every 15 minutes and on retry, never logged); resumable curl into .part files."
+size_bytes = 320574859
+sha256 = ""
+local_path = "downloads/mpc_sentinel3_slstr_lst_flags_cloud_in_test_bitmask_u16/nc/"
+notes = "NetCDF4 (netCDF 4.2 writer, HDF5 superblock v2). Root holds cloud_in, confidence_in, bayes_in, pointing_in, probability_cloud_*_in, the *_orphan_in variables, rows, columns. cloud_in and confidence_in are H5T little-endian uint16 [rows=1200|1201|1202][columns=1500] stored as one whole-array chunk with filters shuffle (element size 2) + deflate; attributes flag_masks (uint16[16] = 1, 2, 4, ..., 32768), flag_meanings, DIMENSION_LIST; no _FillValue, scale_factor or add_offset. Integrity: HDF5 signature, exact size plus MD5 (STAC file:checksum = Azure Content-MD5); download.sh also checks product_name, processing_baseline, processor, institution and the cloud_in / confidence_in type, shape, filters, flag tables and chunk count. Ranks 2 and 3 (192 files, about 215 MB) are downloaded so that build.sh can apply the day/content rule without network access; a backup becomes a sample only when the better-ranked granules of its cell fail the rule."
+
+[local_paths]
+downloads = "downloads/mpc_sentinel3_slstr_lst_flags_cloud_in_test_bitmask_u16/"
+filtered = "filtered/mpc_sentinel3_slstr_lst_flags_cloud_in_test_bitmask_u16/"
+index = "index/mpc_sentinel3_slstr_lst_flags_cloud_in_test_bitmask_u16/"
+samples = "samples/mpc_sentinel3_slstr_lst_flags_cloud_in_test_bitmask_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/mpc_sentinel3_slstr_lst_flags_cloud_in_test_bitmask_u16/samples.jsonl"
+summary = "Fetch 288 pinned Sentinel-3A SL_2_LST flags_in.nc files (ranks 1..3 for each of 96 month x latitude-band cells 2023-07 .. 2025-06), validate signature/size/MD5/HDF5 structure and the 16-entry flag tables, walk the HDF5 metadata with a pure-stdlib reader, inflate and unshuffle (2-byte) cloud_in and confidence_in, keep the first-ranked granule of each cell that passes the day/content rule, and write its complete [rows][1500] uint16 cloud_in raster unchanged, one sample per granule."
+deterministic_notes = "discover.sh documents the STAC selection that produced the pins on 2026-12-22: one search per calendar month 2023-07 .. 2025-06 on collection sentinel-3-slstr-lst-l2-netcdf with platform Sentinel-3A, sat:orbit_state descending (daytime), 15 <= eo:cloud_cover <= 85, bbox [-180,-62,180,62]; client-side NT timeliness, href ending _PS1_O_NT_004.SEN3/flags_in.nc, flags_in s3:shape [1200|1201|1202, 1500], MD5 + size present; bbox-centre latitude assigns the band B0 [-60,-30), B1 [-30,0), B2 [0,30), B3 [30,60); within each cell items are ranked by sha256(item id) and ranks 1..3 pinned (9..244 eligible items per cell). Per-granule rule, identical in build.sh and verify.sh: confidence_in 'day' bit (1024) on >= 99 % of pixels, cloud_in spare bits 14/15 zero, modal-word share <= 0.75, >= 30 distinct words, share of words > 255 >= 0.02. Per cell the rank-1 granule is the sample if it passes, else rank 2, else rank 3, else the cell is empty; at least 84 of 96 cells must yield a sample. Sample order = plan order (month, band). build.sh runs a synthetic self-test first (two-level v1 chunk B-tree with reversed leaves and edge chunks, single whole-array chunk, shuffle(2)+deflate, filter-mask skip, missing-chunk and wrong-shuffle-size failures, rule boundaries). verify.sh compares each sample with the shuffled chunk planes of its source on an independent path, re-derives the day share, and re-decodes rejected candidates to confirm they fail the rule."
+
+[[series]]
+id = "slstr_lst_cloud_in_u16"
+description = "Sentinel-3A SLSTR Level-2 LST product cloud_in cloud-screening test word, native uint16, one complete daytime 3-minute granule raster (1 km nadir TIR grid) per month x latitude-band cell."
+semantic_meaning = "For every 1 km SLSTR nadir-view pixel of a 3-minute daytime frame (about 1,200 km along-track x 1,500 km across-track), the packed result word of the operational SLSTR cloud-screening tests, published by the ESA IPF-SL-2 processor in flags_in.nc ('Global flags'). Bit positions (bit 0 = LSB, from the file's flag_masks/flag_meanings): 0 visible, 1 1.37_threshold, 2 1.6_small_histogram, 3 1.6_large_histogram, 4 2.25_small_histogram, 5 2.25_large_histogram, 6 11_spatial_coherence, 7 gross_cloud, 8 thin_cirrus, 9 medium_high, 10 fog_low_stratus, 11 11_12_view_difference, 12 3.7_11_view_difference, 13 thermal_histogram, 14 spare, 15 spare. A set bit means that test classified the pixel as cloudy; 0 means no test fired (clear). Bits 0-5 are the visible/SWIR tests that only run by day (hence the day-only selection). The test set depends on the surface type (confidence_in surface bits): over land and inland water cloud_in carries only the land tests, bits 0, 1, 7, 8, plus 3 and 5 in some frames (2 and 4 near coasts); bits 6 (11_spatial_coherence), 11 (11_12_view_difference) and 13 (thermal_histogram) appear only on ocean pixels. Realized bit presence over the 92 samples: bits 0, 1, 3, 5, 6, 7, 8 in all 92; bit 11 in 91; bit 13 in 64; bits 2 and 4 in 42; bits 9 (medium_high) and 10 (fog_low_stratus) in 5; bit 12 (3.7_11_view_difference) in none; spare bits 14/15 in none. Typical words: 0 (clear), 64 (spatial coherence only), 40, 448 (spatial coherence + gross cloud + thin cirrus), 192, 320, 2112, 8192, 8233. Realized distinct words: 30-211 per sample (median 67), 278 over the whole collection."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "cloud_in is natively an HDF5 uint16 dataset (netCDF CF flag variable with flag_masks/flag_meanings), the stand-alone cloud-screening output of the SLSTR L2 processor in its own product member flags_in.nc; it is not a quality mask attached to another emitted primary. The recipe only removes the HDF5 chunking, shuffle and deflate. No bit splitting, masking, remapping, re-gridding, cropping or reordering. confidence_in is decoded only to test the day bit and is never emitted; bayes_in, pointing_in, probability_cloud_*_in and the LST member are not emitted."
+source_resources = ["s3a_sl_2_lst_flags_in_004"]
+source_format = "netCDF4/HDF5 (ESA Sentinel-3 SLSTR SL_2_LST flags_in.nc)"
+source_field = "cloud_in"
+filtered_input_path = "filtered/mpc_sentinel3_slstr_lst_flags_cloud_in_test_bitmask_u16/build_summary.json"
+filtering = "All pixels of cloud_in of each kept granule (one granule = one sample = one month x latitude-band cell). Granules were selected at the STAC level to be Sentinel-3A daytime (descending) full frames with 15-85 % cloud cover centred within +-60 degrees latitude. A granule is skipped (replaced whole by the next-ranked backup of its cell) when confidence_in's day bit covers < 99 % of pixels, when spare bits are set, when one word covers > 75 % of the raster, when it has < 30 distinct words, or when < 2 % of words exceed 255. Rejected candidates are listed in build_summary.json. What the rule removes in practice (40 of 288 candidates rejected): the >= 30 distinct-word floor excludes all-land frames, whose cloud_in holds only the four land tests (bits 0, 1, 7, 8; at most 16 words) - 20 of the 26 distinct-word rejections are 100 %-land frames with 16 or fewer words, two more are degenerate frames where only bit 0 fires (2 words), the rest have 12-24 words; the modal-share cap (14 rejections) removes land-dominated frames with a dominant clear word (modal word 0 in all 14; STAC land 71-100 %, 13 of 14 at >= 83 %). As a result every kept frame contains ocean or coastal pixels: all 92 carry bit 6 or bit 11 (ocean-only tests), and STAC land share runs 20.3-99.8 % (median 49 %). The collection is therefore biased away from all-land (and clear-dominated land) frames toward frames with ocean, coastal or mixed surfaces."
+missing_value_policy = "cloud_in declares no _FillValue; every word is a valid test combination and 0 means no test fired. Pixels outside the instrument swath or unfilled by the processor (confidence_in 'unfilled' bit) are kept in place as published. Words with spare bits 14/15 set make the granule fail the rule. Missing chunks, unexpected filters, baseline/processor/institution mismatches, flag-table changes, and signature/size/MD5/structure mismatches are fatal."
+conversion = "Parse HDF5 metadata (superblock v2, v2 object headers, links, attributes, v1 chunk B-tree), zlib-inflate the cloud_in chunk(s), reverse the HDF5 shuffle filter for 2-byte elements (byte plane k -> byte k of each word), place rows into a C-order [rows][1500] uint16 array (clipping any padded edge chunk), and write the unchanged words little-endian. One sample per granule: <item_id>.bin. Decode a test: (word >> bit) & 1 with the bit table in semantic_meaning."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 packed cloud-test word array, C order [row][column]"
+sample_geometry = "slstr_1km_nadir_tir_grid_rows_x_1500_columns"
+sample_rank = 2
+sample_axes = ["rows", "columns"]
+natural_record_kind = "sentinel3_slstr_sl_2_lst_3min_granule_flags_in_cloud_in_raster"
+sample_count = 92
+total_size_bytes = 331239000
+output_path = "samples/mpc_sentinel3_slstr_lst_flags_cloud_in_test_bitmask_u16/slstr_lst_cloud_in_u16/"
+measurement_type = "satellite_cloud_test_bitmask_raster"
+instrument_line = "Sentinel-3 SLSTR (Sea and Land Surface Temperature Radiometer), ESA L2 land processor IPF-SL-2 (SL_2_LST) cloud screening"
+archive_collection = "planetarycomputer.microsoft.com/sentinel-3"

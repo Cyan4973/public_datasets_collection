@@ -1,0 +1,26 @@
+# AWS Public Blockchain Data (Registry of Open Data on AWS, MIT-0), Bitcoin v1.0 Transactions: Per-Transaction Virtual Size (virtual_size, vbytes = weight/4, the unit Bitcoin fees are priced in) in Native Block/Index Order, One UTC Day Partition of 2025 per Sample, UInt16
+
+- Candidate id: `awsbc_btc_tx_virtual_size_vbytes_u16`
+- Width: uint16
+- Quantity: Bitcoin transaction virtual size in vbytes (integer, ceil(weight/4)); multimodal script-template lattice (110/141/144/153/209/223 vB peaks) with a long tail to the 100,000 vB standardness limit
+- Source: https://registry.opendata.aws/aws-public-blockchain/
+- Resources: https://aws-public-blockchain.s3.us-east-2.amazonaws.com/?list-type=2&delimiter=/&prefix=v1.0/btc/transactions/, https://aws-public-blockchain.s3.us-east-2.amazonaws.com/v1.0/btc/transactions/date=2024-06-01/part-00000-e37d8aef-b5f0-4493-96ee-84f1fc7f6555-c000.snappy.parquet, https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/aws-public-blockchain.yaml, https://raw.githubusercontent.com/aws-samples/digital-assets-examples/main/LICENSE
+- License: MIT No Attribution (MIT-0)
+- License evidence: https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/aws-public-blockchain.yaml
+- License quote: Registry entry: '| Bitcoin | AWS | `s3://aws-public-blockchain/v1.0/btc/` |' and 'License: https://github.com/aws-samples/digital-assets-examples/blob/main/LICENSE'; that LICENSE reads 'Permission is hereby granted, free of charge, to any person obtaining a copy ... to deal in the Software without restriction ...' (MIT-0). Same evidence basis as the accepted awsbc_eth_tx_eip1559_fee_bids_wei_i64 and awsbc_lighter_perp_trade_usdc_notional_i64.
+- Natural record: One UTC-day partition v1.0/btc/transactions/date=YYYY-MM-DD/ (a single snappy parquet file of all transactions in that day's blocks); one sample = that day's virtual_size column in file order
+- Estimated samples: 120
+- Estimated primary values: 54,000,000
+- Estimated download bytes: 85,000,000
+- Estimated primary bytes: 108,000,000
+- Decode path: S3 ListObjectsV2 per date (anonymous) to resolve the single part file, its size and ETag. curl a tail range for the footer (~30-60 KB), parse the Thrift FileMetaData, then curl only the virtual_size column-chunk byte ranges (5 row groups, ~0.6-0.8 MB per day). Decode with the repo's existing pure-stdlib parquet reader (datasets/awsbc_eth_tx_eip1559_fee_bids_wei_i64/scripts/ethpq.py: snappy, RLE/bit-packed hybrid, PLAIN/dictionary INT64; virtual_size is a flat optional INT64 leaf, so the nested inputs/outputs columns are never touched). Emit uint16 LE; drop and count the rare vsize > 65535 transactions (4 per ~100-170k rows in each probe).
+- Novelty kind: new_quantity
+- Measurement type: blockchain_transaction_virtual_size
+- Instrument line: Bitcoin Core consensus serialization (BIP141 weight/4) via AWS Public Blockchain ETL
+- Archive collection: AWS Public Blockchain Data s3://aws-public-blockchain/v1.0/btc/transactions
+- Novelty evidence: No local recipe, staging draft, registry or ledger row uses virtual_size or the AWS v1.0/btc prefix (grep of manifests: only v1.0/eth, v1.1/hyperliquid and v1.1/lighter/core are used). Existing Bitcoin families are bitcoin_block_output_amounts_i64 (Blockstream API, satoshi amounts) and a staging blockchair amount draft. No downstream family with 'vsize' or Bitcoin size terms. New measurement type: transaction size in fee-market units. Statistics: low-entropy multimodal template lattice (H0 6.3-6.8 bits, zlib 2.0-2.3x) rather than smooth or noisy.
+- Homogeneity: One chain, one quantity (ceil(weight/4) vbytes), one unit, one dataset version (v1.0). The window is restricted to calendar 2025 (e.g. every third day), avoiding the April-July 2024 Runes surge, when 130 vB Runes transactions dominated (only 6.9% of values above 255 on 2024-06-01) and changed the mix, and pre-2017 pre-SegWit days where vsize == size.
+- Risks: Width honesty: about 80-82% of values are at most 255 (on 2025-09-15 and 2023-03-15, 18-20% exceed 255 and 2.3-7.4% exceed 1023), so a strict screener could call the high byte thin, although it is far from the 0.005-0.035% DMSP screen-out case. Could be judged a 'size' proxy, though vsize is the fee-priced quantity and per-packet payload size (hf_cesnet_tls_year22) was accepted. Possible Strict v2 proximity to the CESNET packet-payload-size u16 family (also modal byte sizes). Day files are 550-700 MB, so byte ranges are mandatory; the parquet files are rewritten occasionally (LastModified 2026-02-18), so pin ETags.
+- Probe evidence: S3 listing: v1.0/btc/transactions/date=2009-01-03 .. date=2026-12-22 partitions, one *.snappy.parquet each. 2024-06-01 file 575,691,454 bytes, footer 30,168 bytes: 740,030 rows, 5 row groups, codec SNAPPY, virtual_size INT64 total compressed 787,235 bytes. Decoded row group 0 (166,916 values): min 99, max 95,908, 4 > 65535, top values 130 (Runes) and 129. 2023-03-15 (701,108,590 B) rg0: 22,163 values, gt255 20.4%, H0 6.83, zlib 2.01, modes 141/142/144/111. 2025-09-15 (551,261,214 B) rg0: 95,361 values, min 88, max 99,597, gt255 18.1%, gt1023 2.3%, H0 6.29, zlib 2.30, modes 141/110/144/142/113.
+
+Proposed by the autocollect scout on 2026-12-22 (transcript `.data/pipeline/logs/scout_16bit/scout.20261222_060153_355256.jsonl`).

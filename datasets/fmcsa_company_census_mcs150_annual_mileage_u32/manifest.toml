@@ -1,0 +1,101 @@
+manifest_version = 1
+dataset_id = "fmcsa_company_census_mcs150_annual_mileage_u32"
+name = "FMCSA MCMIS Company Census File: Carrier Self-Reported Annual Vehicle Miles (MCS150_MILEAGE) per MCS-150 Mileage Year 2000-2025, UInt32"
+description = "Annual vehicle miles traveled that each US-registered motor carrier (interstate/intrastate trucking, motorcoach, hazmat entities with a USDOT number) declared on its MCS-150 Motor Carrier Identification Report, as held in the FMCSA MCMIS Company Census File. One little-endian uint32 sample per MCS-150 mileage year (the calendar year the declared mileage refers to), 2000-2025, values in ascending USDOT-number order. Empty mileage cells and the 12 implausible values >= 2^32 are skipped and counted; 0 and 1 are kept as filed."
+homepage = "https://data.transportation.gov/Trucking-and-Motorcoaches/Company-Census-File/az4n-8mr2"
+
+[license]
+name = "U.S. Government Work (public domain, 17 U.S.C. 105)"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.usa.gov/government-works"
+citation = "Federal Motor Carrier Safety Administration, Motor Carrier Management Information System (MCMIS) Company Census File, data.transportation.gov Socrata view az4n-8mr2, https://data.transportation.gov/d/az4n-8mr2"
+notes = "The Socrata view metadata https://data.transportation.gov/api/views/az4n-8mr2.json (fetched 2026-12-21 and re-checked by download.sh on every run) carries the Project Open Data Common Core block {\"Rights\": \"public\", \"Publisher\": \"Federal Motor Carrier Safety Administration\", \"Bureau Code\": \"021:17\", \"Contact Email\": \"FMCSA.CDO@dot.gov\"}, and the DOT DCAT catalog https://data.transportation.gov/data.json lists the dataset with \"accessLevel\": \"public\". The view declares no licenseId. FMCSA is an operating administration of the U.S. Department of Transportation, and the census is compiled and published by FMCSA, so it is a work of the U.S. Government not subject to copyright (17 U.S.C. 105). On the same portal 577 DCAT entries carry the explicit license URL https://www.usa.gov/government-works; this one carries none, so the public-domain status rests on federal authorship plus Rights=public. download.sh aborts if the Rights/Publisher fields change or a restrictive licenseId appears. The underlying figures are carrier self-declarations on a federal form."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official FMCSA dataset on the U.S. DOT open-data portal (Socrata SODA API), anonymous access. The full census row contains business contact fields (company officers, phones, addresses, e-mail); none of these are requested: the SoQL $select is limited to dot_number and mcs150_mileage. dot_number (a public USDOT registration number) is used only to order and keyset-page the query and is never written to samples or the index. Only the declared annual mileage is emitted, with no identifier attached."
+usage_notes = "Public-domain federal administrative data; output is an anonymous column of declared annual fleet mileage."
+
+[[origins]]
+id = "dot_socrata"
+name = "U.S. DOT open data portal (Socrata), dataset az4n-8mr2 'Company Census File' (FMCSA MCMIS)"
+url = "https://data.transportation.gov/Trucking-and-Motorcoaches/Company-Census-File/az4n-8mr2"
+type = "api"
+notes = "SODA 2 endpoints https://data.transportation.gov/resource/az4n-8mr2.csv and .json; view metadata at https://data.transportation.gov/api/views/az4n-8mr2.json. The census is live and refreshed daily (rowsUpdatedAt 1797907549 = 2026-12-22T02:45:49Z when the recipe was authored; 4,546,995 rows, dot_number unique: count(*) = count(distinct dot_number))."
+
+[[resources]]
+id = "view_metadata"
+origin = "dot_socrata"
+url = "https://data.transportation.gov/api/views/az4n-8mr2.json"
+type = "api_query_result"
+version = "live; rowsUpdatedAt recorded per run"
+access = "Anonymous GET."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/fmcsa_company_census_mcs150_annual_mileage_u32/view_metadata.json"
+notes = "About 197 KB. Checked for view id, Common Core Rights=public / Publisher=FMCSA, absence of a restrictive licenseId, and column types (dot_number number, mcs150_mileage text, mcs150_mileage_year text). rowsUpdatedAt is recorded before and after each year's fetch."
+
+[[resources]]
+id = "year_groups"
+origin = "dot_socrata"
+url = "https://data.transportation.gov/resource/az4n-8mr2.json?$select=mcs150_mileage_year as y, count(*) as n&$group=mcs150_mileage_year&$order=mcs150_mileage_year&$limit=50000"
+type = "api_query_result"
+version = "live; fetched after the year pages in the same run"
+access = "Anonymous SODA aggregate query."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/fmcsa_company_census_mcs150_annual_mileage_u32/year_groups.json"
+notes = "Census-wide count per distinct mcs150_mileage_year value (748 groups at authoring time). Summarized into year_groups.tsv: per kept year count plus excluded totals (authoring time: null 192,326; '0' 1,990,546; pre-2000 years 18,791; 2026 in progress 95,094; other malformed strings such as '1', '1000', '5000', '201', '9999' 6,102; kept 2000-2025 2,244,136 of 4,546,995). Every kept year's fetched row count must equal its group count, else that year is refetched."
+
+[[resources]]
+id = "year_pages"
+origin = "dot_socrata"
+url = "https://data.transportation.gov/resource/az4n-8mr2.csv?$select=dot_number,mcs150_mileage&$where=mcs150_mileage_year='YYYY' AND dot_number > <last>&$order=dot_number&$limit=50000"
+type = "api_query_result"
+version = "live census; fetch time, rowsUpdatedAt, server counts and per-page sha256 recorded in downloads/<id>/<year>/year_summary.json and downloads/<id>/fetch_summary.tsv"
+access = "Anonymous SODA CSV query, URL-encoded by curl --get --data-urlencode; keyset paging on dot_number, no $offset."
+size_bytes = 40000000
+sha256 = ""
+local_path = "downloads/fmcsa_company_census_mcs150_annual_mileage_u32/<year>/page_NNNNN.csv"
+notes = "26 years x 1-8 pages of up to 50,000 rows (~60 pages, ~2.24 M rows, ~17 bytes per row, ~38 MB). For each year the server count(*) and count(mcs150_mileage) with the same $where are taken before and after paging; the fetched row and non-empty counts must equal both or the year is refetched (3 attempts). size_bytes is an estimate: sizes and checksums change as the live census changes, so they are recorded, not pinned."
+
+[local_paths]
+downloads = "downloads/fmcsa_company_census_mcs150_annual_mileage_u32/"
+filtered = "filtered/fmcsa_company_census_mcs150_annual_mileage_u32/"
+index = "index/fmcsa_company_census_mcs150_annual_mileage_u32/"
+samples = "samples/fmcsa_company_census_mcs150_annual_mileage_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/fmcsa_company_census_mcs150_annual_mileage_u32/samples.jsonl"
+summary = "Keyset-page dot_number + mcs150_mileage of every census carrier per MCS-150 mileage year 2000-2025 from the DOT SODA API, skip empty / malformed / >= 2^32 mileage cells (counted), and write one little-endian uint32 sample per year in USDOT-number order."
+deterministic_notes = "Scope: mcs150_mileage_year (a free TEXT field) exactly equal to one of the strings '2000'..'2025' via server-side string equality, 26 samples. Excluded by this value-independent rule and logged in year_groups.tsv: null, '0' (1.99 M rows that carry no mileage year), pre-2000 years (thin: 1999 has 7,091 rows), 2026 (in progress), and malformed strings ('1', '1000', '201', '9999', ...). Paging: $order=dot_number with dot_number > last key, $limit=50000, never $offset; dot_number is unique in the census. Validation in download.sh: exact CSV header, two fields per row, dot_number ^[1-9][0-9]{0,9}$ strictly increasing, fetched rows == server count(*) and fetched non-empty == server count(mcs150_mileage) both before and after the year's paging (else refetch, at most 3 attempts), and fetched rows == census-wide $group count for every year from the same run (else refetch those years, at most 3 passes). The census drifts daily, so verify.sh checks outputs against the counts and page sha256 values recorded by download.sh, not against hard-coded upstream counts. Build uses csv.reader; verify an independent byte-level regex parser (no csv module); both apply the same missing-value policy, compare bytes and sha256, recompute min/max/distinct/mode/zero/one counts from the stored uint32 values, and reject samples with fewer than 10,000 values, fewer than 1,000 distinct values, or one value filling 50% or more. Authoring-time probe: the largest one-value share is value 1 at <= 37% (2020); values 1 or 10000 together never exceed 43% of a year. Verify also checks manifest sample_count and total_size_bytes, which must be updated to the realized output after a rerun on another day."
+
+[[series]]
+id = "mcs150_mileage_u32"
+description = "Annual vehicle miles traveled declared by each motor carrier on its MCS-150 filing, for carriers whose declared mileage year is the sample's calendar year, in ascending USDOT-number order."
+semantic_meaning = "MCMIS census field MCS150_MILEAGE: the total miles the carrier's commercial motor vehicles operated in the calendar year given in MCS150_MILEAGE_YEAR, as self-declared by the carrier on Form MCS-150 (filed at registration and updated at least biennially). Integer miles. One value per carrier whose latest MCS-150 mileage refers to that year. Spans 0/1-mile placeholder filings and small owner-operators up to national fleets of ~3 billion miles, with strong round-number declarations (10,000, 20,000, 50,000, 100,000) mixed with exact odometer-derived totals."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source column is typed text in Socrata but every non-empty cell in the kept years is a plain digit string (server checks: 0 cells contain '.', ',', ' ', '-', 'e'; the only leading-zero cell is '0'). Stored unchanged as uint32. 10-digit declarations above 4,294,967,295 (12 cells across all 26 years at authoring time, 4.34e9-9.54e9 miles, physically implausible for any carrier) cannot be represented and are skipped and counted rather than widening the whole family to 64 bits. Of the kept values (authoring-time digit-length census) ~48,000 are >= 1,000,000 (about 2^20), ~4,450 are >= 10^7 and ~500 are >= 10^8, so the family uses the upper bytes of 32 bits and is not a hollow u16 range."
+source_resources = ["year_pages", "year_groups", "view_metadata"]
+source_format = "Socrata SODA 2 CSV query result (header \"dot_number\",\"mcs150_mileage\"; values double-quoted, null mileage as an empty unquoted cell)"
+source_field = "mcs150_mileage"
+filtered_input_path = "filtered/fmcsa_company_census_mcs150_annual_mileage_u32/ingest_stats.json"
+filtering = "Census rows with mcs150_mileage_year = 'YYYY' (exact string) for YYYY in 2000..2025 (server-side $where). Only dot_number and mcs150_mileage are fetched; dot_number is used only for ordering and keyset paging and is never emitted. No other column is used and no row is excluded on the basis of other fields (carrier status, operation type)."
+missing_value_policy = "Empty mcs150_mileage cells are skipped and counted per year (index null_skipped; 1 cell in 2023 at authoring time). Non-empty cells that are not ^[0-9]+$ are skipped and counted (malformed_skipped; 0 at authoring time; more than 100 in a year is fatal). Values >= 2^32 are skipped and counted (over_u32_skipped; 12 cells at authoring time; more than 0.1% of a year is fatal). 0 (9-1,219 per year) and 1 (the most common single declaration in 2010-2025) are kept as filed: they are genuine form entries, and per-year zero_count/one_count are in the index. No clipping, no imputation. Build and verify apply the same policy."
+conversion = "int(mcs150_mileage) packed as little-endian uint32 (array('I'), byteswapped on big-endian hosts) in ascending dot_number order across the year's pages. One sample per MCS-150 mileage year: samples/<id>/mcs150_mileage_u32/YYYY.bin."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "per_year_census_mileage_column"
+sample_rank = 1
+sample_axes = ["carrier_record"]
+natural_record_kind = "carrier_census_mileage_year_partition"
+sample_count = 26
+total_size_bytes = 8976492
+output_path = "samples/fmcsa_company_census_mcs150_annual_mileage_u32/mcs150_mileage_u32/"

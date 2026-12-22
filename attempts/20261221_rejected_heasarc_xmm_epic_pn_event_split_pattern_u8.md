@@ -1,0 +1,16 @@
+# heasarc_xmm_epic_pn_event_split_pattern_u8
+
+- Date: 2026-12-21
+- Status: rejected
+- Candidate dataset: XMM-Newton EPIC-pn PPS calibrated event lists (P<obsid>PNS003PIEVLI0000.FTZ). Native uint8 per-event PATTERN (CCD charge-split pattern code), PrimeFullWindow / Thin1 only, one observation per sample.
+- Source: https://heasarc.gsfc.nasa.gov/FTP/xmm/data/rev0/ (NASA HEASARC mirror of the ESA XMM-Newton Science Archive)
+- Why it looked promising: XMM-Newton is absent from the corpus at every width, and a CCD split-pattern class is a new 8-bit quantity: a multimodal code alphabet of about 80 symbols with H0 of about 3.3 bits. The decode path is pure stdlib (gzip, then a FITS BINTABLE with the PATTERN 'B' column at byte 32 of a 45-byte row). Files are directly downloadable from HEASARC over anonymous HTTPS, and xmmmaster lists 2,081 FF-TN observations with pn_time between 15 and 35 ks.
+- Failure class: license (NonCommercial)
+- What happened: During the author phase I checked the rights evidence before writing anything. The HEASARC page that the card cites as rights evidence gives XMM its own non-commercial terms, and the rightsholder's (ESA's) archive terms name a CC BY-NC 3.0 IGO licence and require authorisation before any commercial use. No payload was downloaded and no recipe was written.
+- Evidence:
+  - https://heasarc.gsfc.nasa.gov/docs/heasarc/data_policy.html (fetched 2026-12-21, page 'Last Updated: 21-Apr-2025'): "Some of our data are provided to us from other agencies such as JAXA and ESA. Specific wording for such missions is listed here: XMM: The XMM-Newton data are open and free to use by everyone worldwide for non-commercial purposes, provided that proper acknowledgment is given."
+  - https://www.cosmos.esa.int/web/esdc/terms-and-conditions (fetched 2026-12-21): "Data hosted in the ESA Space Science Archives are distributed under the CC BY-NC 3.0 IGO licence." ... "Prior to any commercial use by the User of any Data or Data Product, including any use or application that directly or indirectly generates a financial gain, a detailed request for authorisation/licence shall be made by the User by sending email to data.licences@esa.int."
+  - Precedents: attempts/20260730_rejected_uzh_rpg_davis_event_polarity_u8.md was rejected for CC BY-NC-SA. The accepted datasets/heasarc_rosat_pspcb_event_pha_u8 manifest notes that XMM-Newton is the only mission with agency-specific terms on the HEASARC policy page.
+- Logs: none. Only metadata probes were made (two policy pages); no download.sh was written or run.
+- Decision: Rejected before acquisition. The NonCommercial term covers every XMM-Newton data product, whether served by ESA's XSA or by the HEASARC mirror, so no other XMM-Newton camera, mode or column can get around it.
+- Retry conditions: Retry only if ESA publishes the XMM-Newton Science Archive data under a licence that permits commercial reuse (for example CC BY 4.0 / CC BY 3.0 IGO without NC, or CC0), and HEASARC's XMM wording drops the non-commercial clause. The split-pattern quantity remains worthwhile from a permissively licensed X-ray CCD source, for example NASA Swift XRT event GRADE or Chandra ACIS evt1 GRADE/FLTGRADE, after a novelty check against cxc_chandra_acis_evt1_faint_phas_island_i16 and heasarc_swift_xrt_pc_cleaned_event_frame_time_f64.

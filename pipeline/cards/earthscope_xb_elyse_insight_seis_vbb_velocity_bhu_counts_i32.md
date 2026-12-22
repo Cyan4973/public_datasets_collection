@@ -1,0 +1,26 @@
+# NASA InSight SEIS Mars Seismometer (FDSN XB 2016, station ELYSE, CC BY 4.0 'SEIS raw data, Insight Mission'): Very-Broad-Band (VBB) U-Axis Velocity, 20 sps Science-Mode Channel 02.BHU, Raw 24-bit-ADC Counts, One Martian-Surface UTC Day per Sample, Native Int32 (Steim2 miniSEED)
+
+- Candidate id: `earthscope_xb_elyse_insight_seis_vbb_velocity_bhu_counts_i32`
+- Width: int32
+- Quantity: Raw digitizer counts of the SEIS VBB U-axis velocity output on Mars (sensitivity 8.6e10 counts per m/s at 0.1 Hz), 20 samples per second. Background varies by sol and time of day (about ±15k counts on probed days, with a quiet night and wind-driven daytime noise). Thermal glitches, donks, dust devils and marsquakes go far beyond that: the S1222a Mw4.7 window reached ±1.6 million counts.
+- Source: https://www.fdsn.org/networks/detail/XB_2016/
+- Resources: https://service.earthscope.org/fdsnws/dataselect/1/query?net=XB&sta=ELYSE&loc=02&cha=BHU&start=2020-06-15T00:00:00&end=2020-06-16T00:00:00, https://service.earthscope.org/fdsnws/station/1/query?net=XB&sta=ELYSE&level=channel&format=text, https://doi.org/10.18715/SEIS.INSIGHT.XB_2016
+- License: CC BY 4.0
+- License evidence: https://doi.org/10.18715/SEIS.INSIGHT.XB_2016
+- License quote: DataCite record for DOI 10.18715/SEIS.INSIGHT.XB_2016 ('SEIS raw data, Insight Mission', publisher IPGP, JPL, CNES, ETHZ, ICL, MPS, ISAE-Supaero, LPG, MFSC): rightsList = 'Creative Commons Attribution 4.0 International' (rightsIdentifier cc-by-4.0, https://creativecommons.org/licenses/by/4.0/legalcode)
+- Natural record: One UTC day of the continuous XB.ELYSE.02.BHU 20-sps stream (up to 1,728,000 values), using the station-day boundary of the accepted EarthScope seismic/infrasound recipes. Days with gaps are kept only if they reach at least 80% coverage.
+- Estimated samples: 50
+- Estimated primary values: 86,400,000
+- Estimated download bytes: 220,000,000
+- Estimated primary bytes: 345,600,000
+- Decode path: curl FDSN dataselect miniSEED per UTC day (loc=02, cha=BHU). Pure-stdlib Python reads 512-byte records (blockette 1000; encoding 11 Steim2, big-endian) and Steim2-decodes them with X0/Xn checks. Output: concatenated little-endian int32 for that day's contiguous segments, in time order. The decoder was validated in this scout session: 12,000-288,000-sample probes decoded cleanly.
+- Novelty kind: new_modality
+- Measurement type: planetary_seismometer_waveform
+- Instrument line: InSight SEIS Very-Broad-Band (VBB) oblique-axis seismometer on Mars, science-mode 20 sps velocity output
+- Archive collection: service.earthscope.org/fdsnws/dataselect:XB
+- Novelty evidence: There is no planetary seismometer family at 32 bits. novelty.py --type planetary_seismometer_waveform lists only nasa_pds_viking2_seis_highrate_velocity_i8 (8-bit Viking 1976). The Apollo PSE recipe is 16-bit (inertial_vibration). Registry, ledger and manifest greps for ELYSE/InSight SEIS/VBB find nothing; the InSight recipe that does exist is APSS atmospheric pressure (f32, a different sensor and PDS archive). Strict v2 feature pre-screen on 4 four-hour probe windows (2019-07-20, 2020-06-15, 2021-04-10, 2022-02-01) against all 1,474 32-bit library families: nearest fdist 0.452 (earthscope_4p_mt magnetic counts), then 0.501 (urban DAS). That is far above the 0.15 clone threshold, and the Earth broadband seismic_waveform_i32 family is not among the 6 nearest.
+- Homogeneity: One sensor axis (VBB U), one channel/location (02.BHU, science-mode 20 sps), one unit (raw counts), one instrument on one planet. Do not add the BHV/BHW sibling axes, the 00.HH* 100-sps or 03/07/08 decimated variants, the 05/07 low-gain (HL/BL) channels, or SP channels. Choose about 50 UTC days evenly spread from Mar 2019 to mid-2022, substituting the next day when a day has under 80% coverage.
+- Risks: Width honesty: on ordinary sols most values sit within ±2^15, but the native datalogger word is a 24-bit-ADC int32. Glitches and marsquakes use the upper bytes (±1.6M counts in the S1222a window), so the series is native int32, not widened; the judge may still question it. Coverage is intermittent late in the mission (2022-08-20 returned no data, as power declined), so the builder must probe days. The fdistributionist pre-screen came from 4-hour windows; full UTC days add more daytime and glitch content. The EarthScope availability service is retired, so the station epoch list (346 epochs for 02.BHU, 2019-02-12 to 2022-12) is only a coarse guide.
+- Probe evidence: FDSN station service: XB.ELYSE.02.BHU 'VBB Velocity SCI mode', 20.0 sps, scale 8.62622E10 counts per m/s, 346 epochs from 2019-02-12. Dataselect (anonymous, HTTP 200): 10 min on 2020-03-01 = 16,384 bytes (32 Steim2 records, encoding 11), 12,000 samples in -3457..-1967. Four-hour windows: 2019-07-20 288,001 samples -13,073..18,033; 2020-06-15 -16,608..-1,896; 2021-04-10 -15,696..4,906; 2022-02-01 -19,341..-7,915. Download is 0.4-1.07 MB per 4 h. S1222a window (2022-05-04 23:20 to 00:20 UTC): 72,000 samples, -1,556,852..1,592,707. Pre-screen fdist 0.452 to the nearest family. DataCite rightsList: CC BY 4.0.
+
+Proposed by the autocollect scout on 2026-12-21 (transcript `.data/pipeline/logs/scout_32bit/scout.20261221_152325_206701.jsonl`).

@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "geobasis_nrw_lod2_citygml_building_vertex_easting_f64"
+name = "Geobasis NRW LoD2 CityGML Building Boundary-Surface Vertex Eastings (float64)"
+description = "Per-vertex ETRS89/UTM32 easting (metres, published 1 mm decimal lattice) of every Wall/Roof/Ground boundary-surface polygon ring in 214 pinned 1 km North Rhine-Westphalia LoD2 CityGML tiles, one tile per float64 sample, in file order."
+homepage = "https://www.bezreg-koeln.nrw.de/geobasis-nrw/produkte-und-dienste/3d-gebaeudemodelle"
+
+[license]
+name = "Datenlizenz Deutschland - Zero - Version 2.0"
+spdx = "DL-DE-ZERO-2.0"
+url = "https://www.govdata.de/dl-de/zero-2-0"
+citation = "Land NRW (2026), Datenlizenz Deutschland - Zero - Version 2.0 (www.govdata.de/dl-de/zero-2-0); 3D-Gebaeudemodell LoD2, Geobasis NRW / Bezirksregierung Koeln."
+notes = "The 3D-Gebaeudemodelle product page links 'Lizenzbedingungen Geobasis NRW' (https://www.bezreg-koeln.nrw.de/system/files/media/document/file/lizenzbedingungen_geobasis_nrw.pdf, Stand 3/2020, sha256 313f49bd6e7ac00e1408a43c71c9a6f3c69c80e5a2426931f57a7fd8a5549dce, fetched 2026-12-21): 'Es gelten die ... einheitlichen Lizenzbedingungen Datenlizenz Deutschland - Zero (https://www.govdata.de/dl-de/zero-2-0). Jede Nutzung ist ohne Einschraenkungen oder Bedingungen zulaessig.' No attribution or other conditions; the citation above is a courtesy."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Geobasis NRW open-data portal (opengeodata.nrw.de), anonymous HTTPS, no mirrors."
+usage_notes = "Only building boundary-surface vertex eastings are emitted. Building IDs, municipality keys, addresses (street/house number present in some core:Address elements), function codes and other attributes are not emitted."
+
+[[origins]]
+id = "opengeodata_nrw"
+name = "OpenGeodata.NRW - Geobasis NRW 3D-Gebaeudemodell LoD2 (CityGML), Einzelkacheln"
+url = "https://www.opengeodata.nrw.de/produkte/geobasis/3dg/lod2_gml/lod2_gml/"
+type = "data_portal"
+notes = "Folder of 35,022 1 km tiles LoD2_32_<E km>_<N km>_1_NW.gml (219,586,150,915 bytes, all timestamps 2026-05-26) with a machine-readable index.json listing (name, size, timestamp)."
+
+[[resources]]
+id = "tile_index"
+origin = "opengeodata_nrw"
+url = "https://www.opengeodata.nrw.de/produkte/geobasis/3dg/lod2_gml/lod2_gml/index.json"
+type = "file"
+version = "live listing; 2026-12-21 copy had sha256 4cb03da05fed6fc060e3b98d47f4ad198537ef34c66439581df21d6dc9627f8c, 3,313,126 bytes"
+access = "Direct public download; re-fetched by download.sh only to detect republication of pinned tiles."
+size_bytes = 3313126
+sha256 = ""
+local_path = "downloads/geobasis_nrw_lod2_citygml_building_vertex_easting_f64/index.json"
+notes = "Not hash-pinned because unrelated tiles may change; download.sh fails with a 'republished' message if any pinned tile's size or timestamp differs."
+
+[[resources]]
+id = "lod2_tiles"
+origin = "opengeodata_nrw"
+url = "https://www.opengeodata.nrw.de/produkte/geobasis/3dg/lod2_gml/lod2_gml/"
+type = "file"
+version = "2026-05-26 tile release (pinned per tile in sources.tsv: size, timestamp, Apache ETag, sha256)"
+access = "214 direct public HTTPS downloads listed in sources.tsv."
+size_bytes = 2236469123
+sha256 = ""
+local_path = "downloads/geobasis_nrw_lod2_citygml_building_vertex_easting_f64/tiles/"
+notes = "Selection: all index.json tiles sorted by name, keep size >= 1,000,000 bytes (21,392 tiles), take every 100th starting with the first (214 tiles, 1.52-67.5 MB). Per-tile sha256 values are in sources.tsv."
+
+[local_paths]
+downloads = "downloads/geobasis_nrw_lod2_citygml_building_vertex_easting_f64/"
+filtered = "filtered/geobasis_nrw_lod2_citygml_building_vertex_easting_f64/"
+index = "index/geobasis_nrw_lod2_citygml_building_vertex_easting_f64/"
+samples = "samples/geobasis_nrw_lod2_citygml_building_vertex_easting_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/geobasis_nrw_lod2_citygml_building_vertex_easting_f64/samples.jsonl"
+summary = "Fetch 214 pinned LoD2 CityGML tiles, stream-parse each with xml.etree iterparse, keep the first coordinate of every vertex of every LinearRing in Wall/Roof/Ground boundary surfaces (Building and BuildingPart), and write one little-endian float64 sample per tile."
+deterministic_notes = "Tile list, sizes, timestamps, ETags and sha256 are pinned in sources.tsv; download.sh checks the live index.json first and fails with a clear republication message on any size/timestamp/sha256 mismatch, and checks every file for a CityGML 1.0 CityModel root, a closing tag and the expected CRS. build.sh fails on any srsName other than urn:adv:crs:ETRS89_UTM32*DE_DHHN2016_NH, any posList without srsDimension=3, any coordinate element outside the known kept/excluded contexts, any inline geometry under lod2Solid, malformed decimal tokens, or eastings outside 250,000-600,000 m. verify.sh re-derives every sample with an independent regex scanner (not iterparse) and requires byte equality, matching ring counts, index fields, sample hashes, non-constant samples with >= 100 distinct values, and the manifest totals."
+
+[[series]]
+id = "vertex_easting_f64"
+description = "Building boundary-surface polygon-ring vertex eastings, one 1 km LoD2 tile per sample."
+semantic_meaning = "ETRS89 / UTM zone 32N easting in metres (published with at most 3 decimals) of each vertex of each gml:LinearRing (exterior and interior) of the lod2MultiSurface polygons of bldg:WallSurface, bldg:RoofSurface and bldg:GroundSurface boundary features of every bldg:Building and bldg:BuildingPart in the tile, in document order, closing vertex repeated as published."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source stores decimal text; each easting token is parsed with Python float() (correctly rounded to the nearest IEEE-754 binary64) and stored without rescaling or offsetting. Eastings need about 11 significant digits (e.g. 382456.123), beyond float32 precision."
+source_resources = ["lod2_tiles"]
+source_format = "CityGML 1.0 (AdV LoD2 profile) XML, gml:posList srsDimension=3"
+source_field = "gml:LinearRing/gml:posList (or gml:pos) coordinate tokens 0, 3, 6, ... (easting) under bldg:boundedBy/{Wall,Roof,Ground}Surface/lod2MultiSurface"
+filtered_input_path = "filtered/geobasis_nrw_lod2_citygml_building_vertex_easting_f64/tile_stats.json"
+filtering = "Kept: rings of Wall/Roof/Ground surfaces of Building and BuildingPart. Excluded and counted: bldg:ClosureSurface rings (virtual closing surfaces between building parts) and bldg:lod2TerrainIntersection LineStrings. lod2Solid only references the boundedBy polygons via xlink:href, so no ring is counted twice (inline lod2Solid geometry is fatal). Northing and height tokens are not emitted."
+missing_value_policy = "No missing values exist in the kept geometry; malformed tokens, token counts not divisible by 3, rings with fewer than 4 vertices, non-finite or out-of-range eastings, unknown coordinate contexts, CRS or dimension changes are fatal. No values are dropped, imputed or deduplicated."
+conversion = "float(token) for every third token from offset 0 of each kept ring, struct.pack('<d'), concatenated in document order; one sample file per tile; index min/max computed from the stored float64."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "city_model_tile_vertex_coordinate_1d"
+sample_rank = 1
+sample_axes = ["ring_vertex_document_order"]
+natural_record_kind = "geobasis_nrw_lod2_citygml_1km_tile"
+sample_count = 214
+total_size_bytes = 66737072
+output_path = "samples/geobasis_nrw_lod2_citygml_building_vertex_easting_f64/vertex_easting_f64/"

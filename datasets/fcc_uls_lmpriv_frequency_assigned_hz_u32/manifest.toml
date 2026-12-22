@@ -1,0 +1,82 @@
+manifest_version = 1
+dataset_id = "fcc_uls_lmpriv_frequency_assigned_hz_u32"
+name = "FCC ULS Private Land Mobile Radio Licenses (l_LMpriv weekly complete file): Assigned Transmit Frequency per Frequency Assignment (FR.dat frequency_assigned, exact integer Hz), Land-Mobile Services and Classes Only, One License-Grant Year per Sample, UInt32"
+description = "Every licensed frequency assignment (one FR.dat row = one frequency at one location/antenna of one call sign) in the FCC Universal Licensing System weekly complete database of the Private Land Mobile Radio services (Part 90: public safety pool, industrial/business pool, 800/900 MHz conventional and trunked, 220 MHz), as published, all license statuses. frequency_assigned (decimal MHz with 8 decimal places) is converted exactly to integer Hz and stored as little-endian uint32 (mostly 530 kHz travelers' information stations through the 2.45 GHz band, with a few legacy values from 76 kHz to 4.1 GHz; typical values 150-174 MHz, 450-512 MHz, 769-869 MHz, 896-940 MHz). The Radiolocation Service (RS, speed radar), the 4.9 GHz public safety services (PA, PB), the 5.9 GHz Intelligent Transportation services (IQ, QQ) and radiolocation station classes are excluded by service and class code, never by value; 71 residual legacy rows with microwave or mistyped values (>= 2^32 Hz or fractional Hz) are dropped, listed and capped. Rows are partitioned by the grant year of their license (HD.dat grant_date joined on unique_system_identifier) and keep the published FR.dat row order inside each sample."
+homepage = "https://www.fcc.gov/wireless/data/public-access-files-database-downloads"
+
+[license]
+name = "US Government work (FCC), public domain in the United States"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.govinfo.gov/content/pkg/USCODE-2011-title17/html/USCODE-2011-title17-chap1-sec105.htm"
+citation = "Federal Communications Commission, Universal Licensing System public access files, weekly complete database l_LMpriv.zip (https://data.fcc.gov/download/pub/uls/complete/l_LMpriv.zip)."
+notes = "The ULS public access files are FCC records that the FCC publishes on data.fcc.gov for anyone to download, with no login and no license terms attached to the files. Under 17 U.S.C. 105, 'Copyright protection under this title is not available for any work of the United States Government.' The accepted fcc_prs_spectrum_auction_bid_price_usd_u32 recipe rests on the same basis. www.fcc.gov HTML pages sit behind Akamai and return access-denied to the build proxy, so the FCC download page could not be quoted."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official FCC host (data.fcc.gov), public anonymous HTTPS byte-range requests, no login. Only the FR.dat (frequencies) and HD.dat (license header: status, radio service, dates) members and the archive's own line-count member are fetched. EN.dat, which holds licensee names, addresses and contact details, is never downloaded. Call signs and system identifiers are read only to join FR to HD and are never emitted."
+usage_notes = "Only assigned frequencies in Hz are emitted. No personal data."
+
+[[origins]]
+id = "fcc_uls_public_access"
+name = "FCC Universal Licensing System public access files (weekly complete databases)"
+url = "https://www.fcc.gov/wireless/data/public-access-files-database-downloads"
+type = "data_portal"
+notes = "data.fcc.gov/download/pub/uls/complete/ serves one weekly zip per service group (l_LMpriv = Private Land Mobile, l_LMcomm = Commercial Land Mobile, l_paging, l_micro, ...). Each zip holds pipe-delimited record-type files (HD, EN, FR, LO, AN, ...) described in the ULS public access file definitions. The file is regenerated every Sunday; older snapshots are not kept on the server."
+
+[[resources]]
+id = "l_lmpriv_fr_hd_members"
+origin = "fcc_uls_public_access"
+url = "https://data.fcc.gov/download/pub/uls/complete/l_LMpriv.zip"
+type = "archive"
+version = "weekly complete snapshot; the probe on 2026-12-21 saw Last-Modified Sun, 20 Dec 2026 14:55:47 GMT, ETag \"19538bfc-66311efb60bd8\", 424,905,724 bytes, 36 members"
+snapshot_last_modified = "Sun, 20 Dec 2026 14:55:47 GMT"
+access = "Direct public download by HTTP byte ranges (Accept-Ranges: bytes). Only the zip tail (256 KiB: EOCD + central directory) and the byte spans of the members counts (439 B), FR.dat (48,047,643 B span) and HD.dat (26,760,531 B span) are fetched, about 75 MB of the 425 MB archive."
+size_bytes = 74870357
+sha256 = ""
+local_path = "downloads/fcc_uls_lmpriv_frequency_assigned_hz_u32/"
+notes = "No checksum can be pinned because the file is replaced weekly. download.sh records the snapshot ETag, Last-Modified and size (download_meta.json), sends If-Range with that ETag on every range request, re-reads the central directory on each run (no hardcoded offsets; zip64 records and extra fields are honoured), and validates each member: PK\\x03\\x04 local header, member name, deflate method, data offset from the local header's own name and extra lengths, CRC32 and uncompressed size after inflating, line count equal to the archive's counts member (FR.dat 5,733,379 and HD.dat 862,958 lines in the probed snapshot), and 30 (FR) or 59 (HD) pipe-delimited fields per line. The ETag is re-checked at the end."
+
+[local_paths]
+downloads = "downloads/fcc_uls_lmpriv_frequency_assigned_hz_u32/"
+extracted = "extracted/fcc_uls_lmpriv_frequency_assigned_hz_u32/"
+filtered = "filtered/fcc_uls_lmpriv_frequency_assigned_hz_u32/"
+index = "index/fcc_uls_lmpriv_frequency_assigned_hz_u32/"
+samples = "samples/fcc_uls_lmpriv_frequency_assigned_hz_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/fcc_uls_lmpriv_frequency_assigned_hz_u32/samples.jsonl"
+summary = "Range-fetch the FR.dat, HD.dat and counts members of the weekly l_LMpriv.zip, stream-inflate them (stdlib zlib), join each FR row to its license header on unique_system_identifier, keep land-mobile services and classes, convert frequency_assigned MHz to exact integer Hz, and write one little-endian uint32 file per license-grant year in published FR row order."
+deterministic_notes = "Given one weekly snapshot (identified by ETag/Last-Modified in download_meta.json), the output is deterministic. Selection is by HD radio_service_code (RS, PA, PB, IQ, QQ excluded) and FR class_station_code (prefixes MR, LR, WDX excluded) only, never by value. After that, the few remaining values >= 2^32 Hz or not a whole number of Hz (71 in the pinned snapshot: 67 microwave/mistyped legacy rows such as 10580 MHz class MO, 4 values like 486.73750007 MHz) are dropped as out-of-domain, each listed in ingest_stats.json, and the build and verify fail if there are more than 200; an unparseable frequency string is fatal. FR rows with no HD match, an empty or unparseable HD grant_date, or a blank or 0.0 frequency are dropped and counted per reason in filtered/<id>/ingest_stats.json. Grant years are walked ascending and pooled until a pool holds >= 1,000 kept values; a short trailing pool joins the last sample. Each sample keeps published FR.dat row order. verify.sh re-derives everything independently (own inflater, integer-string MHz->Hz), compares sample bytes and index fields, rejects fewer than 50 distinct values per sample, a below-floor total or median, stray files, and manifest totals that differ from the output when the local snapshot is the one documented here (a later weekly snapshot prints a drift warning instead)."
+
+[[series]]
+id = "frequency_assigned_hz_u32"
+description = "Assigned transmit frequency (Hz) of every land-mobile frequency assignment of the private land mobile licenses granted in one year (or a pool of sparse early years), in published FR.dat order."
+semantic_meaning = "The center frequency the FCC licensed for one transmitter assignment (one frequency at one location/antenna of one call sign) in the Part 90 private land mobile services. The values sit on the channel-plan lattices of each band: 2.5/5/7.5/12.5 kHz steps in VHF 150-174 MHz, 6.25/12.5 kHz in UHF 450-470 MHz and 470-512 MHz, 12.5/25 kHz in 769-824 and 851-869 MHz, 12.5 kHz in 896-901/935-940 MHz, plus a few HF (2-8 MHz), 220 MHz and 2.45 GHz assignments. Many licensees share the same channels, so the stream is low-cardinality and heavily repeated (the full build has 18,702 distinct values in 5,666,947 rows; the most common, 464.500 and 464.550 MHz industrial/business itinerant channels, each fill about 0.45%) with large magnitudes that use the upper bytes of uint32."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "frequency_assigned is published in MHz with 8 decimal places. All but 4 land-mobile values are whole numbers of Hz (about 42% are not whole kHz, e.g. 6.25 kHz splinter channels), so integer Hz is the exact native unit, and the largest kept values (4.1125e9, a few legacy microwave-band rows; typical maxima about 2.49e9) fit uint32 without scaling or clipping."
+source_resources = ["l_lmpriv_fr_hd_members"]
+source_format = "ULS public access pipe-delimited FR.dat (in l_LMpriv.zip), joined to HD.dat"
+source_field = "frequency_assigned (FR field 11); grant year from HD grant_date (field 8); selection by HD radio_service_code (field 7) and FR class_station_code (field 9)"
+filtered_input_path = "filtered/fcc_uls_lmpriv_frequency_assigned_hz_u32/"
+filtering = "All FR.dat rows of the weekly complete l_LMpriv file, all license statuses (active, expired, cancelled, terminated) as published. Excluded by HD radio_service_code: RS (Radiolocation Service: 10.525/24.15/33.8/35.55 GHz speed radar, wind profilers; 7,485 rows), PA (4.9 GHz public safety; 18,712 rows), PB (4.9 GHz public safety, all rows 4940-4990 MHz; 3,297 rows), IQ (Intelligent Transportation Service, 5.85-5.925 GHz DSRC; 35,628 rows) and QQ (ITS non-public-safety, 5.9 GHz; 1,092 rows); every row of PA, PB, IQ, QQ is >= 2^32 Hz. Excluded by FR class_station_code in any service: classes beginning MR (mobile radiolocation), LR (land radiolocation) or WDX (radiolocation). Excluded counts per service/class pair are written to ingest_stats.json and reported in README.md. No selection by value."
+missing_value_policy = "FR rows whose unique_system_identifier has no HD.dat record, whose license has an empty or unparseable grant_date, or whose frequency_assigned is blank or exactly 0 are dropped and counted per reason (ingest_stats.json, README). Lines with the wrong field count are dropped and counted (download.sh fails if they exceed max(100, 0.01%) of lines). After the service/class exclusions, a frequency that is not a whole number of Hz or is >= 2^32 Hz is dropped as out-of-domain and listed row by row in ingest_stats.json (71 rows = 0.0013% in the pinned snapshot; fatal above 200). A frequency that is not a decimal number is fatal. No sentinels, no clipping, no rounding."
+conversion = "Stream-inflate the FR.dat and HD.dat member spans with zlib (raw deflate), split lines on LF (CR stripped) and fields on '|'. Hz = Decimal(frequency_assigned) * 10**6, kept only if integral and < 2^32. Grant year = YYYY of HD grant_date MM/DD/YYYY. Rows are bucketed by grant year (sparse years pooled as described) in published FR.dat order and packed with array('I') (byte-swapped on big-endian hosts): samples/<id>/frequency_assigned_hz_u32/grant_<YYYY>.bin or grant_<YYYY>_<YYYY>.bin for a pooled range."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous numeric array"
+sample_geometry = "per_grant_year_register_partition"
+sample_rank = 1
+sample_axes = ["frequency assignment (published FR.dat row order within one license-grant year)"]
+natural_record_kind = "uls_lmpriv_licenses_granted_in_one_year_frequency_assignments"
+sample_count = 33
+total_size_bytes = 22667788
+output_path = "samples/fcc_uls_lmpriv_frequency_assigned_hz_u32/frequency_assigned_hz_u32/"
+measurement_type = "radio_license_assigned_frequency"
+instrument_line = "FCC ULS licensing register (Part 90 private land mobile radio)"
+archive_collection = "data.fcc.gov/uls/complete"

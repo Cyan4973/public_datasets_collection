@@ -1,0 +1,115 @@
+manifest_version = 1
+dataset_id = "irs_soi_eo_extract990_total_revenue_assets_usd_i64"
+name = "IRS SOI Annual Extract of Tax-Exempt Organization Financial Data, Form 990 Filers: Per-Return Total Revenue and End-of-Year Total Assets (Whole USD) Int64"
+description = "totrevenue (Form 990 Part I line 12 total revenue) and totassetsend (Part X end-of-year total assets) columns of every IRS Statistics of Income annual Form 990 extract, returns filed in calendar years 2012 .. 2025: exact whole-dollar, signed financial totals of US tax-exempt organizations filing the full Form 990, one int64 sample per annual extract file per column, rows in IRS published order (one row per processed return)."
+homepage = "https://www.irs.gov/statistics/soi-tax-stats-annual-extract-of-tax-exempt-organization-financial-data"
+
+[license]
+name = "U.S. Government work (public domain, 17 U.S.C. 105)"
+spdx = "LicenseRef-USGov-PD"
+url = "https://www.irs.gov/about-irs/use-of-content-from-irsgov"
+citation = "Internal Revenue Service, Statistics of Income Division, SOI Tax Stats - Annual Extract of Tax-Exempt Organization Financial Data, Form 990 extracts 2012-2025, https://www.irs.gov/statistics/soi-tax-stats-annual-extract-of-tax-exempt-organization-financial-data"
+notes = "IRS.gov 'Use of content from IRS.gov' copyright notice (fetched 2026-12-22, re-checked by download.sh, fatal if missing): 'Content on this website that was created or maintained by federal employees in the course of their duties is not subject to copyright and may be freely copied. Credit is requested.' The extracts are compiled and published by IRS Statistics of Income (Department of the Treasury); works of the US Government have no copyright (17 U.S.C. 105). Supporting catalog entry: https://catalog.data.gov/dataset/tax-exempt-organizations-except-private-foundations (publisher 'Statistics of Income (SOI) | Department of the Treasury', Access Level public; it describes the SOI exempt-organization study of which these extracts are the administrative-file companion). No IRS seal or names are reused."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official IRS download links (irs.gov/pub/irs-soi) listed on the SOI landing page; no mirrors. Form 990 returns of tax-exempt organizations are public by statute (26 U.S.C. 6104); the rows are organization-level returns, not individuals. Only two dollar-amount columns are emitted; EIN, tax period and every other column are read only to locate fields and are never written."
+usage_notes = "Credit the IRS Statistics of Income Division as the source. Values are as published after IRS administrative processing and SOI review; the IRS states it periodically re-issues extracts with corrections, so the exact bytes are pinned (size, member CRC-32, and a sha256 pin that build/verify require)."
+
+[[origins]]
+id = "irs_soi"
+name = "IRS Statistics of Income: Annual Extract of Tax-Exempt Organization Financial Data"
+url = "https://www.irs.gov/statistics/soi-tax-stats-annual-extract-of-tax-exempt-organization-financial-data"
+type = "data_portal"
+notes = "Landing page lists, per filing calendar year 2012..2025, extract documentation plus Form 990, 990-EZ and 990-PF extract zips. Only the 14 Form 990 zips are pinned (discover.sh documents the resolution; download.sh re-checks that they are still listed)."
+
+[[resources]]
+id = "eo990_annual_extract_zips"
+origin = "irs_soi"
+url = "https://www.irs.gov/pub/irs-soi/"
+type = "archive"
+version = "14 annual Form 990 extracts (returns filed in calendar years 2012..2025) as served 2026-12-22; Last-Modified 1970 (2012), 2014-03-31 (2013), 2015-04-17 (2014), 2025-07-11 (2015-2023), 2025-08-01 (2024), 2026-11-12 (2025)"
+access = "Direct public HTTPS download, no credentials. Exact URL, Content-Length, Last-Modified, single member name, layout, member CRC-32, compressed and uncompressed sizes pinned in resources.tsv; sha256 pins are filled from the first validated download (pin-sha256) and then required by download (when present), build and verify."
+size_bytes = 690585143
+sha256 = ""
+local_path = "downloads/irs_soi_eo_extract990_total_revenue_assets_usd_i64/"
+notes = "12eofinextract990.zip .. 17eofinextract990.zip hold one single-space-separated text member (py12_990.dat, py13_990.dat, py14_990.dat, 15/16/17eofinextract990.dat; 2012 is an older 62-column layout, 2013-2017 have 245-246 columns); 18eoextract990.zip .. 25eoextract990.zip hold one comma CSV member (18..25eoextract990.csv, 246 columns, 251 in 2020; UTF-8 BOM in 2018-2023). Uncompressed members total 2,862,768,007 bytes, streamed and never extracted to disk."
+
+[[resources]]
+id = "irs_use_of_content_page"
+origin = "irs_soi"
+url = "https://www.irs.gov/about-irs/use-of-content-from-irsgov"
+type = "file"
+version = "fetched at download time"
+access = "Direct public download; checked for the copyright notice."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/irs_soi_eo_extract990_total_revenue_assets_usd_i64/meta/irs_use_of_content.html"
+notes = "License evidence only; not a numeric source."
+
+[local_paths]
+downloads = "downloads/irs_soi_eo_extract990_total_revenue_assets_usd_i64/"
+filtered = "filtered/irs_soi_eo_extract990_total_revenue_assets_usd_i64/"
+index = "index/irs_soi_eo_extract990_total_revenue_assets_usd_i64/"
+samples = "samples/irs_soi_eo_extract990_total_revenue_assets_usd_i64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/irs_soi_eo_extract990_total_revenue_assets_usd_i64/samples.jsonl"
+summary = "Download the 14 pinned annual Form 990 extract zips, stream each single member (single-space text 2012-2017, comma CSV 2018-2025), locate totrevenue and totassetsend by case-insensitive header name, parse integer tokens exactly, and emit one little-endian int64 sample per annual extract per column in published row order."
+deterministic_notes = "resources.tsv pins exactly the 14 contiguous filing years 2012..2025 (990-EZ / 990-PF zips excluded by construction and by a name check). download.sh checks zip size, the single member name, central-directory CRC-32 and sizes, re-inflates the member (CRC verified), requires the two columns in the header and >= 100,000 lines, enforces a sha256 pin when present and writes SHA256SUMS. build.sh and verify.sh refuse any zip without a filled, matching sha256 pin in resources.tsv; the pins are filled once (scripts/eo990.py pin-sha256, only into empty cells, only for zips that passed the size and member CRC-32 pins) after the first validated download, so later IRS corrected re-issues fail loudly instead of being accepted silently. build.sh splits .dat lines on a single space byte only (an empty field keeps its slot; whitespace-run splitting would shift columns on the 2014 rows with an empty trailing field) and CSV with the csv module (rare quoted fields such as '\",\"' in 2020); any row whose field count differs from the header is fatal (no skipping); blank cells are dropped and counted, fatal above 1%; any non-integer token is fatal except a truncated spreadsheet exponent (d.dddE+dd, one totassetsend cell in each of 2021-2025), which is dropped uncoerced, counted, and capped at 2 per column per file. verify.sh re-derives every sample with an independent parser (own ZIP central-directory parse, raw zlib inflate with CRC-32 and length check, own line and quote-aware CSV splitter), compares bytes, sample sha256, row/blank counts, min/max, negative and >= 2^31 / >= 2^32 counts and manifest sample_count/total_size_bytes, and rejects samples with < 1000 values, < 500 distinct values, one value filling > 50%, constant samples, and a series with no value >= 2^32."
+
+[[series]]
+id = "eo990_total_revenue_usd_i64"
+description = "Form 990 Part I line 12 total revenue of one return, whole US dollars, signed."
+semantic_meaning = "For one Form 990 return processed by the IRS in the extract's filing calendar year (one row of the annual SOI extract), the organization's total revenue for its tax period (Form 990 Part I line 12, current year: contributions, program service revenue, investment income and other revenue, net of losses), in whole US dollars. Signed: net losses on investments or sales can make it negative. Lognormal heavy tail from single dollars to ~1e10-1e11 (large hospital systems and universities); exact to the dollar."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Published as decimal integer text; parsed exactly and stored unchanged as signed int64. Negatives occur (probe: ~0.5%), ruling out unsigned storage, and values >= 2^31 / >= 2^32 occur in every probed year (max probed 3.1e10), so 32-bit storage would be lossy; int64 is the minimal native signed integer width. Kept as its own series (a flow quantity), never interleaved with total assets."
+source_resources = ["eo990_annual_extract_zips"]
+source_format = "ZIP-compressed IRS SOI Form 990 annual extract table: single-space-separated text with header (2012-2017 .dat) or comma CSV with header (2018-2025 .csv)"
+source_field = "totrevenue"
+filtered_input_path = "filtered/irs_soi_eo_extract990_total_revenue_assets_usd_i64/ingest_stats.json"
+filtering = "All 14 annual Form 990 extracts (filing years 2012..2025), every data row, totrevenue column only. Duplicate, amended and multi-period returns are kept exactly as published (no deduplication within or across years); 990-EZ / 990-PF extracts and the other ~240 columns are not read into the output."
+missing_value_policy = "Any row whose field count differs from the header is fatal (rows are never skipped; .dat lines are split on a single space so empty fields keep their slot). Cells are stripped of spaces/tabs; an empty cell is a missing observation, dropped and counted (missing; fatal above 1% of rows). Any non-integer token (decimal point, exponent, currency sign, text) is fatal; nothing is coerced. Zero and negative values are kept. totrevenue had 4 blank cells (2022) and no exponent tokens. Empty lines are skipped and counted. verify.sh applies the same policy with an independent parser and checks the counts match."
+conversion = "Python zipfile streams the member; .dat lines split on b' ' only, CSV via csv.reader (latin-1 decoding, lossless); BOM stripped from the header; column located by lower-cased header name; int() of the token; packed with array('q') in explicit little-endian order. One sample per annual extract file, rows in published file order; files are neither re-sorted nor concatenated."
+numeric_kind = "int"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous little-endian int64 vector"
+sample_geometry = "annual_extract_form990_returns"
+sample_rank = 1
+sample_axes = ["form990_return"]
+natural_record_kind = "irs_soi_annual_form990_extract_file"
+sample_count = 14
+total_size_bytes = 35156240
+output_path = "samples/irs_soi_eo_extract990_total_revenue_assets_usd_i64/eo990_total_revenue_usd_i64/"
+
+[[series]]
+id = "eo990_total_assets_eoy_usd_i64"
+description = "Form 990 Part X line 16 end-of-year total assets of one return, whole US dollars, signed."
+semantic_meaning = "For one Form 990 return processed by the IRS in the extract's filing calendar year, the organization's total assets at the end of its tax year (balance sheet, Form 990 Part X line 16 column B), in whole US dollars. A stock quantity, distinct from the revenue flow; median about an order of magnitude above total revenue's, with a tail to ~1e11. Rare negatives occur as published."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Published as decimal integer text; parsed exactly and stored unchanged as signed int64 (negatives occur as published). Values >= 2^32 occur in most probed years (probe max 7.4e10), so int64 is the minimal native integer width. Separate series from total revenue, never interleaved; if the Strict v2 gate rates it a sibling clone of the revenue series it is to be dropped."
+source_resources = ["eo990_annual_extract_zips"]
+source_format = "ZIP-compressed IRS SOI Form 990 annual extract table: single-space-separated text with header (2012-2017 .dat) or comma CSV with header (2018-2025 .csv)"
+source_field = "totassetsend"
+filtered_input_path = "filtered/irs_soi_eo_extract990_total_revenue_assets_usd_i64/ingest_stats.json"
+filtering = "All 14 annual Form 990 extracts (filing years 2012..2025), every data row, totassetsend column only; duplicates and amended returns kept as published."
+missing_value_policy = "Same as totrevenue: any field-count mismatch is fatal, blank cells dropped and counted (fatal above 1%; 4 blank cells in 2022), zero and negative values kept, and any non-integer token is fatal with one bounded exception: a truncated spreadsheet exponent token of the exact form d.dddE+dd (2021-2025 each publish exactly one, the largest filer, e.g. '1.00652E+11') has an unrecoverable exact value, so it is dropped (never rounded), counted as lossy_exponent_dropped with line and token listed in ingest_stats.json, and more than 2 per column per file is fatal (5 dropped in total). verify.sh recomputes the same counts with an independent parser."
+conversion = "Same parser pass as totrevenue: column located by lower-cased header name, int() of integer tokens, array('q') little-endian. One sample per annual extract file, kept rows in published file order."
+numeric_kind = "int"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous little-endian int64 vector"
+sample_geometry = "annual_extract_form990_returns"
+sample_rank = 1
+sample_axes = ["form990_return"]
+natural_record_kind = "irs_soi_annual_form990_extract_file"
+sample_count = 14
+total_size_bytes = 35156200
+output_path = "samples/irs_soi_eo_extract990_total_revenue_assets_usd_i64/eo990_total_assets_eoy_usd_i64/"

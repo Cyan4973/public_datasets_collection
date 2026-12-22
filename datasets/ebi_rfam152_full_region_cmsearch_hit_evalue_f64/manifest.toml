@@ -1,0 +1,102 @@
+manifest_version = 1
+dataset_id = "ebi_rfam152_full_region_cmsearch_hit_evalue_f64"
+name = "Rfam 15.2 Full-Region Infernal cmsearch Hit E-values Float64"
+description = "Per-hit Infernal cmsearch E-values (evalue_score) of every genomic hit of each Rfam 15.2 RNA family covariance model having at least 1,000 hits, one float64 sample per family in published row order."
+homepage = "https://rfam.org/"
+
+[license]
+name = "Creative Commons Zero 1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "Ontiveros-Palacios N. et al. Rfam 15: RNA families database in 2025. Nucleic Acids Research (2025). Rfam release 15.2, EMBL-EBI."
+notes = "The release COPYING file (pinned by SHA-256) states: 'Rfam is freely available under the Creative Commons Zero (\"CC0\") licence. (http://creativecommons.org/publicdomain/zero/1.0/)'."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official immutable Rfam 15.2 release files on the EMBL-EBI FTP/HTTP server. Hits are against Rfamseq (reference proteome genomes); no personal data."
+usage_notes = "Preserve the Rfam release and citation. Only the evalue_score column is emitted; bit scores, coordinates and accessions are not."
+
+[[origins]]
+id = "rfam_15_2"
+name = "Rfam release 15.2"
+url = "http://ftp.ebi.ac.uk/pub/databases/Rfam/15.2/"
+type = "public_archive"
+notes = "Release directory hosted by EMBL-EBI. http:// is used first because the pipeline proxy intermittently refuses HTTPS CONNECT (503); https:// is the fallback. Integrity is enforced by size and SHA-256."
+
+[[resources]]
+id = "rfam_full_region"
+origin = "rfam_15_2"
+url = "http://ftp.ebi.ac.uk/pub/databases/Rfam/15.2/Rfam.full_region.gz"
+type = "file"
+version = "Rfam 15.2 (Last-Modified 2026-12-15 00:45:35 GMT)"
+access = "Direct public download; exact size, SHA-256, gzip integrity and exact TSV header are validated."
+size_bytes = 122175133
+sha256 = "e398aa5dc45bc95c5bd8023a085278f1a0d1fc04649f95f1b3e891c1645404fd"
+local_path = "downloads/ebi_rfam152_full_region_cmsearch_hit_evalue_f64/Rfam.full_region.gz"
+notes = "Gzipped TSV with header rfam_acc, rfamseq_acc, seq_start, seq_end, bit_score, evalue_score, cm_start, cm_end, truncated, type. No published checksum exists; the SHA-256 is pinned from the first validated download."
+
+[[resources]]
+id = "rfam_family_table"
+origin = "rfam_15_2"
+url = "http://ftp.ebi.ac.uk/pub/databases/Rfam/15.2/database_files/family.txt.gz"
+type = "table_export"
+version = "Rfam 15.2 (Last-Modified 2026-12-17 15:24)"
+access = "Direct public download; exact size and SHA-256."
+size_bytes = 406386
+sha256 = "e38f47279ab8dcbafe405f58b197c8068c13cdbdaedd9451afefeb37bc692423"
+local_path = "downloads/ebi_rfam152_full_region_cmsearch_hit_evalue_f64/family.txt.gz"
+notes = "MySQL dump of the family table (35 tab-separated columns, 4,336 families). Column 16 num_full is cross-checked against the per-family count of type=full rows in Rfam.full_region."
+
+[[resources]]
+id = "rfam_copying"
+origin = "rfam_15_2"
+url = "http://ftp.ebi.ac.uk/pub/databases/Rfam/15.2/COPYING"
+type = "file"
+version = "Rfam 15.2"
+access = "Direct public download; exact size and SHA-256; CC0 sentence checked."
+size_bytes = 601
+sha256 = "7ec9566c7f629a8c8b9308e74ff9ec4778715b367fe04c1f6e10224c77f9a90a"
+local_path = "downloads/ebi_rfam152_full_region_cmsearch_hit_evalue_f64/COPYING"
+notes = "Licence statement for the release."
+
+[local_paths]
+downloads = "downloads/ebi_rfam152_full_region_cmsearch_hit_evalue_f64/"
+filtered = "filtered/ebi_rfam152_full_region_cmsearch_hit_evalue_f64/"
+index = "index/ebi_rfam152_full_region_cmsearch_hit_evalue_f64/"
+samples = "samples/ebi_rfam152_full_region_cmsearch_hit_evalue_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ebi_rfam152_full_region_cmsearch_hit_evalue_f64/samples.jsonl"
+summary = "Stream Rfam.full_region.gz once, collect the evalue_score column of every row of each family (contiguous block of rows sharing rfam_acc) in published order, and write one little-endian float64 sample per family with at least 1,000 rows."
+deterministic_notes = "Pinned release files (size + SHA-256). Exact header required. Each family must form one contiguous block of rows (a reappearing rfam_acc is fatal). The size selection keeps families whose row count in Rfam.full_region (type full plus type seed) is at least 1,000; the per-family count of type=full rows must equal family.txt num_full for every family. Index min/max are computed from the stored float64. verify.sh re-derives every sample with a separate streaming parser and compares SHA-256 digests."
+
+[[series]]
+id = "ebi_rfam152_full_region_cmsearch_hit_evalue_f64"
+description = "Infernal cmsearch E-value of each full-region hit of one Rfam 15.2 RNA family covariance model."
+semantic_meaning = "For one Rfam family, the E-value (expected number of hits with at least this bit score by chance in a search of the Rfamseq database) of each genomic region assigned to the family, as computed by Infernal cmsearch during the Rfam 15.2 build, in published row order (sequence accession, then position)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source stores E-values as decimal text (MySQL varchar(15), printf %.2g style, e.g. 1.1e-18, 7e-26, 2.5e+02). Each token is parsed once with correctly rounded decimal-to-binary64 conversion; values below the float32 normal range are common, so float64 is the native-fitting width."
+source_resources = ["rfam_full_region", "rfam_family_table"]
+source_format = "gzip-compressed tab-separated Rfam.full_region table"
+source_field = "evalue_score (column 6)"
+filtered_input_path = "filtered/ebi_rfam152_full_region_cmsearch_hit_evalue_f64/ingest_stats.json"
+filtering = "Size selection: keep the 362 families with at least 1,000 rows in Rfam.full_region (the other 3,841 families present in the file, and 133 families with no rows, are smaller; RF04451 qualifies only because its seed rows lift it over 1,000). All rows of a kept family are kept, both type=full and the interleaved type=seed rows (seed-alignment sequences found by the same cmsearch run, carrying E-values in the same format). bit_score, coordinates, truncation flag and type are not emitted."
+missing_value_policy = "No missing values are expected. Unparsable, negative, NaN or infinite evalue_score tokens, malformed rows, unknown type/truncated codes and tokens that underflow binary64 are fatal in build.sh and verify.sh. Printed zeros and very small values are kept exactly as printed; nothing is clamped, dropped or imputed."
+conversion = "Python float(token) (correctly rounded to IEEE-754 binary64), written as raw little-endian float64, one file per family named <rfam_acc>.bin."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 vector"
+sample_geometry = "variable_length_family_hit_list"
+sample_rank = 1
+sample_axes = ["family_hit_in_published_row_order"]
+natural_record_kind = "rfam_family_full_region_hit_list"
+sample_count = 362
+total_size_bytes = 75150952
+output_path = "samples/ebi_rfam152_full_region_cmsearch_hit_evalue_f64/ebi_rfam152_full_region_cmsearch_hit_evalue_f64/"

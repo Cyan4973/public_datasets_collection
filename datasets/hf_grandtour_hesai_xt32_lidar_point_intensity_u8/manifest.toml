@@ -1,0 +1,84 @@
+manifest_version = 1
+dataset_id = "hf_grandtour_hesai_xt32_lidar_point_intensity_u8"
+name = "ETH RSL GrandTour Hesai XT32 Lidar Per-Point Return Intensity UInt8"
+description = "Per-point return intensity (native 8-bit, 0-255) of the Hesai XT32 32-beam spinning lidar on the GrandTour ANYmal D legged robot, raw driver output in source point order, one 10 Hz sweep per sample, from the middle 512-sweep chunk of 16 evenly spaced field missions (2024-10 to 2024-12)."
+homepage = "https://grand-tour.leggedrobotics.com/"
+
+[license]
+name = "Creative Commons Attribution-ShareAlike 4.0 International (data)"
+spdx = "CC-BY-SA-4.0"
+url = "https://creativecommons.org/licenses/by-sa/4.0/"
+citation = "The GrandTour Dataset, Robotic Systems Lab (RSL), ETH Zurich. https://grand-tour.leggedrobotics.com/ (dataset paper arXiv:2602.18164); Hugging Face: leggedrobotics/grand_tour_dataset (revision af6b6dd6f91696f8ec8c98134e195514834911b2)."
+notes = "grand-tour.leggedrobotics.com (re-read 2026-12-21): 'The GrandTour Dataset is licensed under Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0), allowing use in both academic and commercial projects. All software is fully open-source under the MIT License.' and 'All software is licensed under the MIT License ... All data is licensed under the Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).' The Hugging Face card metadata says `license: mit`; this recipe follows the stricter data license stated on the project website (same choice as the accepted hf_grandtour_anymal_anydrive_joint_position_f32 recipe). Share-alike: derivatives must credit RSL/ETH Zurich and be distributed under CC BY-SA 4.0. The site also asks users not to weaponize legged robots (a request, not a license term)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official dataset repository of the ETH Zurich Robotic Systems Lab on Hugging Face (not gated), pinned to a commit; only lidar intensity values (plus time/valid arrays used for trimming) are read. No camera images, no coordinates are emitted."
+usage_notes = "Lidar return intensities of field/urban/indoor scenes; no personal data. Preserve the CC BY-SA 4.0 attribution and share-alike terms."
+
+[[origins]]
+id = "hf_grand_tour"
+name = "leggedrobotics/grand_tour_dataset on Hugging Face"
+url = "https://huggingface.co/datasets/leggedrobotics/grand_tour_dataset"
+type = "repository"
+notes = "51 mission directories at revision af6b6dd6f91696f8ec8c98134e195514834911b2; 48 carry data/hesai_points.tar (2024-10-29-09-53-44, 2024-11-04-16-52-38 and 2024-11-15-15-07-36 do not). 16 evenly spaced missions are selected (discover.sh)."
+
+[[origins]]
+id = "grand_tour_site"
+name = "GrandTour project website"
+url = "https://grand-tour.leggedrobotics.com/"
+type = "website"
+notes = "License statement (CC BY-SA 4.0 for data, MIT for software)."
+
+[[resources]]
+id = "hesai_points_tar_selected_members"
+origin = "hf_grand_tour"
+url = "https://huggingface.co/datasets/leggedrobotics/grand_tour_dataset/resolve/af6b6dd6f91696f8ec8c98134e195514834911b2/<mission>/data/hesai_points.tar"
+type = "archive"
+version = "af6b6dd6f91696f8ec8c98134e195514834911b2"
+access = "Public anonymous HTTP range GETs through the HF resolve URL (-L each time; the signed CDN redirect is never stored). Per tar: ~35-45 windowed 64 KiB header GETs, then 4 member ranges (hesai_points/intensity/<c>.0, the two covering hesai_points/time/<k>.0, hesai_points/valid/0.0). Whole tars are never downloaded."
+size_bytes = 35375124480
+sha256 = ""
+local_path = "downloads/hf_grandtour_hesai_xt32_lidar_point_intensity_u8/ranges/"
+notes = "size_bytes is the sum of the 16 selected full tars (1.0-3.7 GB each); only ~0.5 GB of member ranges is fetched (intensity chunks 16-34 MB, time chunks ~1.2 MB, valid ~1.1 MB). Each tar's size and Git-LFS sha256 are pinned in missions.tsv and re-checked against the HF paths-info API before fetching; a sha256 ledger of every fetched range is written to downloads/<id>/ranges_sha256.tsv."
+
+[local_paths]
+downloads = "downloads/hf_grandtour_hesai_xt32_lidar_point_intensity_u8/"
+filtered = "filtered/hf_grandtour_hesai_xt32_lidar_point_intensity_u8/"
+index = "index/hf_grandtour_hesai_xt32_lidar_point_intensity_u8/"
+samples = "samples/hf_grandtour_hesai_xt32_lidar_point_intensity_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/hf_grandtour_hesai_xt32_lidar_point_intensity_u8/samples.jsonl"
+summary = "Range-walk the tar headers of 16 pinned hesai_points.tar files, range-fetch the middle 512-sweep intensity chunk plus the matching time chunks and the valid-count chunk, decode blosc-lz4 with a stdlib decoder, trim each 69,000-wide zero-padded row to the sweep's valid point count, and narrow the exactly-integral float32 intensities to uint8, one sample per sweep."
+deterministic_notes = "Pinned HF revision; per-tar size and LFS sha256 pinned in missions.tsv (16 of 48 missions, indices round(i*47/15)) and re-validated; members located by an explicit header walk (pax 'x' / GNU 'L' / ustar with checksum verification, end-of-archive block required). Fixed chunk rule: intensity row chunk c = nchunks // 2 (rows 512c..512c+511), time chunks covering the same rows, valid/0.0. .zarray contracts asserted per mission (intensity '<f4' [N,69000] chunks [512,69000]; time '<f8' chunks [256,69000]; valid '<u4' [N,1] single chunk; blosc lz4 shuffle=1; fill 0; hesai_points/.zattrs description '10Hz - Hesai XT-32'). Blosc blocks must tile each frame exactly. Per sweep (fatal on violation): valid count <= 69000, intensity and time bytes beyond the valid count all zero, every time inside the valid span non-zero, every valid intensity exactly an integer 0..255 (bit-pattern lookup). Samples ordered by mission then sweep. verify.sh re-derives the sweep length from the time row (first zero timestamp) and checks it equals the valid count, re-widens the uint8 values to float32 and compares them with the source exactly, and re-applies the exclusion rules. Floors: far above 10,000 values; median sweep ~35,000-48,000 values."
+
+[[series]]
+id = "hesai_xt32_point_intensity_u8"
+description = "Per-point return intensity of one Hesai XT32 lidar sweep (0.1 s rotation) on the GrandTour ANYmal D, in the driver's point order."
+semantic_meaning = "Return intensity reported by the Hesai XT32 (32 beams, 905 nm, 10 Hz, ROS driver PointCloud2 'intensity' field) for each returned point of one sweep, in native 8-bit units 0-255. Intensity 0 is a genuine low-reflectance return (probe: all 19,615 zero-intensity points of sweep 1536 of mission 2024-11-02-21-12-51 have non-zero xyz at 1-13 m range); no-return slots are dropped by the driver, so the per-sweep point count varies (~31k-49k observed)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The sensor and driver report intensity as an 8-bit integer; the GrandTour zarr export stored it as float32. Narrowing back to uint8 is exact for 100% of values (each value must be one of the 256 float32 bit patterns of 0.0..255.0, asserted per value; verify widens back and compares). Values are not rescaled, clipped or reordered."
+source_resources = ["hesai_points_tar_selected_members"]
+source_format = "zarr v2 (blosc-lz4, byte shuffle) 2-D array [sweeps, 69000] inside an uncompressed pax/ustar tar"
+source_field = "hesai_points/intensity (rows trimmed with hesai_points/valid, cross-checked with hesai_points/time)"
+filtered_input_path = "filtered/hf_grandtour_hesai_xt32_lidar_point_intensity_u8/build_stats.json"
+filtering = "Raw hesai_points only (not hesai_points_undistorted*, dlio_*, hesai.tar or livox_points). Per mission, only the middle 512-sweep intensity chunk (avoids stationary starts/ends; nchunks // 2 is always a full 512-row chunk when a mission has >= 2 chunks, and every selected tar holds well over 1,024 sweeps). A sweep is excluded (and logged in build_stats.json) when it has fewer than 1,000 valid points, one value covering >= 80% of its points, or fewer than 16 distinct values. Contract violations (padding, time/valid mismatch, non-integral or out-of-range intensity) are fatal, not filtered."
+missing_value_policy = "No sentinels exist in intensity. The zarr row padding beyond each sweep's valid point count (hesai_points/valid; equals the non-zero span of hesai_points/time) is verified to be zero and dropped. Zero intensities inside the valid span are real returns and kept in place; trailing zeros of intensity are never stripped by value. No interpolation or imputation."
+conversion = "Decode the blosc-lz4 frame to <f4 [512, 69000]; for each row take the first valid[row] values; map each little-endian float32 bit pattern of 0.0..255.0 to its uint8 value (any other pattern is fatal); write raw uint8 bytes. One file per sweep, named <mission>_sweep<row:05d>.bin, values in source point order."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 vector"
+sample_geometry = "per_sweep_point_sequence"
+sample_rank = 1
+sample_axes = ["lidar_point_in_sweep"]
+natural_record_kind = "hesai_xt32_lidar_sweep_point_intensity"
+sample_count = 8192
+total_size_bytes = 376430217
+output_path = "samples/hf_grandtour_hesai_xt32_lidar_point_intensity_u8/hesai_xt32_point_intensity_u8/"

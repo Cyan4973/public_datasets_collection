@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "pride_pxd058240_autoflex_maldi_tof_fid_counts_i32"
+name = "PRIDE PXD058240 Bruker autoflex MALDI-TOF raw fid transients (int32)"
+description = "Raw summed time-of-flight ion-detector digitizer transients (Bruker flex 'fid', 10,000 laser shots per target spot, 177,152 int32 points at 0.2 ns) of every target spot in the six CC0 PRIDE PXD058240 BoNT/A1 MALDI chip-assay zips, one spot per sample, native little-endian int32."
+homepage = "https://www.ebi.ac.uk/pride/archive/projects/PXD058240"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal (Public Domain Dedication)"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "Kalaninova Z., Pompach P. et al. (PRIDE submitter and lab PI), Novel activity assay for botulotoxin A1 detection using functionalized chips and matrix-assisted laser desorption/ionization mass spectrometry, Expert Review of Proteomics (2025), doi:10.1080/14789450.2025.2482933; PRIDE Archive PXD058240."
+notes = "The PRIDE v3 project record says \"license\" : \"Creative Commons Public Domain (CC0)\" and covers every submitted file, including the six raw flex zips. download.sh re-checks the license, accession and instrument on every run."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official EMBL-EBI PRIDE Archive FTP area, served over plain http. Raw instrument output of an in vitro toxin-activity assay on buffer and dog-food matrices, with no human subjects."
+usage_notes = "Only the int32 fid transients are emitted. Operator and method-path strings in acqus are not emitted."
+
+[[origins]]
+id = "pride_pxd058240"
+name = "PRIDE Archive project PXD058240"
+url = "https://www.ebi.ac.uk/pride/archive/projects/PXD058240"
+type = "data_portal"
+notes = "Metadata: https://www.ebi.ac.uk/pride/ws/archive/v3/projects/PXD058240 and .../files?pageSize=50&page=0. Files: http://ftp.pride.ebi.ac.uk/pride/data/archive/2025/03/PXD058240/. HTTPS to ftp.pride.ebi.ac.uk does not connect from here; plain http works and serves 206 ranges."
+
+[[resources]]
+id = "pride_project_metadata"
+origin = "pride_pxd058240"
+url = "https://www.ebi.ac.uk/pride/ws/archive/v3/projects/PXD058240"
+type = "api_query_result"
+version = "published 2025-03-21"
+access = "Anonymous JSON API. Accession, CC0 license and autoflex instrument are validated, and the companion file list must report every pinned zip at its pinned size."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/pride_pxd058240_autoflex_maldi_tof_fid_counts_i32/project.json"
+notes = "The file list is saved as files.json next to it."
+
+[[resources]]
+id = "flex_zips"
+origin = "pride_pxd058240"
+url = "http://ftp.pride.ebi.ac.uk/pride/data/archive/2025/03/PXD058240/"
+type = "archive"
+version = "BoNTA-{A1688,HcA78,neutravidin}-{buffer,food}.zip, published 2025-03-21"
+access = "Anonymous plain-http download, resumable (curl -C -, stall-based abort, retries). Each zip must match its pinned size, pinned central-directory offset/size/entry count/SHA-256 and pinned fid count, and every member must pass a CRC-32 check (zipfile.testzip). Short HTML error bodies such as 'kErrorRead' are rejected."
+size_bytes = 178159008
+sha256 = ""
+local_path = "downloads/pride_pxd058240_autoflex_maldi_tof_fid_counts_i32/"
+notes = "Pins are in scripts/zips.tsv. Zip sizes: A1688-buffer 30,830,019; A1688-food 29,768,546; HcA78-buffer 29,823,300; HcA78-food 31,339,716; neutravidin-buffer 27,038,432; neutravidin-food 29,358,995. PRIDE publishes no checksums, so the central-directory SHA-256 pins (read with ranged GETs on 2026-12-22) and the member CRC-32 values stand in for a whole-file hash. The six *-results.csv files are not downloaded."
+
+[local_paths]
+downloads = "downloads/pride_pxd058240_autoflex_maldi_tof_fid_counts_i32/"
+filtered = "filtered/pride_pxd058240_autoflex_maldi_tof_fid_counts_i32/"
+index = "index/pride_pxd058240_autoflex_maldi_tof_fid_counts_i32/"
+samples = "samples/pride_pxd058240_autoflex_maldi_tof_fid_counts_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/pride_pxd058240_autoflex_maldi_tof_fid_counts_i32/samples.jsonl"
+summary = "Validate the six pinned flex zips, select every <sample>/<spot>/1/1Ref/fid member whose sibling acqus carries the pinned acquisition parameters, and write each 177,152-point transient as one little-endian int32 sample."
+deterministic_notes = "Zips are processed in scripts/zips.tsv order, members in sorted name order. Acquisition pins (exact acqus string match): BYTORDA=0, TD=177152, DW=0.2, NoSHOTS=10000, INSTRUM=<C71AUTOFLEX>, InstrID=<8264320.00736>, DIGTYP=16, DELAY=32932. Non-conforming fids would be dropped by these parameters only, never by values, and listed in filtered/.../ingest_stats.json. The central directories list 290 fid members (49+48+48+50+47+48), all 708,608 bytes. verify.sh re-reads the zips with an independent struct+zlib reader, re-selects fids, byte-compares every sample, recomputes min/max/counts/SHA-256, rejects constant, low-cardinality or exactly duplicated samples, and checks the manifest totals. All 290 fids conform to the pins; 4 are byte-identical later copies of another fid of the same spot (same spot ID under two consecutive replicate folders, AQ_DATE 7-39 s apart: HcA78-food 10ngmL_04/0_N1 and 1ngmL_05/0_N4, neutravidin-food 01ngmL_04/0_M7 and 1ngmL_06/0_N4), so the first occurrence in processing order is kept and the copies are listed under dropped with duplicate_of. verify.sh re-derives these drops on its own and requires them to equal the build list. Realized: 286 samples, 202,661,888 bytes."
+
+[[series]]
+id = "autoflex_maldi_tof_fid_counts_i32"
+description = "Raw summed MALDI-TOF ion-detector digitizer transient of one target spot."
+semantic_meaning = "Summed ion-detector ADC counts per 0.2 ns time-of-flight bin, accumulated over 10,000 laser shots on one MALDI target spot of a BoNT/A1 activity-assay chip, recorded by one Bruker autoflex (InstrID 8264320.00736) with the flexControl method Bonta_RP_800-3500Da (an 800-3500 Da peptide method; HCCA matrix). This is the uncalibrated time-domain transient before baseline subtraction, smoothing or peak picking: a positive baseline of about 10^2 to 10^3 counts with sparse ion peaks up to several 10^5 counts."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The flex fid file stores TD signed 32-bit integers in the byte order given by acqus BYTORDA (0 = little-endian). Values are decoded and written as the same little-endian int32 numbers, with no rescaling, offset or reordering. In the probed spots the processed pdata/1/1r file is byte-identical to fid; only fid is emitted."
+source_resources = ["flex_zips"]
+source_format = "Bruker flex fid"
+source_field = "raw summed TOF digitizer transient"
+filtered_input_path = "filtered/pride_pxd058240_autoflex_maldi_tof_fid_counts_i32/ingest_stats.json"
+filtering = "Every */1Ref/fid member of the six zips whose sibling acqus matches the acquisition pins. The 1r processed spectra, acqu/acqus/proc/procs/sptype parameter files, Analysis.FAmethod/AnalysisParameter.xml and the results CSVs are not emitted. Exact byte-duplicate fids (4 re-saved copies of the same spot) keep only their first occurrence. Sibling PRIDE projects PXD055622 and PXD084418 are not mixed in."
+missing_value_policy = "The format has no missing values or sentinels. A fid without a sibling acqus, with non-pinned acquisition parameters or with a length other than 4*TD is dropped and listed; a fid byte-identical to an earlier kept fid is dropped as a re-saved copy and listed; a CRC or zip-structure failure is fatal. No value is dropped, clipped or imputed, and negative values (none observed) would be kept and counted."
+conversion = "Inflate the fid member, check its length is 4 * 177152 bytes, decode it as 177,152 little-endian int32 values (BYTORDA=0), and write them unchanged as little-endian int32, one target spot per sample file."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian int32 time-of-flight transient"
+sample_geometry = "tof_digitizer_time_series_1d"
+sample_rank = 1
+sample_axes = ["tof_time_bin_0p2ns"]
+natural_record_kind = "maldi_target_spot_summed_tof_transient"
+sample_count = 286
+total_size_bytes = 202661888
+output_path = "samples/pride_pxd058240_autoflex_maldi_tof_fid_counts_i32/autoflex_maldi_tof_fid_counts_i32/"

@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "neuromorpho_peng2021_fmost_full_neuron_swc_node_x_f64"
+name = "NeuroMorpho.Org Peng 2021 fMOST Full-Neuron SWC Node X (float64)"
+description = "Per-node CCF X coordinate (25-um voxel units, 0.0004 lattice, float64 as written by the source) of every node, in file order, of 1,705 complete single-neuron Vaa3D reconstructions (dendrites and axon) from Peng et al. 2021, as distributed by NeuroMorpho.Org in Source-Version SWC."
+homepage = "https://neuromorpho.org/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://neuromorpho.org/useterm.jsp"
+citation = "Peng H. et al. (2021) Morphological diversity of single neurons in molecularly defined cell types. Nature 598:174-181 (bioRxiv doi:10.1101/675280); NeuroMorpho.Org (RRID:SCR_002145); Tecuatl C, Ljungquist B, Ascoli GA (2024) Accelerating the continuous community sharing of digital neuromorphology data. FASEB Bioadv. 6(7):207-221. doi:10.1096/fba.2024-00048."
+notes = "useterm.jsp (fetched 2026-12-22): 'NeuroMorpho.Org is licensed under a Creative Commons Attribution 4.0 International License. When using any material found on or downloaded from NeuroMorpho.Org in your publication(s), please include each and all three citations listed below'. The same page permits programmatic access via the API and direct HTTP links to .swc files."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NeuroMorpho.Org direct file links (dableFiles/peng/Source-Version) for mouse neuron reconstructions; no human or personal data."
+usage_notes = "Only the SWC X coordinate column is emitted. Y and Z are omitted on purpose as statistically identical sibling axes; radius is a constant 1 in almost all files and node ids / types / parents are structural."
+
+[[origins]]
+id = "neuromorpho"
+name = "NeuroMorpho.Org"
+url = "https://neuromorpho.org/api/neuron/select?q=reference_doi:10.1101%2F675280"
+type = "api"
+notes = "API query for reference_doi 10.1101/675280 returns totalElements = 1708 (archive Peng, mouse, Vaa3D, uploaded 2021-10-04). 1707 are 'Dendrites & Axon Complete' and are pinned in sources.tsv; neuron_id 165238 (17302_00015-semi_r, 'Dendrites Complete', no axon) is excluded. See discover.sh."
+
+[[resources]]
+id = "peng2021_source_version_swc"
+origin = "neuromorpho"
+url = "https://neuromorpho.org/dableFiles/peng/Source-Version/"
+type = "file"
+version = "Source-Version files Last-Modified Mon, 04 Oct 2021 (NeuroMorpho upload 2021-10-04); inventory resolved 2026-12-22"
+access = "Direct public HTTPS download of the 1,707 <neuron_name>.swc files listed in sources.tsv; each is checked against its pinned Content-Length and sha256 and parsed as a valid SWC tree."
+size_bytes = 439864922
+sha256 = ""
+local_path = "downloads/neuromorpho_peng2021_fmost_full_neuron_swc_node_x_f64/swc/"
+notes = "Per-file size, weak ETag and Last-Modified pinned in sources.tsv. The CNG-standardised version (2 decimals, soma-centred) is deliberately not used."
+
+[local_paths]
+downloads = "downloads/neuromorpho_peng2021_fmost_full_neuron_swc_node_x_f64/"
+filtered = "filtered/neuromorpho_peng2021_fmost_full_neuron_swc_node_x_f64/"
+index = "index/neuromorpho_peng2021_fmost_full_neuron_swc_node_x_f64/"
+samples = "samples/neuromorpho_peng2021_fmost_full_neuron_swc_node_x_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/neuromorpho_peng2021_fmost_full_neuron_swc_node_x_f64/samples.jsonl"
+summary = "Download 1,707 pinned Source-Version SWC files, parse each 7-column SWC, check tree links, apply a per-file CCF-voxel scale/lattice homogeneity check, and emit the X column of every node in file order as one little-endian float64 sample per neuron."
+deterministic_notes = "Inventory fixed in sources.tsv (sorted by neuron_id). Tree check: unique node ids, at least one root (parent -1), every parent id present in the file, no self-parent (parents are not always earlier rows, so 'parent < id' is not required). Files failing the tree check are excluded whole and logged, never repaired; one source file (18455_5386_x25400_y12840-semi_f: duplicated self-parented rows for ids 1535 and 2720) is excluded this way, and more than 20 such files fail validation. Homogeneity check per file: all X in [0, 800] CCF 25-um voxels (atlas box is 528 voxels along X; 17 on-lattice neurons reach up to 567.74, so 800 keeps that continuous tail while rejecting micrometre-scaled files) and at least 99% of X within 1e-4 lattice units of the 0.0004 lattice; failing files are excluded and logged in filtered/<id>/excluded.tsv, never rescaled. verify.sh re-parses with an independent regex parser, re-derives the same exclusion list, compares sample bytes exactly, recomputes index min/max from the stored float64, rejects constant or duplicate samples, and checks manifest totals."
+
+[[series]]
+id = "peng2021_fmost_full_neuron_node_x_f64"
+description = "CCF X coordinate of every node of one complete fMOST single-neuron reconstruction."
+semantic_meaning = "X coordinate (Allen CCF, 25-um voxel units; 0.0004 voxel = 0.01 um lattice) of each soma, dendrite and axon tracing node of one Vaa3D semi-automatic whole-brain single-neuron reconstruction, in SWC file (tracing) order."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source writes binary64 values as shortest round-trip decimal text (e.g. 287.85200000000003); parsing recovers the identical binary64 value (repr round-trip share 1.0 on probes), so the float64 sample is the source's own numeric value, not a widening."
+source_resources = ["peng2021_source_version_swc"]
+source_format = "SWC seven-column neuron morphology text (Vaa3D, NeuroMorpho Source-Version)"
+source_field = "x (third SWC column)"
+filtered_input_path = "filtered/neuromorpho_peng2021_fmost_full_neuron_swc_node_x_f64/per_file_stats.jsonl"
+filtering = "All node rows of each of the 1,707 pinned files; files failing the SWC tree check, the CCF-voxel range or the 0.0004-lattice check are excluded whole (listed in excluded.tsv)."
+missing_value_policy = "No missing values exist in SWC rows; malformed rows, non-7-column rows, non-numeric or non-finite values are fatal; files with tree defects (duplicate ids, self-parent, dangling parent, no root) are excluded whole. No values are dropped, imputed or reordered."
+conversion = "float(token) of the SWC x column to IEEE-754 binary64, serialized little-endian ('<d') in file row order; one .bin per neuron."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "rooted_neuron_tree_node_attribute_1d"
+sample_rank = 1
+sample_axes = ["swc_node_order"]
+natural_record_kind = "complete_single_neuron_reconstruction_swc_file"
+sample_count = 1705
+total_size_bytes = 71353344
+output_path = "samples/neuromorpho_peng2021_fmost_full_neuron_swc_node_x_f64/peng2021_fmost_full_neuron_node_x_f64/"

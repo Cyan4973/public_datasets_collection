@@ -1,0 +1,139 @@
+manifest_version = 1
+dataset_id = "earthscope_cd_cdsn_lhz_gain_ranged_words_u16"
+name = "China Digital Seismograph Network (FDSN CD, ASL/USGS; STS-1V epochs 1986-2001, accepted days 1986-2000) Streckeisen STS-1V Long-Period Vertical (LHZ, 1 sps) Native CDSN 16-bit Gain-Ranged Sample Words (SEED encoding 16), Verbatim UInt16"
+description = "Complete UTC station-days of the long-period vertical channel (LHZ, 1 sample/s) of the China Digital Seismograph Network, restricted to the epochs recorded with the Streckeisen STS-1V seismometer (9 stations: BJI, ENH, HIA, KMI, LSA, MDJ, QIZ, SSE, WMQ; STS-1V epochs 1986-2001, accepted days 1986-2000), fetched from the EarthScope FDSN dataselect service as miniSEED with SEED data encoding 16 (CDSN 16-bit gain-ranged words) and written verbatim as little-endian uint16 words (2-bit gain code + 14-bit offset-binary mantissa), one sample per station-day of exactly 86,400 words."
+homepage = "https://www.fdsn.org/networks/detail/CD/"
+
+[license]
+name = "U.S. Government work (USGS Albuquerque Seismological Laboratory), public domain in the U.S.; USGS releases federal data under CC0"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.usgs.gov/data-management/data-licensing"
+citation = "Albuquerque Seismological Laboratory (ASL)/USGS (1986): China Digital Seismograph Network (CDSN), International Federation of Digital Seismograph Networks, network CD, https://doi.org/10.7914/SN/CD; data retrieved from the EarthScope FDSN web services, https://service.earthscope.org/fdsnws/."
+notes = "The FDSN network page (re-fetched and validated by download.sh) states network CD 'China Digital Seismograph Network (CDSN)' is 'Operated by Albuquerque Seismological Laboratory/USGS (ASL), United States of America', DOI 10.7914/SN/CD; the DataCite record of that DOI names the sole creator 'Albuquerque Seismological Laboratory (ASL)/USGS' (affiliation United States Geological Survey) and attaches no rights statement. The EarthScope station service lists every CD station with iris:alternateNetworkCodes containing '.UNRESTRICTED' (validated by download.sh for the 9 kept stations; the network element carries no restrictedStatus attribute). USGS data-licensing page (validated): works of the U.S. Government are 'in the U.S. public domain, which means that anyone may use, copy, distribute, adapt, display and perform that work in the U.S. without permission', and data 'wholly produced by USGS employees and will be managed and released by USGS' use CC Zero. Same basis as the accepted earthscope_dw_dwwssn_lp_seismogram_i16 recipe. Caveat: the CDSN was a cooperative program of the USGS and the Chinese State Seismological Bureau, whose observatories hosted and staffed the stations; the instruments, digitizers, network operation and archive distribution are credited to ASL/USGS, and no separate host-institution data terms are attached to the CD network, its DOI or the EarthScope distribution."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official EarthScope (formerly IRIS DMC) FDSN dataselect and station web-service responses only; the FDSN network page and the USGS data-licensing page are fetched as license evidence."
+usage_notes = "Historical seismometer digitizer words; no people or personal information. Access caveat: EarthScope announced user authentication for data downloads from 2026-12-15; anonymous dataselect still answered on 2026-12-22 and this recipe uses anonymous access only."
+
+[[origins]]
+id = "earthscope_fdsnws"
+name = "EarthScope FDSN web services (formerly IRIS DMC)"
+url = "https://service.earthscope.org/fdsnws/"
+type = "api"
+notes = "fdsnws-dataselect 1 (miniSEED; whole 4096-byte records intersecting the window) and fdsnws-station 1 (text channel inventory, station-level StationXML). The FDSN availability service is retired (HTTP 404 'This service has been retired'), and each dataselect request takes ~2.5 s regardless of size, so plan days are fetched whole without a presence probe (HTTP 404 = no data)."
+
+[[origins]]
+id = "fdsn_network_page"
+name = "FDSN network page CD: China Digital Seismograph Network (CDSN)"
+url = "https://www.fdsn.org/networks/detail/CD/"
+type = "website"
+notes = "Network description, operator (ASL/USGS), years 1986-2001 and DOI 10.7914/SN/CD."
+
+[[origins]]
+id = "usgs_data_licensing"
+name = "USGS Data Management: Data Licensing"
+url = "https://www.usgs.gov/data-management/data-licensing"
+type = "website"
+notes = "Public-domain status of USGS works and the CC0 policy for USGS-produced data."
+
+[[resources]]
+id = "cd_lhz_station_days"
+origin = "earthscope_fdsnws"
+url = "https://service.earthscope.org/fdsnws/dataselect/1/query?net=CD&sta={station}&loc=--&cha=LHZ&start={day}T00:00:00&end={day+1}T00:00:00&nodata=404"
+type = "api_query_result"
+version = "plan.tsv + pinned_mseed.tsv pinned 2026-12-22 (1,152 station-days: 128 per station for BJI, ENH, HIA, KMI, LSA, MDJ, QIZ, SSE, WMQ, stratified over each station's STS-1V epoch; epochs 1986-2001)"
+access = "Anonymous HTTPS GET, one request per plan row; HTTP 404 = no data."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/earthscope_cd_cdsn_lhz_gain_ranged_words_u16/mseed/CD.{station}..LHZ.{day}.mseed"
+notes = "Dynamic service responses, so no upstream checksum exists; download.sh rejects non-miniSEED or wrong-stream payloads on arrival, runs the decoder self-test, decodes every record (encoding 16, word order 1, 4096-byte records, 1 sps, stream identity, inventory epoch), writes mseed.sha256 and download_outcome.tsv, and fails if fewer than 400 station-days pass the policy or fewer than 8 stations remain. When pinned_mseed.tsv (station, day, bytes, sha256 of every plan download) is present in the recipe, validate/build/verify fail on any size or checksum difference. Complete days are 180,224 bytes (44 records); the 2026-12-22 pilot had 16 of 18 plan-style days present, 11 complete and 10 accepted; expected ~175 MB total."
+
+[[resources]]
+id = "cd_channel_inventory"
+origin = "earthscope_fdsnws"
+url = "https://service.earthscope.org/fdsnws/station/1/query?net=CD&level=channel&format=text"
+type = "api_query_result"
+version = "fetched at download time (2026-12-22: 13 LHZ epochs over 11 stations)"
+access = "Anonymous HTTPS GET."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/earthscope_cd_cdsn_lhz_gain_ranged_words_u16/cd_channels.txt"
+notes = "Build/verify require every plan station-day to lie strictly inside a CD.<sta>..LHZ epoch at 1 sps with SensorDescription exactly 'Streckeisen STS-1V Seismometer', scale frequency 0.04 Hz, units M."
+
+[[resources]]
+id = "cd_station_stationxml"
+origin = "earthscope_fdsnws"
+url = "https://service.earthscope.org/fdsnws/station/1/query?net=CD&level=station&format=xml"
+type = "api_query_result"
+version = "fetched at download time"
+access = "Anonymous HTTPS GET."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/earthscope_cd_cdsn_lhz_gain_ranged_words_u16/cd_stations.xml"
+notes = "download.sh fails unless network CD is present, no restrictedStatus is closed/partial, and every Station element of the 9 kept stations lists '.UNRESTRICTED' in iris:alternateNetworkCodes."
+
+[[resources]]
+id = "fdsn_cd_page"
+origin = "fdsn_network_page"
+url = "https://www.fdsn.org/networks/detail/CD/"
+type = "file"
+version = "fetched at download time"
+access = "Anonymous HTTPS GET."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/earthscope_cd_cdsn_lhz_gain_ranged_words_u16/fdsn_cd.html"
+notes = "download.sh fails unless the page names the China Digital Seismograph Network, operator 'Albuquerque Seismological Laboratory/USGS' and DOI 10.7914/SN/CD."
+
+[[resources]]
+id = "usgs_data_licensing_page"
+origin = "usgs_data_licensing"
+url = "https://www.usgs.gov/data-management/data-licensing"
+type = "file"
+version = "fetched at download time"
+access = "Anonymous HTTPS GET with a browser-compatible user agent (CloudFront answers 403 to curl's default agent)."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/earthscope_cd_cdsn_lhz_gain_ranged_words_u16/usgs_data_licensing.html"
+notes = "download.sh fails unless the page contains the public-domain sentence and the 'wholly produced by USGS employees' CC0 clause."
+
+[local_paths]
+downloads = "downloads/earthscope_cd_cdsn_lhz_gain_ranged_words_u16/"
+filtered = "filtered/earthscope_cd_cdsn_lhz_gain_ranged_words_u16/"
+index = "index/earthscope_cd_cdsn_lhz_gain_ranged_words_u16/"
+samples = "samples/earthscope_cd_cdsn_lhz_gain_ranged_words_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/earthscope_cd_cdsn_lhz_gain_ranged_words_u16/samples.jsonl"
+summary = "Fetch 1,152 pinned CD LHZ station-days of CDSN-encoded (SEED encoding 16) miniSEED from EarthScope dataselect, read the raw words with a self-tested pure-Python reader, and emit one little-endian uint16 sample of exactly 86,400 verbatim gain-ranged words per station-day that is contiguous, complete, in one record format, and not dominated by fill, clipping, a constant word, a stuck low bit (any mantissa bit 0-3 constant within any 600-word window) or step noise. Realized (2026-12-22, repair rebuild from the same downloads): 677 accepted station-days (BJI 112, ENH 32, HIA 86, KMI 107, LSA 102, MDJ 56, QIZ 81, SSE 47, WMQ 54; accepted days 1986-08-03..2000-06-01), 58,492,800 words, 116,985,600 bytes; of 1,152 plan rows 244 had no data, 105 gaps, 24 short, 1 long, 4 overlap, 89 stuck bit, 3 flat fill, 4 noisy steps, 1 format mismatch (non-encoding-16 record). 313 of the 677 days use gain codes 1-3 (gain_code_totals 58,219,487 / 166,262 / 55,561 / 51,490); 59 days contain rail words (20,801 total, 9,476 of them 0xFFFF). Download 160,681,802 bytes; per-day bytes and sha256 pinned in pinned_mseed.tsv."
+deterministic_notes = "plan.tsv (station, UTC day) was resolved once by discover.sh / scripts/discover.py on 2026-12-22: from the CD channel inventory keep the LHZ epochs with SensorDescription exactly 'Streckeisen STS-1V Seismometer', 0.04 Hz, units M, 1 sps (BJI 1986-07-23..1993-06-06, ENH 1986-12-18..1997-09-09, HIA 1986-07-20..1994-12-04, KMI 1986-06-08..1996-04-17, LSA 1991-11-29..1995-07-24, MDJ 1986-10-18..1988-02-23 + 1989-04-10..1989-10-24 + 1991-05-17..1996-11-08, QIZ 1992-05-18..2001-02-18, SSE 1986-06-28..1996-09-15, WMQ 1986-09-06..1995-09-17); split each station's full-day epoch span into 128 strata and pick one crc32(station:k)-offset day per stratum (1,152 rows). No presence probe (availability service retired). Build and verify use only local files, process plan rows in order, and name samples CD.<sta>..LHZ.<YYYYMMDD>.u16. Every record must be CD.<sta>..LHZ and overlap the requested day (else fatal); any record not blockette-1000 encoding 16 / word order 1 / 4096 bytes / 1 sps skips the whole day; records starting before 00:00 or at/after the next 00:00 are dropped; records are sorted by start, exact duplicates dropped, and must chain within 1 sample; the day must hold exactly 86,400 words. scripts/selftest_mseed.py (independent synthetic CDSN record encoder: bit-packed gain/mantissa words including 0x0000/0x1FFF/0x3FFF/0x4000/0x8000/0xC000/0xFFFF, both word orders and header byte orders, decoded-count formula, blockette 1001, dedup, gap/overlap/conflict, out-of-day and wrong-rate records, foreign encodings 1/10/11/32, missing blockette 1000, truncated payload) runs before every download validation, build and verify. verify.sh also re-reads each day with an independent minimal fixed-layout record decoder that does not use scripts/mseed.py. Index rows carry min/max word, distinct words, mode word and fraction, gain_code_counts, clip_count (0xFFFF/0xC000), word_65535_count, decoded count min/max/std, flat_run_samples, max and median |step| of decoded counts, source record count, max chain timing deviation and sha256; filtered/<id>/ingest_stats.json lists every skipped station-day with its reason and an aggregate hash."
+
+[[series]]
+id = "cdsn_lhz_sts1v_gain_ranged_words_u16"
+description = "Raw long-period vertical (LHZ, 1 sps) digitizer words of the CDSN Streckeisen STS-1V seismometers at 9 stations, one complete UTC day (86,400 words) per sample, native CDSN 16-bit gain-ranged format emitted verbatim."
+semantic_meaning = "Each value is one native CDSN gain-ranged sample word of the long-period vertical ground-motion channel, one per second. Bit layout (SEED data encoding 16): bits 15-14 = gain code g (0..3) selecting the multiplier (1, 4, 16, 128)[g]; bits 13-0 = mantissa m in offset binary around 8191; the physical digitizer count is (m - 8191) * multiplier (nominal sensitivity 1.8E9..2.06E9 counts per metre at 0.04 Hz per the station inventory). Quiet days stay entirely in gain code 0, i.e. words of roughly 0x1000..0x2FFF centred near 8191; the digitizer switches to gain codes 1-3 only when |count| exceeds the 14-bit range, which happens during large earthquakes (e.g. BJI 1990-06-20, M7.4 Iran: 7% of the day's words in codes 1-3). Word 0xFFFF (gain 3, full mantissa) is a positive full-scale rail."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The stored word is the native archived sample, not a decoded value: it is a floating-point-like gain-ranged code (2-bit exponent selecting x1/x4/x16/x128, 14-bit offset-binary mantissa), comparable to companded PCM. Words are written unchanged (big-endian -> little-endian uint16); no decoding, scaling, filtering or instrument correction. Decoded counts span up to about +-1.05M and would need int32, so they are not emitted (they are only used for policy statistics and index fields)."
+source_resources = ["cd_lhz_station_days", "cd_channel_inventory"]
+source_format = "miniSEED 2 data records (SEED data encoding 16, CDSN 16-bit gain-ranged, 4096-byte, big-endian word order) from fdsnws-dataselect"
+source_field = "miniSEED encoding-16 CDSN gain-ranged sample word of channel CD.<station>..LHZ (Streckeisen STS-1V long-period vertical)"
+filtered_input_path = "filtered/earthscope_cd_cdsn_lhz_gain_ranged_words_u16/ingest_stats.json"
+filtering = "Keep only network CD, blank location, channel LHZ at 1 sps, for plan days strictly inside a 'Streckeisen STS-1V Seismometer' epoch (stations BJI, ENH, HIA, KMI, LSA, MDJ, QIZ, SSE, WMQ; STS-1V epochs 1986-2001, accepted days 1986-2000). Excluded: the BJI 1993-06-09..1994-04-15 'Streckeisen STS-1V/VBB' epoch (scale 4.0265E9 at 0.02 Hz, M/S: different response), LZH (Geotech KS-36000 borehole seismometer), the horizontals and all BH/SH/VH and triggered channels. A station-day is emitted only if every record is encoding 16 / word order 1 / 4096 bytes / 1 sps, its records form one contiguous chain (each record starts within 1 sample of the previous record's nominal end; exact duplicates dropped; conflicting duplicates, gaps or overlaps reject the day), it holds exactly 86,400 words, runs of >= 60 identical consecutive words cover at most 1% of it, at most 5% of its words are the gain-3 rails 0xFFFF/0xC000, its most frequent word covers at most 50% of it, it takes at least 64 distinct words, none of mantissa bits 0..3 takes a single value within any of the day's 144 consecutive non-overlapping 600-word windows (STUCK_WINDOW; stuck digitizer bit = a different tick lattice: WMQ 1988-06-26 had every word even, and WMQ 1988-08-27, which an earlier whole-day test let through, has bit 0 = 0 in 86,399 of 86,400 words, the single odd word being 0x20b7 at index 21075; the windowed rule skips 89 plan days, 58 more than the whole-day rule), and the median absolute first difference of its decoded counts is at most 128; otherwise the whole day is skipped and logged (never split, spliced, filled or concatenated across days)."
+missing_value_policy = "CDSN miniSEED has no inline missing-value sentinel; missing data appear as absent days (HTTP 404), time gaps between records (pilot gaps of 338-3,608 s) or long runs of a constant word. Days with any gap, overlap, conflicting duplicate, fewer or more than 86,400 words, or more than 1% of words in >= 60-word constant runs are skipped whole and logged in ingest_stats.json; shorter constant runs are kept verbatim and counted (flat_run_samples). Gain-3 rail words (0xFFFF, 0xC000) are genuine recorder output and are kept and counted (clip_count, word_65535_count); days with more than 5% rail words are skipped as mostly clipped. Structurally invalid miniSEED (bad header, missing blockette 1000, truncated payload, wrong stream identity, record not overlapping the requested day) is fatal."
+conversion = "Read each miniSEED record (header byte order from BTIME plausibility, record length/encoding/word order from blockette 1000, BTIME + time correction + blockette 1001), unpack nsamples big-endian unsigned 16-bit words after the data offset without decoding them, sort the day's records by start time, drop exact duplicates, require a contiguous chain of exactly 86,400 words, and write the words in time order as little-endian uint16 (2 bytes per value, 172,800 bytes per day)."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array"
+sample_geometry = "1hz_station_day_time_series"
+sample_rank = 1
+sample_axes = ["second_within_utc_day"]
+natural_record_kind = "seismometer_channel_utc_day"
+sample_count = 677
+total_size_bytes = 116985600
+output_path = "samples/earthscope_cd_cdsn_lhz_gain_ranged_words_u16/cdsn_lhz_sts1v_gain_ranged_words_u16/"

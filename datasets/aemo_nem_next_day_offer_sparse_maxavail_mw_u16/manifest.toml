@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "aemo_nem_next_day_offer_sparse_maxavail_mw_u16"
+name = "AEMO NEM Next-Day Energy Offers (BIDOFFERPERIOD_SPARSE): Generation-Direction Maximum Availability Offered (MAXAVAIL, whole MW) of Every Offer Version and Period Range, One Trading-Day Report per Sample, UInt16"
+description = "MAXAVAIL (maximum MW a dispatchable unit offers to make available) of every generation-direction energy offer row of AEMO's published Next_Day_Offer_Energy_SPARSE daily reports: every DUID, every rebid version (OFFERDATETIME) and every sparse period range (PERIODID..PERIODIDTO of the 288 five-minute intervals), in native file order, one sample per trading-day report. 96 trading days (days 01/04/08/11/15/18/22/25 of each month 2025-11 .. 2026-10), native integer MW as little-endian uint16."
+homepage = "https://nemweb.com.au/Reports/ARCHIVE/Next_Day_Offer_Energy_SPARSE/"
+
+[license]
+name = "AEMO Copyright Permissions (general permission for any purpose with attribution)"
+spdx = "LicenseRef-AEMO-Copyright-Permissions"
+url = "https://www.aemo.com.au/privacy-and-legal-notices/copyright-permissions"
+citation = "Australian Energy Market Operator (AEMO), NEMweb Reports ARCHIVE/Next_Day_Offer_Energy_SPARSE, report NEXT_DAY_OFFER_ENERGY_SPARSE (table BIDS.BIDOFFERPERIOD_SPARSE v2). https://nemweb.com.au/"
+notes = "AEMO page text (same evidence as the accepted aemo_nem_dispatch_regional_rrp_f64, aemo_nem_fpp_bess_4s_measured_mw_f32 and aemo_nem_dispatchload_unit_totalcleared_mw_f32 recipes; aemo.com.au answers 403 to scripted clients, read via Wayback snapshot 20251228101817): 'In addition to the uses permitted under copyright laws, AEMO confirms its general permission for anyone to use AEMO Material for any purpose, but only with accurate and appropriate attribution of the relevant AEMO Material and AEMO as its author. You do not need to obtain specific permission to use AEMO Material in this way.' Attribute AEMO as author of the next-day offer data."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official AEMO public market reports on nemweb.com.au; anonymous HTTPS byte-range downloads of the published monthly archives, no mirrors."
+usage_notes = "Public next-day release of market participants' energy offers for registered dispatchable units (DUIDs), published by AEMO under the National Electricity Rules; no personal data. Rebid explanations and participant IDs are not collected."
+
+[[origins]]
+id = "aemo_nemweb_next_day_offer_sparse_archive"
+name = "AEMO NEMweb Reports ARCHIVE/Next_Day_Offer_Energy_SPARSE"
+url = "https://nemweb.com.au/Reports/ARCHIVE/Next_Day_Offer_Energy_SPARSE/"
+type = "data_portal"
+notes = "Monthly archive zips PUBLIC_NEXT_DAY_OFFER_ENERGY_SPARSE_<YYYYMM01>.zip (148.6-256.0 MB, 2025-11 .. 2026-10 listed on 2026-12-23), each holding one deflated daily zip per trading day, each daily zip holding one CSV (136.9-270.4 MB in the realized build). CURRENT/Next_Day_Offer_Energy_SPARSE rolls into ARCHIVE after ~2 months and is not used."
+
+[[resources]]
+id = "next_day_offer_sparse_nested_daily_members"
+origin = "aemo_nemweb_next_day_offer_sparse_archive"
+url = "https://nemweb.com.au/Reports/ARCHIVE/Next_Day_Offer_Energy_SPARSE/"
+type = "file"
+version = "96 nested daily members (trading days 01/04/08/11/15/18/22/25 of each month 2025-11 .. 2026-10) out of the 12 monthly archives PUBLIC_NEXT_DAY_OFFER_ENERGY_SPARSE_{20251101..20261001}.zip as listed on 2026-12-23"
+access = "HTTP byte-range GETs (206 required) of [offset, offset+range_len) per member, pinned in scripts/members.tsv by discover.sh from each monthly zip's central directory; download.sh first checks each outer zip's total size (Content-Range) against the pin."
+size_bytes = 630447950
+sha256 = ""
+local_path = "downloads/aemo_nem_next_day_offer_sparse_maxavail_mw_u16/members/"
+notes = "nemweb publishes no checksums. Each member is pinned by outer zip name + listed size, member name, offset, range length, CRC32 and uncompressed size of the daily zip; download.sh stream-inflates both zip layers (both CRC32s checked), validates every BIDOFFERPERIOD_SPARSE row (BIDTYPE, TRADINGDATE, period range, DIRECTION, integer MAXAVAIL) and the END OF REPORT line count, then writes SHA256SUMS."
+
+[local_paths]
+downloads = "downloads/aemo_nem_next_day_offer_sparse_maxavail_mw_u16/"
+extracted = "extracted/aemo_nem_next_day_offer_sparse_maxavail_mw_u16/"
+filtered = "filtered/aemo_nem_next_day_offer_sparse_maxavail_mw_u16/"
+index = "index/aemo_nem_next_day_offer_sparse_maxavail_mw_u16/"
+samples = "samples/aemo_nem_next_day_offer_sparse_maxavail_mw_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/aemo_nem_next_day_offer_sparse_maxavail_mw_u16/samples.jsonl"
+summary = "Range-fetch 96 nested daily SPARSE members, stream-inflate both zip layers, keep D,BIDS,BIDOFFERPERIOD_SPARSE rows with DIRECTION = GEN, and write their MAXAVAIL integers in native file order as one little-endian uint16 sample per trading-day report."
+deterministic_notes = "Pinned member offsets/CRCs/sizes in scripts/members.tsv (discover.sh, 2026-12-23) and pinned outer zip sizes; I-row header keyed columns (BIDOFFERPERIOD_SPARSE version 2 required); native file order, no sorting, no expansion of PERIODID..PERIODIDTO ranges; samples named <trading_date>.bin and indexed in trading-date order; index min/max/distinct from the stored uint16. verify.sh re-derives every sample through a separate decode path (one-shot zlib, zipfile, csv.reader) and byte-compares, checks index fields, >= 1,000 values, >= 50 distinct values, < 80 % single value per sample, and manifest totals."
+
+[[series]]
+id = "gen_maxavail_mw_u16"
+description = "MAXAVAIL of every generation-direction BIDOFFERPERIOD_SPARSE row of one trading-day next-day offer report, in native file order."
+semantic_meaning = "BIDOFFERPERIOD_SPARSE.MAXAVAIL: the maximum MW (whole MW) a dispatchable unit (DUID) offers to make available in the generation direction for the period range PERIODID..PERIODIDTO (5-minute dispatch intervals 1..288 of the trading day) of one energy offer version (OFFERDATETIME). Each value belongs to exactly one sparse row (offer version x direction x period range); a unit's day is described by all its rebid versions in sequence, each version listing only the period ranges it carries."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Published as plain integer text (whole MW, MMS NUMBER column holding integers in every row of the 96 reports; non-integers are fatal). Realized per-sample range: min 0, max 1200-1800 MW, so uint16 is the natural width (exceeds uint8). No remap: the stored value equals the published integer."
+source_resources = ["next_day_offer_sparse_nested_daily_members"]
+source_format = "AEMO MMS CSV (C/I/D rows), report NEXT_DAY_OFFER_ENERGY_SPARSE, inside a daily zip nested in a monthly archive zip"
+source_field = "BIDS.BIDOFFERPERIOD_SPARSE (version 2) column MAXAVAIL, rows with DIRECTION = GEN"
+filtered_input_path = "filtered/aemo_nem_next_day_offer_sparse_maxavail_mw_u16/ingest_stats.json"
+filtering = "D,BIDS,BIDOFFERPERIOD_SPARSE rows with DIRECTION = GEN (420-451 distinct DUIDs per report in the realized build, including the discharge side of batteries). DIRECTION = LOAD rows (38.5-61.8 %, mean 50.5 %, of SPARSE rows per report, 51-72 distinct DUIDs per report: bidirectional batteries' charging side plus a few scheduled loads) are excluded as a different regime: in the 2026-10-01 probe only 38 % of LOAD rows sharing a (DUID, version, period range) key with a GEN row had the same MAXAVAIL. BIDDAYOFFER, MNSP tables, BANDAVAIL1-10, PASAAVAILABILITY, FIXEDLOAD, ramp rates, IDs and timestamps are not collected. Every SPARSE row in the reports has BIDTYPE = ENERGY (asserted)."
+missing_value_policy = "None tolerated: an empty, non-integer or > 65535 MAXAVAIL, a BIDTYPE other than ENERGY, a TRADINGDATE other than the pinned day, an invalid period range or a DIRECTION other than GEN/LOAD makes download validation, build and verify fail; no fill, no sentinels, no row dropping besides the DIRECTION filter."
+conversion = "int(MAXAVAIL text) packed as '<H' in native file order of the GEN rows; one file per trading-day report named <YYYYMMDD>.bin. PERIODID..PERIODIDTO ranges are not expanded and rows are not reordered or deduplicated."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array"
+sample_geometry = "per_offer_row_sequence_in_published_order"
+sample_rank = 1
+sample_axes = ["sparse_offer_row"]
+natural_record_kind = "aemo_next_day_offer_energy_sparse_trading_day_report"
+sample_count = 96
+total_size_bytes = 120151454
+output_path = "samples/aemo_nem_next_day_offer_sparse_maxavail_mw_u16/gen_maxavail_mw_u16/"

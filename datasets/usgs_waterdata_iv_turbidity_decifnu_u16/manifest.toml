@@ -1,0 +1,92 @@
+manifest_version = 1
+dataset_id = "usgs_waterdata_iv_turbidity_decifnu_u16"
+name = "USGS Water Data OGC API Instantaneous 15-Minute River Turbidity (FNU), WY2023, UInt16 Deci-FNU"
+description = "Approved 15-minute instantaneous river turbidity (parameter 63680, Formazin Nephelometric Units from ISO 7027 near-infrared optical sondes; statistic 00011, Instantaneous/Points, Primary series) for water year 2023 at every eligible USGS stream-type (site_type_code ST) monitoring location with exactly one such series, one site-water-year per sample, stored as little-endian uint16 counts of 0.1 FNU converted exactly from the published decimal text. Sites with non-uniform or finer-than-15-minute cadence, any value off the USGS 3-significant-figure reporting lattice, any negative or non-numeric value, any value above 6553.5 FNU, a dominant fill value or a semidiurnal tidal signature are dropped whole."
+homepage = "https://api.waterdata.usgs.gov/ogcapi/v1/collections/continuous"
+
+[license]
+name = "U.S. Government Public Domain"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits"
+citation = "U.S. Geological Survey, National Water Information System, Water Data OGC API (api.waterdata.usgs.gov), continuous (instantaneous values) collection, parameter 63680 turbidity (FNU), water year 2023."
+notes = "The official USGS copyright page states: 'USGS-authored or produced data and information are considered to be in the U.S. Public Domain.' download.sh fetches that page and fails if the sentence is missing. Only Approved (not Provisional) values are kept."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official USGS API only, keyless anonymous access (no API key, not even DEMO_KEY); no mirrors or scraped personal content. Values are in-situ water-quality sensor readings at fixed public monitoring locations."
+usage_notes = "Public-domain water-quality time series used as numeric compression training material."
+
+[[origins]]
+id = "usgs_waterdata_ogcapi"
+name = "USGS Water Data OGC API"
+url = "https://api.waterdata.usgs.gov/ogcapi/v1/"
+type = "api"
+notes = "Keyless access is rate-limited by api.data.gov / api-umbrella. Site discovery used collections/time-series-metadata and collections/monitoring-locations (discover.sh, run once on 2026-12-23, 6 paced metadata requests); data comes from collections/continuous."
+
+[[resources]]
+id = "continuous_wy2023_63680_csv"
+origin = "usgs_waterdata_ogcapi"
+url = "https://api.waterdata.usgs.gov/ogcapi/v1/collections/continuous/items"
+type = "api_query_result"
+version = "water year 2023 (2022-10-01T00:00:00Z/2023-09-30T23:59:59Z), queried 2026-12-23"
+access = "One keyless GET per pinned site in sites.tsv: monitoring_location_id, time_series_id, parameter_code=63680, time=<WY2023 window>, f=csv, properties=time,value,approval_status,qualifier, skipGeometry=true, limit=50000; Accept-Encoding gzip; >= 5 s between request starts; HTTP 429/5xx retried with exponential backoff (30 s doubling, max 900 s, 9 attempts)."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/usgs_waterdata_iv_turbidity_decifnu_u16/"
+notes = "The gzip-encoded CSV responses are stored as received (<site>_wy2023.csv.gz, about 30-125 KB each, about 60 MB expected for 540 sites). Per-response URL, size, SHA-256, row and Approved-row counts are recorded in download_inventory.json. A 15-minute site-year has at most 35,040 rows, below limit=50000, so one response holds the whole site-year; responses reaching 50,000 rows (5-minute or finer series) are flagged truncated_at_limit and rejected at build time as finer_than_15min."
+
+[[resources]]
+id = "usgs_rights_page"
+origin = "usgs_waterdata_ogcapi"
+url = "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits"
+type = "file"
+version = "fetched at download time"
+access = "Direct public download; validated for the public-domain sentence."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/usgs_waterdata_iv_turbidity_decifnu_u16/usgs_copyrights_and_credits.html"
+notes = "License evidence only."
+
+[local_paths]
+downloads = "downloads/usgs_waterdata_iv_turbidity_decifnu_u16/"
+filtered = "filtered/usgs_waterdata_iv_turbidity_decifnu_u16/"
+index = "index/usgs_waterdata_iv_turbidity_decifnu_u16/"
+samples = "samples/usgs_waterdata_iv_turbidity_decifnu_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/usgs_waterdata_iv_turbidity_decifnu_u16/samples.jsonl"
+summary = "Fetch one gzip CSV of WY2023 15-minute turbidity per pinned stream site, keep Approved values, apply site acceptance rules (uniform 15-minute cadence, >= 1,000 Approved values, numeric non-negative values exactly on the 0.1 FNU grid, at most 6553.5 FNU, on the 3-significant-figure reporting lattice, >= 20 distinct values, no single value at >= 80% of points, no semidiurnal tidal signature), and write one uint16 little-endian sample of 0.1 FNU counts per accepted site-water-year."
+deterministic_notes = "sites.tsv pins all 540 eligible monitoring locations (with their time_series_id) found on 2026-12-23: time-series-metadata parameter_code=63680, computation_identifier=Instantaneous, primary=Primary (1,858 series at 1,539 locations), then statistic_id=00011, computation_period_identifier=Points, unit _FNU, no sublocation, period of record covering WY2023, exactly one such series at the location (614 locations; 6 locations with two qualifying series were dropped rather than choosing or merging), and monitoring-locations site_type_code=ST (540; excludes tidal streams ST-TS 16, lakes 16, estuaries 11, facility stormwater FA-STS 11, canals ST-CA 10, wells 4, springs 3, combined outfalls 2, ditch 1). No subsampling. The water year, request parameters, acceptance thresholds and conversion are fixed; site_decisions.tsv records the reason for every pinned site. Sample order follows sites.tsv (station-number order)."
+
+[[series]]
+id = "turbidity_decifnu_u16"
+description = "Water-year-2023 instantaneous river turbidity at one USGS stream monitoring location, in tenths of a Formazin Nephelometric Unit."
+semantic_meaning = "In-situ turbidity (USGS parameter 63680, statistic 00011) measured every 15 minutes by ISO 7027 near-infrared (780-900 nm, 90-degree detection) optical sensors on USGS water-quality sondes and published, after USGS review (Approved), as decimal FNU text under one reporting rule: 3 significant figures, i.e. 0.1 FNU resolution below 100 FNU, 1 FNU from 100 to 999 FNU and 10 FNU at 1,000 FNU and above."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The published decimal is multiplied by 10 exactly (Decimal arithmetic, no float rounding): 2.9 -> 29, 236 -> 2360, 1250 -> 12500. The single USGS reporting rule (3 significant figures) makes the deci-FNU lattice coarsen by design above 100 FNU (codes 1000-9999 are multiples of 10) and above 1,000 FNU (codes >= 10000 are multiples of 100); this is checked per value and any violation rejects the whole site. uint16 holds 0-6553.5 FNU; a site with any value above that is dropped whole rather than clipped."
+source_resources = ["continuous_wy2023_63680_csv"]
+source_format = "USGS Water Data OGC API continuous-collection CSV (columns x,y,time,value,approval_status,qualifier)"
+source_field = "value (parameter_code 63680 turbidity, FNU) of rows with approval_status Approved"
+filtered_input_path = "filtered/usgs_waterdata_iv_turbidity_decifnu_u16/site_decisions.tsv"
+filtering = "Per site: rows sorted by time; reject if the response has >= 50,000 rows or more than 35,040 rows (finer_than_15min), fewer than 1,000 Approved non-empty values (too_few_approved), fewer than 95% of consecutive Approved steps exactly 900 s or more than 1% of steps not positive multiples of 900 s (5/10/30/60-minute or mixed cadence; not_uniform_15min), any value text that is not a plain decimal (non_numeric_value), any negative value (negative_value), any value not an exact multiple of 0.1 FNU (finer_than_0p1_fnu), any value above 6553.5 FNU (above_6553p5_fnu), any value off the 3-significant-figure lattice (off_3sf_lattice), fewer than 20 distinct values (degenerate), one value at >= 80% of points (stuck sensor or censoring floor; dominant_fill_value), or a semidiurnal tidal signature (tidal_signature): with integer first differences d of the codes, den = sum d[i]^2, n50 = sum d[i]*d[i+50], n25 = sum d[i]*d[i+25], reject if den > 0 and 10*n50 > 3*den and n25 < 0 (exact integer arithmetic)."
+missing_value_policy = "Provisional rows and rows with an empty value are dropped; time gaps (fouling, ice, equipment outages, deleted or unapproved periods) are not filled or interpolated, so a sample holds the retained Approved values in native time order. Approved values carrying qualifiers (e.g. LESSTHAN, ESTIMATED, ICE) are kept with their published value; their counts are logged per site in samples.jsonl (qualifier_counts), site_decisions.tsv and build_summary.json but not emitted as series. Sites failing the acceptance rules are omitted entirely and listed with their reason in site_decisions.tsv. verify.sh re-applies the same rules independently."
+conversion = "Decimal CSV value text -> Decimal * 10, exactness checked -> unsigned 16-bit integer, packed little-endian ('<H') in ascending UTC timestamp order; one file per accepted site-water-year named <monitoring_location_id>_wy2023.bin."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 time-series array"
+sample_geometry = "monitoring_location_water_year_15min_turbidity"
+sample_rank = 1
+sample_axes = ["approved_15min_observation"]
+natural_record_kind = "water_quality_site_water_year_instantaneous_series"
+measurement_type = "river_water_turbidity"
+instrument_line = "usgs_water_quality_sonde_network_instantaneous"
+archive_collection = "api.waterdata.usgs.gov/ogcapi/continuous"
+sample_count = 386
+total_size_bytes = 22134764
+output_path = "samples/usgs_waterdata_iv_turbidity_decifnu_u16/turbidity_decifnu_u16/"

@@ -1,0 +1,93 @@
+manifest_version = 1
+dataset_id = "pudl_epacems_hourly_unit_so2_mass_lbs_f64"
+name = "US EPA CAMD Part 75 CEMS hourly emissions via Catalyst Cooperative PUDL: per-unit hourly stack sulfur-dioxide mass (so2_mass_lbs, lb), SO2-CEMS regime on the 0.1-lb reporting lattice only, one emissions-unit-year per sample, reporting years 2018-2025, native float64"
+description = "Native Parquet DOUBLE so2_mass_lbs (pounds of SO2 emitted at the stack per operating hour, EPA 40 CFR Part 75 hourly reporting) of every hour whose so2_mass_measurement_code is 'Measured', grouped by EPA emissions unit (plant_id_epa + emissions_unit_id_epa) and reporting year 2018-2025 and ordered by operating_datetime_utc, keeping only unit-years in the monitored-SO2 regime (median SO2 rate >= 0.01 lb/mmBtu and no hour-to-hour constant-rate calculation signature) that report on the 0.1-lb lattice (>= 95% of kept values with one decimal), decoded from ranged column chunks of the pinned PUDL v2026.12.0 core_epacems__hourly_emissions.parquet."
+homepage = "https://docs.catalyst.coop/pudl/en/latest/data_sources/epacems.html"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Catalyst Cooperative, The Public Utility Data Liberation Project (PUDL), data release v2026.12.0 (pudl 2026.11.1.dev38, created 2026-12-09), table core_epacems__hourly_emissions, https://catalyst.coop/pudl/ ; underlying data: US EPA Clean Air Markets Program Data (CAMPD), Part 75 continuous emissions monitoring (CEMS) hourly emissions."
+notes = "The pinned v2026.12.0/pudl_parquet_datapackage.json (SHA-256 cc7f821b...04ed, the same object the accepted pudl_epamats recipe pins) declares at package level and on the core_epacems__hourly_emissions resource: \"licenses\": [{\"name\": \"CC-BY-4.0\", \"title\": \"Creative Commons Attribution 4.0\", \"path\": \"https://creativecommons.org/licenses/by/4.0\"}]. The PUDL README states: \"The PUDL data and documentation are published under the Creative Commons Attribution License v4.0 (CC-BY-4.0).\" The underlying EPA CAMPD data are US federal government works. download.sh fetches the datapackage and re-checks the license entries, resource path, primary key and the schema of the seven used fields on every run. Attribution: cite Catalyst Cooperative / PUDL and US EPA CAMPD."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Catalyst Cooperative public S3 bucket (pudl.catalyst.coop, us-west-2, anonymous HTTPS, not requester-pays), versioned release prefix v2026.12.0. Only seven columns of the 2018-2025 row groups are fetched (plant_id_epa, emissions_unit_id_epa, year, operating_datetime_utc, so2_mass_lbs, so2_mass_measurement_code, heat_content_mmbtu)."
+usage_notes = "Facility-level regulatory emissions reports of power plants; plant and unit identifiers appear only in sample file names and the index. No personal data."
+
+[[origins]]
+id = "pudl_s3"
+name = "Catalyst Cooperative PUDL data bucket (versioned release v2026.12.0)"
+url = "https://s3.us-west-2.amazonaws.com/pudl.catalyst.coop/v2026.12.0/"
+type = "bucket"
+notes = "Versioned PUDL release prefix (the same release the accepted pudl_epamats_hourly_unit_mercury_mass_lbs_f64 recipe pins, but a different table and object)."
+
+[[resources]]
+id = "pudl_parquet_datapackage"
+origin = "pudl_s3"
+url = "https://s3.us-west-2.amazonaws.com/pudl.catalyst.coop/v2026.12.0/pudl_parquet_datapackage.json"
+type = "file"
+version = "PUDL v2026.12.0 (pudl 2026.11.1.dev38, created 2026-12-09T22:34:18Z)"
+access = "Public anonymous; SHA-256 pinned and validated by content (package and core_epacems__hourly_emissions CC-BY-4.0 license entries, resource path, primary key, field names and types, 'Measured' in the so2_mass_measurement_code enum)."
+size_bytes = 3363235
+sha256 = "cc7f821b6e6d306e35f1b6d988ee088787c824933732eb7803f4690c7ca804ed"
+local_path = "downloads/pudl_epacems_hourly_unit_so2_mass_lbs_f64/license/pudl_parquet_datapackage.json"
+notes = "License evidence and schema documentation."
+
+[[resources]]
+id = "epacems_hourly_column_chunks"
+origin = "pudl_s3"
+url = "https://s3.us-west-2.amazonaws.com/pudl.catalyst.coop/v2026.12.0/core_epacems__hourly_emissions.parquet"
+type = "other"
+version = "v2026.12.0/core_epacems__hourly_emissions.parquet: 4,883,852,052 B, multipart ETag b3f039c0c5e90c82af14004eacc105b8-94, Last-Modified 2026-12-09, written by Polars 2.2.0, ZSTD; footer 16,386,225 B (SHA-256 e0a79a18...e08d), 1,026,777,336 rows, 10,268 row groups of 100,000 rows; 2,827 row groups (7185..10011) intersect reporting years 2018-2025 (resources.tsv, resolved 2026-12-23 by discover.sh)"
+access = "Anonymous HTTPS range GETs: a one-byte liveness/pin probe, the footer (last footer_len+8 bytes) and, per selected row group, seven column chunks taken from the footer, merged into 8,395 byte spans when closer than 16 KiB. Every response must be 206 with the pinned ETag and Content-Range start-end/object size and the exact span length; the footer must match its pinned SHA-256; all chunks are decoded and validated before the download is marked complete."
+size_bytes = 530368570
+sha256 = ""
+local_path = "downloads/pudl_epacems_hourly_unit_so2_mass_lbs_f64/chunks/{footer.bin,rgNNNNN.sK.bin}"
+notes = "size_bytes = 513,982,337 span bytes + 16,386,233 footer bytes. Needed column bytes 511,342,893 (heat_content_mmbtu 270,242,784; so2_mass_lbs 188,623,298; operating_datetime_utc 45,809,611; so2_mass_measurement_code 4,808,955; emissions_unit_id_epa 957,017; plant_id_epa 635,379; year 265,849); the remaining 2.6 MB are small unneeded chunks inside merged spans (state, plant_id_eia). heat_content_mmbtu is used only to classify unit-years (SO2 rate) and is not emitted. The 4.9 GB object is never fetched whole."
+
+[local_paths]
+downloads = "downloads/pudl_epacems_hourly_unit_so2_mass_lbs_f64/"
+filtered = "filtered/pudl_epacems_hourly_unit_so2_mass_lbs_f64/"
+index = "index/pudl_epacems_hourly_unit_so2_mass_lbs_f64/"
+samples = "samples/pudl_epacems_hourly_unit_so2_mass_lbs_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/pudl_epacems_hourly_unit_so2_mass_lbs_f64/samples.jsonl"
+summary = "Range-fetch the footer and seven column chunks per 2018-2025 row group of the pinned PUDL v2026.12.0 core_epacems__hourly_emissions Parquet file, decode them with a pure-stdlib Parquet/ZSTD reader, keep hours whose so2_mass_measurement_code is 'Measured' with a non-null so2_mass_lbs, group them by emissions unit and reporting year, order by operating_datetime_utc, keep unit-years in the monitored-SO2 regime reported on the 0.1-lb lattice, and emit one little-endian float64 sample per emissions-unit-year."
+deterministic_notes = "Pins: object key (versioned prefix v2026.12.0), size, ETag, footer length, footer SHA-256, row and row-group counts, year range, selected row groups/rows, span count and span bytes (resources.tsv); datapackage SHA-256. Row groups are selected by the footer's INT64 statistics of the year column (min..max intersects 2018..2025); the footer check requires year-ordered row groups, and the two straddling row groups (2017/2018, 2025/2026) are filtered row by row on the year column. Record: (plant_id_epa, emissions_unit_id_epa, year) where year is PUDL's reporting-year column. Rows of a unit-year (spread over the four quarterly blocks of a year) are collected in file order and ordered by operating_datetime_utc (stable sort only if needed); a duplicate timestamp within a unit-year is fatal (it is the table's primary key). Different units are never concatenated. Row policy: keep only so2_mass_measurement_code == b'Measured' (exact bytes) with a non-null finite so2_mass_lbs. Unit-year policy (pre-declared, fixed before the full build): drop when < 1,000 kept hours; constant; fewer than 50% of kept hours with heat_content_mmbtu > 0; median hourly so2/heat rate < 0.01 lb/mmBtu (Part 75 Appendix D default-rate regime: pipeline gas is 0.0006 lb/mmBtu, labelled 'Measured' in this table); constant-rate persistence >= 0.5 (share of consecutive heat hours with |so2[i+1] - so2[i]/heat[i]*heat[i+1]| <= 0.06 + 0.002*so2[i+1], the signature of fuel-sampling calculation); or one value covering >= 50% of kept hours; and, applied last, lattice_0p1_share < 0.95 (share of kept values x with Python round(x, 1) == x; reason fine_or_mixed_reporting_lattice: pure or block-mixed 0.001-lb reporting). verify recomputes the share independently with a decimal-string test (Decimal(repr(x)) exponent >= -1) and compares the index field lattice_0p1_share within 1e-12. Counts per reason and up to 400 examples each are written to ingest_stats.json. File name <year>_p<plant_id_epa>_u<unit>.f64 with non-[A-Za-z0-9-] bytes of the unit id written as ~XX hex. Validation: every page must decode and consume its chunk exactly (total_compressed_size, total_uncompressed_size, num_values); decoded rows must equal the pinned selected row count; verify re-derives every unit-year with an independent per-row walk, counting-sort grouping, per-unit time argsort and statistics.median, and compares bytes and all index fields. Index min/max are computed from the stored float64 values."
+
+[[series]]
+id = "so2_mass_lbs"
+description = "Hourly mass of sulfur dioxide emitted at the stack (pounds) of one US fossil-fuel electric generating unit in the monitored-SO2 regime (mostly coal-fired, some oil/other), over one reporting year 2018-2025, 'Measured' hours only, in time order."
+semantic_meaning = "so2_mass_lbs: 'Sulfur dioxide emissions in pounds.' (PUDL field definition), the hourly SO2 mass reported to EPA CAMD under 40 CFR Part 75 from SO2 CEMS concentration and stack flow. Every kept unit-year reports on the 0.1-lb lattice (>= 95% of values have one decimal; median share 99.76%); the residual 3-decimal values occur in short runs (longest run per sample: median 2, q99 7 consecutive hours), consistent with partial operating hours (1-decimal lb/h rate x fractional operating time). Values span 0 to thousands of lb/h within a unit-year; exact zeros are rare."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source column is a native Parquet DOUBLE (IEEE-754 binary64) written by PUDL/Polars; values are copied bit-exactly to little-endian float64. The values are 0.1-lb decimals (up to ~1e4 lb, with rare 3-decimal partial-hour values) that are mostly not float32-exact (full build: 20.54% float32-exact over 16,936,278 kept values, recorded in ingest_stats.json), so float64 is the native, non-widened width."
+source_resources = ["epacems_hourly_column_chunks"]
+source_format = "Apache Parquet (Polars 2.2.0 writer, ZSTD; so2_mass_lbs and heat_content_mmbtu as one PLAIN DATA_PAGE v1 per row group with RLE definition levels; key and code columns as PLAIN dictionary + RLE_DICTIONARY v1 pages), PUDL core_epacems__hourly_emissions"
+source_field = "so2_mass_lbs (optional DOUBLE)"
+filtered_input_path = "filtered/pudl_epacems_hourly_unit_so2_mass_lbs_f64/ingest_stats.json"
+filtering = "Reporting years 2018-2025 (8 complete years; earlier years and the partial 2026 are not collected, to size the family near 100-200 MB). Keep rows with so2_mass_measurement_code == 'Measured'; group by (plant_id_epa, emissions_unit_id_epa, year); keep unit-years with >= 1,000 kept hours, non-constant, >= 50% heat-input hours, median SO2 rate >= 0.01 lb/mmBtu, constant-rate persistence < 0.5, no single value covering >= 50% of hours, and lattice_0p1_share >= 0.95 (one 0.1-lb reporting lattice; 768 unit-years with pure or block-mixed 0.001-lb reporting are dropped, no second series is emitted for them). No value clipping, deduplication or outlier removal. Not emitted: co2_mass_tons and nox_mass_lbs (single-series recipe), gross_load_mw (overlaps epa_campd_hourly_unit_gross_load_mw_u16), heat_content_mmbtu (classification input only), steam_load_lbs, operating_time_hours."
+missing_value_policy = "Hours with a null so2_mass_lbs (non-operating hours, about 2/3 of rows) are skipped; hours with a non-null value but a code other than 'Measured' ('Measured and Substitute', 'Substitute', 'LME', 'Other', 'Calculated') are excluded as different reporting regimes; non-finite values would be skipped (none expected). The time axis therefore has gaps; per sample the index records unit_year_rows, null_so2_rows_dropped and non_measured_rows_dropped, and ingest_stats.json counts rows by code. Genuine zero values are kept. Hours without heat input stay in the sample (heat is only used for the unit-year classification)."
+conversion = "Range-fetched Parquet column chunks -> pure-stdlib ZSTD (compression.zstd) + Thrift compact + PLAIN/RLE_DICTIONARY INT64, DOUBLE and BYTE_ARRAY page decoding with definition levels (scripts/cemspq.py) -> per-row filter -> per-unit-year arrays ordered by operating_datetime_utc -> unit-year policy (incl. 0.1-lb lattice share >= 0.95) -> little-endian float64, one file per emissions-unit-year."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "variable_length_hourly_time_series_with_gaps"
+sample_rank = 1
+sample_axes = ["measured_operating_hour_in_time_order"]
+natural_record_kind = "epa_part75_emissions_unit_reporting_year_hourly_so2_mass"
+sample_count = 2748
+total_size_bytes = 135490224
+output_path = "samples/pudl_epacems_hourly_unit_so2_mass_lbs_f64/so2_mass_lbs/"
+measurement_type = "stack_criteria_pollutant_emission_mass"
+instrument_line = "EPA 40 CFR Part 75 SO2 continuous emission monitors (concentration x stack flow) at US fossil-fuel electric generating units"
+archive_collection = "pudl_catalyst_coop_s3"

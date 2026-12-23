@@ -1,0 +1,96 @@
+manifest_version = 1
+dataset_id = "ooi_cp10cnsm_ifcb199_plankton_roi_images_u8"
+name = "OOI Pioneer MAB CP10CNSM Moored IFCB199 Plankton ROI Images UInt8"
+description = "Native 8-bit grayscale region-of-interest images of individual phytoplankton and microzooplankton particles from the McLane Imaging FlowCytobot serial 199 moored at 7 m on the OOI Pioneer Mid-Atlantic Bight Central Surface Mooring (CP10CNSM, deployment CP10CNSM-00001), one sample per ROI image, all ROIs of 36 evenly spaced 20-minute sample runs between 2024-04-03 and 2025-03-28."
+homepage = "https://ifcb-data.oceanobservatories.org/timeline?dataset=PioneerMABMoored"
+
+[license]
+name = "OOI Data Use Policy 1102-00010 v2-00 with User Terms and Conditions 1102-00020"
+spdx = "LicenseRef-OOI-Data-Use-Policy"
+url = "https://oceanobservatories.org/wp-content/uploads/2024/01/1102-00010_Data_Use_Policy_OOI.pdf"
+citation = "Ocean Observatories Initiative (OOI), funded by the U.S. National Science Foundation. Pioneer Mid-Atlantic Bight Array, Central Surface Mooring (CP10CNSM) Imaging FlowCytobot IFCB199 data, PioneerMABMoored dataset, OOI IFCB Dashboard https://ifcb-data.oceanobservatories.org/, accessed 2026-12-22."
+notes = "Data Use Policy section 4.1: 'all OOI data will be made publicly available, free of charge ... The User is granted the right to use OOI data and web sites for any legal and non-prohibited purpose whatsoever ... -- to access, link to and use, create derivative works, publish, distribute, disseminate, transfer, or copy.' The User Terms and Conditions (1102-00020) add the NSF/OOI acknowledgement requirement. Not an SPDX license; a broad written grant plus mandatory attribution, the same basis as the accepted ooi_* recipes. Policy PDF sha256 52dc5db1709f3a264eec678fa8e71a107d3209b83f5ee7999ea1bf11d8b990d2 (re-fetched 2026-12-22, identical to the 2026-10-09 copy)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official OOI IFCB dashboard (ifcb-data.oceanobservatories.org), anonymous HTTPS. Microscopic images of marine particles from an unattended moored instrument; no human subjects."
+usage_notes = "Only the ROI pixel arrays of the .roi files are emitted; .adc trigger/PMT records and .hdr settings are used for slicing and validation only."
+
+[[origins]]
+id = "ooi_ifcb_dashboard"
+name = "OOI IFCB Dashboard"
+url = "https://ifcb-data.oceanobservatories.org/"
+type = "data_portal"
+notes = "WHOI ifcbdb dashboard instance operated for OOI. /api/list_bins?dataset=PioneerMABMoored lists moored bins, /api/bin/<pid> gives per-bin metadata (tags, depth, instrument, size), /data/<pid>.{hdr,adc,roi} serves the raw instrument files. The server ignores HTTP Range."
+
+[[origins]]
+id = "ooi_announcement"
+name = "OOI news: OOI Plankton Imagery and Co-Located Environmental Data Now Ready for Analysis (2026-09-25)"
+url = "https://oceanobservatories.org/2026/09/ooi-plankton-imagery-and-co-located-environmental-data-now-ready-for-analysis/"
+type = "website"
+notes = "Describes the IFCB at 7 m on the Pioneer MAB Central Surface Mooring since April 2024 and the dashboard as the primary access point."
+
+[[resources]]
+id = "ifcb199_bins"
+origin = "ooi_ifcb_dashboard"
+url = "https://ifcb-data.oceanobservatories.org/data/"
+type = "file"
+version = "36 IFCB199 PioneerMABMoored bins (sample runs) 2024-04-03T14:16Z .. 2025-03-28T18:24Z, resolved 2026-12-22 by discover.sh; pids, ROI counts and per-file byte sizes in sources.tsv"
+access = "Direct anonymous HTTPS GET of <pid>.hdr, <pid>.adc and <pid>.roi, plus /api/bin/<pid> JSON (re-checked each run, not size-pinned)."
+size_bytes = 375526697
+sha256 = ""
+local_path = "downloads/ooi_cp10cnsm_ifcb199_plankton_roi_images_u8/"
+notes = "The dashboard publishes no checksums or ETags. Every file is pinned by its byte size (HEAD Content-Length; hdr+adc+roi equals the bin API 'size'); download.sh fetches whole files, checks size and internal consistency, and records self-computed SHA-256 in download_plan.tsv, which build.sh and verify.sh re-check."
+
+[[resources]]
+id = "moored_bin_list"
+origin = "ooi_ifcb_dashboard"
+url = "https://ifcb-data.oceanobservatories.org/api/list_bins?dataset=PioneerMABMoored"
+type = "api_query_result"
+version = "2026-12-22: 2,738 bins (IFCB199 1,425 2024-04-03..2025-04-05; IFCB200 1,288 2025-11..2026-05; IFCB206 25 2025-04-02..05)"
+access = "Anonymous JSON API; used only by discover.sh at author time."
+size_bytes = 249168
+sha256 = ""
+local_path = "logs/ooi_cp10cnsm_ifcb199_plankton_roi_images_u8/discover/list_bins_moored.json"
+notes = "Selection input for sources.tsv; not fetched by download.sh."
+
+[local_paths]
+downloads = "downloads/ooi_cp10cnsm_ifcb199_plankton_roi_images_u8/"
+filtered = "filtered/ooi_cp10cnsm_ifcb199_plankton_roi_images_u8/"
+index = "index/ooi_cp10cnsm_ifcb199_plankton_roi_images_u8/"
+samples = "samples/ooi_cp10cnsm_ifcb199_plankton_roi_images_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ooi_cp10cnsm_ifcb199_plankton_roi_images_u8/samples.jsonl"
+summary = "Fetch the .hdr/.adc/.roi files of 36 pinned IFCB199 moored bins, validate camera/blob-detector settings and ROI geometry, and emit every region-of-interest image (RoiWidth x RoiHeight native uint8 pixels at StartByte in the .roi file) as one raw sample."
+deterministic_notes = "Candidates: /api/list_bins?dataset=PioneerMABMoored, pid suffix IFCB199, skip=false, 2024-04-03 <= sample_time < 2025-03-29 (1,412 bins), sorted by time. 36 windows start at round(k*1411/35); in each the first bin passing check-meta is kept (all 36 targets passed, none replaced). check-meta/check-bin require: instrument IFCB199, primary_dataset PioneerMABMoored, sample_type moored, depth 7.0 m, tags exactly {site_cp10cnsm, targetdepth_7m}, bin size = hdr+adc+roi; .hdr imagerID 199, sampleType Normal, cameraGain 6, binarizeThreshold 8, minimumBlobArea 2000, blobXgrowAmount 20, blobYgrowAmount 5, minimumGapBewtweenAdjacentBlobs 50, FlashlampControlVoltage 3.4, intervalBetweenAlternateHardwareSettings 0, FileComment 'CP10CNSM-00001 deployment', identical ADCFileFormat; ROIs <= 1.05 x triggers and mean ROI <= 20,000 px (excludes fouled/on-deck runs). .adc: csv rows with ADCFileFormat column count; RoiWidth/RoiHeight/StartByte located by name; rows with RoiWidth 0 skipped; every ROI must start exactly where the previous one ended (no gap/overlap), stay inside the file, and together cover the .roi file exactly; ROI count = hdr roiCount = API num_images. Sample order: sources.tsv order, then .adc row order. Sample file name <pid>_<adc row, 5 digits>.bin (the standard IFCB ROI id)."
+
+[[series]]
+id = "ifcb199_roi_pixels_u8"
+description = "IFCB199 region-of-interest image pixels, one image of one imaged particle per sample."
+semantic_meaning = "Native 8-bit camera intensity of each pixel of a flash-illuminated, scatter/fluorescence-triggered image of a single phytoplankton or microzooplankton particle (or detritus) in flow, cropped by the instrument's blob detector plus grow margins; background is about 160 counts with sensor noise, the particle darker or brighter."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The .roi file is the instrument's raw concatenation of uint8 ROI pixel arrays; each ROI is copied byte-for-byte, no rescaling, flipping or transposition."
+source_resources = ["ifcb199_bins"]
+source_format = "IFCB .roi raw 8-bit ROI pixel arrays indexed by the .adc RoiWidth/RoiHeight/StartByte columns"
+source_field = "ROI image pixels (RoiWidth x RoiHeight grayscale intensities)"
+filtered_input_path = "filtered/ooi_cp10cnsm_ifcb199_plankton_roi_images_u8/ingest_stats.json"
+filtering = "All ROIs (every .adc row with RoiWidth > 0) of the 36 selected bins; no per-bin ROI cap."
+missing_value_policy = "No values are imputed or substituted. Triggers without an image (RoiWidth 0) have no pixels and produce no sample. Any geometry inconsistency (gap, overlap, out-of-bounds, count mismatch) or settings mismatch fails the recipe; verify.sh fails if more than 0.1% of ROIs are constant."
+conversion = "roi[StartByte : StartByte + RoiWidth*RoiHeight] written unchanged as raw uint8; shape [RoiHeight, RoiWidth] row-major with RoiWidth fastest, exactly as stored."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 grayscale image"
+sample_geometry = "image_2d"
+sample_rank = 2
+sample_axes = ["roi_row", "roi_col"]
+natural_record_kind = "ifcb_region_of_interest_image"
+sample_count = 64895
+total_size_bytes = 357576064
+output_path = "samples/ooi_cp10cnsm_ifcb199_plankton_roi_images_u8/ifcb199_roi_pixels_u8/"

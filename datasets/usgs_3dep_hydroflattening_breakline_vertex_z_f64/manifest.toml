@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "usgs_3dep_hydroflattening_breakline_vertex_z_f64"
+name = "USGS 3DEP Lidar Hydro-Flattening Breakline Vertex Elevations Z (metres), Native Float64"
+description = "Per-vertex elevation Z (metres, orthometric) of the 3-D hydro-flattening breaklines (ESRI PolygonZ/PolyLineZ shapefiles) delivered with 3DEP lidar projects and staged on The National Map. The pinned selection is 97 shapefiles from 79 projects, restricted to the vendor 0.001-lattice number regime. After the whole-file rules, 70 shapefiles from 59 projects are emitted. Each shapefile gives one sample: the Z arrays of all its records in stored record order, as the native little-endian IEEE-754 float64 values."
+homepage = "https://www.usgs.gov/3d-elevation-program"
+
+[license]
+name = "U.S. Government Public Domain (The National Map)"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.usgs.gov/faqs/what-are-terms-uselicensing-map-services-and-data-national-map"
+citation = "Map services and data available from U.S. Geological Survey, National Geospatial Program. 3DEP lidar project hydro-flattening breakline deliverables, https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/metadata/ (listed 2026-12-23)."
+notes = "USGS FAQ: 'Map services and data downloaded from The National Map are free and in the public domain. There are no restrictions; however, we request that the following acknowledgment statement ... Map services and data available from U.S. Geological Survey, National Geospatial Program.' The AWS Open Data registry entry usgs-lidar gives 'License: US Government Public Domain'. Only the Z ordinate arrays are kept, byte for byte."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official USGS The National Map staged products bucket (prd-tnm, anonymous public S3). No mirrors."
+usage_notes = "Water-surface elevations of lakes, ponds and rivers; no personal or sensitive content. XY coordinates, M, and attribute tables are not emitted."
+
+[[origins]]
+id = "usgs_prd_tnm_s3"
+name = "USGS The National Map staged products (prd-tnm S3 bucket), Elevation/metadata"
+url = "https://prd-tnm.s3.amazonaws.com/?list-type=2&delimiter=/&prefix=StagedProducts/Elevation/metadata/"
+type = "bucket"
+notes = "Delimiter listings on 2026-12-23 found 735 projects, 3,708 subproject prefixes and 2,141 breaklines/ folders (157,828 keys, 2,473 .shp). Most breakline deliverables are FileGDB, some GeoPackage, some shapefile. Range requests and If-Match are supported."
+
+[[resources]]
+id = "breakline_shapefiles"
+origin = "usgs_prd_tnm_s3"
+url = "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/metadata/"
+type = "file"
+version = "97 breakline shapefiles (.shp + .shx + .prj) pinned by S3 key, size, ETag and LastModified in sources.tsv (listing of 2026-12-23, minus 3 files failing the foot-PROJCS unit rule)"
+access = "Direct public HTTPS GET per object with If-Match on the pinned ETag; resumable curl."
+size_bytes = 454595012
+sha256 = ""
+local_path = "downloads/usgs_3dep_hydroflattening_breakline_vertex_z_f64/files/"
+notes = "sources.tsv pins, for each of the 97 shapefiles: key, project, subproject, .shp/.shx/.prj size and ETag, LastModified, shape type, header Z range, horizontal/vertical units and unit basis, and probe statistics. download.sh checks the MD5 for single-part ETags, the shapefile magic/version/length, the pinned shape type, a full record walk, the .shx record count, and the .prj metre rule."
+
+[local_paths]
+downloads = "downloads/usgs_3dep_hydroflattening_breakline_vertex_z_f64/"
+filtered = "filtered/usgs_3dep_hydroflattening_breakline_vertex_z_f64/"
+index = "index/usgs_3dep_hydroflattening_breakline_vertex_z_f64/"
+samples = "samples/usgs_3dep_hydroflattening_breakline_vertex_z_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/usgs_3dep_hydroflattening_breakline_vertex_z_f64/samples.jsonl"
+summary = "Fetch 97 pinned hydro-flattening breakline shapefiles, walk their PolygonZ/PolyLineZ records, and emit each file's concatenated per-vertex Z arrays (record order, vertex order) as little-endian float64."
+deterministic_notes = "Selection (discover.sh + scripts/breakline_z.py, run once on 2026-12-23): .shp files under breaklines/ folders; excluded superseded copies (path segments old/original/pilot/backup/copy...), non-hydro layers (bridge/culvert/structure/soft/dam/bathymetric), files outside 0.5-15 MB or without .shx/.prj, and (size, ETag) duplicates, leaving 941. A 100-byte header probe keeps only shape types 13/15 with a header Z range that does not touch 0 and lies inside [-100, 4500] (or is unset at -DBL_MAX). The metre rule: the .prj VERTCS UNIT must be Meter, or, without VERTCS, the PROJCS linear unit must be Meter. A Meter VERTCS paired with a foot PROJCS linear unit (Foot_US, Foot, Foot_International, ...) is rejected as inconsistent (vertcs_metre_projcs_foot_inconsistent): all three pinned files with that pairing (IL_BondCo_2015 Z 407-627 with vendor altunits=feet, IL_WestCentral_2017 Z 425-697, FL_PeaceRiver_2014 p99 116) hold feet values. Foot projects are excluded, not converted. Record probes (first 64 KiB, then four 32 KiB .shx-aligned windows at 25/50/75/100%) classify the number regime by the share of Z values within 1e-9 of a 0.001 multiple: lattice >= 99%, full <= 1%, otherwise mixed. Split among metre candidates: lattice 150, mixed 137, full 56 (20 unclassifiable, 5 with zero records). Only the lattice regime is kept (regime.txt). Then one file per subproject (the largest) and at most two subprojects per project (evenly spaced by name): 100 files, 82 projects. sources.tsv is that 2026-12-23 selection minus the 3 files failing the foot-PROJCS unit rule, with no replacements drawn: 97 files, 79 projects (72 PolygonZ, 25 PolyLineZ; 66 VERTCS-metre, 31 PROJCS-only), 454,595,012 bytes. Missing-value policy, shared by build and verify: null shapes contribute nothing. Records with any non-finite Z or Z < -1e38, and records whose Z are all exactly 0.0, are excluded whole and counted; more than 1% excluded vertices per file is fatal. Whole-file rule, shared by build (skip, listed in filtered/<id>/skipped_degenerate.tsv) and verify (re-check): a shapefile is not emitted if its full Z stream has fewer than 1,000 values, fewer than 20 distinct values, a top value share of 0.80 or more, or a 0.001-lattice share below 0.99, or if half or more of its values are whole-metre doubles (z == floor(z); a different tick lattice), or if it has fewer than max(50, n/1000) value runs (runs = 1 + count of z[i] != z[i-1]), or if any kept record mixes exact 0.0 Z with non-zero Z where 0.0 lies more than 1 m outside that record's non-zero range (vendor placeholder vertices). Realized: 70 emitted from 59 projects (49 PolygonZ, 21 PolyLineZ; 51 VERTCS-metre, 19 PROJCS-only), 10,323,671 values, median 96,554 per sample; 27 skipped (14 regime, 7 degenerate, 1 run-degenerate, 4 placeholder, 1 whole-metre). verify.sh decodes independently via .shx record offsets and the array module and compares bytes. It re-checks the per-file .prj unit rule (including the foot-PROJCS rejection), the range [-100, 4500] m, the lattice share (>= 0.99), top value share < 0.80, >= 20 distinct values, >= 1,000 values, whole-metre share < 0.5, value runs >= max(50, n/1000), sha256, duplicates, index fields and manifest totals."
+
+[[series]]
+id = "breakline_vertex_z_m_f64"
+description = "Per-vertex elevation Z of every hydro-flattening breakline record in one delivered 3DEP breakline shapefile."
+semantic_meaning = "Orthometric height in metres (NAVD88 or the project's vertical datum) of each breakline vertex, i.e. the hydro-flattened water-surface elevation the vendor assigned to lake, pond, reservoir and double-line river outlines (PolygonZ) or to stream and bank lines (PolyLineZ). The values are constant around a flattened waterbody and step monotonically downstream along rivers. Concatenated over records in stored order, the stream is a sequence of constant or slowly stepping runs."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The ESRI shapefile stores Z as an IEEE-754 little-endian double, and the bytes are copied unchanged. The recipe is restricted to the vendor regime whose values lie on the 0.001 lattice: written with at most 3 decimals, sometimes with float round-off such as 108.82000000000001. Full-precision and mixed files, and foot projects, are excluded at selection rather than remapped."
+source_resources = ["breakline_shapefiles"]
+source_format = "ESRI Shapefile PolygonZ (type 15) / PolyLineZ (type 13), 3DEP hydro-flattening breakline deliverable"
+source_field = "record Z array (per-vertex Z doubles following the XY points and Z range of each record)"
+filtered_input_path = "filtered/usgs_3dep_hydroflattening_breakline_vertex_z_f64/build_summary.json"
+filtering = "All records of each selected shapefile are kept, subject to the missing-value policy. Whole files failing the degeneracy, full-file lattice, placeholder-zero, whole-metre tick (integer share >= 0.5) or run-count (runs < max(50, n/1000)) rule are skipped and listed. XY, the Z range, the M block, parts and the .dbf attributes are dropped."
+missing_value_policy = "Null shapes contribute nothing. Records with any non-finite Z or Z < -1e38 (ESRI no-data), and records whose Z are all exactly 0.0 (placeholders), are excluded whole and counted in the index. More than 1% excluded vertices in a file is fatal. A file whose kept records mix exact 0.0 Z with non-zero Z that lie more than 1 m away from 0 (placeholder vertices) is skipped whole, not repaired. Zeros within near-sea-level records are kept as genuine. No imputation."
+conversion = "Walk the shapefile records: big-endian record header (number, content length in 16-bit words), then little-endian content. Read nParts and nPoints, skip parts, XY and the Z range, and copy the nPoints Z doubles. The content length must equal the no-M or the with-M layout, and any M block is skipped. Records are concatenated in file order and written as little-endian float64 to <project>__<subproject>__<file>.bin."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw little-endian float64 1-D array"
+sample_geometry = "breakline_vertex_elevation_sequence"
+sample_rank = 1
+sample_axes = ["breakline_vertex"]
+natural_record_kind = "3dep_subproject_hydroflattening_breakline_shapefile_z_array"
+sample_count = 70
+total_size_bytes = 82589368
+output_path = "samples/usgs_3dep_hydroflattening_breakline_vertex_z_f64/breakline_vertex_z_m_f64/"

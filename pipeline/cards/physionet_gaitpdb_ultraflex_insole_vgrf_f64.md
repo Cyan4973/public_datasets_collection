@@ -1,0 +1,26 @@
+# PhysioNet Gait in Parkinson's Disease (gaitpdb v1.0.0, ODC-By 1.0): Infotronic Ultraflex Computer Dyno Graphy In-Shoe Vertical Ground Reaction Force at 100 Hz (Newtons). Two single-quantity series: single heel sensor L1 (column 2) and total left-foot force (column 18). One overground or treadmill walk (about 2 min) per sample, 305 walks from 93 PD patients and 73 controls in the Ga, Ju and Si studies, decimal text parsed to Float64
+
+- Candidate id: `physionet_gaitpdb_ultraflex_insole_vgrf_f64`
+- Width: float64
+- Quantity: Vertical ground reaction force in newtons (N) under the left heel sensor L1. These are calibrated outputs of a discrete per-sensor lookup table, so values sit on a small set of exact decimals with heavy exact-zero runs during swing. Second series: published total force under the left foot, the sum of the 8 left sensors, which has more distinct values but is still zero-inflated.
+- Source: https://physionet.org/content/gaitpdb/1.0.0/
+- Resources: https://physionet.org/files/gaitpdb/1.0.0/, https://physionet.org/files/gaitpdb/1.0.0/SHA256SUMS.txt, https://physionet.org/files/gaitpdb/1.0.0/format.txt, https://physionet.org/files/gaitpdb/1.0.0/GaCo01_01.txt
+- License: Open Data Commons Attribution License v1.0 (ODC-By 1.0)
+- License evidence: https://physionet.org/content/gaitpdb/view-license/1.0.0/
+- License quote: The Open Data Commons Attribution License is a license agreement intended to allow users to freely share, modify, and use this Database subject only to the attribution requirements set out in Section 4. (The project page lists 'License (for files): Open Data Commons Attribution License v1.0'.)
+- Natural record: One walk file <Study><Co|Pt><subject>_<walk>.txt, for example GaCo01_01.txt: about 2 minutes of walking at 100 Hz, 19 tab-separated columns per row. Each sample is the full column-2 (L1) or column-18 (left total) trace of one walk, in time order.
+- Estimated samples: 610
+- Estimated primary values: 5,000,000
+- Estimated download bytes: 301,075,241
+- Estimated primary bytes: 40,000,000
+- Decode path: Fetch each of the 305 walk .txt files with curl and verify it against SHA256SUMS.txt. Pure stdlib: split each line on whitespace, require 19 fields, emit float(field[1]) and float(field[17]) as '<d' (struct.pack). The decimal text is parsed to the nearest double with no rounding or remapping. Skip demographics/format files; reject files with ragged rows or non-finite values.
+- Novelty kind: new_source
+- Measurement type: plantar_force_sensor_signal
+- Instrument line: infotronic_ultraflex_cdg_insole_8sensor_100hz
+- Archive collection: physionet_gaitpdb
+- Novelty evidence: novelty.py --terms gaitpdb / ultraflex vgrf infotronic: no matches in recipes, registry, ledger or downstream. The id is absent from datasets/, staging/, attempts/dataset_status.tsv and pipeline/candidates.tsv. The only same-type family is physionet_gaitndd_fsr_foot_force_i16 (16-bit raw FSR footswitch ADC, a different dataset and instrument). No plantar or insole force family exists at 64-bit; 64-bit medical/physio coverage is otherwise only TCIA RTSTRUCT contours, a NeuroVault z-map and IBL/DANDI neural data.
+- Homogeneity: One instrument system (Infotronic Ultraflex CDG, 8 sensors per insole, 100 Hz) and one unit (newtons) across all three sub-studies. Ga is usual and dual-task overground walking, Ju is usual walking plus RAS, Si is treadmill. Each series is a single scalar channel: one representative sensor (L1, heel) rather than 16 symmetric siblings, plus the published left-foot total, which has a different regime (about 1,200 vs about 160 distinct values per 2k rows, zlib 3.6x vs 8x). Right-foot columns are deliberately left out as symmetric duplicates.
+- Risks: (1) Width honesty: the source is 2-decimal text (at most about 5 significant digits), so a judge could argue f64 is a local choice. But the parsed doubles are not float32-exact, and integer centinewtons would be a forbidden remap. The precedent is the many accepted decimal-text-to-f64 families. (2) The left total is an arithmetic sum of columns 2-9 published by the acquisition system; if the judge treats it as derived, keep L1 only (305 samples, about 20 MB). (3) Strict v2: low-cardinality zero-inflated f64 might sit near another quantized lattice family; nothing obvious matches. (4) Volume is modest (about 2.5M rows in total). (5) A few walks are short (the smallest file is about 370 KB, still well over 1,000 rows).
+- Probe evidence: Range GET on GaCo01_01.txt returned 206. The directory listing shows 305 walk files (Ga 112, Ju 129, Si 64), 301,050,668 bytes in total, median 1,071,783 bytes (min 369,914, max 2,512,288), plus SHA256SUMS.txt (311 lines). A 200 KB mid-file probe (2,184 rows): L1 had 164 distinct values, 38.3% exact zeros, zlib-9 8.1x on f64, top values 0.0, 9.24, 16.17, 18.59. L3 had 92 distinct, 43.8% zeros, zlib 10.1x. Left total had 1,219 distinct, 29.3% zeros, zlib 3.6x. The first row checks: column 18 = 662.2, the sum of columns 2-9. format.txt confirms the 19-column layout, VGRF in newtons and 100 Hz.
+
+Proposed by the autocollect scout on 2026-12-23 (transcript `.data/pipeline/logs/scout_64bit/scout.20261223_024859_633235.jsonl`).

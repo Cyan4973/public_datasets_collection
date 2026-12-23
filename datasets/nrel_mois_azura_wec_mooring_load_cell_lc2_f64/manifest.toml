@@ -1,0 +1,92 @@
+manifest_version = 1
+dataset_id = "nrel_mois_azura_wec_mooring_load_cell_lc2_f64"
+name = "NREL MOIS on the NWEI Azura WEC (WETS, Oahu): Mooring Line Load Cell LC2 Tension at 50 Hz (float64)"
+description = "Mooring-line tension measured by LCM Systems load cell LC2 on the half-scale Northwest Energy Innovations Azura wave energy converter at the US Navy Wave Energy Test Site (Kaneohe Bay, Oahu), logged by the NREL Modular Ocean Instrumentation System as NI TDMS float64 at 50 Hz. One sample is the complete LC2 column of one hourly LoadCell TDMS file (180,000 values), 130 hours spread over 2015-06-01 .. 2016-03-19, values written exactly as stored."
+homepage = "https://mhkdr.openei.org/submissions/146"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "National Renewable Energy Laboratory (NREL). NREL MOIS Data for NWEI Azura (MHKDR submission 146) and Nelson, E. MOIS Installation on NWEI Azura Half Scale WEC - WETS Testing Documentation, Marine and Hydrokinetic Data Repository, DOI 10.15473/1245827 (submission 52)."
+notes = "MHKDR submission 146 ('NREL MOIS Data for NWEI Azura June 2016') carries JSON-LD \"license\": \"https://creativecommons.org/licenses/by/4.0/\" and links the full MOIS Azura 2015/2016/2018 dataset in s3://marine-energy-data/mois/ (anonymous access). The documentation submission 52 (calibration sheet) is also CC BY 4.0, and the AWS Open Data registry entry 'NREL MOIS Data for NWEI Azura' states 'Creative Commons Attribution 4.0 United States License'. Attribute NREL / the DOE Marine and Hydrokinetic Data Repository."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official DOE Marine Energy Data Lake objects (AWS Open Data bucket marine-energy-data, prefix mois/), fetched anonymously over HTTPS; no mirrors."
+usage_notes = "Engineering measurements of mooring line loads on a wave energy test device; no people or personal data."
+
+[[origins]]
+id = "marine_energy_data_lake"
+name = "DOE Marine Energy Data Lake (AWS Open Data bucket marine-energy-data)"
+url = "https://marine-energy-data.s3.amazonaws.com/?list-type=2&prefix=mois/"
+type = "bucket"
+notes = "Prefix mois/<year>/<month>/loadcell/, public anonymous ListObjectsV2 (paginated with continuation tokens) and GET."
+
+[[origins]]
+id = "mhkdr_submission_146"
+name = "MHKDR submission 146: NREL MOIS Data for NWEI Azura"
+url = "https://mhkdr.openei.org/submissions/146"
+type = "data_portal"
+notes = "Landing page with description, CC BY 4.0 license, and the pointer to the full MOIS Azura dataset in S3."
+
+[[origins]]
+id = "mhkdr_submission_52"
+name = "MHKDR submission 52: MOIS Installation on NWEI Azura Half Scale WEC - WETS Testing Documentation"
+url = "https://mhkdr.openei.org/submissions/52"
+type = "data_portal"
+notes = "Documentation incl. 'LCM Loadcell Calibrations.xlsx' (sheet 'LC2 #25688': calibration in lbs, 0 .. 55,115 lb) and load cell drawings/locations. Read for units only; not downloaded by the recipe."
+
+[[resources]]
+id = "loadcell_tdms_selection"
+origin = "marine_energy_data_lake"
+url = "https://marine-energy-data.s3.amazonaws.com/mois/"
+type = "file"
+version = "130 objects listed 2026-12-23 (LastModified 2026-02-23 / 2026-04-02), pinned in sources.tsv"
+access = "Direct anonymous HTTPS GET of the 130 exact keys in sources.tsv; each validated for its exact size (7,200,628 + len(stem) bytes = 180,000 rows), its single-part S3 ETag (= MD5), and the exact two-segment TDMS layout; SHA-256 recorded in downloads/nrel_mois_azura_wec_mooring_load_cell_lc2_f64/download_manifest.tsv."
+size_bytes = 936084381
+sha256 = ""
+local_path = "downloads/nrel_mois_azura_wec_mooring_load_cell_lc2_f64/tdms/"
+notes = "Selection rule in scripts/discover.py (run log discover_20261223.log): one hour per day 2015-06-01 .. 2016-03-19 alternating 06/18 UTC (fallback +-1, +-2 h to the first full 180,000-row file), screened on three 1,000-row range-read windows, 161 passing days thinned evenly to 130."
+
+[local_paths]
+downloads = "downloads/nrel_mois_azura_wec_mooring_load_cell_lc2_f64/"
+filtered = "filtered/nrel_mois_azura_wec_mooring_load_cell_lc2_f64/"
+index = "index/nrel_mois_azura_wec_mooring_load_cell_lc2_f64/"
+samples = "samples/nrel_mois_azura_wec_mooring_load_cell_lc2_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nrel_mois_azura_wec_mooring_load_cell_lc2_f64/samples.jsonl"
+summary = "Download 130 pinned hourly MOIS LoadCell TDMS files, parse the TDMS metadata with a pure-stdlib reader, enforce the single 50 Hz five-channel float64 layout, screen each hour, and write the LC2 column (NI_ArrayColumn 2) unchanged as one little-endian float64 sample per file."
+deterministic_notes = "sources.tsv pins keys, sizes and S3 ETags (MD5); download_manifest.tsv records SHA-256. Every file must be exactly 7,200,628 + len(stem) bytes with two TDMS 4713 segments: ToC 0x06 metadata-only (root name = stem, /'LoadCell', 5 channels) then ToC 0x2E with /'LoadCell'/'Timestamp','LC1','LC2','LC3','LC4' all tdsTypeDoubleFloat dim 1, NI_ArrayColumn 0..4, 365-byte metadata and 7,200,000 raw bytes running to EOF (180,000 interleaved rows). Screen (build fatal, verify re-checked): first Timestamp within 1 s of the file-name hour (LabVIEW epoch, UTC), every step 0.02 s +- 1e-4; every LC2 value on the ADC lattice -0.028289670 + k * 0.088928741694 (residual <= 1e-8, which also excludes the failure constants -746377.0 / 745599.6); values in [-1500, 6000]; hour mean in [-250, 1500] lbf; >= 2,000 distinct values; top value <= 5%; lag-1 autocorrelation >= 0.90 and >= 10 of 12 five-minute blocks with lag-1 >= 0.85 (rejects noise-floor hours). verify.sh decodes with a separate fixed-layout decoder, checks sample bytes equal the LC2 column, recomputes every index statistic, rejects duplicates, and checks manifest counts and the 1 GB cap."
+
+[[series]]
+id = "lc2_mooring_tension_lbf_f64"
+description = "Mooring line load cell LC2 (LCM Systems S/N 25688) tension on the NWEI Azura WEC, 50 Hz, one complete hourly file (180,000 values) per sample."
+semantic_meaning = "Calibrated mooring-line tension in lbf from one load cell on one Azura mooring line, as written by the MOIS LabVIEW logger: bridge ADC counts scaled by a fixed affine calibration, so values sit exactly on the lattice -0.028289670 + k * 0.088928741694 lbf. Realized hour means 200 .. 627 lbf (per-hour sd 137 .. 442, values -404.4 .. 3193.4; troughs below zero imply an unknown tare offset, so the absolute level is approximate) with wave-driven oscillation (4-6 s autocorrelation structure) and snap loads up to 3,193 lbf in the realized set; a ~35 lbf broadband noise floor is always present. Units: lbf per the calibration sheet 'LC2 #25688' (calibrated in lbs); the sheet's BSL slope 3.3587e-5 mV/V/lb implies a 24-bit +-25 mV/V ADC step of 0.08873 lb, within 0.2% of the observed 0.08893 step."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The TDMS raw data already stores LC2 as little-endian IEEE-754 float64; the column is de-interleaved from the 5-channel rows and written bit-for-bit with no rescaling, offset removal, rounding or resampling."
+source_resources = ["loadcell_tdms_selection"]
+source_format = "NI TDMS 2.0 (version 4713), NREL MOIS LabVIEW hourly LoadCell file"
+source_field = "/'LoadCell'/'LC2' (tdsTypeDoubleFloat, NI_ArrayColumn 2), interleaved raw data"
+filtered_input_path = "filtered/nrel_mois_azura_wec_mooring_load_cell_lc2_f64/build_stats.json"
+filtering = "Only the LC2 channel is kept. Timestamp (regular 50 Hz axis), LC1 and LC3 (failed or garbage-offset for much of the deployment) and LC4 (statistically similar sibling line, one-representative rule) are not emitted. Hours are chosen by the pinned discover rule; the 2015-08-03 .. 2015-10-14 LC2 channel failure, the calm noise-floor-dominated 2015-11-17 .. 2016-01-09 hours, and the 2016-03-20 onward baseline drift (hour means -5,400 .. +2,300 lbf) are excluded, as are 720,650-byte and partial (< 180,000 row) files."
+missing_value_policy = "The source has no missing-value sentinel for LC2. Failure constants, off-lattice values, non-finite values, timing gaps, wrong row counts, layout drift, checksum mismatch or a failed quality screen are fatal for a pinned file (build stops and lists it in filtered/<id>/rejected.json); nothing is filled, clipped or interpolated."
+conversion = "Parse both TDMS segments, take the 7,200,000-byte raw region as 180,000 rows of 5 little-endian float64 [Timestamp, LC1, LC2, LC3, LC4], keep element 2 of every row in time order, and write it as raw little-endian float64. Index min/max are the stored float64 values."
+numeric_kind = "float"
+float_format = "ieee754"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "time_series_1d"
+sample_rank = 1
+sample_axes = ["time_50hz"]
+natural_record_kind = "mois_hourly_loadcell_tdms_file_lc2_channel"
+sample_count = 130
+total_size_bytes = 187200000
+output_path = "samples/nrel_mois_azura_wec_mooring_load_cell_lc2_f64/lc2_mooring_tension_lbf_f64/"

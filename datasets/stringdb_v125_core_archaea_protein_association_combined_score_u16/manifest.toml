@@ -1,0 +1,101 @@
+manifest_version = 1
+dataset_id = "stringdb_v125_core_archaea_protein_association_combined_score_u16"
+name = "STRING v12.5 Core-Archaea Protein Association Networks: combined_score (uint16)"
+description = "STRING v12.5 combined functional-association confidence score (integer per-mille probability, 150..999) of every scored protein pair in the complete network file of each of the 77 'core' archaeal organisms, verbatim file order, one organism network per sample, little-endian uint16."
+homepage = "https://string-db.org/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Szklarczyk D, Nastou K, Koutrouli M, et al. The STRING database in 2025: protein networks with directionality of regulation. Nucleic Acids Res. 2025;53(D1):D730-D737. Data: STRING v12.5, https://string-db.org/ (protein.links.v12.5 files dated 2026-08-01)."
+notes = "https://string-db.org/cgi/access: 'All data and download files in STRING are freely available under the Creative Commons Attribution 4.0 (CC BY 4.0) licence. When using the data, please credit STRING and indicate any changes or additions you made to the data.' and 'The licence covers the following STRING outputs, whether obtained from the website, the APIs or the download files: ... tables, data files, individual scores and data points'. download.sh re-checks both phrases. Changes made: only the combined_score column is kept and re-encoded from decimal text to binary uint16; protein identifiers are dropped."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official STRING download server (stringdb-downloads.org), per-organism network files of release v12.5."
+usage_notes = "Computed protein-protein association confidence scores for archaeal proteomes; no personal or sensitive data."
+
+[[origins]]
+id = "string_downloads"
+name = "STRING download server, release v12.5"
+url = "https://stringdb-downloads.org/download/"
+type = "website"
+notes = "Linked from https://string-db.org/cgi/download. The protein.links.v12.5/ directory holds 12,535 per-organism files (about 133.8 GB); only the 77 core Archaea are fetched."
+
+[[resources]]
+id = "species_table"
+origin = "string_downloads"
+url = "https://stringdb-downloads.org/download/species.v12.5.txt"
+type = "file"
+version = "v12.5 (Last-Modified 2023-06-12)"
+access = "Direct public download."
+size_bytes = 1023159
+sha256 = "4bb4c99c14db8d695decadf3b403a5b87ac490b468a842cbc54ec2e412400fec"
+local_path = "downloads/stringdb_v125_core_archaea_protein_association_combined_score_u16/meta/species.v12.5.txt"
+notes = "Organism selection: rows with STRING_type == core and domain == Archaea (77 taxids). download.sh fails if this selection differs from organisms_pinned.tsv."
+
+[[resources]]
+id = "protein_links_core_archaea"
+origin = "string_downloads"
+url = "https://stringdb-downloads.org/download/protein.links.v12.5/{taxid}.protein.links.v12.5.txt.gz"
+type = "file"
+version = "v12.5, files dated 01-Aug-2026"
+access = "Direct public download, one gzip text file per organism; taxids and exact byte sizes pinned in organisms_pinned.tsv (from the 2026-12-22 directory listing, see discover.sh)."
+size_bytes = 117380541
+sha256 = ""
+local_path = "downloads/stringdb_v125_core_archaea_protein_association_combined_score_u16/links/"
+notes = "No upstream checksums are published (the .gz.size companions only repeat the byte size). Sizes are pinned per file (152,301 to 4,888,103 bytes); download.sh records the SHA-256 and row count of every file in downloads/<id>/inventory.tsv, and build/verify re-check against it."
+
+[[resources]]
+id = "license_page"
+origin = "string_downloads"
+url = "https://string-db.org/cgi/access"
+type = "file"
+version = "fetched at download time"
+access = "Direct public download."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/stringdb_v125_core_archaea_protein_association_combined_score_u16/meta/string_access.html"
+notes = "Dynamic HTML page (about 45 KB), not hash-pinned; download.sh asserts the CC BY 4.0 grant text."
+
+[local_paths]
+downloads = "downloads/stringdb_v125_core_archaea_protein_association_combined_score_u16/"
+filtered = "filtered/stringdb_v125_core_archaea_protein_association_combined_score_u16/"
+index = "index/stringdb_v125_core_archaea_protein_association_combined_score_u16/"
+samples = "samples/stringdb_v125_core_archaea_protein_association_combined_score_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/stringdb_v125_core_archaea_protein_association_combined_score_u16/samples.jsonl"
+summary = "Fetch the 77 size-pinned core-Archaea STRING v12.5 protein.links files, validate every row, and emit each file's combined_score column verbatim (every row, native order) as one little-endian uint16 sample per organism."
+deterministic_notes = "Organisms are the 77 species.v12.5.txt rows with STRING_type == core and domain == Archaea; periphery organisms, Bacteria and Eukaryotes are excluded. Samples follow the numeric taxid order of organisms_pinned.tsv. No deduplication: the published file lists every undirected link in both directions (protein1 sorted, then protein2), and every row is kept in file order, so each score appears twice per sample as in the source. build_stats.json records per-file rows with protein1 < protein2 and protein1 > protein2. Fill and degeneracy: every sample must have at least 100 distinct values and no value at 80% or more of the sample; build and verify both enforce this."
+
+[[series]]
+id = "stringdb_v125_core_archaea_protein_association_combined_score_u16"
+description = "STRING v12.5 combined_score of every protein pair row in one core archaeal organism's network file."
+semantic_meaning = "Combined confidence that two proteins of the same archaeal proteome are functionally associated, integrating STRING's genomic neighbourhood, gene fusion, co-occurrence, co-expression, experimental, curated-database and text-mining channels (with homology correction), published as round(1000 x probability). The published file keeps only links scoring 150 or more."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "STRING publishes combined_score as an integer per-mille score; the integer is stored unchanged as uint16."
+source_resources = ["protein_links_core_archaea", "species_table"]
+source_format = "gzip-compressed space-separated text table '{taxid}.protein.links.v12.5.txt.gz' with header 'protein1 protein2 combined_score'"
+source_field = "combined_score (third column)"
+filtered_input_path = "filtered/stringdb_v125_core_archaea_protein_association_combined_score_u16/build_stats.json"
+filtering = "All rows of each of the 77 pinned organism files are kept in native order; the protein1 and protein2 identifier columns are dropped (not emitted, not even as auxiliary)."
+missing_value_policy = "None expected. Any row without exactly three space-separated fields, with a protein id lacking the file's '{taxid}.' prefix, or with a non-integer score or one outside 150..999 is fatal in download.sh, build.sh and verify.sh. No values are dropped, imputed or deduplicated."
+conversion = "Decimal ASCII integer -> uint16, written little-endian in file row order; one .bin per organism file named {taxid}.bin."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array"
+sample_geometry = "protein_pair_link_list_in_source_order"
+sample_rank = 1
+sample_axes = ["protein_pair_row"]
+natural_record_kind = "string_v12_5_per_organism_protein_links_network_file"
+sample_count = 77
+total_size_bytes = 49081616
+output_path = "samples/stringdb_v125_core_archaea_protein_association_combined_score_u16/stringdb_v125_core_archaea_protein_association_combined_score_u16/"

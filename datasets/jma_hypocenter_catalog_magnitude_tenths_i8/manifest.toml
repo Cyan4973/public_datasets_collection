@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "jma_hypocenter_catalog_magnitude_tenths_i8"
+name = "JMA Unified Hypocenter Catalog: JMA Magnitude (Mj) in Tenths, int8"
+description = "Per-event JMA magnitude (displacement/velocity Mj, types D/d/V/v) from the Japan Meteorological Agency Seismological Bulletin hypocenter catalog, unified-network era Oct 1997 - Dec 2024, stored as exact signed int8 tenths of a magnitude unit, one sample per yearly catalog file in stored order."
+homepage = "https://www.data.jma.go.jp/eqev/data/bulletin/hypo.html"
+
+[license]
+name = "Japan Meteorological Agency Website Terms of Use (Public Data License 1.0), compatible with CC BY 4.0"
+spdx = "CC-BY-4.0"
+url = "https://www.jma.go.jp/jma/en/copyright.html"
+citation = "Source: Japan Meteorological Agency (Seismological Bulletin of Japan, hypocenter data, https://www.data.jma.go.jp/eqev/data/bulletin/hypo.html), edited: magnitude column extracted."
+notes = "The JMA Legal Notice states that website Content 'may be used in accordance with the terms and conditions of use stipulated in Public Data License (Version 1.0)' and that 'The Terms of Use are compatible with the Creative Commons Attribution License 4.0 ... Content based on the Terms of Use may be used under the CC License in lieu of the Terms of Use.' Source citation and an 'edited' statement are required. Residual risk: clause 2 of the terms warns that third parties may hold rights to parts of the Content; the bulletin notes (readme_j.html / readme_e.html) say hypocenters are determined by JMA in cooperation with MEXT using seismic waveform data provided by NIED, universities and other organizations. No third-party rights notice is attached to the hypocenter files themselves, and the emitted values are JMA's own published catalog magnitudes, not the providers' waveforms."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official JMA download page for the Seismological Bulletin of Japan (catalog edition); no mirrors."
+usage_notes = "Earthquake catalog values only (one magnitude per located event); no personal data. Epicenter names, coordinates and all other columns are not emitted."
+
+[[origins]]
+id = "jma_bulletin"
+name = "Japan Meteorological Agency - Seismological Bulletin of Japan (hypocenter data)"
+url = "https://www.data.jma.go.jp/eqev/data/bulletin/hypo.html"
+type = "data_portal"
+notes = "Record format: https://www.data.jma.go.jp/eqev/data/bulletin/data/format/hypfmt_j.html (linked from fmthyp_j.html). The legacy host path www.data.jma.go.jp/svd/eqev/... answers 301 to /eqev/...; the recipe uses the final URLs."
+
+[[resources]]
+id = "jma_hypo_yearly_zips"
+origin = "jma_bulletin"
+url = "https://www.data.jma.go.jp/eqev/data/bulletin/data/hypo/"
+type = "archive"
+version = "h199710.zip and h1998.zip..h2024.zip as listed 2026-12-23 (Last-Modified per file in sources.tsv; h2024 revised 2026-09-03)"
+access = "Direct public HTTPS download, no login. 28 zip files, each one deflated member of 96-char LF-terminated records."
+size_bytes = 133409354
+sha256 = ""
+local_path = "downloads/jma_hypocenter_catalog_magnitude_tenths_i8/"
+notes = "Per-file pins in sources.tsv: zip size, single member name, member CRC-32 and uncompressed size and record count (read from each zip's central directory with 4 KiB range requests), plus full SHA-256 for files already fetched. download.sh records every file's SHA-256 in downloads/<id>/download_plan.tsv. JMA revises recent years occasionally; a revision fails the size/CRC pin loudly."
+
+[local_paths]
+downloads = "downloads/jma_hypocenter_catalog_magnitude_tenths_i8/"
+filtered = "filtered/jma_hypocenter_catalog_magnitude_tenths_i8/"
+index = "index/jma_hypocenter_catalog_magnitude_tenths_i8/"
+samples = "samples/jma_hypocenter_catalog_magnitude_tenths_i8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/jma_hypocenter_catalog_magnitude_tenths_i8/samples.jsonl"
+summary = "Download 28 pinned yearly JMA hypocenter zips, decode column 53-54 (magnitude 1) of every record whose header is J and whose magnitude-1 type (column 55) is D, d, V or v, and write the values as signed int8 tenths in stored record order, one sample per yearly file."
+deterministic_notes = "Fixed file list (sources.tsv). Records must be exactly 96 ASCII chars + LF, header in {J,U,I}, origin year/month inside the file's period. Every record's magnitude field is decoded (digits = tenths; '-1'..'-9' = -1..-9; 'A0'..'C9' = -10..-39; blank only with blank type); any undecodable field, unknown type, or value/type blank mismatch is fatal. build.sh runs a decoder self-test first; verify.sh re-derives every sample with an independent lookup-table decoder and compares byte-exactly, checks index rows, SHA-256, min/max, sample and byte totals against this manifest, and rejects samples with fewer than 1,000 values or 20 distinct values. Per-file kept/dropped counts by header:type are written to filtered/<id>/ingest_stats.json."
+
+[[series]]
+id = "jma_mj_tenths_i8"
+description = "JMA magnitude (Mj) of every event in one yearly JMA hypocenter catalog file, in tenths of a magnitude unit."
+semantic_meaning = "JMA magnitude 1 (Tsuboi-type displacement magnitude D/d or velocity magnitude V/v) of each JMA-located event in and around Japan, in the catalog's stored order (origin time), as an exact integer count of 0.1 magnitude units (Mj 2.3 -> 23, Mj -0.4 -> -4, Mj -1.2 -> -12)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source field is a two-character F2.1 decimal with documented negative codes; the integer tenths value is the field's exact native value on its 0.1 lattice, with no rounding or rescaling."
+source_resources = ["jma_hypo_yearly_zips"]
+source_format = "JMA hypocenter catalog fixed-width 96-byte text record (hypfmt_j.html)"
+source_field = "magnitude 1 (columns 53-54), restricted to magnitude-1 type (column 55) in D, d, V, v"
+filtered_input_path = "filtered/jma_hypocenter_catalog_magnitude_tenths_i8/ingest_stats.json"
+filtering = "Keep records with header J (JMA hypocenter) and magnitude-1 type D, d, V or v. Dropped and counted per file: blank magnitude, W (moment magnitude, JMA CMT or other agency), B and S (USGS body/surface-wave magnitude, mostly on U records), J (old-network Tsuboi type, if present), and any non-J header. The second magnitude field (columns 56-58) is never used. Scope: h199710 (Oct-Dec 1997) and 1998-2024, i.e. the whole period since JMA began processing the unified national network data on 1 October 1997."
+missing_value_policy = "Events without a JMA D/d/V/v magnitude are dropped (counted per header:type in ingest_stats.json); no values are imputed or substituted. Undecodable magnitude fields, unknown types, blank/non-blank value-type mismatches, malformed records and out-of-period dates are fatal in download, build and verify."
+conversion = "For each record: field = bytes 52..53 (0-based); 'dd' digits -> 10*d1+d2; '-n' -> -n (n=1..9); 'A n','B n','C n' -> -(10+n), -(20+n), -(30+n). Write each kept value as one signed two's-complement byte (int8; endianness trivially little) in stored record order; one .bin per yearly zip."
+numeric_kind = "int"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous signed int8 array"
+sample_geometry = "event_catalog_attribute_1d"
+sample_rank = 1
+sample_axes = ["catalog_event_order"]
+natural_record_kind = "jma_yearly_hypocenter_catalog_file_magnitude_column"
+sample_count = 28
+total_size_bytes = 4789911
+output_path = "samples/jma_hypocenter_catalog_magnitude_tenths_i8/jma_mj_tenths_i8/"

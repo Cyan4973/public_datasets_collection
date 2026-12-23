@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "fasttext_cc_crawl_word_vectors_f64"
+name = "fastText Common Crawl 157-Language Word Vectors (leading 2,000 words) Float64"
+description = "Row-major 2,000 x 300 word-embedding matrices, one per language, decoded from the 4-decimal text release of the fastText cc.<lang>.300.vec word vectors (Grave et al. 2018) for all 158 language files linked from the crawl-vectors page."
+homepage = "https://fasttext.cc/docs/en/crawl-vectors.html"
+
+[license]
+name = "Creative Commons Attribution-ShareAlike 3.0 Unported"
+spdx = "CC-BY-SA-3.0"
+url = "https://creativecommons.org/licenses/by-sa/3.0/"
+citation = "E. Grave, P. Bojanowski, P. Gupta, A. Joulin, T. Mikolov. Learning Word Vectors for 157 Languages. LREC 2018."
+notes = "The crawl-vectors page states: 'The word vectors are distributed under the Creative Commons Attribution-Share-Alike License 3.0.' download.sh re-fetches the page and fails if this sentence is missing. Attribution and share-alike apply to redistributed derivatives."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Facebook AI Research release on the dl.fbaipublicfiles.com CDN (S3 + CloudFront), objects unchanged since 2019-01-18; no mirrors."
+usage_notes = "Only the numeric vector components are emitted; the word strings (the most frequent tokens: punctuation, function words) are not written to samples."
+
+[[origins]]
+id = "fasttext_crawl_vectors"
+name = "fastText word vectors for 157 languages"
+url = "https://fasttext.cc/docs/en/crawl-vectors.html"
+type = "website"
+notes = "Official page listing one cc.<lang>.300.vec.gz text file per language (158 language codes linked as of 2026-12-22)."
+
+[[resources]]
+id = "crawl_vectors_page"
+origin = "fasttext_crawl_vectors"
+url = "https://fasttext.cc/docs/en/crawl-vectors.html"
+type = "file"
+version = "fetched at download time"
+access = "Direct public download; checked for the CC BY-SA 3.0 sentence and for links to all 158 pinned language files."
+size_bytes = 55256
+sha256 = ""
+local_path = "downloads/fasttext_cc_crawl_word_vectors_f64/crawl-vectors.html"
+notes = "Not sha-pinned because the page is cosmetic HTML that may be re-rendered; its semantic content is checked instead."
+
+[[resources]]
+id = "cc_vec_gz_prefixes"
+origin = "fasttext_crawl_vectors"
+url = "https://dl.fbaipublicfiles.com/fasttext/vectors-crawl/cc.{lang}.300.vec.gz"
+type = "shard"
+version = "S3 objects last modified 2019-01-18; per-language ETag and total content-length pinned in scripts/languages.tsv"
+access = "HTTP byte-range GET of the leading 2 MiB of each language file (extended in 1 MiB steps, max 6 MiB, if 2,050 complete lines are not decoded). Each 206 response must report the pinned ETag and total size in Content-Range."
+size_bytes = 331350016
+sha256 = ""
+local_path = "downloads/fasttext_cc_crawl_word_vectors_f64/cc.{lang}.300.vec.gz.prefix"
+notes = "158 prefixes, about 331 MB total versus 89 GB for the full files. The sha256 of the decoded slice (header + 2,000 rows) is recorded per language in downloads/.../prefix_manifest.jsonl and was pinned at authoring for 8 probed languages (ar, bo, en, ja, my, th, yo, zh). The S3 multipart ETag identifies the full object content."
+
+[local_paths]
+downloads = "downloads/fasttext_cc_crawl_word_vectors_f64/"
+filtered = "filtered/fasttext_cc_crawl_word_vectors_f64/"
+index = "index/fasttext_cc_crawl_word_vectors_f64/"
+samples = "samples/fasttext_cc_crawl_word_vectors_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/fasttext_cc_crawl_word_vectors_f64/samples.jsonl"
+summary = "Range-fetch the gzip prefix of each of the 158 cc.<lang>.300.vec.gz files, decode the header and the 2,000 most frequent word rows, and emit each language's 2,000 x 300 component matrix as raw little-endian float64."
+deterministic_notes = "Languages, sizes and ETags are pinned in scripts/languages.tsv, in that order. The row count is fixed at the first 2,000 rows of the frequency-sorted file. Every component token must match -?[0-9]+.[0-9]{4}. The header must declare 300 dims and at least 2,000 words. Large languages declare 2000000; smaller ones declare their own vocabulary size (e.g. bo 77425, yo 151125, my 335230). verify.sh re-derives every byte with an independent gzip/integer-code parser and checks slice hashes, index fields, manifest totals, finiteness, range, distinct counts and duplicate rows."
+
+[[series]]
+id = "cc_word_vectors_f64"
+description = "fastText CBOW word-vector components (300 dims) of the 2,000 most frequent words of one language, row-major."
+semantic_meaning = "Learned, dimensionless embedding coordinates. Row r holds the 300 components of the r-th most frequent word of the language's Common Crawl + Wikipedia vocabulary, as published by fastText (CBOW, char 5-grams, window 5, 10 negatives, dim 300)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source publishes each component as fixed-point decimal text with exactly 4 decimals, so values lie on a 1e-4 lattice. Ranges are roughly -2.3..+3.2 for most languages, and zh probed -8.24..+5.37. Each token is parsed to its correctly rounded IEEE-754 binary64 value with no rescaling. Float64 is the exact decimal parse: only about 0.17% of these decimals are exactly representable in float32. An int16 code (x1e4) would be a local remap that the source does not publish."
+source_resources = ["cc_vec_gz_prefixes"]
+source_format = "gzip-compressed word2vec-style .vec text: header '<vocab> 300', then one line per word 'word c1 ... c300'"
+source_field = "the 300 space-separated vector components (last 300 tokens) of each of the first 2,000 word lines"
+filtered_input_path = "filtered/fasttext_cc_crawl_word_vectors_f64/ingest_stats.json"
+filtering = "All 158 linked cc.<lang>.300.vec.gz files, and only those. wiki.<lang>.vec (5 significant digits, a different print regime), the aligned vectors, the .bin models and other embedding releases are excluded. Each language keeps the first 2,000 word rows of its frequency-sorted file. The word strings are dropped."
+missing_value_policy = "There are no missing values in the source. Any row with fewer than 301 space-separated tokens, an empty word, or a component that is not -?d+.dddd is fatal for the whole download or build. Nothing is imputed or skipped."
+conversion = "Decompress the gzip prefix and take the bytes up to the 2,001st newline. For each word row, strip trailing spaces, split on ASCII space, take the last 300 tokens (so words with unusual Unicode cannot shift columns), check the 4-decimal shape, parse with float(), and pack row-major as '<d'. Output is one file per language, samples/.../cc_word_vectors_f64/cc_<lang>.bin, 2000 x 300 x 8 = 4,800,000 bytes."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 embedding matrix"
+sample_geometry = "frequency_ranked_word_by_embedding_dimension_matrix"
+sample_rank = 2
+sample_axes = ["word_frequency_rank", "embedding_dimension"]
+natural_record_kind = "language_word_embedding_matrix_leading_2000_rows"
+sample_count = 158
+total_size_bytes = 758400000
+output_path = "samples/fasttext_cc_crawl_word_vectors_f64/cc_word_vectors_f64/"

@@ -1,0 +1,91 @@
+manifest_version = 1
+dataset_id = "tcia_cmmd_native8bit_mammogram_pixels_u8"
+name = "TCIA CMMD Native 8-bit Full-Field Digital Mammogram Pixels"
+description = "100 complete 2294x1914 native uint8 full-field digital mammogram Pixel Data planes (CC and MLO views) from 36 distinct patients of TCIA's Chinese Mammography Database (CMMD), every 50th of the 1,774 single-byte series in SeriesInstanceUID order."
+homepage = "https://doi.org/10.7937/tcia.eqde-4b16"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Cui, C., Li, L., Cai, H., Fan, Z., Zhang, L., Dan, T., Li, J., and Wang, J. (2021). The Chinese Mammography Database (CMMD): An online mammography database with biopsy confirmed types for machine diagnosis of breast. The Cancer Imaging Archive. https://doi.org/10.7937/tcia.eqde-4b16. Data hosted by The Cancer Imaging Archive (TCIA)."
+notes = "The TCIA CMMD collection page lists the MG DICOM images under CC BY 4.0. Every one of the 1,775 live NBIA getSeries rows for CMMD reports LicenseName 'Creative Commons Attribution 4.0 International License' and LicenseURI https://creativecommons.org/licenses/by/4.0/; download.sh re-checks this for every row on each run and fails otherwise. Preserve CMMD, author, TCIA and DOI attribution; TCIA's data usage policy (no re-identification) applies."
+
+[safety]
+contains_sensitive_data = true
+contains_personal_data = false
+provenance_notes = "Public de-identified human clinical mammography released by TCIA (PatientIdentityRemoved YES, DICOM PS3.15 Annex E profile, BurnedInAnnotation NO in the source headers). Source DICOM headers carry pseudonymous IDs, shifted dates, age and sex; none of it is emitted. Samples contain only Pixel Data values."
+usage_notes = "Treat as sensitive clinical imaging. Do not attempt re-identification or linkage. The index records only TCIA's public pseudonymous Series/SOP Instance UIDs and image laterality for provenance; no patient IDs, ages, dates, diagnoses or clinical tags are exported."
+
+[[origins]]
+id = "tcia_cmmd"
+name = "The Cancer Imaging Archive: The Chinese Mammography Database (CMMD)"
+url = "https://www.cancerimagingarchive.net/collection/cmmd/"
+type = "data_portal"
+version = "CMMD DateReleased 2021-04-06 (1,775 MG series, 5,202 images)"
+notes = "Accessed anonymously through the public NBIA REST API v1 at https://services.cancerimagingarchive.net/nbia-api/services/v1."
+
+[[resources]]
+id = "nbia_cmmd_series_catalog"
+origin = "tcia_cmmd"
+url = "https://services.cancerimagingarchive.net/nbia-api/services/v1/getSeries?Collection=CMMD"
+type = "api_query_result"
+version = "Live catalog; must reproduce pinned_series.tsv exactly"
+access = "Public anonymous JSON API."
+size_bytes = 1214928
+sha256 = ""
+local_path = "downloads/tcia_cmmd_native8bit_mammogram_pixels_u8/metadata/getSeries_CMMD.json"
+notes = "Used to re-derive the selection (FileSize/ImageCount bucket, UID sort, every 50th) and to re-check the per-series CC BY 4.0 license. Not hash-pinned because rows carry server timestamps; the selected UIDs, image counts and FileSize totals are pinned in pinned_series.tsv."
+
+[[resources]]
+id = "cmmd_pinned_series_archives"
+origin = "tcia_cmmd"
+url = "https://services.cancerimagingarchive.net/nbia-api/services/v1/getImageWithMD5Hash?SeriesInstanceUID=<pinned series_instance_uid>"
+type = "archive"
+version = "36 SeriesInstanceUIDs pinned in pinned_series.tsv (100 DICOM instances, 439,314,600 DICOM bytes)"
+access = "Public anonymous API. The server builds each deflate ZIP on the fly and ignores Range, so archives are refetched whole (1-4 MB each) rather than resumed."
+size_bytes = 439314600
+sha256 = ""
+local_path = "downloads/tcia_cmmd_native8bit_mammogram_pixels_u8/series/"
+notes = "size_bytes counts the uncompressed DICOM members (the realized download, ZIPs plus catalog, was 102,028,074 bytes). ZIP bytes are not stable across requests (member timestamps), so no ZIP hash can be pinned; instead every member must match the server's md5hashes.csv entry, the per-series sum of member sizes must equal the pinned catalog FileSize, and member SHA-256 values are recorded in downloads/.../inventory/ on first fetch and enforced by build and verify."
+
+[local_paths]
+downloads = "downloads/tcia_cmmd_native8bit_mammogram_pixels_u8/"
+filtered = "filtered/tcia_cmmd_native8bit_mammogram_pixels_u8/"
+index = "index/tcia_cmmd_native8bit_mammogram_pixels_u8/"
+samples = "samples/tcia_cmmd_native8bit_mammogram_pixels_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/tcia_cmmd_native8bit_mammogram_pixels_u8/samples.jsonl"
+summary = "Re-derive the pinned 36-series CMMD selection from the live NBIA catalog, fetch each series ZIP with server MD5 manifest, walk every Explicit VR Little Endian DICOM header with a stdlib parser, assert the fixed 8-bit MONOCHROME2 2294x1914 schema, and emit each complete Pixel Data plane byte-for-byte as one uint8 sample."
+deterministic_notes = "Selection (scripts/cmmd_u8.py select, reproducible via discover.sh): CMMD MG series whose FileSize/ImageCount lies in [4,390,716, 4,490,716] bytes (all 1,774 single-byte series; the sole ~8.79 MB/image double-byte series collected by tcia_cmmd_mammography_u16 is excluded), sorted by SeriesInstanceUID, every 50th starting at index 0: 36 series (one per distinct patient; 22 with 2 images and 14 with 4), 100 images. Each instance must have TS 1.2.840.10008.1.2.1, SOP class 1.2.840.10008.5.1.4.1.1.1.2, Modality MG, FOR PRESENTATION, the pinned SeriesInstanceUID, SamplesPerPixel 1, MONOCHROME2, Rows 2294, Columns 1914, BitsAllocated 8, BitsStored 8, HighBit 7, PixelRepresentation 0, LossyImageCompression 00, identity rescale, and a final native OB Pixel Data element of exactly 4,390,716 bytes; any deviation fails the recipe (no instance is skipped or mixed). Samples are ordered by pin ordinal then member name. verify.sh re-derives every sample from the file tail with an independent naive tag scan, recomputes all index fields, and rejects duplicate, constant or degenerate planes (fewer than 64 grey levels, 100,000 transitions or 100,000 non-zero pixels)."
+
+[[series]]
+id = "cmmd_mammogram_pixel_u8"
+description = "Complete full-field digital mammogram pixel planes (one CC or MLO view of one breast per sample)."
+semantic_meaning = "Stored for-presentation 8-bit grey levels (0-255, MONOCHROME2, higher = more attenuating tissue; the probed headers declare PixelIntensityRelationship LOG with sign -1) of one complete 2294x1914 digital mammography projection at 0.0941 mm detector pixel spacing. These are the published, already-processed 8-bit presentation images; the hospital-side conversion to 8 bits is not documented. The area outside the breast is stored as exact zero."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Each DICOM object declares BitsAllocated=8, BitsStored=8, HighBit=7, PixelRepresentation=0, SamplesPerPixel=1, MONOCHROME2, RescaleIntercept 0, RescaleSlope 1, LossyImageCompression 00, WindowCenter 128 / WindowWidth 256 ('Full width of 8 bit data', SIGMOID VOI LUT function) and native OB Pixel Data in Explicit VR Little Endian, so each emitted uint8 equals the stored pixel value."
+source_resources = ["cmmd_pinned_series_archives", "nbia_cmmd_series_catalog"]
+source_format = "DICOM Digital Mammography X-Ray Image Storage - For Presentation (1.2.840.10008.5.1.4.1.1.1.2), Explicit VR Little Endian (1.2.840.10008.1.2.1)"
+source_field = "Pixel Data (7FE0,0010)"
+filtered_input_path = "filtered/tcia_cmmd_native8bit_mammogram_pixels_u8/ingest_stats.json"
+filtering = "Keep every DICOM instance of the 36 pinned series and only its Pixel Data element. DICOM metadata, the md5hashes.csv member and the double-byte CMMD series are excluded."
+missing_value_policy = "No pixels are dropped, masked, cropped, filled or imputed; the exact-zero background outside the breast (48-90% of pixels per image, 71.7% overall) is kept as stored. Missing, truncated, compressed, rescaled, wrong-geometry, wrong-bit-depth, MD5-mismatched, duplicate, constant or degenerate images fail the recipe."
+conversion = "Walk the explicit-VR header (structurally skipping defined- and undefined-length sequences and items) to Pixel Data, assert it is the final 4,390,716-byte element, and copy it byte-for-byte in source row-major order (2294 rows x 1914 columns) as uint8. No windowing, inversion, rescaling, rotation, flipping or normalization."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous unsigned-int8 mammogram plane"
+sample_geometry = "fixed_2294x1914_mammography_projection"
+sample_rank = 2
+sample_axes = ["image_row", "image_column"]
+sample_shape = [2294, 1914]
+natural_record_kind = "complete_dicom_mammogram_pixel_plane"
+sample_count = 100
+total_size_bytes = 439071600
+output_path = "samples/tcia_cmmd_native8bit_mammogram_pixels_u8/cmmd_mammogram_pixel_u8/"

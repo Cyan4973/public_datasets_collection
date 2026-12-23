@@ -1,0 +1,26 @@
+# US DOT BTS Airline Origin and Destination Survey DB1B Market Table (10% ticket sample, US Government work): Per-Market Prorated Itinerary Fare MktFare (2-decimal US dollars, stored exactly as integer cents), Published Row Order (ItinID, MktID; round trips give consecutive equal-fare market pairs), One Q1 Quarterly PREZIP File per Sample, 2000-2025, UInt32
+
+- Candidate id: `bts_db1b_market_fare_cents_u32`
+- Width: uint32
+- Quantity: MktFare: the fare (USD, 2 decimals) of one directional market (origin to destination trip) of a sampled airline itinerary. BTS prorates the itinerary fare across its markets by distance, so values sit on a cent lattice (e.g. 352.50). Zero means award or zero-fare tickets. Stored as round(MktFare*100) uint32 cents.
+- Source: https://www.transtats.bts.gov/DatabaseInfo.asp?QO_VQ=EFI
+- Resources: https://transtats.bts.gov/PREZIP/Origin_and_Destination_Survey_DB1BMarket_2019_1.zip, https://transtats.bts.gov/PREZIP/Origin_and_Destination_Survey_DB1BMarket_2000_1.zip, https://transtats.bts.gov/PREZIP/Origin_and_Destination_Survey_DB1BMarket_2024_1.zip, https://transtats.bts.gov/PREZIP/Origin_and_Destination_Survey_DB1BMarket_2025_1.zip, https://www.law.cornell.edu/uscode/text/17/105
+- License: Public domain (US Government work, 17 U.S.C. 105)
+- License evidence: https://www.law.cornell.edu/uscode/text/17/105
+- License quote: Copyright protection under this title is not available for any work of the United States Government. (BTS is a federal statistical agency of US DOT. This is the same licence basis as the accepted bts_t100_segment_monthly_payload_lb_u32 and bts_ontime_airport_month_taxi_out_minutes_u8 recipes from the same TranStats portal.)
+- Natural record: One published quarterly DB1B Market file (the BTS 10% sample of all reporting-carrier domestic itineraries for that quarter), MktFare column in stored row order. One Q1 file per year 2000-2025 (2000 is the earliest PREZIP year; 1993-1998 return 404).
+- Estimated samples: 26
+- Estimated primary values: 140,000,000
+- Estimated download bytes: 2,100,000,000
+- Estimated primary bytes: 560,000,000
+- Decode path: curl the PREZIP zip, which holds one deflate member of about 1.6 GB of CSV and is not ZIP64. Read it with zipfile or a streaming zlib.decompressobj(-15) after the local header, parse with csv.reader, and take column 'MktFare' (index 34 in the 2019 header; look it up by header name). Require exactly <=2 decimals, then round(float*100) or exact decimal string parsing to an int. Write little-endian uint32 with struct/array. Reject negative values or values >= 2^32.
+- Novelty kind: new_source
+- Measurement type: airline_market_fare
+- Instrument line: US DOT Origin and Destination Survey (DB1B) 10% airline ticket sample, Market table (distance-prorated directional market fares)
+- Archive collection: bts_transtats
+- Novelty evidence: novelty.py --terms DB1B MktFare fare matches only nyc_tlc_yellow_taxi_meter_fare_distance_f64 (taxi meter fare, 64-bit float, different source). No DB1B, transtats PREZIP or airline-fare family exists in datasets/, attempts/dataset_status.tsv, pipeline/candidates.tsv or the downstream lists. novelty.py --type airline_market_fare finds no same-type family. Archive bts_transtats has only T-100 payload u32 (monthly segment capacity) and on-time taxi-out u8, which are different files and quantities.
+- Homogeneity: One quantity (market fare in USD cents), one generation process (BTS DB1B 10% ticket sample with BTS distance proration), one unit and lattice (0.01 USD) in every sample. One quarter (Q1) per year avoids mixing seasons. The prefix probe of 2019Q1 (5,781 rows) gave range 0-2627.00 USD, 25 zeros, every value on the cent lattice, and 34.8% lag-1 equal values from round-trip market pairs. That repetition is a distinctive structure, unlike the iid heavy-tailed amount families.
+- Risks: (1) Download is large relative to output: about 65-95 MB of zip per quarter for about 22-26 MB of kept u32, which is about 25% extraction. If the per-candidate byte cap is tight, the builder can drop to Q1 of even years 2000-2024 (13 samples, about 1.0 GB download, about 280 MB primary). (2) Strict v2 could still place it near other heavy-tailed u32 money amounts (HMDA loan amount, HMLR price, OPM pay), though its consecutive-pair duplication and cent lattice differ. (3) Older years may have slightly different column order, so select by header name. (4) The whole-dollar ItinFare from the Ticket table must not be mixed in. (5) Confirm that no fare has more than 2 decimals in the full files, and treat any as fatal.
+- Probe evidence: HEAD with -L: DB1BMarket_2019_1.zip 200, Content-Length 89,241,935, Last-Modified 2019-11-05. 2000_1 is 67,711,936; 2002_1 64,295,671; 2008_1 77,647,955; 2024_1 95,062,966; 2025_1 94,587,240. 1993/1994/1995/1996/1998 return 404. A 64 KB range GET of 2019_1 showed a local header with member 'Origin_and_Destination_Survey_DB1BMarket_2019_1.csv', deflate, compressed 89,240,349, uncompressed 1,647,449,634. Inflating the prefix gave the CSV header with 'BulkFare','Passengers','MktFare','MktDistance' and rows such as ...,0.00,1.00,352.50,257.00,... Average row is 253 bytes, so about 6.5M rows per quarter.
+
+Proposed by the autocollect scout on 2026-12-23 (transcript `.data/pipeline/logs/scout_32bit/scout.20261223_142021_284812.jsonl`).

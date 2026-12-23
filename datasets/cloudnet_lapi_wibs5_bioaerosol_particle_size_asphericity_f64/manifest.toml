@@ -1,0 +1,114 @@
+manifest_version = 1
+dataset_id = "cloudnet_lapi_wibs5_bioaerosol_particle_size_asphericity_f64"
+name = "ACTRIS Cloudnet EPFL LAPI WIBS-5/NEO Bioaerosol Sensor Raw HDF5 Files (Villum Research Station Mar-Aug 2024, Mt Helmos Oct-Dec 2024): Per-Particle Optical Diameter Size_um and Per-Particle Asphericity as Native Float64"
+description = "Raw single-particle files of the WIBS-5/NEO Wideband Integrated Bioaerosol Sensor operated by EPFL LAPI (with FORTH) during two ACTRIS campaigns, as archived by ACTRIS Cloudnet. Every detected aerosol particle is one row of /NEO/ParticleData. From each pinned roughly 30-minute HDF5 file with at least 1,000 particles, two separate homogeneous float64 samples are emitted in stored particle order: the instrument's calibrated optical equivalent diameter Size_um (micrometres) and its quadrant-detector asphericity factor (0-100, NaN where the instrument writes NaN). Pinned subset: all files of every 6th measurement day of each campaign (34 days, 1,614 files)."
+homepage = "https://cloudnet.fmi.fi/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "ACTRIS Cloudnet raw instrument data, LAPI WIBS-5 (model WIBS-5/NEO, owners EPFL and FORTH-C-STACC), instrument PID https://hdl.handle.net/21.12132/3.43291806c31c4a99, sites Villum (Greenland) and Mt Helmos (Greece), retrieved from the ACTRIS Cloud remote sensing data centre unit (CLU), https://cloudnet.fmi.fi/."
+notes = "https://docs.cloudnet.fmi.fi/license.html: 'Cloudnet data is licensed under a Creative Commons Attribution 4.0 international licence.' The statement is portal-wide; no separate terms are published for the raw-files API, whose files are served anonymously next to the products. Same licence basis as the accepted Cloudnet raw-file recipes (cloudnet_lindenberg_ld40_spf_backscatter_u16, cloudnet_lindenberg_chm15k_beta_raw_f32, cloudnet_warsaw_halo_stare_doppler_velocity_intensity_f64). Changes made: only two HDF5 datasets are kept, copied byte-for-byte into raw sample files."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ACTRIS Cloudnet data portal (cloudnet.fmi.fi, operated by FMI): raw-files API and download endpoint, anonymous HTTPS. Optical and fluorescence measurements of individual ambient aerosol particles at a remote Arctic station and a Greek mountain station; no personal content."
+usage_notes = "Public CC BY 4.0 atmospheric measurements suitable for training with attribution retained."
+
+[[origins]]
+id = "cloudnet_portal"
+name = "ACTRIS Cloudnet data portal (FMI)"
+url = "https://cloudnet.fmi.fi/"
+type = "api"
+notes = "Raw-files API https://cloudnet.fmi.fi/api/raw-files (documented at https://docs.cloudnet.fmi.fi/api/data-portal.html): uuid, filename, measurementDate, size, MD5 checksum, status, site, instrument and downloadUrl for every uploaded instrument file."
+
+[[resources]]
+id = "raw_files_listing"
+origin = "cloudnet_portal"
+url = "https://cloudnet.fmi.fi/api/raw-files?instrument=wibs-5"
+type = "api_query_result"
+version = "Listing as of 2026-12-23: 9,501 records, one instrument (uuid 43291806-c31c-4a99-8316-9ae7f410ca28), villum 6,228 files / 130 days, mt-helmos 3,273 files / 71 days, 12,640,712,296 bytes"
+access = "One anonymous GET of about 10.7 MB, fetched by download.sh on every run (pin drift and liveness check) and by discover.sh at authoring time."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/cloudnet_lapi_wibs5_bioaerosol_particle_size_asphericity_f64/meta/listing.json"
+notes = "Unpinned (grows if new files are uploaded). Every sources.tsv row must still appear with identical uuid, filename, measurementDate, size, md5, site and instrument uuid/pid/instrumentId, status uploaded (or processed)."
+
+[[resources]]
+id = "wibs5_raw_h5_files"
+origin = "cloudnet_portal"
+url = "https://cloudnet.fmi.fi/api/download/raw/{uuid}/{YYYYMMDDhhmmss}__x{N}.h5"
+type = "file"
+version = "Raw WIBS-5/NEO HDF5 files as uploaded to Cloudnet (createdAt 2026-02-25); every 6th measurement day of each campaign"
+access = "1,614 anonymous HTTPS GETs fetched whole (the endpoint ignores Range); each validated by size, the API MD5 and a full decode."
+size_bytes = 1766213144
+sha256 = ""
+local_path = "downloads/cloudnet_lapi_wibs5_bioaerosol_particle_size_asphericity_f64/h5/"
+notes = "Per-file uuid, filename, size and MD5 pinned in sources.tsv (SHA-256 c6dae324196fbc4fa520778884754682a6263568f57b2f7fabd4d3dca1c8a21c, pinned in scripts/wibs.py). Villum: 22 of 130 days, 1,060 files, 1,049,221,184 bytes. Mt Helmos: 12 of 71 days, 554 files, 716,991,960 bytes. File sizes 45,216 (empty file) to about 25 MB."
+
+[local_paths]
+downloads = "downloads/cloudnet_lapi_wibs5_bioaerosol_particle_size_asphericity_f64/"
+index = "index/cloudnet_lapi_wibs5_bioaerosol_particle_size_asphericity_f64/"
+samples = "samples/cloudnet_lapi_wibs5_bioaerosol_particle_size_asphericity_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/cloudnet_lapi_wibs5_bioaerosol_particle_size_asphericity_f64/samples.jsonl"
+summary = "Check the pinned file list against the live Cloudnet raw-files listing, fetch 1,614 WIBS-5 HDF5 files whole with size + MD5 + full-decode validation, then for each file with >= 1,000 particles copy the logical bytes of /NEO/ParticleData/Size_um and /NEO/ParticleData/Asphericity (rank-1 little-endian IEEE float64, unfiltered 1,000-row chunks) into one raw sample per series."
+deterministic_notes = "sources.tsv (site, date, uuid, filename, size, md5; sorted by date then filename) is produced by discover.sh from the 2026-12-23 listing: status uploaded, size > 0, pinned instrument, per site every 6th distinct measurement day (indices 0, 6, 12, ...), all files of a kept day. HDF5 decode uses the repository's standard-library reader datasets/dandi_001076_zebrafish_calcium_fluorescence_f32/scripts/nwb_hdf5.py (imported, not copied): root -> NEO -> ParticleData symbol-table groups, v1 object headers, v1 raw-data chunk B-tree. Each emitted dataset must have datatype message exactly H5T_IEEE_F64LE (11203f00 08000000 00004000 340b0034 ff030000), no filter pipeline message, chunked layout with rank-1 chunks of 8-byte elements, chunk offsets exactly 0, c, 2c, ... covering shape[0], every chunk stored_bytes == c*8 and filter mask 0; chunks are sorted by offset, concatenated and truncated to shape[0] (HDF5 pre-allocates whole 1,000-row chunks; the unused tail of the last chunk is discarded). Size_um, Asphericity and NF_Sizer_Relative_Peak must have equal lengths. Files with fewer than 1,000 particles are skipped and listed in ingest_stats.json; files where either series has fewer than 2 distinct finite values are skipped as degenerate (fatal if more than 5% of eligible files). Every emitted file must carry the pinned /NEO sizing and shape calibration attributes (SizingCalculationParams.*, ShapeDetectorParams.ShapeScaling_*), and the sizer-peak -> Size_um mapping (NF_Sizer_Relative_Peak -> Size_um) must be a function across all emitted files of both sites (zero conflicts), else build fails. Sample order follows sources.tsv. A synthetic HDF5 self-test (4 decode cases with shuffled chunk-B-tree order and garbage edge padding, 12 corrupt-file and bad-value cases, one null-record round trip and 5 malformed null-record cases) runs before download validation and build. verify.sh re-derives every sample through an independent chunk-placement path and field-level datatype decode and compares bytes."
+
+[[series]]
+id = "wibs5_particle_size_um_f64"
+description = "Per-particle optical equivalent diameter (micrometres) of every particle detected by the LAPI WIBS-5/NEO in a raw roughly 30-minute HDF5 file, as computed and stored by the instrument."
+semantic_meaning = "Optical equivalent diameter in micrometres of one ambient aerosol particle crossing the WIBS-5/NEO sizing laser, derived by the instrument acquisition software from the forward-scatter sizer PMT peak through its piecewise power-law sizing calibration (SizingCalculationParams: preSize 1.4e-7, four section gains/exponents with stitching), stored natively as IEEE float64 at full mantissa. Instrument size limits 0.49-50 um; realized range in the emitted samples is 0.4669-44.49 um (almost all particles below about 13 um). Because the calibration is deterministic, Size_um takes one value per distinct sizer peak: 72,291 distinct full-mantissa doubles across all emitted samples."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Size_um is the instrument's own calibrated physical output as written by the WIBS-5/NEO acquisition software into the raw HDF5 file, stored natively as float64; this recipe does not apply the calibration, it copies the stored doubles unchanged. It is a deterministic function of the integer-valued sizer peak (NF_Sizer_Relative_Peak, not emitted), and the same calibration is pinned and checked for every emitted file at both sites."
+source_resources = ["wibs5_raw_h5_files"]
+source_format = "HDF5 (WIBS-5/NEO acquisition file, superblock v0, chunked unfiltered datasets)"
+source_field = "/NEO/ParticleData/Size_um"
+filtering = "All particles of every pinned file with >= 1,000 particles, in stored order; files below 1,000 particles or degenerate are skipped and listed in ingest_stats.json."
+missing_value_policy = "Null particle records: in 248 of the 7,882,758 particles of the pinned files (58 files, both sites) the instrument wrote the NaN pattern 0x7fffffffffffffff into Size_um, Asphericity and NF_Sizer_Relative_Peak of the same row. These null records are kept in place (bytes unchanged) so Size_um stays particle-aligned with Asphericity; they are the only NaN allowed in Size_um (fraction about 3.1e-5, reported as size_nan_fraction in ingest_stats.json, per-sample nan_count in samples.jsonl, and in the verify log). Every other value must be finite and within 0.40-100 um. The pattern 0x7fffffffffffffff outside a fully null row, a partially null row, any other NaN payload, infinity or out-of-range value is fatal in download, build and verify."
+conversion = "None. The logical little-endian float64 bytes of the dataset (chunks in offset order, truncated to shape[0]) are written unchanged as one raw sample per source file."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous numeric array"
+sample_geometry = "source_record_measurement"
+sample_rank = 1
+sample_axes = ["particle"]
+natural_record_kind = "wibs5_raw_hdf5_acquisition_file_particles"
+sample_count = 1371
+total_size_bytes = 61930656
+output_path = "samples/cloudnet_lapi_wibs5_bioaerosol_particle_size_asphericity_f64/wibs5_particle_size_um_f64/"
+
+[[series]]
+id = "wibs5_particle_asphericity_f64"
+description = "Per-particle asphericity factor of every particle detected by the LAPI WIBS-5/NEO in a raw roughly 30-minute HDF5 file, as computed and stored by the instrument."
+semantic_meaning = "Asphericity factor (0 = spherical, up to 100) of one ambient aerosol particle, computed by the instrument acquisition software from its four-quadrant forward-scatter shape detector signals (raw quadrant values NF_Shape_0..3, not emitted; detector scaling attributes ShapeDetectorParams.ShapeScaling_0..3 pinned) and stored natively as IEEE float64. The formula yields a low-cardinality dictionary of irrational values (e.g. 57.73502691896258, 63.828473850422554, 100.0 as a frequent cap; a few hundred distinct values per file, 3,418 across all emitted samples). NaN where the instrument had no valid quadrant signal (5.70% of emitted particles)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native float64 as written by the WIBS-5/NEO acquisition software; copied unchanged."
+source_resources = ["wibs5_raw_h5_files"]
+source_format = "HDF5 (WIBS-5/NEO acquisition file, superblock v0, chunked unfiltered datasets)"
+source_field = "/NEO/ParticleData/Asphericity"
+filtering = "Same files and particles as wibs5_particle_size_um_f64 (one-to-one particle alignment)."
+missing_value_policy = "NaN is kept in place so the series stays particle-aligned with Size_um. Two NaN patterns are accepted and nothing else: 0xfff8000000000000, the instrument's no-shape marker on an otherwise valid particle (about 5.7% of particles); and 0x7fffffffffffffff, only in null particle records where Size_um and NF_Sizer_Relative_Peak of the same row carry it too (248 rows, see wibs5_particle_size_um_f64). Any other NaN payload, infinity, or finite value outside 0-100 is fatal in download, build and verify. Per-sample nan_count (both kinds) is in samples.jsonl; ingest_stats.json reports asphericity_nan_fraction, asphericity_instrument_nan_fraction and null_rows_emitted, and the verify log repeats them."
+conversion = "None. The logical little-endian float64 bytes of the dataset (chunks in offset order, truncated to shape[0]) are written unchanged as one raw sample per source file."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous numeric array"
+sample_geometry = "source_record_measurement"
+sample_rank = 1
+sample_axes = ["particle"]
+natural_record_kind = "wibs5_raw_hdf5_acquisition_file_particles"
+sample_count = 1371
+total_size_bytes = 61930656
+output_path = "samples/cloudnet_lapi_wibs5_bioaerosol_particle_size_asphericity_f64/wibs5_particle_asphericity_f64/"

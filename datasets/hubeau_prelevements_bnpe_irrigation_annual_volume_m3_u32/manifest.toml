@@ -1,0 +1,127 @@
+manifest_version = 1
+dataset_id = "hubeau_prelevements_bnpe_irrigation_annual_volume_m3_u32"
+name = "Hub'Eau BNPE Irrigation Annual Abstraction Volumes (m3) UInt32"
+description = "Annual measured water volume withdrawn by every French irrigation abstraction structure (BNPE register, code_usage=IRR), one national cross-section per abstraction year 2008-2024, integer cubic metres as uint32."
+homepage = "https://hubeau.eaufrance.fr/page/api-prelevements-eau"
+
+[license]
+name = "Licence Ouverte / Open Licence (Etalab) 2.0"
+spdx = "etalab-2.0"
+url = "https://www.etalab.gouv.fr/licence-ouverte-open-licence"
+citation = "Banque Nationale des Prélèvements quantitatifs en Eau (BNPE), Agences et Offices de l'eau / OFB, via the Hub'Eau API Prélèvements en eau (https://hubeau.eaufrance.fr/page/api-prelevements-eau)."
+notes = "Hub'Eau conditions générales (https://hubeau.eaufrance.fr/page/conditions-generales): 'La réutilisation des Jeux de données est régie par la licence ouverte Etalab ... Les Jeux de données sont donc librement et gratuitement utilisables et réutilisables, y compris dans un but commercial.' Attribution to the data author is required. download.sh re-fetches this page and fails if the grant text is missing."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official French public water-information API (Hub'Eau, OFB/BRGM) republishing the BNPE abstraction register built from water agencies' abstraction-charge declarations. The fields= projection excludes structure names (nom_ouvrage, which can name farms or operators), communes and coordinates; only opaque structure codes, years, volumes and status codes are downloaded."
+usage_notes = "Volumes are public administrative environmental data. Only the volume column is a primary series; the structure code is auxiliary alignment metadata."
+
+[[origins]]
+id = "hubeau_prelevements"
+name = "Hub'Eau API Prélèvements en eau v1 (BNPE)"
+url = "https://hubeau.eaufrance.fr/api/v1/prelevements/chroniques"
+type = "api"
+notes = "Public anonymous REST API (api_version 1.1.0). Pages answer HTTP 206 Partial Content; completeness is checked against the result 'count'."
+
+[[resources]]
+id = "bnpe_irr_chroniques_2008_2024"
+origin = "hubeau_prelevements"
+url = "https://hubeau.eaufrance.fr/api/v1/prelevements/chroniques?code_usage=IRR&annee={2008..2024}&size=5000&page={1..N}&fields=code_ouvrage,annee,volume,code_usage,code_mode_obtention_volume,code_statut_instruction,code_statut_volume,code_qualification_volume,producteur_donnee"
+type = "api_query_result"
+version = "retrieved 2026-12-22/23; pinned IRR counts 2008:46877 2009:47057 2010:44700 2011:44402 2012:54728 2013:53422 2014:46701 2015:50307 2016:49601 2017:48691 2018:48231 2019:49033 2020:48033 2021:48509 2022:52273 2023:51158 2024:50656 (total 834,379 rows)"
+access = "Public anonymous API, curl only. Each year is paged with size=5000 until the collected rows equal the API count; every page must carry the same count, the exact page length, only rows of that year with code_usage=IRR, and well-formed codes; exact duplicate rows across pages are fatal. A count differing from the pinned value is fatal unless ALLOW_COUNT_DRIFT=1."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/hubeau_prelevements_bnpe_irrigation_annual_volume_m3_u32/chroniques/"
+notes = "API responses are not byte-stable artifacts across register revisions, so no fixed checksum is pinned; download.sh writes retrieval_manifest.json with per-page bytes, SHA-256 and fetch time, and build.sh refuses pages that differ from it. Expected total about 200 MB of JSON (about 1 MB per 5,000-row page)."
+
+[[resources]]
+id = "hubeau_conditions_generales"
+origin = "hubeau_prelevements"
+url = "https://hubeau.eaufrance.fr/page/conditions-generales"
+type = "file"
+version = "fetched each run"
+access = "Public HTML page; checked for the Etalab grant text."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/hubeau_prelevements_bnpe_irrigation_annual_volume_m3_u32/conditions-generales.html"
+notes = "Licence evidence."
+
+[[resources]]
+id = "hubeau_api_prelevements_page"
+origin = "hubeau_prelevements"
+url = "https://hubeau.eaufrance.fr/page/api-prelevements-eau"
+type = "file"
+version = "fetched each run"
+access = "Public HTML page; checked for the BNPE / redevance provenance text."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/hubeau_prelevements_bnpe_irrigation_annual_volume_m3_u32/api-prelevements-eau.html"
+notes = "Documents that volumes come from abstraction-charge management and that volumes below 10,000 m3 are not declared for the charge (censored low tail)."
+
+[local_paths]
+downloads = "downloads/hubeau_prelevements_bnpe_irrigation_annual_volume_m3_u32/"
+filtered = "filtered/hubeau_prelevements_bnpe_irrigation_annual_volume_m3_u32/"
+index = "index/hubeau_prelevements_bnpe_irrigation_annual_volume_m3_u32/"
+samples = "samples/hubeau_prelevements_bnpe_irrigation_annual_volume_m3_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/hubeau_prelevements_bnpe_irrigation_annual_volume_m3_u32/samples.jsonl"
+summary = "Page the Hub'Eau BNPE chronicles for irrigation usage year by year, keep realised and measured (MED/MES) volumes not flagged incorrect, and write one little-endian uint32 sample per abstraction year ordered by structure code."
+deterministic_notes = "Years 2008-2024 (all years the register publishes for IRR; 2005-2007 and 2025-2026 return count 0; 2024 per-agency counts match 2021-2023 for the six metropolitan agencies, only two overseas offices with about 56 rows have not yet reported). Per-year row order is (code_ouvrage, code_mode_obtention_volume, volume) ascending, total after collapsing identical status-variant duplicates (one case, 2011). Producer coverage changes: 2008-2011 hold only AEAG/AELB/AESN/AEAP; AERMC, AERM and the overseas offices report from 2012 (yearly max 3.7-5.2M m3 before, 22-41M m3 after). Realised build 2026-12-22: 769,899 values, 16k-31k distinct per year, zero fill 3.2-10.0% (0 is always the top value), 7-19% above 65,535. Structures with two kept rows in one year (different measured modes) keep both rows, are never summed, and are counted in ingest_stats.json. Each sample holds every retained structure of the year, at least 1,000 values; verify.sh re-derives every sample from the raw pages, compares byte for byte, rejects one value filling >= 80% of a sample, fewer than 1,000 distinct values per year, or fewer than 5% of values above 65,535."
+
+[[series]]
+id = "bnpe_irrigation_annual_volume_m3_u32"
+description = "Annual water volume withdrawn by one irrigation abstraction structure in one year, cubic metres."
+semantic_meaning = "BNPE chronicle 'volume': the annual volume of water withdrawn from the resource by one abstraction structure (well, borehole, river intake, reservoir draw-off) for irrigation use, as declared for and validated in the water agencies' abstraction charge, in integer m3. Mostly meter readings; heavy-tailed from 0 to tens of millions of m3, with 10 m3 meter lattice and round declared values."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The API publishes the volume as a JSON number with a .0 fraction; each retained value must be an exact integer in [0, 2^32-1] and is stored unchanged as uint32. No rounding, scaling or summing."
+source_resources = ["bnpe_irr_chroniques_2008_2024"]
+source_format = "Hub'Eau REST JSON (api_version 1.1.0), chroniques endpoint, paged result objects"
+source_field = "data[].volume (annual withdrawn volume, m3)"
+filtered_input_path = "filtered/hubeau_prelevements_bnpe_irrigation_annual_volume_m3_u32/ingest_stats.json"
+filtering = "code_usage=IRR only (server-side; other usages such as drinking water, industry, energy cooling and canals are different regimes and are never added). Keep rows with code_statut_instruction=REA (realised abstraction, not authorised/requested volumes), non-null volume, code_mode_obtention_volume in {MED (direct measurement), MES (measured volume)}; drop and count EST (estimated), FOR (flat-rate), EVA (evaluated) and MEI (indirect measurement), and drop rows flagged incorrect (code_statut_volume=3 or code_qualification_volume=2). Negative volumes are dropped and counted (exactly one in all rows: 2008 AELB OPR0000068692, -79300; >10 per year fatal). A structure-year listed twice with identical (mode, volume) and only differing validation-status codes is collapsed to one copy and counted (exactly one: 2011 AESN OPR0000038850; >10 per year fatal); nothing is summed. Per-year drop counts by reason are written to ingest_stats.json."
+missing_value_policy = "Null volumes are dropped and counted (none were seen in the 2020 probe). Genuine zero volumes (declared no-withdrawal years) are kept as values; their fraction and the top-value fill are reported per year and verify.sh fails if one value reaches 80% of a sample. A fractional or out-of-range retained volume is fatal (never rounded)."
+conversion = "Parse JSON with stdlib json, apply the retention policy, assert exact integer volume in [0, 2^32-1], sort retained rows by (code_ouvrage, code_mode_obtention_volume, volume), and pack the volumes with struct '<I' into one file per abstraction year."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 vector"
+sample_geometry = "national_annual_cross_section_ordered_by_structure_code"
+sample_rank = 1
+sample_axes = ["abstraction_structure"]
+natural_record_kind = "bnpe_irrigation_abstraction_year_national_cross_section"
+sample_count = 17
+total_size_bytes = 3079596
+output_path = "samples/hubeau_prelevements_bnpe_irrigation_annual_volume_m3_u32/bnpe_irrigation_annual_volume_m3_u32/"
+
+[[series]]
+id = "bnpe_irrigation_ouvrage_code_number_u32"
+description = "Numeric part of the BNPE abstraction-structure code aligned with each primary value."
+semantic_meaning = "code_ouvrage 'OPR' + 10 digits, stored as the integer value of the digits; element i identifies the structure of primary element i in the same year file. The year is the file name and index field 'year'."
+role = "auxiliary"
+representation_class = "native_numeric"
+representation_notes = "Opaque identifier kept only for alignment and provenance; never counts toward acceptance floors. Build fails if a code exceeds 2^32-1."
+source_resources = ["bnpe_irr_chroniques_2008_2024"]
+source_format = "Hub'Eau REST JSON (api_version 1.1.0), chroniques endpoint"
+source_field = "data[].code_ouvrage"
+filtered_input_path = "filtered/hubeau_prelevements_bnpe_irrigation_annual_volume_m3_u32/ingest_stats.json"
+filtering = "Same rows and order as the primary series."
+missing_value_policy = "Same rows as the primary series; malformed codes are fatal at download."
+conversion = "int(code_ouvrage[3:]) packed with struct '<I', ascending within each year."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 vector"
+sample_geometry = "aligned_identifier_vector"
+sample_rank = 1
+sample_axes = ["abstraction_structure"]
+natural_record_kind = "bnpe_irrigation_abstraction_year_national_cross_section"
+sample_count = 17
+total_size_bytes = 3079596
+output_path = "samples/hubeau_prelevements_bnpe_irrigation_annual_volume_m3_u32/bnpe_irrigation_ouvrage_code_number_u32/"

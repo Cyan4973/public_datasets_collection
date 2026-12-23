@@ -1,0 +1,26 @@
+# SELENE (Kaguya) LRS Waveform Capture (WFC) Low-Frequency Natural Plasma/Radio-Wave Spectra (DARTS PDS3 SLN-L-LRS-4-WFC-SPECTRUM-V1.0, ISAS/JAXA): Native Signed 8-bit Per-Frequency Spectral Intensity Codes of the Ey Dipole (CDF_INT1 variable 'Ey', 351 frequency bins per record, 2007-10-29..2009), Kept Unchanged. Only records with Mode = 30 and Gain = 24, the most common receiver state, are kept: the mean level shifts by up to about 30 codes between gain states. Record x Frequency Order as Stored. Ex is not used, as a symmetric and sparser sibling. One 2-hour CDF (LRS_WFC_V010_<yyyymmddhh0000>.cdf) per sample, all files of about 60 days evenly spaced over the 410 day directories, Int8
+
+- Candidate id: `darts_selene_lrs_wfc_ey_spectrum_codes_i8`
+- Width: int8
+- Quantity: Lunar-orbit electric-field wave spectral intensity (signed 8-bit dB-like codes) versus frequency, from the LRS WFC receiver on the Ey antenna
+- Source: https://darts.isas.jaxa.jp/datasets/darts:sln-l-lrs-4-wfc-spectrum-v1.0/
+- Resources: https://data.darts.isas.jaxa.jp/pub/pds3/sln-l-lrs-4-wfc-spectrum-v1.0/, https://data.darts.isas.jaxa.jp/pub/pds3/sln-l-lrs-4-wfc-spectrum-v1.0/20080315/data/LRS_WFC_V010_20080315000000.cdf, https://data.darts.isas.jaxa.jp/pub/pds3/sln-l-lrs-4-wfc-spectrum-v1.0/20080315/document/LRS_Format_en_V01.pdf
+- License: ISAS/JAXA Data Policy (LicenseRef-ISAS-JAXA-Data-Policy; follows Government of Japan Standard Terms of Use 2.0, stated compatible with CC BY 4.0)
+- License evidence: https://www.isas.jaxa.jp/en/researchers/data-policy/
+- License quote: In principle, open data can be used free of charge, either for commercial or non-commercial purposes. They may be copied, forwarded or modified. ... compatible with Creative Commons BY 4.0. (The DARTS landing page darts:sln-l-lrs-4-wfc-spectrum-v1.0 lists this policy URL as the license.)
+- Natural record: One 2-hour WFC spectrum CDF (up to 900 records x 351 frequency bins). The sample is the Ey spectra of its Mode-30/Gain-24 records (about 250-400 rows, 90-140 KB).
+- Estimated samples: 700
+- Estimated primary values: 80,000,000
+- Estimated download bytes: 320,000,000
+- Estimated primary bytes: 80,000,000
+- Decode path: curl full CDF (0.3-0.55 MB each; DARTS ignores Range) -> pure-stdlib CDF v2.6 reader: CDR->GDR->zVDR chain (names Ex, Ey, Frequency, Epoch, PDC-TI, Mode, Gain, PostGap), VXR->VVR walk for Ey (CDF_INT1, dims [351]), Mode and Gain (CDF_UINT1). Align records by record number via the VXR first/last ranges, not by concatenation, and drop records with no Mode/Gain. Keep Mode==30 and Gain==24 and write the int8 bytes unchanged. Validate on a synthetic CDF. A 60-line reader was already validated in /tmp.
+- Novelty kind: new_source
+- Measurement type: plasma_wave_spectral_density
+- Instrument line: selene_kaguya_lrs_wfc_receiver
+- Archive collection: data.darts.isas.jaxa.jp/pub/pds3
+- Novelty evidence: plasma_wave_spectral_density holds only Voyager-1 PWS 16-channel SA DN u8, RBSP EMFISIS f32 and Wind TNR f64. There is no SELENE/DARTS WFC recipe in datasets/, the registry or the pipeline. The prior SELENE rejection's retry_condition names 'NPW/WFC spectra' (NPW is float32, so WFC is the 8-bit option). Strict v2 probe on 3 two-hour files (2008-01-15, 2008-03-15, 2008-06-10), Ey pinned to Mode 30/Gain 24, gives verdict OK: nearest fdist 0.234 (ascad_atmega8515_raw_trace_i8, d_bf 0.19, c_top3 0.19), not a clone. Best_bf 1.97 (top op delta_int). The unpinned mix also gave OK (nearest fdist 0.343).
+- Homogeneity: One antenna (Ey), one product, one receiver state (Mode 30, Gain 24) and one 351-bin frequency grid. Per-file Ey row means by state were (15,48) +15..+23, (15,58) -1..-6 and (30,24) -5..-9, so mixing gains would mix offset regimes. Pinning removes that.
+- Risks: (1) The exact physical meaning and calibration of the INT1 codes is not documented in the label (the LRS format PDF only covers sounder products). The values look like dB-relative intensities (range about -35..71). The builder should cite the CDF variable attributes (UNITS/CATDESC) when it writes the recipe. (2) Ex records are sparse in some files (records 562-899 only in 20080315 00h), and Ey also has record gaps, so align by record number. (3) Gain/mode distribution varies by day. A few files may have no Mode-30/Gain-24 rows; skip them or allow an empty-sample rule. (4) The family is related to, but distinct from, the accepted Akebono PWS SPW i8 ionograms; that was not among the probe's nearest neighbours. (5) Same mission archive as the SS-high radargram candidate, but a different receiver, physical process and encoding.
+- Probe evidence: The dataset root lists 410 day directories (20071029..2009). 20080315/data lists 12 two-hourly CDFs. HEAD of LRS_WFC_V010_20080315000000.cdf returned 200, 448,104 bytes. Parsed variables: Ex/Ey CDF_INT1 [351], Frequency CDF_DOUBLE [351] NRV, Epoch CDF_EPOCH16-type, Mode/Gain/PostGap CDF_UINT1, maxrec 899. Ey there has 845 rows, 161 distinct values, most common -11/-12/-10. Mode counts {30: 510, 15: 335}, Gain {24: 393, 58: 325, 48: 127}. Ey zlib-9 ratio about 1.6 and xz about 1.75 (Ex). The pinned subsets were 137,943 / 91,962 / 98,280 bytes per file.
+
+Proposed by the autocollect scout on 2026-12-23 (transcript `.data/pipeline/logs/scout_8bit/scout.20261223_034709_463536.jsonl`).

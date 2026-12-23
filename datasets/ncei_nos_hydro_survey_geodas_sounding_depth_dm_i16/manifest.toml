@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "ncei_nos_hydro_survey_geodas_sounding_depth_dm_i16"
+name = "NOAA NCEI NOS Hydrographic Surveys H04001-H10000 (USC&GS/NOS, 1917-1980s): Digitized Smooth-Sheet Sounding Depths from GEODAS xyz, Decimetres on the Imperial Foot Lattice, One Survey per Sample, int16"
+description = "Charted sounding depths of historic U.S. Coast & Geodetic Survey / NOAA National Ocean Service hydrographic surveys H04001-H10000, digitized from the smooth sheets into the NOS Hydrographic Database and published by NCEI as GEODAS xyz files (one per survey). The depth column (metres with exactly one decimal) is stored exactly as integer decimetres in little-endian int16, in native file order, one sample per survey; only surveys whose values sit predominantly (>= 75%) on the imperial foot lattice round(k * 3.048 dm) are kept."
+homepage = "https://www.ngdc.noaa.gov/mgg/bathymetry/hydro.html"
+
+[license]
+name = "U.S. Government work, public domain in the United States (17 U.S.C. 105); NCEI distributes without use restrictions"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.ncei.noaa.gov/metadata/geoportal/rest/metadata/item/gov.noaa.nos.h08001-h10000:H09000/xml"
+citation = "NOAA National Centers for Environmental Information (NCEI), NOS Hydrographic Survey Data (NOS Hydrographic Database, GEODAS xyz), https://www.ngdc.noaa.gov/mgg/bathymetry/hydro.html. Accessed 2026-12-22."
+notes = "The surveys were made by the U.S. Coast & Geodetic Survey and its successor NOAA National Ocean Service (federal agencies); their data are works of the U.S. Government, not subject to copyright in the U.S. (17 U.S.C. 105). The per-survey NCEI ISO record (H09000 record fetched and grep-checked by download.sh) states only MD_LegalConstraints otherRestrictions liability text ('Distribution liability: NOAA and NCEI make no warranty, expressed or implied, regarding these data, nor does the fact of distribution constitute such a warranty. ...') and a 'Not for Navigation' constraint ('Not to be used for navigation. Although these data are of high quality and useful for planning and modeling purposes, they are not suitable for navigation.'); no use or redistribution restriction. download.sh fails if the record contains 'non-commercial', 'proprietary', 'all rights reserved' or 'copyright'. Same rights basis as the accepted ncei_trackline_usgov_shipboard_freeair_gravity_i16 and ncei_tn188_em300_d_datagram_depth_soundings_u16 recipes."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA NCEI HTTPS archive data.ngdc.noaa.gov/platforms/ocean/nos/coast/; no mirrors. Only the depth column is emitted; positions, survey ids and quality codes are not primary series."
+usage_notes = "Historic hydrographic survey soundings; no human subjects. Not for navigation (NCEI disclaimer)."
+
+[[origins]]
+id = "ncei_nos_coast"
+name = "NOAA NCEI NOS Hydrographic Survey Data archive"
+url = "https://data.ngdc.noaa.gov/platforms/ocean/nos/coast/"
+type = "website"
+notes = "Apache directory tree <range>/<Hnnnnn>/GEODAS/<Hnnnnn>.xyz.gz (gzip CSV 'survey_id,lat,long,depth,quality_code,active', one file per survey; all files Last-Modified 2013-07-29)."
+
+[[resources]]
+id = "geodas_xyz_files"
+origin = "ncei_nos_coast"
+url = "https://data.ngdc.noaa.gov/platforms/ocean/nos/coast/"
+type = "file"
+version = "Resolved 2026-12-22 by discover.sh (3 range listings + HEAD of every GEODAS xyz); 4,348 files pinned in sources.tsv (sha256 fa8e23e93c8a01d043b79e881cc58a42a90b519be791759c2b2f29deefa175b2) with exact size and Last-Modified (4,345 files 2013-07-29, 1 file 2013-07-26)"
+access = "Direct anonymous HTTPS GET of each pinned file (curl, sequential, retries, 0.2 s delay)."
+size_bytes = 339296332
+sha256 = ""
+local_path = "downloads/ncei_nos_hydro_survey_geodas_sounding_depth_dm_i16/xyz/"
+notes = "5,269 survey directories listed (H04001-H06000: 1,792, H06001-H08000: 1,516, H08001-H10000: 1,961); HEAD of GEODAS/<H>.xyz.gz: 4,351 x 200, 918 x 404 (no digitized sounding file; expected and excluded). Three out-of-range listing entries were dropped (H04000 under H04001-H06000; stray 2010 copies of H06000 and H08000 under the following range; the canonical copies are kept). NCEI publishes no checksums; download.sh records SHA-256 of every fetched file in downloads/<id>/download_manifest.tsv and the index carries source_sha256 per sample."
+
+[[resources]]
+id = "iso_record_h09000"
+origin = "ncei_nos_coast"
+url = "https://www.ncei.noaa.gov/metadata/geoportal/rest/metadata/item/gov.noaa.nos.h08001-h10000:H09000/xml"
+type = "file"
+version = "fetched live by download.sh"
+access = "Direct anonymous HTTPS GET."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/ncei_nos_hydro_survey_geodas_sounding_depth_dm_i16/iso_H09000.xml"
+notes = "Rights check only (grep for the liability / not-for-navigation text and for restriction words); not a data input."
+
+[local_paths]
+downloads = "downloads/ncei_nos_hydro_survey_geodas_sounding_depth_dm_i16/"
+filtered = "filtered/ncei_nos_hydro_survey_geodas_sounding_depth_dm_i16/"
+index = "index/ncei_nos_hydro_survey_geodas_sounding_depth_dm_i16/"
+samples = "samples/ncei_nos_hydro_survey_geodas_sounding_depth_dm_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ncei_nos_hydro_survey_geodas_sounding_depth_dm_i16/samples.jsonl"
+summary = "Fetch the pinned GEODAS xyz files of NOS surveys H04001-H10000 (sources.tsv), parse each strictly, keep active rows, convert the one-decimal metre depth string exactly to integer decimetres, screen each survey (>= 1000 soundings, >= 75% on the foot lattice round(k*3.048), >= 10 distinct, no value > 50%, int16 range, no duplicates) and write one little-endian int16 sample per kept survey in native file order."
+deterministic_notes = "Surveys are processed in sources.tsv order (survey_id ascending); values stay in GEODAS file order (digitizing order; consecutive soundings often jump between sounding lines, so no smooth along-track correlation is claimed). Every survey decision is whole-survey and logged with reason and statistics in filtered/<id>/survey_status.jsonl. verify.sh re-decodes every file with csv + decimal.Decimal and a precomputed lattice set, re-applies the screens, and checks the kept set, byte equality, index fields (min/max/distinct/foot_lattice_frac/sha256), non-constancy, >= 50 samples, median >= 1000 values and the manifest totals."
+
+[[series]]
+id = "sounding_depth_dm_i16"
+description = "Charted sounding depths of one NOS hydrographic survey, in integer decimetres below chart datum (negative = drying height above datum), in GEODAS file order."
+semantic_meaning = "Hydrographic sounding depth reduced to the survey's chart (sounding) datum, as digitized from the survey smooth sheet into the NOS Hydrographic Database and published by NCEI in the GEODAS xyz 'depth' column (metres, one decimal). Original soundings were taken in feet or fathoms (lead line, wire, early echo sounders), so most decimetre codes fall on the sparse lattice round(k * 3.048)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The GEODAS depth string has exactly one decimal (asserted for every value; any other form excludes the whole survey). It is converted exactly (no float) to integer decimetres: sign * (integer part * 10 + decimal digit). That is a lossless re-encoding of the published decimal value at its own resolution, not a remap. Surveys whose values sit below 75% on the imperial foot lattice (metric-lattice or fractional-unit surveys) are excluded, not mixed in."
+source_resources = ["geodas_xyz_files"]
+source_format = "NCEI GEODAS xyz (gzip CSV: survey_id,lat,long,depth,quality_code,active)"
+source_field = "depth (sounding depth below chart datum, metres with one decimal)"
+filtered_input_path = "filtered/ncei_nos_hydro_survey_geodas_sounding_depth_dm_i16/survey_status.jsonl"
+filtering = "Every pinned survey file is decoded; rows with active != '1' are dropped (quality_code is not used to filter; its counts are logged). A survey is kept only if it parses strictly and has >= 1000 active soundings (too_few), >= 75% of values on the foot lattice round(k * 3.048 dm) (off_lattice), >= 10 distinct values (low_distinct), no value filling > 50% (stale_fill), all values within int16 (int16_range) and a payload not identical to an earlier survey (duplicate)."
+missing_value_policy = "GEODAS xyz has no sentinel values; every active row carries a depth. Malformed rows, non-one-decimal depths or out-of-int16 values exclude the whole survey; values are never clipped, imputed or dropped inside a kept survey. Pinned files that answer 404 at download time are recorded as missing and skipped."
+conversion = "gzip -> ASCII lines; header must equal 'survey_id,lat,long,depth,quality_code,active'; per row split on ','; depth matched by ^(-?)(\\d+)\\.(\\d)$; dm = sign * (int(g2) * 10 + int(g3)); array('h') little-endian; one file per survey named <Hnnnnn>.bin."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian int16 array"
+sample_geometry = "survey_sounding_sequence"
+sample_rank = 1
+sample_axes = ["sounding"]
+natural_record_kind = "nos_hydrographic_survey_geodas_xyz_file"
+sample_count = 2511
+total_size_bytes = 37888846
+output_path = "samples/ncei_nos_hydro_survey_geodas_sounding_depth_dm_i16/sounding_depth_dm_i16/"

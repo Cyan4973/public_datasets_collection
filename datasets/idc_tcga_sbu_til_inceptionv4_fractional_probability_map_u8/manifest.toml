@@ -1,0 +1,96 @@
+manifest_version = 1
+dataset_id = "idc_tcga_sbu_til_inceptionv4_fractional_probability_map_u8"
+name = "TCGA-SBU-TIL-Maps Inception-V4 2022 whole-slide TIL probability maps (UInt8, NCI IDC DICOM SEG FRACTIONAL)"
+description = "1936 complete whole-slide tumour-infiltrating-lymphocyte (TIL) probability maps from the Stony Brook 'TIL Segmentation Inception-V4 2022' CNN run on TCGA H&E diagnostic slides of 23 cancer types, as converted by NCI Imaging Data Commons to DICOM Segmentation (SegmentationType FRACTIONAL, PROBABILITY, MaximumFractionalValue 255). One native uint8 row-major pixel matrix (one value per 50 x 50 um tissue patch) per sample: every 4th map, in crdc_series_uuid order, of the 7,742 FRACTIONAL maps whose object is at least 0.032 MB."
+homepage = "https://doi.org/10.5281/zenodo.16966285"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Bridge, C., Abousamra, S., Saltz, J., Gupta, R., Kurc, T., Zhang, Y., Zhao, T., Batiste, R., Samaras, D., Bremer, E., Shroyer, K. R., Nguyen, V., Singh, P., Hou, L., Arnam, J. V., Shmulevich, I., Rao, A. U. K., Lazar, A. J., Sharma, A., ... Fedorov, A. (2025). TCGA-SBU-TIL-Maps: AI-derived Tumor Infiltrating Lymphocyte maps for the TCGA collections [Data set]. Zenodo. https://doi.org/10.5281/ZENODO.16966285. Data accessed through NCI Imaging Data Commons (Fedorov et al., RadioGraphics 2023, https://doi.org/10.1148/rg.230180). Algorithm: Abousamra et al., Front. Oncol. 2022, doi:10.3389/fonc.2021.806603."
+notes = "The IDC analysis_results_index row for analysis_result_id 'tcga_sbu_til_maps' declares license_url https://creativecommons.org/licenses/by/4.0/, license_long_name 'Creative Commons Attribution 4.0 International License', license_short_name 'CC BY 4.0' and source_DOI 10.5281/zenodo.16966285; the IDC 'index' table reports license_short_name 'CC BY 4.0' for every series of the population. download.sh re-checks both on every run. The Zenodo landing page itself (same DOI) was not reachable from the authoring proxy (HTTP 403)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "AI-derived analysis results (per-patch TIL probabilities) computed on de-identified TCGA diagnostic slides; distributed by NCI Imaging Data Commons on the AWS Open Data bucket idc-open-data. Only the probability matrix is emitted; no DICOM identifiers, dates or clinical attributes enter the samples. The index keeps the public TCGA case barcode (PatientID) for provenance only."
+usage_notes = "Public, CC BY 4.0, appropriate for reproducible numeric dataset collection. Preserve attribution to the Saltz lab / Zenodo record and to IDC."
+
+[[origins]]
+id = "idc_sql"
+name = "NCI Imaging Data Commons v3 API (/sql, DuckDB over idc-index tables)"
+url = "https://api.imaging.datacommons.cancer.gov/v3/sql"
+type = "api"
+notes = "Series-level metadata (index, seg_index) and the analysis-result license record (analysis_results_index). Anonymous POST; responses capped at 5000 rows, so the population is paged by ORDER BY crdc_series_uuid LIMIT 5000 OFFSET k."
+
+[[origins]]
+id = "idc_open_data"
+name = "NCI IDC public bucket idc-open-data (AWS Open Data, anonymous HTTPS)"
+url = "https://idc-open-data.s3.amazonaws.com/"
+type = "bucket"
+notes = "One object per DICOM instance under <crdc_series_uuid>/<crdc_instance_uuid>.dcm; ETag is the plain MD5."
+
+[[resources]]
+id = "idc_population_listing"
+origin = "idc_sql"
+url = "https://api.imaging.datacommons.cancer.gov/v3/sql"
+type = "api_query_result"
+version = "IDC data release current on 2026-12-23 (all population series series_revised_idc_version 23)"
+access = "Anonymous POST of three read-only SQL queries: the analysis_results_index license row and two 5000-row pages of the population (seg_index JOIN index, analysis_result_id='tcga_sbu_til_maps', SegmentationType='FRACTIONAL', AlgorithmName='Stony Brook TIL Segmentation Inception-V4 2022', series_size_MB >= 0.032; 7742 rows)."
+size_bytes = 3132690
+sha256 = ""
+local_path = "downloads/idc_tcga_sbu_til_inceptionv4_fractional_probability_map_u8/idc_population_page0.json"
+notes = "Live check only (license, DOI, population size and order, identity, transfer syntax and instance count of every pinned series); not hashed because IDC may add columns."
+
+[[resources]]
+id = "til_fractional_seg_objects"
+origin = "idc_open_data"
+url = "https://idc-open-data.s3.amazonaws.com/<crdc_series_uuid>/<crdc_instance_uuid>.dcm"
+type = "file"
+version = "1936 objects pinned in sources.tsv (S3 key, exact size, plain-MD5 ETag); sources.tsv SHA-256 87bd3962b63215f735c546c7ea201867d220d6d0c396e3d2fcdc4be0a1b87252 is enforced by download.sh"
+access = "Anonymous HTTPS GET from the public AWS Open Data bucket; resumable curl -C - with stall detection, 8 parallel transfers."
+size_bytes = 370513338
+sha256 = ""
+local_path = "downloads/idc_tcga_sbu_til_inceptionv4_fractional_probability_map_u8/objects/"
+notes = "Each object is one single-frame uncompressed Explicit VR Little Endian DICOM Segmentation instance (median 196 KB, 32.7-468 KB). Integrity per object: exact size and MD5 equal to the pinned S3 ETag, then the full regime check; download_inventory.json records each SHA-256."
+
+[local_paths]
+downloads = "downloads/idc_tcga_sbu_til_inceptionv4_fractional_probability_map_u8/"
+filtered = "filtered/idc_tcga_sbu_til_inceptionv4_fractional_probability_map_u8/"
+index = "index/idc_tcga_sbu_til_inceptionv4_fractional_probability_map_u8/"
+samples = "samples/idc_tcga_sbu_til_inceptionv4_fractional_probability_map_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/idc_tcga_sbu_til_inceptionv4_fractional_probability_map_u8/samples.jsonl"
+summary = "Re-check the CC BY 4.0 license, population and pinned identities on the IDC SQL API, fetch 1936 pinned DICOM SEG objects from idc-open-data, validate the single FRACTIONAL/PROBABILITY regime, and emit each complete uint8 probability matrix as one sample."
+deterministic_notes = "Selection (scripts/discover.py, recorded in sources.tsv): the population is every IDC series with analysis_result_id 'tcga_sbu_til_maps', SegmentationType FRACTIONAL, AlgorithmName 'Stony Brook TIL Segmentation Inception-V4 2022' and series_size_MB >= 0.032 (7742 of 7934 FRACTIONAL maps; the 192 smallest maps, down to 6x8 patches, are dropped). Ordered by crdc_series_uuid, ranks 0, 4, 8, ... are kept (1936 maps, 23 collections, 1901 patients). download.sh is fatal if the population size, order or any pinned identity/license changes, or if any object fails size, MD5 or the regime check. Regime check per object (scripts/til_seg.py, self-tested on synthetic defined- and undefined-length DICOM before use): transfer syntax 1.2.840.10008.1.2.1, SOP class Segmentation Storage, SegmentationType FRACTIONAL, SegmentationFractionalType PROBABILITY, MaximumFractionalValue 255, SamplesPerPixel 1, BitsAllocated/BitsStored 8, HighBit 7, PixelRepresentation 0, NumberOfFrames 1, Rows/Columns equal to TotalPixelMatrixRows/Columns, exactly one segment labelled 'TILs Present' with SegmentAlgorithmName equal to the pinned algorithm, shared PixelSpacing 0.05\\0.05 mm, and a top-level (7FE0,0010) OB value of length Rows*Columns (+1 even-length pad when odd) that ends the object. Build is fatal on any degenerate map (< 3 distinct codes) or duplicated map; zero background is kept."
+
+[[series]]
+id = "til_probability_map_u8"
+description = "Complete whole-slide TIL probability maps: one CNN probability per 50 x 50 um tissue patch of a TCGA H&E diagnostic slide."
+semantic_meaning = "Quantized probability (0-255, 255 = 1.0) that a 50 x 50 um patch contains tumour-infiltrating lymphocytes, as estimated by the Stony Brook Inception-V4 2022 CNN; one pixel per patch, PixelSpacing 0.05 mm. 0 also covers non-tissue background inside the slide's bounding matrix."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The DICOM SEG FRACTIONAL encoding stores probability * MaximumFractionalValue (255) as uint8; these stored codes are copied verbatim."
+source_resources = ["til_fractional_seg_objects"]
+source_format = "DICOM Segmentation Storage (1.2.840.10008.5.1.4.1.1.66.4), SegmentationType FRACTIONAL / PROBABILITY, Explicit VR Little Endian, single frame"
+source_field = "Pixel Data (7FE0,0010) of segment 1 'TILs Present'"
+filtered_input_path = "filtered/idc_tcga_sbu_til_inceptionv4_fractional_probability_map_u8/ingest_stats.json"
+filtering = "Only Inception-V4 2022 FRACTIONAL (probability) maps; excluded regimes: the BINARY thresholded SEGs of the same algorithm, the 'Stony Brook TIL Segmentation CNN 2018' BINARY maps, and other IDC pathology SEGs. Maps whose object is smaller than 0.032 MB (192 smallest) are outside the population. Every 4th map of the ordered population is kept."
+missing_value_policy = "No pixels are dropped, cropped, masked or imputed. The zero code (no TIL probability and non-tissue background) is kept as stored and its per-map fraction is reported in the index (zero_fraction, top_value_share). The single trailing even-length pad byte of odd-sized Pixel Data is not a pixel and is excluded. Missing, changed, compressed, multi-frame, BINARY, wrongly scaled, malformed, degenerate or duplicated objects fail the recipe."
+conversion = "Walk the top-level DICOM dataset (descending into defined- and undefined-length sequences) to the top-level (7FE0,0010) element and copy its first Rows*Columns bytes, row-major, as uint8. No rescaling, thresholding, tiling or cropping. Rows and Columns are recorded per sample in the index (rows, cols, sample_shape)."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 probability matrix, row-major"
+sample_geometry = "variable_rows_x_cols_whole_slide_patch_grid"
+sample_rank = 2
+sample_axes = ["patch_row", "patch_column"]
+natural_record_kind = "complete_whole_slide_til_probability_map"
+sample_count = 1936
+total_size_bytes = 348775751
+output_path = "samples/idc_tcga_sbu_til_inceptionv4_fractional_probability_map_u8/til_probability_map_u8/"

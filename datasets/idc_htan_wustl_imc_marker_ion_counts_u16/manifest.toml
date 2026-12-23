@@ -1,0 +1,96 @@
+manifest_version = 1
+dataset_id = "idc_htan_wustl_imc_marker_ion_counts_u16"
+name = "HTAN-WUSTL Imaging Mass Cytometry of Pancreatic Ductal Adenocarcinoma: Histone H3 Channel Ion-Count Images (uint16)"
+description = "Native uint16 per-pixel metal-isotope ion counts of the anti-Histone H3 antibody channel (nuclear marker) of every Imaging Mass Cytometry (IMC) region of interest in the HTAN-WUSTL collection of NCI Imaging Data Commons (78 ROIs, 9 patients, two panel versions sharing the same channel). One sample = one complete ROI channel image, copied verbatim from the uncompressed single-frame DICOM PixelData."
+homepage = "https://portal.imaging.datacommons.cancer.gov/explore/filters/?collection_id=htan_wustl"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "HTAN-WUSTL collection, NCI Imaging Data Commons. DICOM converted Slide Microscopy images for the HTAN-WUSTL collection, https://doi.org/10.5281/zenodo.12689993. Fedorov A. et al., National Cancer Institute Imaging Data Commons, RadioGraphics 2023, https://doi.org/10.1148/rg.230180. Original images: Human Tumor Atlas Network (HTAN), Washington University in St. Louis Atlas Center."
+notes = "IDC v3 API GET /v3/collections/htan_wustl returns licenses = [{license_short_name: 'CC BY 4.0', series: 228, size_TB: 0.012}] (the whole collection is CC BY 4.0). IDC v3 /sql over table `index` returns license_short_name 'CC BY 4.0' for each of the 78 pinned IMC series. download.sh re-fetches both responses into downloads/<id>/license/ and fails unless they still say CC BY 4.0; verify.sh re-checks them. Same evidence path as the accepted idc_htan_hms_tcycif_rarecyte_channel_frames_u16 recipe. Attribute HTAN-WUSTL, the IDC DICOM conversion and IDC."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NCI Imaging Data Commons public AWS Open Data bucket (s3://idc-open-data, anonymous HTTPS) and the public IDC v3 REST API. HTAN data are de-identified public research data."
+usage_notes = "Only pixel values are emitted. Sample names and index rows carry ROI number, IDC UUIDs and the SOPInstanceUID; the de-identified HTAN participant IDs (HTA12_x) appear only in the committed instances.tsv pin list (used to check headers), never in samples or the index (verify.sh enforces this)."
+
+[[origins]]
+id = "idc_open_data"
+name = "NCI Imaging Data Commons, AWS Open Data bucket idc-open-data"
+url = "https://idc-open-data.s3.amazonaws.com/"
+type = "bucket"
+notes = "One .dcm object per SM instance at <crdc_series_uuid>/<crdc_instance_uuid>.dcm; objects are fetched whole (11 KB to 3.6 MB). S3 ETags are single-part MD5s of the objects."
+
+[[origins]]
+id = "idc_api_v3"
+name = "NCI Imaging Data Commons REST API v3"
+url = "https://api.imaging.datacommons.cancer.gov/v3"
+type = "api"
+notes = "GET /collections/htan_wustl and POST /sql (DuckDB dialect, tables `index`, `sm_instance_index`). Used by discover.sh at authoring time to enumerate instances; download.sh uses it only for license evidence."
+
+[[resources]]
+id = "htan_wustl_imc_histone_h3_instances"
+origin = "idc_open_data"
+url = "https://idc-open-data.s3.amazonaws.com/<crdc_series_uuid>/<crdc_instance_uuid>.dcm (78 objects listed in instances.tsv)"
+type = "file"
+version = "IDC objects Last-Modified 2023-04-10..12 (HTAN-WUSTL DICOM conversion, Zenodo 10.5281/zenodo.12689993); per-object size and MD5 (= S3 ETag) pinned in instances.tsv"
+access = "Anonymous HTTPS GET of whole objects (curl -C - resumable, stall-based abort)."
+size_bytes = 90265594
+sha256 = "per-object MD5 pinned in instances.tsv (s3_etag column); download.sh and verify.sh recompute it"
+local_path = "downloads/idc_htan_wustl_imc_marker_ion_counts_u16/instances/<crdc_instance_uuid>.dcm"
+notes = "78 single-frame IMC channel instances, the Histone H3 channel (OpticalPathIdentifier 45) of each of the 78 HTAN-WUSTL IMC series."
+
+[[resources]]
+id = "idc_license_evidence"
+origin = "idc_api_v3"
+url = "https://api.imaging.datacommons.cancer.gov/v3/collections/htan_wustl and POST https://api.imaging.datacommons.cancer.gov/v3/sql"
+type = "api_query_result"
+version = "fetched at download time"
+access = "Anonymous public API."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/idc_htan_wustl_imc_marker_ion_counts_u16/license/"
+notes = "Small JSON responses (a few KB, not byte-pinned because the API is live); checked semantically for CC BY 4.0 on the collection and on each of the 78 IMC series."
+
+[local_paths]
+downloads = "downloads/idc_htan_wustl_imc_marker_ion_counts_u16/"
+filtered = "filtered/idc_htan_wustl_imc_marker_ion_counts_u16/"
+index = "index/idc_htan_wustl_imc_marker_ion_counts_u16/"
+samples = "samples/idc_htan_wustl_imc_marker_ion_counts_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/idc_htan_wustl_imc_marker_ion_counts_u16/samples.jsonl"
+summary = "Fetch the 78 pinned Histone H3 channel DICOM instances (one per HTAN-WUSTL IMC ROI), validate size/MD5 and the DICOM header, and copy each native uint16 PixelData verbatim as one little-endian sample."
+deterministic_notes = "Selection (discover.sh, run once 2026-12-22, result pinned in instances.tsv): IDC v3 /sql lists all 2,147 instances of the 78 HTAN-WUSTL series with SeriesDescription 'IMC' (37 series of the 27-channel panel, 5 patients; 41 series of the 28-channel panel, 4 patients; one series = one IMC ROI, one instance = one channel). The Histone H3 channel has no coded staining substance in sm_instance_index, so it is identified from the instance header: exactly one instance per series has OpticalPathDescription 'Histone H3' (always OpticalPathIdentifier 45). All 78 ROIs are taken, no size threshold (4,536 to 1,806,915 px; the three ROIs under 20k px are complete, textured images). ROIs are numbered 0-77 in (PatientID, SeriesInstanceUID) order. Every object must have the pinned size and MD5 (= S3 ETag), TransferSyntax 1.2.840.10008.1.2.1, VL WSI SOP class, ImageType ..\\VOLUME\\NONE, Manufacturer PixelMed / com.pixelmed.convert.TIFFToDicom, SeriesDescription IMC, SamplesPerPixel 1, MONOCHROME2, NumberOfFrames 1, Rows/Columns == TotalPixelMatrixRows/Columns, BitsAllocated 16, BitsStored 16, HighBit 15, PixelRepresentation 0, one optical path (45, 'Histone H3'), OW PixelData of exactly 2*Rows*Columns bytes followed only by a (FFFC,FFFC) trailing padding element to end of file. An image is rejected (fatal) if it has fewer than 16 distinct values or one value fills >= 80% of it. The 8 coded antibody markers proposed in the candidate card were dropped after probing: across 100 random mid-image windows (6.5 M values) 81% of their values were 0 and only 17 values exceeded 255 (max 734, no 65535), i.e. 8-bit-range data in a 16-bit container with near-certain fill warnings; Histone H3 is the dense, genuinely 16-bit channel of the same acquisitions."
+
+[[series]]
+id = "imc_histone_h3_ion_counts_u16"
+description = "Imaging Mass Cytometry ion-count image of the anti-Histone H3 antibody channel of one HTAN-WUSTL pancreatic ductal adenocarcinoma ROI (one complete ROI per sample)."
+semantic_meaning = "Per-pixel integer count of metal-isotope reporter ions (CyTOF time-of-flight detection after laser ablation of ~1 um spots, Hyperion-class IMC) for the metal-tagged anti-Histone H3 antibody, a nuclear marker: dense nuclear texture with a low-count background, typical per-ROI means 5-270 counts, per-ROI maxima 75 to 27,222, 6.8% of values above 255 (no 65535 saturation in the realized output; it would be kept if present). Unitless counts, no rescale (DICOM has no RescaleSlope/Intercept)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Stored PixelData is native little-endian uint16 (OW, BitsStored 16, PixelRepresentation 0) from the HTAN-WUSTL IMC_Final OME-TIFF via PixelMed TIFFToDicom; bytes are copied unchanged. No remap or narrowing; per-sample max, count of values > 255 and saturated count are in the index."
+source_resources = ["htan_wustl_imc_histone_h3_instances"]
+source_format = "DICOM VL Whole Slide Microscopy Image (SOP 1.2.840.10008.5.1.4.1.1.77.1.6), explicit VR little endian, native uncompressed, single frame (PixelMed TIFFToDicom)"
+source_field = "PixelData (7FE0,0010) of the single-frame MONOCHROME2 uint16 instance whose OpticalPathSequence item is OpticalPathIdentifier 45 / OpticalPathDescription 'Histone H3'"
+filtered_input_path = "filtered/idc_htan_wustl_imc_marker_ion_counts_u16/build_stats.json"
+filtering = "All 78 HTAN-WUSTL IMC ROIs, the Histone H3 channel only (present in both the 27- and 28-channel panels at the same optical path). The other 26-27 channels per ROI are not collected: the 8-9 coded antibody markers and most other markers are sparse 8-bit-range counts (see processing notes), and DNA intercalator channels are a different staining process."
+missing_value_policy = "No missing values: IMC ROI images are fully populated rectangles; 0 is a real zero-count pixel and 65535 (if any) would be detector/conversion saturation; both are kept and counted per sample in the index. Size/MD5/header mismatches and degenerate images (< 16 distinct values or one value >= 80%) are fatal."
+conversion = "Bytes [pixel_offset, pixel_offset + 2*Rows*Columns) of the pinned object copied verbatim; row-major Rows x Columns little-endian uint16, one file per ROI."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array"
+sample_geometry = "image_2d"
+sample_rank = 2
+sample_axes = ["row", "column"]
+natural_record_kind = "imc_roi_channel_image"
+sample_count = 78
+total_size_bytes = 89643060
+output_path = "samples/idc_htan_wustl_imc_marker_ion_counts_u16/imc_histone_h3_ion_counts_u16/"

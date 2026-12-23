@@ -1,0 +1,93 @@
+manifest_version = 1
+dataset_id = "usgs_waterdata_iv_wy2024_discharge_cfs_f32"
+name = "USGS Water Data OGC API Instantaneous 15-Minute River Discharge, WY2024, Float32 ft^3/s"
+description = "Approved 15-minute instantaneous river discharge (parameter 00060, statistic 00011, Instantaneous/Points, Primary series) for water year 2024 at pinned USGS stream-type (site_type_code ST) gages, one site-water-year per sample, stored as little-endian IEEE-754 float32 cubic feet per second converted from the published decimal text. Excludes sites with any negative value (index-velocity/tidal), non-uniform or finer-than-15-minute cadence, a dominant fill value, or a semidiurnal tidal signature."
+homepage = "https://api.waterdata.usgs.gov/ogcapi/v1/collections/continuous"
+
+[license]
+name = "U.S. Government Public Domain"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits"
+citation = "U.S. Geological Survey, National Water Information System, Water Data OGC API (api.waterdata.usgs.gov), continuous (instantaneous values) collection, parameter 00060 discharge, water year 2024."
+notes = "The official USGS copyright page states: 'USGS-authored or produced data and information are considered to be in the U.S. Public Domain.' download.sh fetches that page and fails if the sentence is missing. Only Approved (not Provisional) values are kept."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official USGS API only, keyless anonymous access (no API key, not even DEMO_KEY); no mirrors or scraped personal content. Values are computed river discharges at fixed public streamgages."
+usage_notes = "Public-domain hydrologic time series used as numeric compression training material."
+
+[[origins]]
+id = "usgs_waterdata_ogcapi"
+name = "USGS Water Data OGC API"
+url = "https://api.waterdata.usgs.gov/ogcapi/v1/"
+type = "api"
+notes = "Keyless access is rate-limited by api.data.gov / api-umbrella. Site discovery used collections/time-series-metadata and collections/monitoring-locations (discover.sh, run once on 2026-12-23 UTC); data comes from collections/continuous."
+
+[[resources]]
+id = "continuous_wy2024_00060_csv"
+origin = "usgs_waterdata_ogcapi"
+url = "https://api.waterdata.usgs.gov/ogcapi/v1/collections/continuous/items"
+type = "api_query_result"
+version = "water year 2024 (2023-10-01T00:00:00Z/2024-09-30T23:59:59Z), API version 1.26.8 at probe time"
+access = "One keyless GET per pinned site in sites.tsv: monitoring_location_id, time_series_id, parameter_code=00060, time=<WY2024 window>, f=csv, properties=time,value,approval_status,qualifier, skipGeometry=true, limit=50000; Accept-Encoding gzip; >= 5 s between request starts; HTTP 429/5xx retried with exponential backoff."
+size_bytes = 149968101
+sha256 = ""
+local_path = "downloads/usgs_waterdata_iv_wy2024_discharge_cfs_f32/"
+notes = "The gzip-encoded CSV responses are stored as received (<site>_wy2024.csv.gz, about 50-160 KB each). Per-response URL, size, SHA-256, row and Approved-row counts are recorded in download_inventory.json. A 15-minute site-year has at most 35,136 rows, below limit=50000, so one response holds the whole site-year; responses reaching 50,000 rows (5-minute series) are flagged truncated_at_limit and rejected at build time as finer_than_15min."
+
+[[resources]]
+id = "usgs_rights_page"
+origin = "usgs_waterdata_ogcapi"
+url = "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits"
+type = "file"
+version = "fetched at download time"
+access = "Direct public download; validated for the public-domain sentence."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/usgs_waterdata_iv_wy2024_discharge_cfs_f32/usgs_copyrights_and_credits.html"
+notes = "License evidence only."
+
+[local_paths]
+downloads = "downloads/usgs_waterdata_iv_wy2024_discharge_cfs_f32/"
+filtered = "filtered/usgs_waterdata_iv_wy2024_discharge_cfs_f32/"
+index = "index/usgs_waterdata_iv_wy2024_discharge_cfs_f32/"
+samples = "samples/usgs_waterdata_iv_wy2024_discharge_cfs_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/usgs_waterdata_iv_wy2024_discharge_cfs_f32/samples.jsonl"
+summary = "Fetch one gzip CSV of WY2024 15-minute discharge per pinned stream site, keep Approved values, apply site acceptance rules (uniform 15-minute cadence, >= 1,000 Approved values, no negative value, exact float32 round trip of the decimal text, >= 20 distinct values, no single value at >= 80% of points, no semidiurnal tidal signature), and write one float32 little-endian sample in ft^3/s per accepted site-water-year."
+deterministic_notes = "sites.tsv pins 1,400 monitoring locations (with their time_series_id) chosen as an evenly spaced subset, in station-number order, of the 8,618 eligible stream sites found on 2026-12-23 UTC: time-series-metadata parameter_code=00060, computation_identifier=Instantaneous, primary=Primary, statistic_id=00011, computation_period_identifier=Points, unit ft^3/s, no sublocation, period of record covering WY2024, exactly one such series at the site, and monitoring-locations site_type_code=ST (excludes tidal streams ST-TS, canals ST-CA, ditches ST-DCH, estuaries, springs, lakes). The water year, request parameters, acceptance thresholds and conversion are fixed; site_decisions.tsv records the reason for every pinned site. Sample order follows sites.tsv."
+
+[[series]]
+id = "discharge_cfs_f32"
+description = "Water-year-2024 instantaneous river discharge at one USGS stream gage, in cubic feet per second."
+semantic_meaning = "Computed instantaneous streamflow (USGS parameter 00060, statistic 00011): the 15-minute stage record converted through the gage's stage-discharge rating (with shifts and USGS review), published as decimal text rounded to about 3 significant figures, Approved values only."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The API publishes decimal text (integers for flows of 100 cfs and more, up to two decimals below that; about 3 significant figures). float32 is the smallest IEEE container that holds this range (0 to more than 1e6 cfs) and precision: integers below 2^24 are stored exactly, and every other value has at most 6 significant digits and is recovered exactly by rounding the stored float32 to its significant-digit count (checked per value; one failure rejects the site). binary16 cannot hold values above 65504 or 3-digit precision at large magnitudes."
+source_resources = ["continuous_wy2024_00060_csv"]
+source_format = "USGS Water Data OGC API continuous-collection CSV (columns x,y,time,value,approval_status,qualifier)"
+source_field = "value (parameter_code 00060 discharge, ft^3/s) of rows with approval_status Approved"
+float_format = "ieee754"
+filtered_input_path = "filtered/usgs_waterdata_iv_wy2024_discharge_cfs_f32/site_decisions.tsv"
+filtering = "Per site: rows sorted by time; reject if the response has >= 50,000 rows or more than 35,136 rows (finer than 15-minute cadence; finer_than_15min), fewer than 1,000 Approved non-empty values (too_few_approved), fewer than 95% of consecutive Approved steps exactly 900 s or more than 1% of steps not positive multiples of 900 s (30/60-minute or mixed cadence; not_uniform_15min), any negative value (index-velocity or tidal reach; negative_value), any value whose float32 does not round-trip to its decimal text (f32_roundtrip_failure), fewer than 20 distinct values (degenerate), one value at >= 80% of points (dry ephemeral gage; dominant_fill_value), or a semidiurnal tidal signature (tidal_signature): with first differences d of the float32 values, den = fsum d[i]^2, n50 = fsum d[i]*d[i+50], n25 = fsum d[i]*d[i+25], reject if den > 0 and n50 > 0.3*den and n25 < 0."
+missing_value_policy = "Provisional rows and rows with an empty value are dropped; time gaps (ice-affected periods without values, equipment outages, unapproved periods) are not filled or interpolated, so a sample holds the retained Approved values in time order. Approved values carrying ESTIMATED, ICE or other qualifiers are kept; their counts are logged per site in samples.jsonl (qualifier_counts) and site_decisions.tsv but not emitted as series. Sites failing the acceptance rules are omitted entirely and listed with their reason in site_decisions.tsv. verify.sh re-applies the same rules independently."
+conversion = "Decimal CSV value text -> Python float -> IEEE-754 binary32 (struct '<f', round to nearest), round trip to the decimal text checked, packed little-endian in ascending UTC timestamp order; one file per accepted site-water-year named <monitoring_location_id>_wy2024.bin."
+numeric_kind = "float"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous float32 time-series array"
+sample_geometry = "streamgage_water_year_15min_discharge"
+sample_rank = 1
+sample_axes = ["approved_15min_observation"]
+natural_record_kind = "streamgage_site_water_year_instantaneous_series"
+measurement_type = "streamflow_discharge"
+instrument_line = "usgs_streamgage_network_instantaneous"
+archive_collection = "api.waterdata.usgs.gov/ogcapi/continuous"
+sample_count = 1057
+total_size_bytes = 137624456
+output_path = "samples/usgs_waterdata_iv_wy2024_discharge_cfs_f32/discharge_cfs_f32/"

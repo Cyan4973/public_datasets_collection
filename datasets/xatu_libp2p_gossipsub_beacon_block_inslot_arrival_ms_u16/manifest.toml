@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "xatu_libp2p_gossipsub_beacon_block_inslot_arrival_ms_u16"
+name = "ethPandaOps Xatu libp2p_gossipsub_beacon_block: In-Slot Beacon-Block Gossip Arrival Delay after Slot Start (ms, uint16) at the Fixed Four-Sentry cl-mimicry Fleet, One UTC Day per Sample"
+description = "Ethereum mainnet consensus-layer peer-to-peer telemetry from the ethPandaOps Xatu public parquet exports (table libp2p_gossipsub_beacon_block, CC BY 4.0). One sample per UTC day of slot start: for every new beacon block delivered on the libp2p gossipsub beacon_block topic to one of the four Xatu cl-mimicry sentries (2x San Francisco sfo3, 2x Sydney syd1) during the block's own slot (slot == wallclock_slot), the delay in milliseconds between the slot's wall-clock start and the sentry receiving the block (propagation_slot_start_diff). Values are in [0, 12000) by construction and are written unchanged as little-endian uint16, in parquet row order (non-decreasing slot, so each block yields a run of up to four near-equal values, one per sentry). Every day from the first non-empty export (2024-04-26) to 2025-04-07, the last day before the sentry fleet grew from 4 to 14 instances; 346 non-empty days."
+homepage = "https://github.com/ethpandaops/xatu-data"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://github.com/ethpandaops/xatu-data/blob/master/README.md"
+citation = "ethPandaOps, Xatu data (mainnet libp2p_gossipsub_beacon_block), https://github.com/ethpandaops/xatu-data, CC BY 4.0."
+notes = "The xatu-data README states 'This work is licensed under CC BY 4.0' and, in its License section, 'Code: MIT / Data: CC BY (https://creativecommons.org/licenses/by/4.0/deed.en)'. The schema page schema/libp2p_.md documents the exact data.ethpandaops.io/xatu/NETWORK/databases/default/libp2p_gossipsub_beacon_block/YYYY/MM/DD.parquet objects fetched here. CC BY 4.0 permits redistribution and derivative use with attribution. Same license and bucket as the accepted xatu_* recipes."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ethPandaOps public parquet bucket (Cloudflare, anonymous, Range-capable). Per day only the footer and four column chunks (propagation_slot_start_diff, slot, wallclock_slot, meta_client_name) are fetched. meta_client_name names ethPandaOps' own sentry instances and is used only to assert the pinned fleet; peer IDs, client IPs, geo fields, block roots and all other metadata are never fetched or emitted."
+usage_notes = "Only arrival delays are emitted. Remote peers are identified upstream only by a hashed peer_id_unique_key, which is not fetched."
+
+[[origins]]
+id = "ethpandaops_xatu"
+name = "ethPandaOps Xatu public parquet exports"
+url = "https://github.com/ethpandaops/xatu-data/blob/master/schema/libp2p_.md"
+type = "bucket"
+notes = "Daily parquet exports of the Xatu ClickHouse table default.libp2p_gossipsub_beacon_block for mainnet, partitioned on slot_start_date_time (UTC day). Written by parquet-cpp 1.5.1-SNAPSHOT, ZSTD codec, one row group per day, 37 columns, rows in non-decreasing slot order."
+
+[[resources]]
+id = "libp2p_gossipsub_beacon_block_daily_projection"
+origin = "ethpandaops_xatu"
+url = "https://data.ethpandaops.io/xatu/mainnet/databases/default/libp2p_gossipsub_beacon_block/YYYY/M/D.parquet"
+type = "other"
+version = "347 days 2024-04-26 .. 2025-04-07 pinned in dates.tsv by content-length, ETag (single-part MD5), Last-Modified and footer row count (HEAD + footer probe 2026-12-23). Objects were written 2024-08-16 (backfill of 2024-04-26 .. 2024-08-15) and daily afterwards."
+access = "Public anonymous HTTPS with Range support. download.sh range-GETs the 8-byte trailer, the footer, and the propagation_slot_start_diff, slot, wallclock_slot and meta_client_name column chunks of each day; whole files are never fetched."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/xatu_libp2p_gossipsub_beacon_block_inslot_arrival_ms_u16/<YYYY-MM-DD>/{tail8,footer,slot,wallclock_slot,propagation_slot_start_diff,meta_client_name}.bin"
+notes = "The 347 remote objects total 481,574,233 bytes; the projection is expected to transfer 82,946,772 bytes (four column chunks 81,133,232 B by footer metadata, footers 1,810,764 B, trailers 2,776 B). size_bytes/sha256 are per object in dates.tsv (content-length + ETag) rather than for the projection."
+
+[local_paths]
+downloads = "downloads/xatu_libp2p_gossipsub_beacon_block_inslot_arrival_ms_u16/"
+extracted = "extracted/xatu_libp2p_gossipsub_beacon_block_inslot_arrival_ms_u16/"
+filtered = "filtered/xatu_libp2p_gossipsub_beacon_block_inslot_arrival_ms_u16/"
+index = "index/xatu_libp2p_gossipsub_beacon_block_inslot_arrival_ms_u16/"
+samples = "samples/xatu_libp2p_gossipsub_beacon_block_inslot_arrival_ms_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/xatu_libp2p_gossipsub_beacon_block_inslot_arrival_ms_u16/samples.jsonl"
+summary = "Check each pinned day's size and ETag, range-fetch its parquet footer and validate the 37-column layout, row count, UINT32 column types and the day's slot range, range-fetch the propagation_slot_start_diff, slot, wallclock_slot and meta_client_name column chunks, decode them with the shared pure-stdlib Xatu parquet reader, assert the four-sentry fleet and non-decreasing slots, keep rows whose slot equals wallclock_slot (block delivered during its own slot), assert each kept diff lies in [0, 12000) ms, and write the kept diffs as little-endian uint16, one file per UTC day in parquet row order."
+deterministic_notes = "Pinned: dates.tsv (347 days, content-length + ETag + Last-Modified + footer num_rows). Window: 2024-04-26 (first non-empty export; 2024-04-18 .. 2024-04-25 are identical 6,269-byte 0-row placeholders sharing one ETag) through 2025-04-07; on 2025-04-08 ten ams3/blr1 sentries join (4 -> 14 instances, HEAD size 1.17 -> 1.86 MB, rows 28.5k -> 87k-101k), excluded so the family is one fixed vantage set. 2024-06-30 has 0 rows and yields no sample (listed in ingest_stats.json empty_days). No day inside the window is thinned. Selection is the semantic field filter slot == wallclock_slot (the block was received during its own slot); rows for past slots (re-gossip, late/backfilled deliveries, diffs up to tens of millions of ms) and the rare pre-slot rows (slot > wallclock_slot; the UInt32 diff wrapped around) are dropped and counted per day in ingest_stats.json. This is not a value threshold: no kept value is clipped or remapped, and an in-slot diff outside [0, 12000) is fatal. Row order is the parquet file order (asserted non-decreasing slot; the within-slot order of the four sentries is kept as exported, not sorted). verify.sh re-derives every sample through a separate path (index-list selection, struct UInt32 reinterpretation, int.to_bytes serialisation), compares bytes, index fields (min/max from the stored uint16, sha256), ingest stats and manifest totals, and rejects constant samples, a value filling >= 5% of a sample, fewer than 200 distinct values in a sample of >= 1,000, fewer than 2,000 distinct values overall, fewer than 90% of values above 255, or below-floor output."
+
+[[series]]
+id = "inslot_arrival_ms_u16"
+description = "Beacon-block gossipsub arrival delay after slot start (milliseconds) at each of the four Xatu sentries, for blocks received during their own slot, one UTC day per sample, in parquet row order."
+semantic_meaning = "libp2p_gossipsub_beacon_block.propagation_slot_start_diff for rows with slot == wallclock_slot: how many milliseconds after the wall-clock start of slot N a Xatu cl-mimicry sentry received the beacon block for slot N on the /eth2/<fork_digest>/beacon_block/ssz_snappy gossipsub topic. It combines proposer timing (MEV-Boost relay/builder latency and timing games), block propagation through the p2p mesh, and the sentry's location (San Francisco or Sydney). Probed days: p1 about 640-860 ms, p50 about 1,770-1,970 ms, p99 about 3,500-3,800 ms, max up to 11,989 ms."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Source column is ClickHouse UInt32, stored in parquet as INT32 with converted type UINT_32 and logical Int(32, unsigned). Kept values lie in [0, 12000) because slot == wallclock_slot means reception happened inside the 12-second slot; they fit uint16 natively and are written unchanged (no rescaling, clipping or offset). Integer milliseconds as recorded by the sentry."
+source_resources = ["libp2p_gossipsub_beacon_block_daily_projection"]
+source_format = "Apache Parquet (parquet-cpp 1.5.1-SNAPSHOT, ZSTD), Xatu table default.libp2p_gossipsub_beacon_block"
+source_field = "propagation_slot_start_diff"
+filtered_input_path = "filtered/xatu_libp2p_gossipsub_beacon_block_inslot_arrival_ms_u16/"
+filtering = "Every pinned day 2024-04-26 .. 2025-04-07 with at least one row (346 of 347). Within a day, rows whose slot equals wallclock_slot (semantic filter: block received during its own slot). Dropped rows are past-slot deliveries (slot < wallclock_slot; probed share 1-66% of a day's rows, e.g. 30.0% on 2024-10-15 and 66.4% on 2024-06-21) and pre-slot receptions (slot > wallclock_slot; a handful per day at most). Per-day dropped counts and fractions are recorded in ingest_stats.json. Every row of every day must come from one of the four sfo3/syd1 cl-mimicry sentry names (asserted, never emitted). slot and wallclock_slot are fetched only for the selection and are not emitted."
+missing_value_policy = "All four fetched columns are REQUIRED (no nulls); a null, malformed page, slot outside the UTC day, decreasing slot, foreign client name, or an in-slot diff that is negative as INT32 or >= 12000 is fatal. Days with zero rows produce no sample and are listed as empty_days in ingest_stats.json."
+conversion = "Thrift compact footer and page headers decoded; ZSTD pages decompressed with compression.zstd; PLAIN dictionary page plus RLE_DICTIONARY data pages decoded (shared xatu_pq.read_chunk). Keep rows with slot == wallclock_slot; value = propagation_slot_start_diff (asserted 0 <= v < 12000) packed as '<H' in file order. One file per day: samples/<id>/inslot_arrival_ms_u16/<YYYY-MM-DD>.bin."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous numeric array"
+sample_geometry = "per_day_block_arrival_delay_sequence"
+sample_rank = 1
+sample_axes = ["gossip block reception (slot order, up to four sentries per slot)"]
+natural_record_kind = "xatu_daily_parquet_partition_gossipsub_beacon_block_events"
+sample_count = 346
+total_size_bytes = 19473530
+output_path = "samples/xatu_libp2p_gossipsub_beacon_block_inslot_arrival_ms_u16/inslot_arrival_ms_u16/"

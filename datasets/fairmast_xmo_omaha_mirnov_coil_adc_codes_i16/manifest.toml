@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "fairmast_xmo_omaha_mirnov_coil_adc_codes_i16"
+name = "FAIR-MAST OMAHA Mirnov Coil 1LZ Raw dB/dt Traces as 14-bit ADC Codes (2 MHz era) Int16"
+description = "Complete raw traces of one MAST OMAHA high-frequency Mirnov pick-up coil (xmo/omaha_1lz, D-tAcq ACQ216 channel, 2 MHz, 0.7-1.0 s per discharge) from 88 plasma shots (max plasma current >= 100 kA, healthy channel baseline) spread over shots 26637-29826 (2011-2013 campaigns) of the UKAEA FAIR-MAST level-1 Zarr archive. The archive's float32 volts sit on an exact per-shot lattice (step 3.2348518e-4 V = rail span/16383, fixed phase) and are re-expressed losslessly as the signed 14-bit digitizer codes they encode (-8192..8191; the two archive saturation values read as the full-scale codes), one int16 trace per shot."
+homepage = "https://ukaea.github.io/fair-mast/"
+
+[license]
+name = "Creative Commons Attribution-ShareAlike 4.0 International"
+spdx = "CC-BY-SA-4.0"
+url = "https://creativecommons.org/licenses/by-sa/4.0/"
+citation = "Jackson, S. et al. FAIR-MAST: A fusion device data management system. SoftwareX 27 (2024); Jackson, S. et al. An Open Data Service for Supporting Research in Machine Learning on Tokamak Data. IEEE Transactions on Plasma Science (2025), doi:10.1109/TPS.2025.3583419. Data: UKAEA MAST team, FAIR-MAST level-1 archive."
+notes = "https://ukaea.github.io/fair-mast/ (License section; source https://raw.githubusercontent.com/ukaea/fair-mast/main/docs/index.md): 'Except where otherwise noted, the data hosted in the archive, the contents of the metadata database, and the content of this site is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License.' Same archive and license as the accepted fairmast_rgb_bremsstrahlung_camera_u16, fairmast_rba_photron_fast_camera_u8, fairmast_xsx_tcam_soft_xray_f32 and fairmast_amm_efit_vessel_induced_current_f64. Changes made: one coil selected; float32 volts re-expressed as the exact integer ADC codes they encode (per-shot gain a and offset b recorded in the index). Share-alike: derived redistributions must keep CC BY-SA 4.0 and attribute UKAEA / FAIR-MAST."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official UKAEA FAIR-MAST public S3-compatible bucket (STFC Echo object store), anonymous HTTPS GETs; no mirrors."
+usage_notes = "Physical plasma-diagnostic signals from a fusion experiment; no personal content."
+
+[[origins]]
+id = "fairmast_level1_s3"
+name = "FAIR-MAST level-1 Zarr archive (s3://mast/level1/shots/)"
+url = "https://s3.echo.stfc.ac.uk/mast/level1/shots/"
+type = "bucket"
+notes = "One consolidated Zarr v2 store per MAST shot; the xmo group (description 'Magnetic Field Measurements: OMAHA high frequency Mirnov coils (OMAHA), Centre Column Halo Current', file xmoNNNNNN.nc) holds the OMAHA coils as xmo/omaha_<coil> plus the shared xmo/time axis. S3 ETags equal the content MD5 (checked on every downloaded object)."
+
+[[resources]]
+id = "xmo_omaha_1lz_zarr_objects"
+origin = "fairmast_level1_s3"
+url = "https://s3.echo.stfc.ac.uk/mast/level1/shots/<shot>.zarr/{xmo/omaha_1lz/{.zarray,.zattrs,0..15},xmo/time/{.zarray,0,<last>},amc/plasma_current/{.zarray,.zattrs,0}}"
+type = "file"
+version = "level1 objects as listed 2026-12-23"
+access = "Anonymous HTTPS GET of the 2,232 objects pinned in sources.tsv (size + MD5 each) for 93 selected shots: per shot xmo/omaha_1lz/.zarray, .zattrs and its 16 Blosc/LZ4 chunks, xmo/time/.zarray and the first and last xmo/time chunks, and amc/plasma_current/.zarray, .zattrs and its single chunk 0 (plasma-present check; 9,845,809 bytes in total)."
+size_bytes = 504166071
+sha256 = ""
+local_path = "downloads/fairmast_xmo_omaha_mirnov_coil_adc_codes_i16/shots/"
+notes = "Per-object MD5 (= S3 ETag) and size pinned in sources.tsv; selection documented by discover.sh and selected_shots.tsv."
+
+[local_paths]
+downloads = "downloads/fairmast_xmo_omaha_mirnov_coil_adc_codes_i16/"
+index = "index/fairmast_xmo_omaha_mirnov_coil_adc_codes_i16/"
+samples = "samples/fairmast_xmo_omaha_mirnov_coil_adc_codes_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/fairmast_xmo_omaha_mirnov_coil_adc_codes_i16/samples.jsonl"
+summary = "Fetch the pinned xmo/omaha_1lz Zarr objects (and the xmo/time endpoints) of the selected MAST shots, decode each Blosc1/LZ4 byte-shuffled float32 chunk, fit the per-shot ADC lattice, map every value to its 14-bit code, and write one raw little-endian int16 trace per shot in native time order."
+deterministic_notes = "Selection (discover.sh, run 2026-12-23): of the 2,994 listed shots in [26600, 30100), 1,757 have xmo/omaha_1lz and 1,423 have an eligible layout (<f4, 1-D, 1.2M-2.0M values, 16 chunks, blosc lz4 shuffle=1, fill NaN). Shots below 26600 are excluded (<= 26541 is not on the 5.3/16384 lattice), shots >= 30100 are the 10 MHz era. The 1,423 are split into 100 windows of equal rank width; in each the first shot (ascending) is taken whose coil prefix lists exactly .zarray, .zattrs and chunks 0-15 (.zmetadata tolerated), whose .zattrs match (name xmo/omaha_1lz, source xmo, Raw, uda_name /XMO/OMAHA/1LZ, shot_id, shape), whose xmo/time axis has dt = 0.5 us exactly (2 MHz), which passes PLASMA PRESENT (amc/plasma_current exists, .zarray <f4 [30000] one blosc-lz4 shuffle chunk, .zattrs units kA, max finite Ip >= 100 kA), whose largest listed coil chunk is entirely on the calibration lattice with >= 100 distinct values (a degeneracy floor, not a plasma test), and which passes CHANNEL HEALTH (median code of the probe chunk and of the first 20,000 samples within +/-500; healthy baselines are -42..-40 or +64..+75, the faulted/floating channel state of 27348-27382 and 27491-27558 sits at +3,556..+4,014 codes with no discharge response). Result: 93 of 100 windows filled (62 at the first try, up to 14 tries); 207 skipped shots = 75 channel fault, 62 no plasma (Ip < 100 kA), 1 without amc/plasma_current, 59 degenerate probe chunk (many with plasma but a noise-floor-only largest chunk), 10 lattice failures (9 of them in the faulted blocks; 27687 non-bijective). Windows 35, 36 (27345-27374) and 44-48 (27491-27566) hold no admissible shot (68 channel faults, 14 no plasma, 8 degenerate, 9 lattice failures among their 99 shots) and stay empty; no shots are borrowed from other windows. Pinned in selected_shots.tsv (incl. ip_max_ka and baseline_median_code) and sources.tsv (size + MD5 per object). download.sh checks size and MD5 per object, re-checks coil layout, attributes, Blosc headers, the time step and the amc/plasma_current layout/attributes/chunk header, and prunes unpinned shot directories. build.sh drops a shot whole if PLASMA PRESENT fails, then fits a, b per shot (least squares over distinct non-rail values; seed 5.3/16384), anchors the integer lattice so that the saturation value -2.6750979 V lies 0.25 step below code -8192 (and +2.6245599 V 0.25 step below +8191) and codes both rails as those full-scale codes, and requires: no NaN/inf, |a/(5.3/16384)-1| <= 1e-3, |a/a_rail-1| <= 1e-6 with a_rail = (2.6245599+2.6750979)/16383, phase b/a mod 1 = 0.63482 +/- 0.002, every non-rail value within 1e-3 step of a*code+b with code in -8192..8191, rails exactly 0.25 step below lattice points -8192/+8191, a bijection between distinct values and codes, >= 100 distinct codes, and CHANNEL HEALTH on the first 20,000 codes; a failing shot is dropped whole (build_summary.json rejected_shots with check and reason), never clipped. Realized build (2026-12-23): 88 of 93 selected shots kept (144.2M values, 288,400,000 bytes; 23 x 2.0M, 9 x 1.9M, 27 x 1.5M, 29 x 1.4M); 26775, 26790, 27193, 27328 and 27603 dropped by the lattice check as non-bijective (a rail and the lattice value of the same full-scale code in one trace; the discover probe sees only the largest chunk); none dropped for plasma or health. verify.sh re-derives every shot with the pure-Python LZ4 path and a separate closed-form-seeded refit, byte-compares the codes, re-checks all of the above including an independent pure-Python re-decode of amc/plasma_current and the baseline median, confirms each dropped shot fails at least one check, and checks index statistics and manifest totals."
+
+[[series]]
+id = "xmo_omaha_1lz_adc_code_i16"
+description = "Raw signal of MAST OMAHA Mirnov coil 1LZ over one discharge, as signed 14-bit ACQ216 digitizer codes at 2 MHz."
+semantic_meaning = "Induced voltage of a fixed high-frequency magnetic pick-up coil (proportional to the time derivative of the local poloidal magnetic field), sampled every 0.5 us from t = -0.15 s (or -0.10 s) to 0.6-0.85 s of the discharge; shows MHD modes, ELM and disruption bursts, Alfvenic/fishbone activity and PF-coil pickup, with the digitizer noise floor outside the plasma."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The archive publishes xmo/omaha_1lz as little-endian float32 (label 'arb', signal_type Raw). Within each conforming shot every non-saturated value equals a*code + b to within 1e-3 step (float32 rounding; about 7.4e-4 step at |v| ~ 2.6 V), with a = 3.2348518e-4 V (5.3/16384 - 3.6 ppm) and b/a = 0.63482 mod 1 in every shot of the regime; with the anchor below these codes lie in the 14-bit range -8192..8191. The only other values are two saturation constants, -2.6750979 V and +2.6245599 V, which lie exactly 0.25 step below lattice points -8192 and +8191 (16383 steps apart) and agree with row 11 of the archive's xmo/devices_d3_acq216_025_range table (+2.6246, -2.6753 V at 4 decimals, byte-identical in every probed shot); a equals their span/16383 to < 1e-7. A saturated ADC reads its full-scale code, so the rails are coded -8192 / +8191. A shot that holds both a rail and the lattice value of the same full-scale code is not bijective and is dropped whole (discover-probe observation, not an output shot: 27687 had 3,098 low-rail samples and 2 samples at lattice code -8192; in build 26775, 26790, 27193, 27328 and 27603 were dropped for this); codes never leave -8192..8191. In every kept shot the offset is constant and the map distinct value <-> code is a bijection (checked per shot), so the int16 codes carry exactly the archive's information: volts are rebuilt as float32(a*code + b), except that -8192 / +8191 rebuild to the rail volts in shots whose index rail_lo_count / rail_hi_count is > 0, within 1e-3 step, with a and b per shot in the index. The integer anchor is fixed deterministically by the rails (low rail 0.25 step below code -8192; realized shift -78 steps in every shot, code 0 = b ~ -25.0 mV; the pre-breakdown baseline median alternates between shot blocks at about -41 and about +64..+75 codes, i.e. a few mV of DC offset); the board's absolute raw word cannot be checked independently, but in kept shots the interior (non-rail) codes reach -8191 (27654, 27688, 28992) and +8190 (27237, 27282, 27584), one step inside the rail codes, and never beyond, which supports it. This is the 14-bit native digitizer sample re-expressed, not a requantisation; shots whose values are not on the lattice (2011 shots <= 26541, e.g. 26437 with residuals up to 0.5 step) are excluded, not rounded."
+source_resources = ["xmo_omaha_1lz_zarr_objects"]
+source_format = "zarr_v2_blosc1_lz4_byteshuffle_float32"
+source_field = "level1/shots/<shot>.zarr/xmo/omaha_1lz"
+filtering = "Only coil 1LZ (the other OMAHA coils are statistically similar siblings) and only 2 MHz shots (dt = 0.5 us; 1.4M, 1.5M, 1.9M or 2.0M values) in [26600, 30100) on the single calibration lattice. Shot admissibility: PLASMA PRESENT (max amc/plasma_current >= 100 kA; kept shots 381-1,143 kA) and CHANNEL HEALTH (median code of the first 20,000 samples within +/-500; excludes the faulted/floating channel state of 27348-27382 and 27491-27558), plus a >= 100 distinct-code degeneracy floor (not a plasma test). Every sample of each selected trace is kept, including the pre-breakdown and post-plasma noise segments and saturated samples."
+missing_value_policy = "The Zarr fill_value is NaN; all 16 chunks must be present and any NaN or infinite value drops the shot whole (recorded in build_summary.json). Saturated samples (the two rail values) are genuine and kept as full-scale codes -8192 / +8191; a shot where that would merge two distinct values is dropped whole, never clipped."
+conversion = "Blosc1 header v2, LZ4 codec, byte shuffle typesize 4, blocksize = nbytes (one full block split into 4 byte-plane streams; a stream whose csize equals its raw size is stored raw); unshuffle and read as <f4; concatenate chunks 0-15. Fit a, b_int (b_int in [0,a)) by least squares over the shot's distinct non-rail values (seed step 5.3/16384, seed phase = circular mean of v/a mod 1 over |v| < 0.3 V, two refits within 0.1 and 0.05 step); b = b_int + a*round((rail_lo + 8192*a - b_int)/a) (realized shift -78 steps); code = round((v - b)/a) in -8192..8191 for non-rail values, -8192 for v == -2.6750979 V, +8191 for v == +2.6245599 V; require a bijection; write little-endian int16 in time order."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian int16 array"
+sample_geometry = "single_channel_time_series"
+sample_rank = 1
+sample_axes = ["time"]
+natural_record_kind = "mast_shot_xmo_omaha_1lz_trace"
+sample_count = 88
+total_size_bytes = 288400000
+output_path = "samples/fairmast_xmo_omaha_mirnov_coil_adc_codes_i16/xmo_omaha_1lz_adc_code_i16/"
+measurement_type = "tokamak_mirnov_coil_signal"
+instrument_line = "mast_xmo_omaha_mirnov_coils_dtacq_acq216"
+archive_collection = "s3.echo.stfc.ac.uk/mast"

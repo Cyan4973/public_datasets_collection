@@ -1,0 +1,80 @@
+manifest_version = 1
+dataset_id = "geonet_tilde_gnss_daily_east_displacement_10um_i32"
+name = "GeoNet New Zealand Continuous GNSS Network (Tilde API, domain gnss): Daily East Displacement of Each Station in 10 um Units, Complete History 2000-01-01..2026-12-01, One Station per Sample, Int32"
+description = "Daily GNSS position solutions (east component, displacement from the station reference position) of the GeoNet / Earth Sciences NZ continuous GNSS network, as served by the Tilde v4 API series gnss/<station>/displacement/nil/1d/east. The published decimal metres sit on an exact 1e-5 m lattice and are stored losslessly as little-endian int32 in 10-micrometre units. One sample per station: its complete published daily history inside the pinned window 2000-01-01..2026-12-01, in date order."
+homepage = "https://tilde.geonet.org.nz/"
+
+[license]
+name = "Creative Commons Attribution 3.0 New Zealand"
+spdx = "CC-BY-3.0-NZ"
+url = "https://creativecommons.org/licenses/by/3.0/nz/"
+citation = "GeoNet continuous GNSS network daily displacement solutions, Tilde v4 API domain gnss (DOI https://doi.org/10.21420/30F4-1A55), accessed 2026-12-23 with a fixed end date of 2026-12-01. We acknowledge the GeoNet programme and its sponsors: GeoNet is a collaboration between Earth Sciences NZ (formerly GNS Science), Ministry of Business, Innovation and Employment (MBIE), Natural Hazards Commission Toka Tu Ake (NHC), Land Information New Zealand Toitu Te Whenua (LINZ), and the National Emergency Management Agency (NEMA)."
+notes = "GeoNet disclaimer (https://www.geonet.org.nz/disclaimer) and data policy (https://www.geonet.org.nz/policy): 'GeoNet content is copyright Earth Sciences New Zealand and is licensed under a Creative Commons Attribution 3.0 New Zealand License'. The same CC BY 3.0 NZ terms back the accepted geonet_gnss_rinex3_gps_l1ca_snr_decidbhz_u16, geonet_benchmark_seismic_phase_pick_arrival_time_us_i64 and geonet_dart_bpr_raw_water_pressure_kpa_f64 recipes. Modification notice: only the value column is kept, rescaled exactly to integer 10 um units and stored as binary int32; empty values are skipped and stations with fewer than 1,000 values are dropped."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official GeoNet Tilde API (tilde.geonet.org.nz), anonymous HTTPS GET with 'Accept: text/csv'; no mirrors."
+usage_notes = "Geodetic positions of fixed scientific monitoring stations; no personal data."
+
+[[origins]]
+id = "geonet_tilde_api_v4"
+name = "GeoNet Tilde time-series API v4, domain gnss"
+url = "https://tilde.geonet.org.nz/v4/dataSummary/gnss"
+type = "api"
+notes = "dataSummary/gnss lists 256 stations (all sensorCode nil) with displacement/1d/{east,north,up} record counts and earliest/latest dates. Data endpoint /v4/data/gnss/{station}/displacement/-/1d/east/{start}/{end} returns the whole series in one CSV when requested with 'Accept: text/csv' (JSON otherwise); unknown stations give HTTP 404 text/plain. The same series also exist as ~300-byte monthly csv.gz objects in s3://geonet-open-data/time-series/tilde/v1/domain=gnss/, which would need ~60,000 requests; the API is used instead."
+
+[[resources]]
+id = "tilde_gnss_displacement_1d_east_csv"
+origin = "geonet_tilde_api_v4"
+url = "https://tilde.geonet.org.nz/v4/data/gnss/{station}/displacement/-/1d/east/2000-01-01/2026-12-01"
+type = "api_query_result"
+version = "Station set and per-station Content-Length pinned in stations.tsv by discover.sh on 2026-12-23 (214 stations whose dataSummary east recordCount >= 1000, excluding the 3 landslide-monitoring sites FOX1, NLS3, NLS4 listed in excluded_stations.tsv); fixed end date 2026-12-01 (live latestRecord was 2026-12-22)."
+access = "One anonymous HTTPS GET per station with header 'Accept: text/csv', paced ~1 s, curl --retry. Validated by exact size == pinned Content-Length, sha256/rows == pinned values when present, exact 12-column header, series key gnss/<STA>/displacement/nil/1d/east on every row, valueUnit m, strictly increasing dates inside the window, values on the 1e-5 m lattice inside int32. JSON/HTML/text error bodies and empty CSVs are rejected."
+size_bytes = 109217747
+sha256 = ""
+local_path = "downloads/geonet_tilde_gnss_daily_east_displacement_10um_i32/csv/"
+notes = "Total size is the sum of the pinned Content-Lengths in stations.tsv. GeoNet may reprocess solutions; any change of size/sha256/rows makes download.sh fail loudly instead of mixing vintages. downloads/<id>/vintage.tsv records the realized size/sha256/rows of every CSV."
+
+[local_paths]
+downloads = "downloads/geonet_tilde_gnss_daily_east_displacement_10um_i32/"
+filtered = "filtered/geonet_tilde_gnss_daily_east_displacement_10um_i32/"
+index = "index/geonet_tilde_gnss_daily_east_displacement_10um_i32/"
+samples = "samples/geonet_tilde_gnss_daily_east_displacement_10um_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/geonet_tilde_gnss_daily_east_displacement_10um_i32/samples.jsonl"
+summary = "Parse each pinned station CSV with the csv module, convert every non-empty value with Decimal(value) * 100000 (asserted integral and inside int32), and write one little-endian int32 sample per station with >= 1,000 values."
+deterministic_notes = "Fixed station list (stations.tsv, sorted) and fixed window 2000-01-01..2026-12-01. Rows are kept in served date order; dates must be strictly increasing (duplicates fatal). Empty values are dropped and listed in filtered/<id>/empty_values.tsv. Per-station decisions, counts, min/max and int16-overflow counts are in filtered/<id>/stations.tsv. Index min/max come from the stored int32. verify.sh re-parses every CSV with independent digit arithmetic, byte-compares, checks index fields, the keep/drop set, manifest totals, floors and non-degeneracy (>= 100 distinct values and range >= 1 mm per sample), and prints the width report."
+
+[[series]]
+id = "east_displacement_10um_i32"
+description = "Daily east displacement of one GeoNet cGNSS station in 10 um units, complete published history inside 2000-01-01..2026-12-01, one int32 sample per station."
+semantic_meaning = "East component of the daily GNSS position solution relative to the station reference position, from the GeoNet daily processing (one solution per UTC day, timestamped 11:59Z). Contains secular plate-boundary motion (up to several cm/yr), annual/semi-annual seasonal terms, mm-level daily scatter, coseismic steps and postseismic transients (e.g. Kaikoura 2016) and equipment offsets. Days without a solution are absent; nothing is interpolated."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The API value is decimal metres printed with 7 decimals whose last two digits are always zero (exact 1e-5 m lattice, checked on every row). value * 100000 is therefore an exact integer and int32 stores it losslessly. int16 cannot hold the family (screener probes: CMBL -87,055..69,680, MQZG -53,685..57,433, HANM -56,827..18,722), although many individual stations stay inside int16; the per-sample int16 overflow counts are reported by verify.sh and in the index."
+source_resources = ["tilde_gnss_displacement_1d_east_csv"]
+source_format = "GeoNet Tilde v4 CSV (header domain,station,name,sensorCode,method,aspect,timestamp,value,valueUnit,error,errorUnit,qualityControl)"
+source_field = "value (m), Tilde series name=displacement method=1d aspect=east sensorCode=nil"
+filtered_input_path = "filtered/geonet_tilde_gnss_daily_east_displacement_10um_i32/stations.tsv"
+filtering = "Stations: the 214 pinned in stations.tsv (dataSummary east recordCount >= 1000 on 2026-12-23, minus the 3 stations whose GeoNet stationLocality names a landslide - FOX1 \"Fox Glacier landslide\", NLS3/NLS4 \"Nelson Landslide 3/4\" - which monitor slope movement, FOX1 moving metres per year; see excluded_stations.tsv). A station is emitted when it has >= 1,000 non-empty values inside the window; otherwise it is dropped and recorded in filtered/<id>/stations.tsv. The error (1-sigma) and qualityControl columns are not emitted; north and up components are not used."
+missing_value_policy = "Rows with an empty value are skipped (logged per station and date). Malformed rows (wrong field count, wrong series key, unit other than m, bad timestamp, date outside the window, duplicate or backward date, non-decimal or off-lattice value, value outside int32) are fatal in build and verify alike."
+conversion = "v = int(Decimal(value) * 100000), asserted exact; packed '<i' in served date order to samples/geonet_tilde_gnss_daily_east_displacement_10um_i32/east_displacement_10um_i32/<STA>.bin."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian int32 daily displacement series"
+sample_geometry = "station_daily_time_series_1d"
+sample_rank = 1
+sample_axes = ["time_day"]
+natural_record_kind = "tilde_station_daily_displacement_series"
+sample_count = 214
+total_size_bytes = 5360276
+output_path = "samples/geonet_tilde_gnss_daily_east_displacement_10um_i32/east_displacement_10um_i32/"
+measurement_type = "geodetic_gnss_station_daily_displacement"
+instrument_line = "geonet_cgnss_geodetic_receivers_daily_solutions"
+archive_collection = "geonet_tilde_gnss"

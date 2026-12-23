@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "usgs_ofr2010_1332_gloria_sidescan_mosaic_backscatter_u8"
+name = "USGS GLORIA EEZ Side-Scan Sonar 50 m Quadrangle Mosaics, 8-bit Backscatter"
+description = "Native 8-bit normalized acoustic backscatter rasters of USGS EEZ-SCAN GLORIA long-range side-scan sonar 50 m quadrangle mosaics (USGS Open-File Report 2010-1332), one complete single-band GeoTIFF sheet per sample: 24 sheets from 12 of the 13 EEZ survey regions (the only selected Cayman Trough sheet, cym_q01, fails the <= 30 % background rule) (GLORIA survey legs 1982-1991 per the sheets' FGDC Beginning_Date/Ending_Date; per-sheet survey dates recorded in build_report.json)."
+homepage = "https://pubs.usgs.gov/of/2010/1332/"
+
+[license]
+name = "U.S. Government public domain (USGS)"
+spdx = "LicenseRef-USGS-Public-Domain"
+url = "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits"
+citation = "Paskevich, V.F., Wong, F.L., O'Malley, J.J., Stevenson, A.J., and Gutmacher, C.E., 2011, GLORIA sidescan-sonar imagery for parts of the U.S. Exclusive Economic Zone and adjacent areas: U.S. Geological Survey Open-File Report 2010-1332, https://pubs.usgs.gov/of/2010/1332/."
+notes = "Every sheet's FGDC metadata (<sheet>-meta.txt inside each zip, e.g. gloria_data/atlantic_coast/metadata/ec_q16-meta.txt) states: 'Access_Constraints: None' and 'Use_Constraints: Public domain data from the U.S. Government are freely redistributable with proper metadata and source attribution. The U.S. Geological Survey (USGS) must be referenced as the originator of the dataset in any future products or research derived from these data.' download.sh rejects any zip whose metadata lacks the public-domain statement. Keep the USGS originator attribution with derived products."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official USGS Publications Warehouse files (pubs.usgs.gov) of seafloor acoustic imagery from 1982-1991 research cruises; no people, no personal data."
+usage_notes = "Only the decoded GeoTIFF raster band is emitted; GIF previews, HTML, world files, .aux and XML side files are ignored."
+
+[[origins]]
+id = "usgs_pubs_ofr2010_1332"
+name = "USGS Open-File Report 2010-1332 GLORIA data directory"
+url = "https://pubs.usgs.gov/of/2010/1332/gloria_data/"
+type = "website"
+notes = "Apache directory listing with 13 region folders (aleutian_arc, atlantic_coast, bering_sea, cayman_trough, gomex, gulf_of_alaska, hawaii1-3, johnston_island, kingman_palmyra, pacific_coast, puerto_rico) holding 275 top-level sheet zips; composite/ (250 m composites) and browse/ subfolders are not used."
+
+[[resources]]
+id = "gloria_quadrangle_zip_selection"
+origin = "usgs_pubs_ofr2010_1332"
+url = "https://pubs.usgs.gov/of/2010/1332/gloria_data/"
+type = "archive"
+version = "files last-modified 2011-04-21..2011-04-28; inventory taken 2026-12-23 (inventory_2026-12-23.tsv)"
+access = "Direct anonymous HTTPS download of the 30 zips pinned in sheets.tsv (exact size and Last-Modified per zip; sha256 recorded by download.sh in downloads/<id>/download_manifest.tsv)."
+size_bytes = 347032071
+sha256 = ""
+local_path = "downloads/usgs_ofr2010_1332_gloria_sidescan_mosaic_backscatter_u8/"
+notes = "Selection rule (scripts/select_sheets.py over discover.sh output, inventory_2026-12-23.tsv): top-level <prefix>_qNN.zip 50 m quadrangle sheets only (269 of 275; a/b split sheets excluded, 250 m composite/ mosaics never listed), zip >= 8,000,000 bytes as a coverage pre-screen (149 of 269), then within each region in zip-name order every 6th sheet starting with the first -> 30 sheets selected, covering all 13 regions. Realized output after the build's <= 30 % background rule: 24 sheets from 12 of the 13 regions (the only selected Cayman Trough sheet, cym_q01, is dropped at 0.407 background)."
+
+[local_paths]
+downloads = "downloads/usgs_ofr2010_1332_gloria_sidescan_mosaic_backscatter_u8/"
+filtered = "filtered/usgs_ofr2010_1332_gloria_sidescan_mosaic_backscatter_u8/"
+index = "index/usgs_ofr2010_1332_gloria_sidescan_mosaic_backscatter_u8/"
+samples = "samples/usgs_ofr2010_1332_gloria_sidescan_mosaic_backscatter_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/usgs_ofr2010_1332_gloria_sidescan_mosaic_backscatter_u8/samples.jsonl"
+summary = "Download 30 pinned GLORIA 50 m quadrangle zips, read each <sheet>.tif in memory (no extraction), decode the uncompressed 8-bit strip TIFF with a pure-stdlib parser, keep sheets whose share of the 255 background value is <= 30 %, and write each complete raster as one raw uint8 row-major sample."
+deterministic_notes = "sheets.tsv is sorted by (region, sheet) and pins size and Last-Modified for each zip; download.sh rejects size/Last-Modified drift and runs a full semantic decode plus metadata check (title names the sheet and '50 m', 'normalized to an 8-bit data range (0-255)', public-domain Use_Constraints) before accepting a zip. Every TIFF must be classic little-endian II (BigTIFF/MM rejected), strip-organized (tiled rejected), BitsPerSample=8, SamplesPerPixel=1, Compression=1, Photometric=1, PlanarConfiguration=1, SampleFormat=1; StripOffsets/StripByteCounts may be SHORT or LONG and any RowsPerStrip is honoured. The fill rule (sheet kept iff count(255)/(W*H) <= 0.30) is applied by build.sh and re-checked by verify.sh with an independent TIFF reader; dropped sheets are listed in filtered/<id>/build_report.json. verify.sh also checks byte equality with its own decode, sha256, shape, min/max, duplicate samples, >= 16 distinct values and no single value >= 80 % per sample, >= 20 kept sheets, and the manifest totals. Repository floor: >= 10,000 primary values and median sample >= 1,000 values (each kept sheet is ~15-26 M values)."
+
+[[series]]
+id = "gloria_backscatter_dn_u8"
+description = "GLORIA Mk II 6.5 kHz side-scan sonar seafloor backscatter, USGS 8-bit normalized 50 m quadrangle mosaic rasters."
+semantic_meaning = "Per-pixel seafloor acoustic reflectivity (backscatter) from the GLORIA long-range side-scan sonar, slant-range and aspect-ratio corrected, stencilled and mosaicked by USGS into a 50 m/pixel map-projected sheet, normalized per mosaic to 0-255 (low backscatter dark/low values, high backscatter bright/high values). Value 255 is the product's background/no-coverage marker (originally 0, flood-filled to 255 by USGS)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The official product stores uint8 pixels; they are copied unchanged. Along-track pixel duplication (aspect-ratio correction), per-mosaic brightness normalization and the 255 background fill are properties of the published USGS product, not local transforms. Background holes the USGS flood fill did not reach keep the pre-flood background value: 0 for most regions, but 127 (grey) for the Gulf of Mexico sheet gmx_q03 (gmx_q03-meta.txt Process_Description: 'flood-fill the background 127 (grey) data value to 255 (white)'; about 61k pixels lie in constant runs of 127 of length >= 16, 48k in runs >= 32; 127 is also an ordinary data code on that sheet's lattice). The Gulf of Mexico mosaic is also 'radiometrically enhanced for better viewing' (metadata), so gmx_q03 uses a stretched 108-code lattice (code spacing 2-3). Map projections differ by region (kept sheets: Lambert Conformal Conic, Albers Conical Equal Area, Transverse Mercator; the dropped Cayman sheet is Mercator), all at 50 m pixel scale."
+source_resources = ["gloria_quadrangle_zip_selection"]
+source_format = "uncompressed single-band 8-bit GeoTIFF (strip layout) inside a per-sheet zip"
+source_field = "GeoTIFF band 1 pixel values (acoustic reflectivity DN, 0-255)"
+filtered_input_path = "filtered/usgs_ofr2010_1332_gloria_sidescan_mosaic_backscatter_u8/build_report.json"
+filtering = "Of the 30 pinned sheets, keep those whose share of pixels equal to 255 is <= 0.30; the whole raster of each kept sheet is emitted. Dropped sheets and their measured fill are recorded in build_report.json. Realized build: 24 kept / 6 dropped (aa_q04 0.365, aa_q27 0.505, cym_q01 0.407, gak_q31 0.506, gak_q41 0.376, ji_q02 0.324), 12 of 13 regions represented (the single cayman_trough sheet failed the fill rule)."
+missing_value_policy = "Background/no-coverage pixels are kept as stored with the product's sentinel 255 (no masking, no imputation); background holes the USGS flood fill did not reach keep the pre-flood background value as stored (0 for most regions, 127 for the Gulf of Mexico sheet gmx_q03); sheets with more than 30 % background are dropped whole. A sheet that fails the TIFF layout assertions, the metadata checks, or has < 16 distinct values fails the build."
+conversion = "Read <sheet>.tif from the zip in memory; parse the first IFD; for strip i copy exactly min(RowsPerStrip, H - i*RowsPerStrip) * W uint8 pixels starting at StripOffsets[i]; the concatenated W*H pixel values (row-major as stored, top row first) are written unchanged as one raw uint8 sample <region>__<sheet>.u8."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 raster, row-major as stored"
+sample_geometry = "map_projected_raster_2d"
+sample_rank = 2
+sample_axes = ["raster_row_as_stored", "raster_column_as_stored"]
+natural_record_kind = "complete_gloria_50m_quadrangle_mosaic_sheet"
+sample_count = 24
+total_size_bytes = 455311546
+output_path = "samples/usgs_ofr2010_1332_gloria_sidescan_mosaic_backscatter_u8/gloria_backscatter_dn_u8/"

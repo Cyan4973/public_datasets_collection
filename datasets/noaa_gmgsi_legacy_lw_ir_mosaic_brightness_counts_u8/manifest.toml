@@ -1,0 +1,80 @@
+manifest_version = 1
+dataset_id = "noaa_gmgsi_legacy_lw_ir_mosaic_brightness_counts_u8"
+name = "NOAA/NESDIS GMGSI Legacy Longwave-IR Global Geostationary Mosaics: Native 0-255 Brightness Counts UInt8"
+description = "47 complete hourly ~8 km global longwave-infrared (~10.7 um) geostationary mosaics from the NESDIS Global Mosaic of Geostationary Satellite Imagery (GMGSI) legacy GLOBCOMPLIR_nc product on the NOAA Open Data Dissemination bucket noaa-gmgsi-pds (one per month 2021-07..2025-05, day 15, UTC hour rotating through all 24 hours), each the full 3000x4999 '0-255 Brightness Temperature' count raster of the 'data' variable, decoded with a pure-stdlib HDF5 reader and emitted as native uint8."
+homepage = "https://registry.opendata.aws/noaa-gmgsi/"
+
+[license]
+name = "NOAA Open Data Dissemination (NODD) open data; U.S. Government work"
+spdx = "LicenseRef-NOAA-NODD-Open-Data"
+url = "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/noaa-gmgsi.yaml"
+citation = "NOAA/NESDIS Global Mosaic of Geostationary Satellite Imagery (GMGSI), longwave infrared legacy product GLOBCOMPLIR_nc, NOAA Open Data Dissemination Program, s3://noaa-gmgsi-pds/GMGSI_LW/ (47 hourly files 2021-07-15..2025-05-15)."
+notes = "AWS Open Data registry entry for noaa-gmgsi-pds, License field: 'NOAA data disseminated through NODD are open to the public and can be used as desired. ... NOAA requests attribution for the use or dissemination of unaltered NOAA data. However, it is not permissible to state or imply endorsement by or affiliation with NOAA. If you modify NOAA data, you may not state or imply that it is original, unaltered NOAA data.' The mosaic is a NESDIS product (U.S. Government work) composited from GOES-East/West (NOAA), Meteosat-10/9 (EUMETSAT) and Himawari-9 (JMA) imagery; NOAA redistributes the composite under the NODD statement above with no further restriction. Keep the attribution, do not imply NOAA endorsement, and note that the uint8 samples are a re-typed (float32 -> uint8, value-preserving) copy of the data variable."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA NODD public S3 bucket (anonymous HTTPS, no requester-pays); global weather-satellite infrared imagery, no personal content."
+usage_notes = "Public U.S. Government environmental imagery suitable for model training with attribution to NOAA/NESDIS GMGSI."
+
+[[origins]]
+id = "noaa_nodd_gmgsi"
+name = "NOAA NODD S3 bucket noaa-gmgsi-pds"
+url = "https://noaa-gmgsi-pds.s3.amazonaws.com/"
+type = "bucket"
+notes = "Anonymous S3 ListObjectsV2 and GET over HTTPS. Keys GMGSI_LW/YYYY/MM/DD/HH/GLOBCOMPLIR_nc.YYYYMMDDHH (legacy product, 2021-07-12 00z .. 2025-06-03 20z, ~7.0-7.5 MB each); from 2025-06-04 only GLOBCOMPLIR_v3r0_blend_*.nc (different product, fractional blend values) exists and is never used."
+
+[[resources]]
+id = "gmgsi_lw_legacy_hourly_monthly"
+origin = "noaa_nodd_gmgsi"
+url = "https://noaa-gmgsi-pds.s3.amazonaws.com/GMGSI_LW/{YYYY}/{MM}/15/{HH}/GLOBCOMPLIR_nc.{YYYYMM15HH}"
+type = "file"
+version = "Legacy GMGSI LW product (netCDF 4.7.0 / HDF5 1.10.5, NCO 4.8.1 cropped to xc 0..4998); S3 objects pinned by size and single-part ETag MD5, listing of 2026-12-22"
+access = "47 anonymous HTTPS GETs, resumable, listed with stamp, key, size, ETag MD5 and LastModified in selection.tsv."
+size_bytes = 339567675
+sha256 = ""
+local_path = "downloads/noaa_gmgsi_legacy_lw_ir_mosaic_brightness_counts_u8/files/"
+notes = "Per-file pins (size, MD5 = S3 ETag) live in selection.tsv, produced by scripts/discover.py. Selection rule: month i = 0..46 (2021-07..2025-05), target day 15 at UTC hour (7*i) mod 24 (covers all 24 hours, each 1-2 times); if that key is missing, has a multipart ETag, or is smaller than 95% of the median size of that day's legacy files (outage hours deflate much smaller), step +1 h (up to 48 h). All 47 targets were accepted without fallback."
+
+[local_paths]
+downloads = "downloads/noaa_gmgsi_legacy_lw_ir_mosaic_brightness_counts_u8/"
+filtered = "filtered/noaa_gmgsi_legacy_lw_ir_mosaic_brightness_counts_u8/"
+index = "index/noaa_gmgsi_legacy_lw_ir_mosaic_brightness_counts_u8/"
+samples = "samples/noaa_gmgsi_legacy_lw_ir_mosaic_brightness_counts_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/noaa_gmgsi_legacy_lw_ir_mosaic_brightness_counts_u8/samples.jsonl"
+summary = "Download the 47 pinned GMGSI legacy LW hourly NetCDF4 files, decode each file's 'data' variable (float32, shuffle(4)+deflate chunks indexed by a version-1 B-tree) with a pure-stdlib HDF5 reader, require every in-grid value to be an exact integer in 0..255, and emit the complete 3000x4999 mosaic as one raw uint8 sample per file."
+deterministic_notes = "File list, sizes and MD5s (single-part S3 ETags) are pinned in selection.tsv (sorted by stamp); download.sh writes an MD5 ledger and build/verify refuse files whose size, MD5 or ledger entry disagree. Per-file checks: HDF5 signature, superblock EOF equals file size, lookup3 checksum of every v2 object header touched, globals instrument_name='GLOBCOMPLIR', Source='McIDAS Area File', Conventions='CF-1.4', time_coverage_start equal to the key's hour; root links exactly {data, lat, lon, time, xc, yc}; 'data' long_name='0-255 Brightness Temperature', units='none', _FillValue=-9999.0, no scale/offset, datatype IEEE float32 little-endian, shape (1, 3000, 4999), chunk (1, 793, 1322), pipeline exactly shuffle(4)+deflate, filter mask 0, chunk set exactly the 4x4 lattice; every chunk inflates to exactly 4,193,384 bytes with no trailing data; edge-chunk padding must be the 9.969e36 HDF5 fill; any in-grid NaN, fraction, negative, >255 or -9999 value is fatal. Degeneracy (fatal in check-downloads, build and verify): < 64 distinct counts, one count >= 80% of pixels, value 0 (no satellite coverage) > 0.5% of pixels, or > 5% of pixels in horizontal constant runs >= 32. Build resolves 'data' via h5lite.links and scatters chunks in B-tree order with slice un-shuffle and int()/array round-trip integrality; verify decodes the root's compact Link messages itself, un-shuffles with zip, checks range + float.is_integer, assembles band by band, and byte-compares each sample. A synthetic HDF5 self-test (scripts/selftest_h5.py) runs before download, build and verify. Floors: 47 samples x 14,997,000 values (median 14,997,000), 704,859,000 values in total; verify also requires the selection to cover all 24 UTC hours."
+
+[[series]]
+id = "lw_ir_brightness_count_u8"
+description = "Complete hourly global geostationary longwave-infrared mosaics (NESDIS GMGSI legacy LW), as native 0-255 brightness counts."
+semantic_meaning = "Per-pixel 0-255 count of the stitched ~10.7 um longwave-infrared window-channel brightness temperature on the ~8 km 3000x4999 global latitude-longitude GMGSI grid (GOES-East/West ABI, Meteosat SEVIRI 0 deg and Indian Ocean, Himawari-8/9 AHI; satellites swapped within the 2021-2025 period; composited by NESDIS from McIDAS AREA files): larger counts = colder scenes (high cloud tops, polar ice), small counts = warm land/sea surface. Polar rows beyond geostationary view carry saturated/cold counts near 255 (about 0.5-1.5% of the grid in the profiled files)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source variable stores the 0-255 counts as float32 values that are exact integers (verified per value; the McIDAS AREA counts are 8-bit). They are re-typed value-preservingly to uint8: no remap, scaling, crop of the 3000x4999 grid, or masking. Only the HDF5 edge-chunk padding outside the declared dataspace (fill 9.969e36) is discarded. lat/lon (float32 2-D coordinates), time, xc and yc are not emitted."
+source_resources = ["gmgsi_lw_legacy_hourly_monthly"]
+source_format = "NetCDF4/HDF5 (netCDF 4.7.0, HDF5 1.10.5, superblock 0, v2 object headers, compact links) hourly file; variable chunked (1, 793, 1322) with shuffle(4)+deflate(5), version-1 chunk B-tree"
+source_field = "data (float32 holding integral 0-255 counts, long_name '0-255 Brightness Temperature', dims time=1 x yc=3000 x xc=4999)"
+filtered_input_path = "filtered/noaa_gmgsi_legacy_lw_ir_mosaic_brightness_counts_u8/ingest_stats.json"
+filtering = "LW band only (GMGSI_LW prefix); legacy GLOBCOMPLIR_nc files only (never GLOBCOMPLIR_v3r0_blend_*.nc, never the VIS/SW/WV bands). One file per calendar month 2021-07..2025-05 by the rule in the resource notes."
+missing_value_policy = "No in-grid missing values are tolerated: the -9999 _FillValue, NaN or any non-integral or out-of-range value inside the 3000x4999 grid is fatal, and every chunk of the lattice must be present (never filled). Counts 0..255 are kept as stored; value 0 marks absent satellite coverage and a mosaic with more than 0.5% zeros (satellite outage) is fatal, as is a mosaic with more than 5% of pixels in constant horizontal runs >= 32 or a single count >= 80%. The pinned selection skips outage hours by the size rule; zero_share, share_255 and long_run_share are reported per sample in the index."
+conversion = "For each pinned file: resolve root link 'data', read Dataspace (1, 3000, 4999), Datatype float32 LE, Filter Pipeline shuffle(4)+deflate and Layout v3 chunked (1, 793, 1322, 4); walk the version-1 chunk B-tree, zlib-inflate each chunk to 1,048,346 float32 (4,193,384 bytes), undo the 4-byte shuffle, keep the in-bounds part of edge chunks, convert each exact-integer value to uint8 and write the mosaic in stored row-major (yc, xc) order as one raw file samples/<id>/lw_ir_brightness_count_u8/GLOBCOMPLIR_nc.<YYYYMMDDHH>.u8 (14,997,000 bytes)."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 global mosaic raster"
+sample_geometry = "global_latlon_grid_3000x4999"
+sample_rank = 2
+sample_axes = ["yc", "xc"]
+natural_record_kind = "gmgsi_hourly_global_lw_ir_mosaic"
+measurement_type = "geostationary_ir_brightness_mosaic"
+instrument_line = "GOES-East/West ABI (GOES-16/17/18) + Meteosat SEVIRI (0 deg and IODC) + Himawari-8/9 AHI longwave IR window channel, NESDIS McIDAS global composite"
+archive_collection = "noaa_nodd_gmgsi"
+sample_count = 47
+total_size_bytes = 704859000
+output_path = "samples/noaa_gmgsi_legacy_lw_ir_mosaic_brightness_counts_u8/lw_ir_brightness_count_u8/"

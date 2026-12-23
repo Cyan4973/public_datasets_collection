@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "uva_dataverse_donarski_hdcv_fscv_carbon_fiber_current_i16"
+name = "UVA Dataverse Donarski HDCV fast-scan cyclic voltammetry carbon-fiber current (int16 DAQ codes)"
+description = "Raw fast-scan cyclic voltammetry recordings: carbon-fiber microelectrode current at 100 kHz under a -0.4/+1.3 V, 400 V/s triangle repeated at 10 Hz (850 points per scan), recovered as signed 16-bit DAQ lattice codes, one complete HDCV acquisition run per sample."
+homepage = "https://dataverse.lib.virginia.edu/dataset.xhtml?persistentId=doi:10.18130/V3/CSSH1Y"
+
+[license]
+name = "Creative Commons Zero 1.0 Universal (public domain dedication)"
+spdx = "CC0-1.0"
+url = "http://creativecommons.org/publicdomain/zero/1.0"
+citation = "Donarski, Eric, 2026, \"Replication Data for: Blue Light Enhances Background Current and Dopamine Sensitivity of Carbon-Fiber Microelectrodes During Fast-Scan Cyclic Voltammetry\", https://doi.org/10.18130/V3/CSSH1Y, University of Virginia Dataverse, V1."
+notes = "Dataverse API latestVersion.license = {name: 'CC0 1.0', rightsIdentifier: 'CC0-1.0'} on version 1.0 (released 2026-03-06); set at dataset-version level, no file is restricted. download.sh re-checks license, version and every pinned file's size/MD5/label."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official University of Virginia Dataverse deposit by the data author; files fetched from the Dataverse access API by datafile id. Recordings are electrochemical currents from mouse brain slices and flow-cell (no tissue) runs; no human-subject data."
+usage_notes = "Only the working-electrode current array is emitted. Config text (which includes the acquiring PC's directory path and the experimenter first name) is not emitted."
+
+[[origins]]
+id = "uva_dataverse_cssh1y_v1"
+name = "UVA Libra Dataverse doi:10.18130/V3/CSSH1Y version 1.0"
+url = "https://dataverse.lib.virginia.edu/api/datasets/:persistentId/?persistentId=doi:10.18130/V3/CSSH1Y"
+type = "data_portal"
+version = "1.0"
+notes = "659 files (574 .hdcv raw recordings totalling 1,815,634,170 bytes, plus notes txt/csv/prism/xlsx). Dataverse native API; files sorted and pinned by datafile id."
+
+[[resources]]
+id = "dataset_metadata"
+origin = "uva_dataverse_cssh1y_v1"
+url = "https://dataverse.lib.virginia.edu/api/datasets/:persistentId/?persistentId=doi:10.18130/V3/CSSH1Y"
+type = "api_query_result"
+version = "1.0"
+access = "Anonymous JSON GET."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/uva_dataverse_donarski_hdcv_fscv_carbon_fiber_current_i16/dataset.json"
+notes = "Fetched fresh on every download; validated for DOI, title, version 1.0 RELEASED, CC0-1.0 license, and pinned file metadata (size, MD5, label, unrestricted)."
+
+[[resources]]
+id = "hdcv_recordings"
+origin = "uva_dataverse_cssh1y_v1"
+url = "https://dataverse.lib.virginia.edu/api/access/datafile/<datafile_id>"
+type = "file"
+version = "1.0"
+access = "Anonymous GET per datafile id listed in files.tsv (curl -fL -C - resumable, stall-bounded)."
+size_bytes = 363086436
+sha256 = ""
+local_path = "downloads/uva_dataverse_donarski_hdcv_fscv_carbon_fiber_current_i16/<datafile_id>.hdcv"
+notes = "192 pinned .hdcv files (files.tsv: datafile id, size, Dataverse MD5, scan count, directory, label), checked by size, MD5, HDCV structure, standard config at Analog-in-0 gain 1000, and scan count. Selection by discover.sh/scripts/select_files.py: of 574 .hdcv files, 511 have the standard config at gain 1000 (63 gain-200 files, including both 'PC Buffer' directories, are excluded as a different lattice); per experiment-day directory (16 directories), the largest evenly spaced subset in label order fitting 25,000,000 bytes is kept."
+
+[local_paths]
+downloads = "downloads/uva_dataverse_donarski_hdcv_fscv_carbon_fiber_current_i16/"
+filtered = "filtered/uva_dataverse_donarski_hdcv_fscv_carbon_fiber_current_i16/"
+index = "index/uva_dataverse_donarski_hdcv_fscv_carbon_fiber_current_i16/"
+samples = "samples/uva_dataverse_donarski_hdcv_fscv_carbon_fiber_current_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/uva_dataverse_donarski_hdcv_fscv_carbon_fiber_current_i16/samples.jsonl"
+summary = "Parse each pinned LabVIEW-flattened big-endian HDCV file, check the acquisition config, locate the n_scans x 850 float32 current block, invert the pinned gain-1000 DAQ cubic scaling polynomial, and emit exact int16 codes (one sample per acquisition run, scans in acquisition order)."
+deterministic_notes = "Files are pinned by datafile id/size/MD5 in files.tsv and processed in id order. The parser walks the config block, three LabVIEW waveforms (dt marker, 10000-point arrays; waveform 0 must be the -0.4..+1.3 V triangle with attribute RealPoints=850), then requires a unique dims triple (n_scans, 1, 850) whose payload ends exactly at EOF. Each distinct value is mapped to the nearest integer code by Newton inversion of the pinned calibration polynomial current_nA = c0 + c1*code + c2*code^2 + c3*code^3 (c0=0.07110841831474085, c1=0.3222329302722376, c2=-4.9235537379052435e-12, c3=2.713123882687501e-15; fitted once on all 29,497 distinct (code, value) pairs of the pinned files); every value must sit within 0.01 code of P(code) (observed worst 0.00076), the map must be strictly increasing, and the per-file linear slope must be within 1e-4 of 0.32223299 nA. verify.sh re-locates the payload from the pinned scan count, re-reads the source floats, checks the value->code map is strictly increasing with the gain-1000 slope, fits a free per-file cubic (<0.01-code residual, within 0.01 code of the pinned polynomial over the file's code range), checks the pinned polynomial residual <0.01 code, and rejects constant scans or files with fewer than 100 distinct codes."
+
+[[series]]
+id = "fscv_working_electrode_current_code_i16"
+description = "Carbon-fiber microelectrode working-electrode current during fast-scan cyclic voltammetry, as signed 16-bit DAQ codes."
+semantic_meaning = "Current through a carbon-fiber microelectrode (mouse nucleus accumbens slice or flow cell) sampled at 100 kHz while a -0.4 to +1.3 V triangle at 400 V/s is applied every 100 ms; each 850-value block is one cyclic voltammogram (capacitive charging background plus Faradaic dopamine and blue-light photocurrent components). current_nA = 0.07110841831474085 + 0.3222329302722376*code - 4.9235537379052435e-12*code^2 + 2.713123882687501e-15*code^3 (Analog-in-0 gain 1000 DAQ scaling polynomial, shared by all files)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The HDCV file stores the current as big-endian float32 nA that are an exact image of the 16-bit DAQ codes through the card's cubic scaling polynomial (a pure affine fit leaves a smooth cubic residual up to 0.011 code; the pinned cubic leaves at most 0.00076 code, i.e. float32 rounding, over every value of every file). Emitting the codes recovers the native 16-bit acquisition word, absolute and consistent across files (code 0 = 0.0711 nA everywhere), up to at most one dataset-wide constant offset; this is the native width, not a remap."
+source_resources = ["hdcv_recordings"]
+source_format = "UNC HDCV acquisition file (LabVIEW-flattened big-endian: INI config, 3 waveforms, then n_scans x 850 float32 current array)"
+source_field = "working-electrode current array (Analog in 0, 850 points per scan, all scans of the run), float32 nA"
+filtered_input_path = "filtered/uva_dataverse_donarski_hdcv_fscv_carbon_fiber_current_i16/ingest_stats.json"
+filtering = "Only files with SampRate=100000, CVF=10, Triangle V1=-0.4 V2=1.3, 850 points per scan, scan rate 400, one analog input, Analog in 0.Gain=1000. The applied-waveform array and the two zero waveforms are not emitted. Every scan of each selected file is kept."
+missing_value_policy = "No missing values exist in the format; any non-finite value, off-lattice value (residual >= 0.01 code), value outside int16, scan-count mismatch, config mismatch, or structural anomaly (no unique dims triple ending at EOF) is fatal. Nothing is dropped or imputed."
+conversion = "code = nearest integer to P^-1(v) for the pinned cubic calibration polynomial P (Newton inversion), residual < 0.01 code required; emitted as little-endian int16, scans concatenated in acquisition order exactly as stored (scan-major, 850 points per scan)."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian int16 FSCV current codes"
+sample_geometry = "fscv_scan_by_point_matrix"
+sample_rank = 2
+sample_axes = ["scan", "point_in_scan"]
+natural_record_kind = "hdcv_acquisition_run_file"
+sample_count = 192
+total_size_bytes = 169702500
+output_path = "samples/uva_dataverse_donarski_hdcv_fscv_carbon_fiber_current_i16/fscv_working_electrode_current_code_i16/"

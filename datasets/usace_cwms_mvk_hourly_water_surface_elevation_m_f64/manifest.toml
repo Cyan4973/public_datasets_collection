@@ -1,0 +1,105 @@
+manifest_version = 1
+dataset_id = "usace_cwms_mvk_hourly_water_surface_elevation_m_f64"
+name = "USACE CWMS Data API, Vicksburg District (MVK) DCP-rev Hourly Water-Surface Elevation Aug 2017-2025, Float64 Metres"
+description = "Hourly instantaneous water-surface elevation (time series <Location>.Elev.Inst.1Hour.0.DCP-rev) at pinned USACE Vicksburg District gauge locations (river stages, reservoir pools and tailwaters, lock-and-dam upper/lower pools, drainage-structure and pumping-plant landside/riverside gauges), read from the public CWMS Data API with unit=SI so the database-native double in metres is returned unconverted. One location's 2017-08-01..2025-12-31 record per sample (2016 to July 2017 is fetched but excluded), stored bit-exact as little-endian IEEE float64."
+homepage = "https://cwms-data.usace.army.mil/cwms-data/"
+
+[license]
+name = "U.S. Government Work (public domain, 17 U.S.C. 105)"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.law.cornell.edu/uscode/text/17/105"
+citation = "U.S. Army Corps of Engineers, Vicksburg District, Corps Water Management System (CWMS) Data API (cwms-data.usace.army.mil), time series <Location>.Elev.Inst.1Hour.0.DCP-rev, office MVK, 2017-08-01T00:00Z to 2025-12-31T23:00Z."
+notes = "Data are produced by USACE Vicksburg District from its own GOES data-collection-platform gauges (version DCP-rev = DCP data revised by the district) and served by the public, unauthenticated CWMS Data API. 17 U.S.C. 105: 'Copyright protection under this title is not available for any work of the United States Government'. download.sh fetches the statute page and fails without that sentence (usace.army.mil policy pages answer HTTP 403 to scripted clients). No partner-supplied versions (USGS-raw, SFWMD, APCO, ...) are used."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official USACE CWMS Data API only, anonymous GET requests, no key or login; no mirrors. Values are physical water-level measurements at fixed public gauges."
+usage_notes = "Public-domain hydrologic time series used as numeric compression training material."
+
+[[origins]]
+id = "cwms_data_api"
+name = "USACE CWMS Data API (CDA)"
+url = "https://cwms-data.usace.army.mil/cwms-data/"
+type = "api"
+notes = "Location discovery used catalog/TIMESERIES and catalog/LOCATIONS for office MVK (discover.sh, run once on 2026-12-23; output pinned in locations.tsv). Data come from /timeseries."
+
+[[resources]]
+id = "mvk_dcp_rev_elev_timeseries_json"
+origin = "cwms_data_api"
+url = "https://cwms-data.usace.army.mil/cwms-data/timeseries"
+type = "api_query_result"
+version = "window 2016-01-01T00:00:00Z .. 2025-12-31T23:59:59Z; catalog snapshot 2026-12-23 (all extents end 2026-09-14, last-update 2026-09-14)"
+access = "One anonymous GET per location in locations.tsv: office=MVK, name=<location>.Elev.Inst.1Hour.0.DCP-rev, begin/end = window, unit=SI, page-size=100000, header Accept: application/json;version=2; 1 s pause between locations; invalid payloads and transport errors retried 4 times with backoff."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/usace_cwms_mvk_hourly_water_surface_elevation_m_f64/timeseries/"
+notes = "About 2.8 MB of JSON per location (87,672 hourly rows), about 395 MB for 140 locations. Rows before 2017-08-01T00Z are validated but not emitted by the build. Each response must be a single complete page (total == len(values), no next-page), units m, interval PT1H, value-columns [date-time, value, quality-code], strictly increasing on-the-hour timestamps inside the window. Per-response URL, size, SHA-256, row and non-null counts are written to download_inventory.json."
+
+[[resources]]
+id = "mvk_dcp_rev_elev_catalog"
+origin = "cwms_data_api"
+url = "https://cwms-data.usace.army.mil/cwms-data/catalog/TIMESERIES?office=MVK&like=%5E%5B%5E.%5D%2B%5C.Elev%5C.Inst%5C.1Hour%5C.0%5C.DCP-rev%24&page-size=5000"
+type = "api_query_result"
+version = "fetched at download time"
+access = "Direct public GET; provenance snapshot. download.sh fails if more than 2% of the pinned series are missing from it."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/usace_cwms_mvk_hourly_water_surface_elevation_m_f64/catalog_timeseries_mvk_dcp_rev_elev.json"
+notes = "169 entries on 2026-12-23."
+
+[[resources]]
+id = "usc_17_105"
+origin = "cwms_data_api"
+url = "https://www.law.cornell.edu/uscode/text/17/105"
+type = "file"
+version = "fetched at download time"
+access = "Direct public download; validated for the statutory sentence."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/usace_cwms_mvk_hourly_water_surface_elevation_m_f64/usc_17_105.html"
+notes = "License evidence only."
+
+[local_paths]
+downloads = "downloads/usace_cwms_mvk_hourly_water_surface_elevation_m_f64/"
+filtered = "filtered/usace_cwms_mvk_hourly_water_surface_elevation_m_f64/"
+index = "index/usace_cwms_mvk_hourly_water_surface_elevation_m_f64/"
+samples = "samples/usace_cwms_mvk_hourly_water_surface_elevation_m_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/usace_cwms_mvk_hourly_water_surface_elevation_m_f64/samples.jsonl"
+summary = "Fetch one 2016-2025 hourly DCP-rev elevation response (unit=SI) per pinned MVK location, keep rows from 2017-08-01T00Z on (2016 is in another, off-lattice representation at many sites and carries a 5.48e307 fill value at nine; January-July 2017 still carries district datum-processing artifacts: datum applied twice at two tailwaters until 2017-07-25, an 18 h stage-without-datum event at 11 sites on 2017-03-16/17, and a double-converted 2017-01-01T00Z row at 23 sites), drop null and quality-MISSING/REJECTED values, apply per-location acceptance rules (>= 50% of the 73,800 hourly slots 2017-08-01T00Z..2025-12-31T23Z, >= 97% of values on the 0.01 ft = 0.003048 m lattice, range -50..1000 m, >= 50 distinct values, mode share <= 50%), and write one bit-exact float64 little-endian sample per accepted location."
+deterministic_notes = "locations.tsv pins 140 locations selected on 2026-12-23 from the 169-entry MVK catalog for regex ^[^.]+\\.Elev\\.Inst\\.1Hour\\.0\\.DCP-rev$: extent covering 2016-01-01T00Z..2026-01-01T00Z, and no piezometer/seepage/groundwater/well wording in the location metadata (drops 'Buck Chute-Water Elevation', a piezometer site). Window, request parameters, thresholds and conversion are fixed; sample order follows locations.tsv. DCP-rev data are revisable: after the first build, expected_samples.tsv pins value_count and sha256 per sample and verify.sh fails on drift (treat as transient, re-pin deliberately)."
+
+[[series]]
+id = "water_surface_elevation_m_f64"
+description = "2017-08-01..2025-12-31 hourly instantaneous water-surface elevation at one USACE Vicksburg District gauge location, metres, as stored in CWMS."
+semantic_meaning = "Elevation of the open-water surface above the gauge's vertical datum (NGVD-29 at most sites, NAVD-88 at a few; no datum offsets applied), sampled hourly by a GOES data-collection-platform gauge and revised by the district (CWMS version DCP-rev)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "CWMS stores elevation in SI; the gauges record 0.01 ft, so the stored double is the unrounded binary product ft*0.3048 (e.g. 126.26644799999998), returned as-is with unit=SI. The JSON number text is parsed to the identical binary64 and packed without any rounding, rescaling or re-multiplication. Locations whose values are mostly off the 0.003048 m lattice (another representation, e.g. a datum-shifted lattice) are excluded, not corrected. The <= 3% off-lattice values kept are district gap interpolations stored in DCP-rev."
+source_resources = ["mvk_dcp_rev_elev_timeseries_json"]
+source_format = "CWMS Data API timeseries JSON (application/json;version=2), values = [date-time ms, value, quality-code]"
+source_field = "values[i][1] (value, m) of <Location>.Elev.Inst.1Hour.0.DCP-rev"
+filtered_input_path = "filtered/usace_cwms_mvk_hourly_water_surface_elevation_m_f64/location_decisions.tsv"
+filtering = "Per location: rows from 2017-08-01T00Z in time order (earlier rows are validated at download but not emitted: in 2016 the district stored many sites in another, off-lattice representation, e.g. Belzoni 8,736/8,736 values off the 0.01 ft lattice in 2016 vs <= 39 per year afterwards, and nine sites carry a 5.479368675060338e+307 fill value; in January-July 2017 Sardis and Grenada Lake-Tailwater carry the datum twice (+204.00 ft / +160.01 ft, 4,914 rows each, until 2017-07-25T15Z), 11 sites carry about 18 h of stage without datum on 2017-03-16T18Z..03-17T12Z, and the 2017-01-01T00Z row at 23 accepted sites is double-converted ft*0.3048^2); reject if fewer than 36,900 kept values (50% of 73,800 hourly slots), any kept value outside -50..1000 m, fewer than 97% of kept values on the 0.003048 m lattice (|x/0.003048 - round(x/0.003048)| < 1e-4), fewer than 50 distinct values, or one value holding more than 50% of the kept values. location_decisions.tsv records every decision. Realized 2026-12-23: 117 accepted, 17 off_lattice, 6 out_of_range (spikes down to -3032 m). Accepted sites keep as-stored gauge glitches inside the range (e.g. 0.00 m readings at Ha Ha Bayou Pump-Riverside and Ross Barnett-Tailwater, a 56 h run at 425.7 m at Warren, 277-428 m spikes at Leland and Macon Lake, a 604 h 30.48 m placeholder tail at Asc Tippo Str-LS, multi-week flat stretches at some regulated tailwaters); they are listed in README.md and not removed."
+missing_value_policy = "Rows with a null value, a non-finite value, or a quality code whose validity bits mark MISSING (0x4) or REJECTED (0x10) are dropped; all other values (unscreened, okay, questionable, replaced) are kept as stored. Gaps are not filled or interpolated. verify.sh re-applies the same policy with an independent parser."
+conversion = "json number -> Python float (identical binary64) -> struct '<d', ascending UTC time order; one file per accepted location named <location with non [A-Za-z0-9_-] runs replaced by _>.bin."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous float64 time-series array"
+sample_geometry = "gauge_location_decade_hourly_elevation"
+sample_rank = 1
+sample_axes = ["hourly_observation"]
+natural_record_kind = "cwms_gauge_location_hourly_elevation_record_2017aug_2025"
+measurement_type = "streamflow_stage"
+instrument_line = "usace_mvk_goes_dcp_water_level_gauges"
+archive_collection = "usace_cwms_data_api"
+sample_count = 117
+total_size_bytes = 67922336
+output_path = "samples/usace_cwms_mvk_hourly_water_surface_elevation_m_f64/water_surface_elevation_m_f64/"

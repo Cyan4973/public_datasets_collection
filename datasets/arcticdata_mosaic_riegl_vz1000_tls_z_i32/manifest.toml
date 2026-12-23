@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "arcticdata_mosaic_riegl_vz1000_tls_z_i32"
+name = "MOSAiC Terrestrial Laser Scanning of Drifting Arctic Ice Floes (Riegl VZ-1000, RiSCAN SINGLESCANS LAS 1.4): Native Int32 LAS Z Record Codes (0.25 mm), Highest-ScanPos Scan per Project"
+description = "Native signed int32 LAS Z record codes (record bytes 8-11 of the 34-byte LAS 1.4 PDRF-1 + RIEGL extra-bytes record; Z_m = code * 0.00025 + per-scan header Z offset, neither applied) of the first 1,000,000 delivered point records of 42 Riegl VZ-1000 terrestrial single scans of snow-covered sea ice, one scan per multi-scan RiSCAN project (the highest ScanPos, disjoint from the accepted reflectance recipe's lowest-ScanPos files), from the CC0 MOSAiC TLS archive (NSF Arctic Data Center doi:10.18739/A20863712; Snow1, ROV and met scan areas, 2019-10-18..2020-05-09)."
+homepage = "https://arcticdata.io/catalog/view/doi:10.18739/A20863712"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal (public domain dedication)"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "Clemens-Sewall, D., Polashenski, C., et al. (2022). High-Resolution Repeat Topography of Drifting Ice Floes in the Arctic Ocean from Terrestrial Laser Scanning Collected on the Multidisciplinary drifting Observatory for the Study of Arctic Climate Expedition. NSF Arctic Data Center. doi:10.18739/A20863712."
+notes = "EML intellectualRights (metacat object doi:10.18739/A20863712, packageId urn:uuid:830b7655-5ade-45cf-8816-a00798802802): 'This work is dedicated to the public domain under the Creative Commons Universal 1.0 Public Domain Dedication. To view a copy of this dedication, visit https://creativecommons.org/publicdomain/zero/1.0/.' download.sh re-fetches the EML and refuses to proceed if the dedication text disappears."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NSF Arctic Data Center data directory (anonymous Apache HTTPS, byte ranges honoured). No mirrors."
+usage_notes = "Laser returns from snow, sea ice, ridges, reflector posts and expedition infrastructure on a drifting floe. Elevation codes only; no imagery or identity."
+
+[[origins]]
+id = "arcticdata"
+name = "NSF Arctic Data Center, MOSAiC TLS archive"
+url = "https://arcticdata.io/data/10.18739/A20863712/mosaic_lidar_archive/"
+type = "data_portal"
+notes = "Apache directory listings (2026-12-23): Snow1/ (20 RiSCAN projects), ROV/ (24), RS/ (3), met/ (1); each <project>.RiSCAN/lasfiles/ holds 'ScanPosNNN - SINGLESCANS - YYMMDD_HHMMSS.las' files (306 in total). 4 projects hold a single scan (ROV/mosaic_rov_110320, RS/* x3) and are skipped; two projects (mosaic_01_060220, mosaic_01b_061219) appear byte-identically under both ROV/ and Snow1/ and only the Snow1 copy is kept."
+
+[[resources]]
+id = "eml_metadata"
+origin = "arcticdata"
+url = "https://arcticdata.io/metacat/d1/mn/v2/object/doi:10.18739%2FA20863712"
+type = "file"
+version = "EML packageId urn:uuid:830b7655-5ade-45cf-8816-a00798802802 (pubDate 2022)"
+access = "Direct public download."
+size_bytes = 327964
+sha256 = "58a06d6ed49ff2bfd6b193821355fd5e423b7e93f12a3e951f74023765a58cfc"
+local_path = "downloads/arcticdata_mosaic_riegl_vz1000_tls_z_i32/meta/eml.xml"
+notes = "License and method evidence (Riegl VZ1000, 1550 nm, RiSCAN PRO export of each SingleScan to LAS 1.4). The text is checked, not the digest (metacat may re-serialize); size/sha256 are those recorded by the sibling recipe on 2026-12-16."
+
+[[resources]]
+id = "las_prefixes"
+origin = "arcticdata"
+url = "https://arcticdata.io/data/10.18739/A20863712/mosaic_lidar_archive/"
+type = "file"
+version = "42 single-scan LAS files pinned in sources.tsv (URL, total size, ETag, Last-Modified, header point count, creation date, Z scale/offset/bounds, sha256 of header+VLR bytes 0-1059)"
+access = "HTTP range GET bytes 0..34,001,059 of each pinned file (206 Partial Content)."
+size_bytes = 1428044520
+sha256 = ""
+local_path = "downloads/arcticdata_mosaic_riegl_vz1000_tls_z_i32/las/"
+notes = "Each local file is the LAS header, VLRs and the first 1,000,000 point records (34,001,060 bytes) of one scan whose full size is 346-776 MB (10.2-22.8 M points). The per-prefix sha256 column of sources.tsv was filled from the first driver download (2026-12-23) and is enforced by download.sh, build.sh and verify.sh; the manifest sha256 is empty because the resource is 42 files."
+
+[local_paths]
+downloads = "downloads/arcticdata_mosaic_riegl_vz1000_tls_z_i32/"
+filtered = "filtered/arcticdata_mosaic_riegl_vz1000_tls_z_i32/"
+index = "index/arcticdata_mosaic_riegl_vz1000_tls_z_i32/"
+samples = "samples/arcticdata_mosaic_riegl_vz1000_tls_z_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/arcticdata_mosaic_riegl_vz1000_tls_z_i32/samples.jsonl"
+summary = "Range-fetch the header plus the first 1,000,000 point records of 42 pinned Riegl VZ-1000 single-scan LAS 1.4 files, validate the layout (PDRF 1, 34-byte records, scale 0.00025), keep bytes 8-11 (signed int32 Z record code) of every record unchanged, and emit one little-endian int32 sample per scan in delivered record order."
+deterministic_notes = "Selection (discover.sh + scripts/mosaic_tls_z.py plan/check-header/make-sources; never looks at Z values): every RiSCAN project directory under Snow1/, ROV/, RS/, met/ with at least 2 SINGLESCANS LAS files (44 of 48); per project the LAS with the HIGHEST ScanPos number, falling back to the next-highest (never to the lowest) if the header fails validation (LAS 1.4, PDRF 1, record length 34, offset 1060, X/Y/Z scale 0.00025, >= 1,000,000 points, rdbconvert 1.4.1 / EXTRACTION, RIEGL extra bytes); the 'selection' column of sources.tsv records 'highest' or the fallback reason (2026-12-23: no fallback was needed, all 42 are 'highest'). Byte-identical copies (same filename timestamp, point count, size and header digest; site order Snow1, ROV, RS, met) are dropped, removing the ROV/ copies of mosaic_01_060220 and mosaic_01b_061219: 42 unique scans with distinct acquisition timestamps (2019-10-18..2020-05-09). No selected file is a source of arcticdata_mosaic_riegl_vz1000_tls_reflectance_i16 (asserted by discover.sh, download.sh and verify.sh). Prefix: the first 1,000,000 records of every scan (minimum point count 10,173,158). Record order is the delivered RiSCAN/RDB export order (spatial-index order, see README); the build does not reorder. Expected realization: 42 samples x 1,000,000 values = 42,000,000 values, 168,000,000 bytes."
+
+[[series]]
+id = "mosaic_tls_z_i32"
+description = "Native LAS int32 Z record codes (0.25 mm per code, relative to the scan's header Z offset) of the first 1,000,000 delivered point records of one MOSAiC Riegl VZ-1000 terrestrial single scan of snow-covered sea ice."
+semantic_meaning = "Elevation of each laser return in the coordinate frame RiSCAN exported the single scan in, as the LAS integer record code: Z_m = code * 0.00025 + Z offset, where the per-scan Z offset (header byte 171; recorded in sources.tsv and the index as provenance only) is RiSCAN's midpoint of the scan's Z extent. Returns come from the snow surface, sea-ice ridges, leads, reflector posts and expedition structures around one tripod position on a drifting MOSAiC floe; codes span tens of thousands to a few hundred thousand (beyond the int16 range)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The four bytes of the LAS Z field are copied unchanged (LAS is little-endian). No offset or scale is applied and nothing is sorted or reordered. X and Y are the symmetric horizontal siblings and are not emitted; LAS Intensity, return/flag bytes, classification, GPS time and the RIEGL extra bytes are not emitted (Reflectance from different files is the accepted 16-bit sibling recipe)."
+source_resources = ["las_prefixes"]
+source_format = "LAS 1.4 point data record format 1 (28-byte core) + 6 bytes of RIEGL extra bytes (Amplitude, Reflectance, Deviation), 34-byte records, uncompressed, exported by RiSCAN PRO rdbconvert 1.4.1"
+source_field = "Z (LAS point record int32 at record bytes 8-11, header Z scale 0.00025 m)"
+filtered_input_path = "filtered/arcticdata_mosaic_riegl_vz1000_tls_z_i32/build_stats.json"
+filtering = "42 scans chosen by the selection rule; within each scan the first 1,000,000 delivered records, all kept regardless of classification, return number or range."
+missing_value_policy = "LAS Z has no no-data value; every record is kept and its code is preserved verbatim. No value is dropped, reordered, clipped or imputed. build.sh and verify.sh both require every code to lie inside the header's Z bounds, and treat a constant sample, a sample with fewer than 1,000 distinct values, or one value above 20% of a sample as fatal; verify.sh also requires more than half the samples to leave the int16 range."
+conversion = "For each scan: local prefix bytes [1060, 1060 + 1,000,000*34) -> take bytes 8..11 of every 34-byte record -> little-endian int32; one file <YYMMDD_HHMMSS>_<site>_<project>_ScanPos<NNN>.z_i32.bin per scan, value i = delivered record i."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw int32 1-D array"
+sample_geometry = "per_point_attribute_in_delivered_record_order"
+sample_rank = 1
+sample_axes = ["point"]
+natural_record_kind = "riegl_tls_single_scan_bounded_record_prefix"
+sample_count = 42
+total_size_bytes = 168000000
+output_path = "samples/arcticdata_mosaic_riegl_vz1000_tls_z_i32/mosaic_tls_z_i32/"

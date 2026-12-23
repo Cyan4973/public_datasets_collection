@@ -1,0 +1,87 @@
+manifest_version = 1
+dataset_id = "cfpb_hmda_lar_2018_2019_loan_amount_usd_u32"
+name = "HMDA 2018 + 2019 Snapshot Public LAR Per-Record Loan Amount, US Dollars on the $10,000-Midpoint Lattice, UInt32"
+description = "Per-record mortgage loan/application amount (HMDA loan_amount) from the FFIEC/CFPB HMDA 2018 and 2019 snapshot national loan-level public LAR, in whole US dollars as published (midpoint of the $10,000 disclosure interval, so every value is 10000*k + 5000), stored as uint32, one sample per (activity year, state) for the 50 states, DC and PR, in published row order."
+homepage = "https://ffiec.cfpb.gov/data-publication/snapshot-national-loan-level-dataset/2019"
+
+[license]
+name = "Public domain (U.S. federal government statutory data release, CFPB/FFIEC)"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.consumerfinance.gov/privacy/website-privacy-policy/"
+citation = "Consumer Financial Protection Bureau / Federal Financial Institutions Examination Council, HMDA 2018 and 2019 Snapshot National Loan-Level Datasets, https://ffiec.cfpb.gov/data-publication/snapshot-national-loan-level-dataset/2019"
+notes = "CFPB legal notice: 'Information created by the CFPB is in the public domain and you may reproduce, publish, or otherwise use it without the Bureau's permission. Please consider appropriate citation to the Bureau as the source.' The public LAR is compiled and released by CFPB on behalf of the FFIEC under the Home Mortgage Disclosure Act (12 U.S.C. 2801 et seq.) and Regulation C (12 CFR 1003.5(c)), which require public disclosure. The extracted values are factual loan amounts. There is no per-file license document, so the grant rests on the CFPB site notice and the statutory public-release status (same basis as the accepted cfpb_hmda2023_lar_closing_costs_f64 and cfpb_hmda_lar_2022_2024_note_interest_rate_milli_u16)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official FFIEC/CFPB static-data host. The files are the privacy-modified public LAR (Regulation C public-disclosure modifications already applied by CFPB, including the $10,000-midpoint rounding of loan_amount): no names, addresses, application dates or loan identifiers. Only loan_amount, state_code (partitioning), activity_year (consistency check) and action_taken (counted in stats only) are read. No LEI, census tract, demographic or other quasi-identifier field is emitted."
+usage_notes = "Cite CFPB/FFIEC HMDA as the source. Only the numeric loan amount is emitted."
+
+[[origins]]
+id = "ffiec_hmda_snapshot"
+name = "FFIEC HMDA Platform: Snapshot National Loan-Level Dataset"
+url = "https://ffiec.cfpb.gov/data-publication/snapshot-national-loan-level-dataset/2019"
+type = "data_portal"
+notes = "Official HMDA data-publication pages (one per year: .../2018 and .../2019). The static file host is files.ffiec.cfpb.gov."
+
+[[resources]]
+id = "hmda2018_public_lar_zip"
+origin = "ffiec_hmda_snapshot"
+url = "https://files.ffiec.cfpb.gov/static-data/snapshot/2018/2018_public_lar_csv.zip"
+type = "archive"
+version = "2018 snapshot (object Last-Modified 2025-11-21T18:27:40Z, ETag 6898e0305e90b44a289bb4280b27052f-32)"
+access = "Direct anonymous HTTPS download. download.sh checks the exact zip size and runs hmda_loan_amount.py validate: exactly one member with the pinned name, uncompressed size and CRC-32 (verified by streaming the full member), and the SHA-256 of the pinned 2018 99-column CSV header."
+size_bytes = 823719647
+local_path = "downloads/cfpb_hmda_lar_2018_2019_loan_amount_usd_u32/2018_public_lar_csv.zip"
+notes = "Single Deflate member 2018_public_lar_csv.csv, 5,856,369,323 bytes uncompressed (zip64 extra field, data descriptor flag 0x8), CRC-32 2944868335, pinned from the central directory on 2026-12-23. The 2018 header (sha256 a2d1719d...7a5a) differs from 2019+ only in naming column 23 loan_to_value_ratio instead of combined_loan_to_value_ratio. Zip SHA-256 pinned from the first full download (2026-12-23) in download.sh."
+
+[[resources]]
+id = "hmda2019_public_lar_zip"
+origin = "ffiec_hmda_snapshot"
+url = "https://files.ffiec.cfpb.gov/static-data/snapshot/2019/2019_public_lar_csv.zip"
+type = "archive"
+version = "2019 snapshot (object Last-Modified 2025-11-21T18:27:41Z, ETag 9b91b5e80dbd589dd5805e8f18c51e63-38)"
+access = "Direct anonymous HTTPS download. download.sh checks the exact zip size and runs hmda_loan_amount.py validate (single member, pinned name, size, CRC-32 over the full stream, header SHA-256)."
+size_bytes = 980129414
+local_path = "downloads/cfpb_hmda_lar_2018_2019_loan_amount_usd_u32/2019_public_lar_csv.zip"
+notes = "Single Deflate member 2019_public_lar_csv.csv, 6,816,270,981 bytes uncompressed (zip64 extra field, no data descriptor), CRC-32 1813827924, pinned from the central directory on 2026-12-23. Header sha256 dbef6042...6063, identical to 2022-2024. Zip SHA-256 pinned from the first full download (2026-12-23) in download.sh."
+
+[local_paths]
+downloads = "downloads/cfpb_hmda_lar_2018_2019_loan_amount_usd_u32/"
+filtered = "filtered/cfpb_hmda_lar_2018_2019_loan_amount_usd_u32/"
+index = "index/cfpb_hmda_lar_2018_2019_loan_amount_usd_u32/"
+samples = "samples/cfpb_hmda_lar_2018_2019_loan_amount_usd_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/cfpb_hmda_lar_2018_2019_loan_amount_usd_u32/samples.jsonl"
+summary = "Stream each pinned national public LAR CSV out of its zip once (never extracted to disk). Take the loan_amount, state_code, activity_year and action_taken column indexes from each file's header by name. Parse every loan_amount as an exact integer number of US dollars, require it to sit on the published $10,000-midpoint lattice and fit uint32, then write one little-endian uint32 sample per (year, state) for the 50 states, DC and PR: 104 samples, values in published row order."
+deterministic_notes = "Pinned zip sizes and SHA-256s, member CRC-32s, uncompressed sizes and per-year header hashes. Missing-value policy (identical in build and verify): loan_amount tokens '', 'NA' and 'Exempt' are missing, skipped and tallied (none realized). Exactly four pinned corrupt source rows (2018 row 3925528 = 2147483647; 2019 rows 3252066, 5854170, 6513806 = negative int32-overflow-like values; all withdrawn/incomplete applications) are excluded by (year, data-row number, exact token), with abort if a pinned row does not carry its token. Every other token must match ^[0-9]+$ and satisfy value % 10000 == 5000 and 0 < value < 2^32; any violation aborts the build (and verify), with no clamping, rounding or silent dropping. Rows with state_code NA or blank are excluded and counted; rows with other two-letter codes (realized GU/VI/AS/MH) are excluded and counted per code. The build fails if any of the 104 (year, state) samples has fewer than 1,000 values. Within a sample, rows keep the national file's order. Samples are named <year>_<STATE>.u32le.bin. verify.sh re-inflates each member with its own local-header parse and raw zlib (checking the CRC-32 and size independently), splits lines itself (csv only for quoted lines), re-checks the lattice with divmod and the width with int.bit_length, packs with struct, cross-checks every count against filtered/.../ingest_stats.json and compares every sample byte for byte."
+
+[[series]]
+id = "hmda_loan_amount_usd_u32"
+description = "HMDA loan_amount: principal amount of each reported covered loan or application, in US dollars, as disclosed in the public LAR (midpoint of its $10,000 interval)."
+semantic_meaning = "The amount of the covered loan, or the amount applied for (Regulation C 12 CFR 1003.4(a)(7)), for loans and applications in one state in one activity year, as modified for public disclosure (12 CFR 1003.5 / CFPB disclosure policy: reported to the midpoint of the $10,000 interval in which it falls). Units: whole US dollars. Every value equals 10000*k + 5000 for an integer k >= 0."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source publishes loan_amount as a decimal integer number of dollars (e.g. 205000). The stored uint32 is exactly that integer; no offset, rescaling, clipping or re-quantization is applied. The $10,000-midpoint lattice is the source's own disclosure rounding and is preserved and asserted. Values span $5,000 to tens of millions of dollars (realized max $1,450,005,000), so the upper bytes of the uint32 are used."
+source_resources = ["hmda2018_public_lar_zip", "hmda2019_public_lar_zip"]
+source_format = "HMDA public LAR CSV (99 columns) inside a zip64 archive"
+source_field = "loan_amount"
+filtered_input_path = "filtered/cfpb_hmda_lar_2018_2019_loan_amount_usd_u32/ingest_stats.json"
+filtering = "All LAR rows of the 2018 and 2019 files with a state_code among the 50 states, DC and PR, whatever the action_taken value (originated, approved not accepted, denied, withdrawn, incomplete, purchased, preapproval denied/approved): loan_amount has the same Reg C definition and the same disclosure lattice for every action type. Per-action counts are logged in ingest_stats.json."
+missing_value_policy = "'', 'NA', 'Exempt' skipped and tallied (zero realized). Four pinned corrupt rows (INT32_MAX in 2018, three negative amounts in 2019) excluded by (year, row number, exact token). Any other non-integer, off-lattice, zero or >= 2^32 token aborts the build and verify. Rows with state_code NA/blank or a territory code are excluded and counted. No imputation."
+conversion = "token -> int(token) (decimal integer US dollars, asserted value % 10000 == 5000 and 0 < value < 2^32), array('I') little-endian, in published row order within each (year, state), one file per (year, state)."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "per_year_state_loan_record_column"
+sample_rank = 1
+sample_axes = ["loan_record"]
+natural_record_kind = "hmda_lar_year_state_loan_amount_column"
+sample_count = 104
+total_size_bytes = 129106972
+output_path = "samples/cfpb_hmda_lar_2018_2019_loan_amount_usd_u32/hmda_loan_amount_usd_u32/"

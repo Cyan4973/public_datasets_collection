@@ -1,0 +1,96 @@
+manifest_version = 1
+dataset_id = "eodc_cgls_ssm1km_s1_surface_soil_moisture_halfpct_u8"
+name = "Copernicus Global Land Service Surface Soil Moisture 1 km Europe (CGLS SSM1km V1.1.1, Sentinel-1 C-SAR, TU Wien change detection), native uint8 0.5 % codes with native mask codes, one whole Equi7 EU T6 tile-day (600x600) per sample"
+description = "Native uint8 per-cell relative surface soil moisture codes (0..200 = 0..100 % saturation of the top few cm, 0.5 % steps; 241/242 exceeding min/max, 251 water, 252 low sensitivity, 253 extreme slope masks, 255 no data, all kept as stored) from the CGLS SSM1km V1.1.1 daily product retrieved from Sentinel-1 C-band SAR backscatter, as mirrored by EODC on its public object store. One sample = the full 600x600 raster of one Equi7Grid EU 1 km T6 tile for one day. 524 tile-days over 30 land tiles were selected deterministically from the container listing (20 evenly spaced target dates per tile across 2019-04..2022-04, objects >= 160,000 bytes); tile-days with fewer than 25 % retrieved SSM cells, a single code >= 80 %, or fewer than 50 distinct codes are skipped by build and verify; 449 tile-days over 27 tiles are kept (161,640,000 bytes)."
+homepage = "https://land.copernicus.eu/en/products/soil-moisture"
+
+[license]
+name = "Copernicus Land Monitoring Service data policy (free, full and open access; EU Delegated Regulation (EU) No 1159/2013)"
+spdx = "LicenseRef-Copernicus-Land-Data-Policy"
+url = "https://land.copernicus.eu/en/data-policy"
+citation = "Copernicus Service information 2019. Product: Copernicus Global Land Service Surface Soil Moisture 1 km Version 1 (SSM1km V1.1.1, CEURO, Sentinel-1 C-SAR), TU Wien; Bauer-Marschallinger et al. (2018), Toward Global Soil Moisture Monitoring With Sentinel-1: Harnessing Assets and Overcoming Obstacles, IEEE TGRS 57(1), doi:10.1109/TGRS.2018.2858004. Distributed via the EODC object store (CGLS_SSM_1KM collection)."
+notes = "PUM CGLOPS1_PUM_SSM1km-V1 Issue I1.30 (2019-04-19; https://land.copernicus.eu/en/technical-library/product-user-manual-surface-soil-moisture-version-1/@@download/file, sha256 fdcc661e2e81e8e0c4a565fa169a6eeabcc352d9224f3c720c89ae23edde0bc4), section 4.5 Data Policies: 'EU law grants free and open access to Copernicus Sentinel Data and Service Information, which includes Global Land Service products, for the purpose of the following use in so far as it is lawful: a) reproduction; b) distribution; c) communication to the public; d) adaptation, modification and combination with other data and information; e) any combination of points (a) to (d).' Attribution: 'Copernicus Service information [Year]', or for adapted/modified products 'Contains modified Copernicus Service information [Year]'. The CLMS data policy page states the products are 'made available on a principle of full, open and free access' with source attribution. The EODC STAC collection's license field is 'other' (it hosts the CGLS product unchanged); the governing terms are the Copernicus policy above. This recipe only undoes TIFF LZW compression and tiling; codes are unchanged."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Copernicus Global Land product files (c_gls_SSM1km_*_V1.1.1) hosted by EODC (Earth Observation Data Centre, Vienna; partner of TU Wien who produce the product) on its anonymous public Ceph/Swift object store; listed in the public EODC STAC API collection CGLS_SSM_1KM ('public: No account is needed')."
+usage_notes = "Satellite-derived 1 km soil moisture grids over Europe; no personal data."
+
+[[origins]]
+id = "eodc_objectstore"
+name = "EODC public object store, container cgls_ssm_1km"
+url = "https://objectstore.eodc.eu:2222/swift/v1/AUTH_68e13833a1624f43ba2cac01376a18af/cgls_ssm_1km/"
+type = "bucket"
+notes = "Anonymous Swift container listing (?format=json, marker paging) gives name, MD5 hash, bytes and last_modified per object. Listing of 2026-12-23: 4,158 objects / 511,861,099 bytes; 3,826 V1.1.1 objects (52 Equi7 EU T6 tiles, 89 dates 2019-04-10..2022-04-04), 196 V1.0.1 (2018-12..2019-02) and 136 V1.1.2 (3 dates), all last_modified 2024-09-17. Only port 2222 is used; the other EODC host data.eodc.eu is not needed."
+
+[[origins]]
+id = "eodc_stac"
+name = "EODC STAC API collection CGLS_SSM_1KM"
+url = "https://stac.eodc.eu/api/v1/collections/CGLS_SSM_1KM"
+type = "api"
+notes = "Catalogue of the same objects (one item per tile-day, asset 'SSM' href = the object store URL; proj:shape [600, 600]; temporal extent 2018-12-16..2022-04-04). Used for product description only; selection uses the Swift listing because it carries MD5 and size."
+
+[[resources]]
+id = "ssm1km_v111_tile_days"
+origin = "eodc_objectstore"
+url = "https://objectstore.eodc.eu:2222/swift/v1/AUTH_68e13833a1624f43ba2cac01376a18af/cgls_ssm_1km/"
+type = "file"
+version = "CGLS SSM1km V1.1.1 (CEURO, S1CSAR, EU1K0M), objects last_modified 2024-09-17"
+access = "Anonymous HTTPS GET of the 524 exact objects listed in sources.tsv (object name, tile, date, size, Swift MD5, last_modified, URL)."
+size_bytes = 119677059
+sha256 = ""
+local_path = "downloads/eodc_cgls_ssm1km_s1_surface_soil_moisture_halfpct_u8/tiles/"
+notes = "Per-object size and MD5 pinned in sources.tsv and checked after transfer together with the full COG layout/decode check; per-file SHA-256 recorded in download_plan.tsv and re-checked by build and verify. sources.tsv is reproducible from the listing with discover.sh + scripts/select_items.py."
+
+[[resources]]
+id = "pum_ssm1km_v1"
+origin = "eodc_stac"
+url = "https://land.copernicus.eu/en/technical-library/product-user-manual-surface-soil-moisture-version-1/@@download/file"
+type = "other"
+version = "CGLOPS1_PUM_SSM1km-V1 Issue I1.30, 2019-04-19"
+access = "Documentation only (not downloaded by download.sh)."
+size_bytes = 2308567
+sha256 = "fdcc661e2e81e8e0c4a565fa169a6eeabcc352d9224f3c720c89ae23edde0bc4"
+local_path = ""
+notes = "Table 4: ssm unsigned byte, DN 0..200, scale 0.5, offset 0, unit %, no-data 255. Table 5: flags 241 ExceedingMin, 242 ExceedingMax, 251 WaterMask, 252 SensitivityMask, 253 SlopeMask. Section 4.5: data policy and attribution."
+
+[local_paths]
+downloads = "downloads/eodc_cgls_ssm1km_s1_surface_soil_moisture_halfpct_u8/"
+filtered = "filtered/eodc_cgls_ssm1km_s1_surface_soil_moisture_halfpct_u8/"
+index = "index/eodc_cgls_ssm1km_s1_surface_soil_moisture_halfpct_u8/"
+samples = "samples/eodc_cgls_ssm1km_s1_surface_soil_moisture_halfpct_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/eodc_cgls_ssm1km_s1_surface_soil_moisture_halfpct_u8/samples.jsonl"
+summary = "Download 524 pinned CGLS SSM1km V1.1.1 tile-day COGs (size + MD5 + layout checked), LZW-decode IFD 0 (3x3 tiles of 256x256, predictor 1) with a pure-stdlib decoder, crop edge-tile padding to 600x600, apply a fixed content rule, and emit one raw row-major uint8 raster per kept tile-day."
+deterministic_notes = "Selection (scripts/select_items.py, run by discover.sh on the 2026-12-23 Swift listing): V1.1.1 names only; object size >= 160,000 bytes (download-side proxy for coverage; 19,678 bytes = an all-nodata tile); tiles with >= 4 such objects (30 tiles); per tile 20 target dates evenly spaced over 2019-04-01..2022-04-30, nearest unused object per target within one spacing. Result pinned in sources.tsv (524 objects, 119,677,059 bytes). Build/verify content rule: keep a tile-day iff retrieved SSM cells (codes 0..200) >= 25 % of 360,000, the most frequent code < 80 %, and >= 50 distinct codes; skipped tile-days are listed with their reasons in filtered/<id>/ingest_stats.json. Any code outside 0..200, 241, 242, 251, 252, 253, 255 is fatal. Samples: samples/<id>/relative_ssm_halfpct_u8/<tile>_<YYYYMMDD>.bin, index rows in sources.tsv order (tile, date). The decoder self-test (libtiff width schedule 255/767/1791, round trips through a fast and a bit-serial LZW decoder, corrupt-stream rejection, synthetic 3x3-tile GDAL COG incl. predictor-2 / size / trailer / tie-point rejections) runs before download, build and verify. Verify re-decodes every object, re-applies the rule with an independent histogram, requires byte equality, cross-checks every 10th object with the bit-serial decoder, rejects duplicates/constant rasters, and checks the manifest totals."
+
+[[series]]
+id = "relative_ssm_halfpct_u8"
+description = "Per-cell relative surface soil moisture code (CGLS SSM1km V1.1.1) for one full Equi7Grid EU 1 km T6 tile (600 x 600 cells) on one day, with native mask and no-data codes in place."
+semantic_meaning = "uint8 DN: 0..200 = relative surface soil moisture (degree of saturation of the top ~5 cm) = DN x 0.5 %, retrieved by TU Wien change detection from Sentinel-1 IW VV backscatter at 1 km (latest overpass of the day); 241 ExceedingMin (backscatter below the dry reference), 242 ExceedingMax (above the wet reference), 251 WaterMask, 252 SensitivityMask (low sensitivity, e.g. dense forest/urban), 253 SlopeMask (extreme terrain slope); 255 = not retrieved / outside the day's Sentinel-1 swaths (no data). Rows run north to south and columns west to east in the Equi7Grid EU azimuthal-equidistant projection (1,000 m cells)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The producer stores SSM as uint8 DN with scale factor 0.5 and the flag/no-data codes in the same band (PUM tables 4 and 5). The recipe only undoes the lossless TIFF LZW compression and the 256x256 tiling (cropping edge-tile padding to 600x600). Codes are emitted unchanged; no scale, remap or mask extraction is applied. The palette ColorMap (Photometric 3) only colours the codes and is ignored."
+source_resources = ["ssm1km_v111_tile_days"]
+source_format = "Cloud-Optimized GeoTIFF (classic little-endian TIFF, GDAL COG layout; IFD0 600x600 uint8 1 band, LZW, predictor 1, palette photometric, 256x256 tiles, GDAL_NODATA 255; 4 overview IFDs not used)"
+source_field = "band 1 (SSM) of IFD 0 (full resolution) of <tile>/c_gls_SSM1km_<YYYYMMDD>0000_CEURO_S1CSAR_V1.1.1_EU1K0M_<tile>.tif"
+filtered_input_path = "filtered/eodc_cgls_ssm1km_s1_surface_soil_moisture_halfpct_u8/ingest_stats.json"
+filtering = "524 pinned tile-days (30 tiles, 2019-04-10..2022-04-04, see deterministic_notes) are decoded; a tile-day is kept iff >= 25 % of its cells carry a retrieved SSM value (0..200), its most frequent code covers < 80 % of cells, and it has >= 50 distinct codes. Realized: 449 of 524 kept (161,640,000 bytes, 27 tiles, 2019-04-10..2022-04-04); all 75 skips are ssm_fraction 0.208..0.2498 < 0.25. Over kept rasters 39.0 % of cells are retrieved SSM codes and 47.9 % are no data (255)."
+missing_value_policy = "No data (255) and the mask/flag codes 241, 242, 251, 252, 253 are documented native values and are preserved in place, not dropped or remapped. Whole tile-days dominated by no data or masks are skipped by the fixed content rule above (same rule in build and verify). Codes outside the documented set are fatal."
+conversion = "Parse the classic TIFF IFD 0 with struct; check the pinned layout (600x600, 8-bit uint, LZW, predictor 1, 256x256 tiles, NODATA 255, Equi7 EU georeference and the tile's tie point, GDAL block leaders/trailers); TIFF-LZW-decode each of the 3x3 tiles (MSB-first 9..12-bit codes, Clear 256, EOI 257, early change) to exactly 65,536 bytes; place the tiles row-major and crop to 600x600; write the raster row-major as raw uint8 (endianness irrelevant for 1-byte values)."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw uint8 raster, row-major 600 x 600"
+sample_geometry = "equi7_eu_t6_tile_day_raster"
+sample_rank = 2
+sample_axes = ["equi7_northing_row_north_to_south", "equi7_easting_col_west_to_east"]
+natural_record_kind = "cgls_ssm1km_equi7_t6_tile_day_cog"
+sample_count = 449
+total_size_bytes = 161640000
+output_path = "samples/eodc_cgls_ssm1km_s1_surface_soil_moisture_halfpct_u8/relative_ssm_halfpct_u8/"

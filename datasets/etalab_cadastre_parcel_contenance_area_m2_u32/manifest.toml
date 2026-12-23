@@ -1,0 +1,84 @@
+manifest_version = 1
+dataset_id = "etalab_cadastre_parcel_contenance_area_m2_u32"
+name = "Etalab Cadastre Parcel Contenance (registered parcel area, m2) UInt32"
+description = "Registered cadastral area (contenance, whole square metres) of every land parcel in 48 metropolitan French departement parcel layers of the Etalab cadastre 2026-09-01 vintage, one uint32 sample per departement in native parcelles.dbf record order."
+homepage = "https://cadastre.data.gouv.fr/datasets/cadastre-etalab"
+
+[license]
+name = "Licence Ouverte / Open Licence (Etalab)"
+spdx = "etalab-2.0"
+url = "https://www.etalab.gouv.fr/licence-ouverte-open-licence"
+citation = "Cadastre Etalab, data.gouv.fr (https://www.data.gouv.fr/datasets/cadastre), derived from the DGFiP Plan Cadastral Informatise; vintage 2026-09-01."
+notes = "data.gouv.fr API record for dataset 'cadastre' (id 59b0020ec751df07d5f13bcf, organization data.gouv.fr) declares license 'fr-lo' = 'Licence Ouverte / Open Licence' (https://www.etalab.gouv.fr/wp-content/uploads/2014/05/Licence_Ouverte.pdf); the upstream DGFiP Plan Cadastral Informatise is 'lov2' (Licence Ouverte 2.0). Both permit reuse, including commercial, with attribution (source and date). download.sh re-checks license == 'fr-lo' on every run. The spdx field uses etalab-2.0 as the closest SPDX identifier; the exact dataset grant is fr-lo (v1)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Etalab/data.gouv.fr cadastre export hosted at cadastre.data.gouv.fr (redirects to its OVH object storage). Only the contenance column is emitted; parcel identifiers, geometry and dates are not emitted. The parcel layer contains no owner information."
+usage_notes = "Public, openly licensed fiscal-cadastre parcel areas; appropriate for reproducible numeric dataset collection."
+
+[[origins]]
+id = "etalab_cadastre"
+name = "Cadastre Etalab (cadastre.data.gouv.fr)"
+url = "https://cadastre.data.gouv.fr/datasets/cadastre-etalab"
+type = "data_portal"
+notes = "Monthly-to-quarterly vintages kept since 2017-07-06 under https://cadastre.data.gouv.fr/data/etalab-cadastre/<vintage>/; this recipe pins 2026-09-01."
+
+[[origins]]
+id = "datagouv_api"
+name = "data.gouv.fr dataset API record 'cadastre'"
+url = "https://www.data.gouv.fr/api/1/datasets/cadastre/"
+type = "api"
+notes = "License and identity evidence, re-checked by download.sh."
+
+[[resources]]
+id = "departement_parcelles_dbf_ranges"
+origin = "etalab_cadastre"
+url = "https://cadastre.data.gouv.fr/data/etalab-cadastre/2026-09-01/shp/departements/{dep}/cadastre-{dep}-parcelles-shp.zip"
+type = "range_extracted_zip_member"
+version = "2026-09-01"
+access = "Anonymous HTTPS with byte ranges. For each of the 48 departements pinned in sources.tsv: suffix-range GET of the last 8 KB to confirm zip size and the central-directory entry of parcelles.dbf (CRC32, compressed and uncompressed size), then bytes 0..(30+13+csize-1) = local header + DEFLATE member. Full zips (130-380 MB each, 10.2 GB total) are never fetched."
+size_bytes = 546264845
+sha256 = ""
+local_path = "downloads/etalab_cadastre_parcel_contenance_area_m2_u32/cadastre-{dep}-parcelles-shp.zip.dbf-range"
+notes = "Pins per departement (sources.tsv): zip Content-Range total, member CRC32, compressed size, uncompressed size, range end. Member entries use general-purpose flag 0x0808 (data descriptor), so sizes come from the central directory. Inflated members total 2,626,511,904 bytes and are never written to disk."
+
+[local_paths]
+downloads = "downloads/etalab_cadastre_parcel_contenance_area_m2_u32/"
+filtered = "filtered/etalab_cadastre_parcel_contenance_area_m2_u32/"
+index = "index/etalab_cadastre_parcel_contenance_area_m2_u32/"
+samples = "samples/etalab_cadastre_parcel_contenance_area_m2_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/etalab_cadastre_parcel_contenance_area_m2_u32/samples.jsonl"
+summary = "Range-fetch the parcelles.dbf DEFLATE member of 48 pinned departement parcel zips, inflate in memory with CRC32 check, parse the dBASE III table, and emit each departement's non-deleted, non-blank contenance values as one little-endian uint32 sample in native record order."
+deterministic_notes = "Departement selection: sort the 96 metropolitan codes (01-95 without 20, plus 2A and 2B; DOM 971-976 excluded) as strings and take every 2nd starting at index 0 (01 03 ... 19 22 24 26 28 2A 30 ... 94); download.sh re-derives this from the live vintage listing and fails if it differs from sources.tsv. Zip size and member CRC32/sizes are pinned and checked before and after fetching. DBF layout is parsed from field descriptors (contenance must be N 12.0); native DBF record order is preserved unchanged (it interleaves communes and is not spatially sorted; build records and verify re-checks the per-departement commune change rate); one sample per departement, no tiling. Index min/max are computed from the stored uint32 values. verify.sh re-derives every value with an independent regex parser, byte-compares samples, checks kept + nulls + deleted = nrec, index fields, sha256, and rejects degenerate series."
+
+[[series]]
+id = "cadastre_parcel_contenance_m2_u32"
+description = "Registered cadastral area (contenance) of each parcel, whole square metres."
+semantic_meaning = "DGFiP fiscal-cadastre registered surface of one land parcel in integer m2 (French 'contenance cadastrale'); one value per parcel in the native published parcelles.dbf record order. That order interleaves the departement's communes: the fraction of consecutive records whose 'commune' field differs is 0.471 (dept 92) to 0.885 (dept 38) over the 48 departements (per-departement commune_change_rate in the index). Within one commune each (prefixe, section) forms a single contiguous run, but sections are not always in sorted order and numeros inside a section are unsorted (about half of consecutive pairs decrease, probed on depts 92, 90 and 52). Consecutive values are therefore generally not spatially adjacent parcels."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source column is a dBASE numeric N(12,0) integer of square metres; values reach 97,060,000 m2 (dept 07; 27 bits) and are stored without scaling as uint32; 1.13% of values exceed 65,535."
+source_resources = ["departement_parcelles_dbf_ranges"]
+source_format = "dBASE III table (parcelles.dbf) of the Etalab cadastre parcelles ESRI shapefile, DEFLATE member of a ZIP"
+source_field = "parcelles.dbf column 'contenance' (N 12.0, square metres)"
+filtered_input_path = "filtered/etalab_cadastre_parcel_contenance_area_m2_u32/ingest_stats.json"
+filtering = "All 48 selected metropolitan departement parcel layers of vintage 2026-09-01; every non-deleted record with a non-blank contenance is kept."
+missing_value_policy = "Records with deletion flag '*' are skipped and counted. Contenance text (up to the first NUL, spaces stripped) that is empty or only '.' is a null: dropped and counted, not imputed. Zero is a real value and kept. Anything other than digits with an optional trailing '.' (signs, decimals, junk after NUL padding) or a value above 2^32-1 is fatal. build and verify apply the same policy; kept + nulls + deleted must equal the DBF header record count."
+conversion = "Field text parsed as a base-10 integer (both left-aligned NUL-padded '33446.' and right-aligned space-padded '         9.' encodings occur) and written as little-endian uint32, one file per departement in native DBF record order."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "per_parcel_attribute_sequence"
+sample_rank = 1
+sample_axes = ["parcel_in_dbf_record_order"]
+natural_record_kind = "departement_cadastral_parcel_layer_attribute_table"
+sample_count = 48
+total_size_bytes = 184248448
+output_path = "samples/etalab_cadastre_parcel_contenance_area_m2_u32/cadastre_parcel_contenance_m2_u32/"

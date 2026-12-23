@@ -1,0 +1,25 @@
+# mpc_modis_mod09a1_sur_refl_qc_500m_band_quality_word_u32
+
+- Date: 2026-12-23
+- Status: rejected
+- Candidate dataset: Terra MODIS MOD09A1.061 8-day 500 m `sur_refl_qc_500m` band-quality QA word, native uint32. The planned natural record was one complete 2400×2400 tile-composite per sample, from 2021 only.
+- Source: Microsoft Planetary Computer STAC collection `modis-09A1-061`. The COGs are at `https://modiseuwest.blob.core.windows.net/modis-061-cogs/MOD09A1/<h>/<v>/<yyyyddd>/<item>_sur_refl_qc_500m.tif`, with an anonymous SAS token from `/api/sas/v1/token/modiseuwest/modis-061-cogs`. The license is NASA Earthdata CC0.
+- Why it looked promising: it is a native 32-bit packed QA word whose layout is not yet in the corpus. The layout is MODLAND QA in bits 0-1, seven 4-bit per-band quality nibbles in bits 2-29, atmospheric correction in bit 30 and adjacency correction in bit 31. The 8.6× Deflate ratio suggested diversity.
+- Failure class: degenerate content (near-constant flag word) that fails the required modal-share ceiling.
+- What happened:
+  - Header parsing works and matches the card: classic LE TIFF; IFD0 2400², BitsPerSample 32, SampleFormat 1, Compression 8, Predictor 1, 512² tiles; 3 overviews; nodata/_FillValue 4294967295; valid_range 0..4294966531; long_name Surface_reflectance_500m_quality_control_flags.
+  - The tile-assembly decoder works (one full h11v04 COG of 4,231,231 B was decoded).
+  - `scripts/probe.py` ran one STAC search per tile, filtered to Terra by id prefix and platform, and took the newest processing version per composite. It then read 5 exact interior primary tiles (indices 6/8/12/16/18, 1,310,720 uint32 words) per candidate. 117 candidates were probed in total: 29 agricultural and vegetated tiles plus 12 mountain, snow and desert tiles, × 2021 DOY 017/113/209/289, with PERCENTLAND ≥ 70.
+  - Every candidate's modal word is 0x40000000 (all bands ideal, atmospheric correction performed). Its share is 0.72–0.96: about 0.85 for DOY 113/209/289 and about 0.95 for DOY 017. Even 95%-cloudy composites sit at 0.86.
+  - Distinct words per 1.31 M sampled pixels range from 2–5 (Sahara h18v06, eastern Australia h29v11/h30v11, Congo h20v08) up to at most 276 (h19v04 Alps).
+  - 0 of 117 candidates meet the ≤0.70 ceiling the screener required. Only 2 fall below the gate's 0.80 single-value warning: h13v11/113 at 0.723 and h11v04/289 at 0.800.
+  - Full exact decode of h11v04 2021-209: 291 distinct words. The top words are 0x40000000 at 0.816, 0x401c0000 at 0.091 (band 5 noisy detector) and 0x40200000 at 0.046 (band 5 dead detector, interpolated), so the top 3 cover 0.95. Bit 31 is set only on fill pixels, and the upper 16 bits are almost always 0x4000.
+  - The non-ideal share is therefore mostly a fixed Terra band-5 detector-stripe pattern (about 15% of rows), not scene-driven quality variation.
+- Evidence:
+  - staging/mpc_modis_mod09a1_sur_refl_qc_500m_band_quality_word_u32/scripts/probe.py
+  - probe_candidates_2021.tsv (85 sampled of 117 rows; land < 70 not sampled)
+  - probe_candidates_2021_extra.tsv (32 extra mountain/snow/desert candidates)
+  - Each row records the item id, size, MD5, PERCENTLAND/PERCENTCLOUDY, sampled fill, modal word, modal share and distinct count.
+- Logs: probe stderr under /tmp/autocollect/mpc_modis_mod09a1_sur_refl_qc_500m_band_quality_word_u32/ (probe.err, p2.err). No download.sh was run.
+- Decision: reject. No candidate meets the modal-share ceiling. Relaxing it to ~0.90 would admit a family that is essentially one constant word plus a periodic detector-stripe mask. That is weak, low-entropy 32-bit material whose upper bytes are constant, and every sample would carry the gate's ≥80% single-value warning. The accepted 16-bit `sur_refl_state_500m` recipe from the same product already covers the scene-dependent MOD09A1 QA information.
+- Retry conditions: only if a MODIS surface-reflectance QC product turns out, on measured decoded data, to have a modal-word share ≤ 0.70 over ≥ 20 land tile-composites. The Collection 6.1 Terra MOD09A1 qc_500m asset does not, in any season or region probed. Aqua MYD09A1, with its band-6 dead detectors, or a future collection with different QC semantics could be re-probed with the same probe.py estimator before any recipe work.

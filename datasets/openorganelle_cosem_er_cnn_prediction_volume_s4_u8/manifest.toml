@@ -1,0 +1,111 @@
+manifest_version = 1
+dataset_id = "openorganelle_cosem_er_cnn_prediction_volume_s4_u8"
+name = "OpenOrganelle / Janelia COSEM Published CNN Endoplasmic-Reticulum Prediction Volumes, Multiscale Level s4 of N5 labels/er_pred (UInt8)"
+description = "Seven whole published COSEM organelle-segmentation network output volumes for the endoplasmic reticulum (ER) class, one sample per Janelia enhanced FIB-SEM cultured-cell dataset (HeLa x3, HeLa + brefeldin A, Jurkat T cell, macrophage, COS-7): the source-published multiscale level s4 (64 nm in-plane, 52-84 nm in z) of each dataset's N5 array labels/er_pred. Each uint8 voxel is the stored network prediction, the provider's 8-bit encoding of the network's tanh-squashed signed distance to the ER boundary (0 = farther outside the ER than the saturated distance range, rising smoothly across the boundary to plateaus of about 200-250 inside the reticular network after the pyramid averaging). Decoded from 1,916 listed gzip N5 blocks (458 grid blocks absent from the listing are N5 fill 0) into raw uint8 C-order (z, y, x) volumes."
+homepage = "https://openorganelle.janelia.org/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Cell Organelle Segmentation in Electron Microscopy (COSEM) on AWS, https://registry.opendata.aws/janelia-cosem (Janelia Research Campus). Heinrich L, Bennett D, Ackerman D, et al. Whole-cell organelle segmentation in volume electron microscopy. Nature 599, 141-146 (2021). Xu CS, Hayworth KJ, Lu Z, et al. Enhanced FIB-SEM systems for large-volume 3D imaging. eLife 2017;6:e25916."
+notes = "The AWS Open Data Registry entry for the bucket (source YAML awslabs/open-data-registry datasets/janelia-cosem.yaml) states 'License: CC-BY-4.0' and lists the resource 'Raw FIB-SEM datasets and derived data.' with ARN arn:aws:s3:::janelia-cosem-datasets, managed by Janelia Research Campus. The er_pred arrays are derived data in that bucket. download.sh fetches the YAML and fails if the license line, the ARN or the 'derived data' description disappears. Same license evidence as the accepted openorganelle_cosem_fibsem_raw_volume_s4_u16 and janelia_cellmap_fibsem_organelle_groundtruth_labels_u8. Keep the Janelia / COSEM attribution and cite the registry entry and papers."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Janelia public AWS Open Data bucket janelia-cosem-datasets (us-east-1), anonymous HTTPS; no mirrors. Network predictions on electron microscopy of laboratory cell lines (HeLa, Jurkat, COS-7) and cultured macrophages; no personal or identifying data."
+usage_notes = "Only the s4 level of labels/er_pred for the seven pinned cultured-cell volumes is fetched and emitted. Other prediction classes, other pyramid levels, raw EM, segmentations and the other volumes of the bucket are not downloaded."
+
+[[origins]]
+id = "janelia_cosem_s3"
+name = "Janelia COSEM / OpenOrganelle AWS Open Data bucket"
+url = "https://janelia-cosem-datasets.s3.amazonaws.com/"
+type = "bucket"
+notes = "Public S3 bucket, ListObjectsV2 (list-type=2, continuation tokens). Each volume <ds> has an N5 container <ds>/<ds>.n5 whose labels/<class>_pred groups hold the published COSEM network outputs as multiscale pyramids s0..sN (s0 4 nm in-plane; sN is 2^N downsampled)."
+
+[[origins]]
+id = "aws_open_data_registry"
+name = "AWS Open Data Registry entry janelia-cosem"
+url = "https://registry.opendata.aws/janelia-cosem/"
+type = "repository"
+notes = "License evidence; YAML source in github.com/awslabs/open-data-registry."
+
+[[resources]]
+id = "registry_yaml"
+origin = "aws_open_data_registry"
+url = "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/janelia-cosem.yaml"
+type = "file"
+version = "fetched at download time"
+access = "Anonymous HTTPS; must contain 'License: CC-BY-4.0', the bucket ARN and 'Raw FIB-SEM datasets and derived data'."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/openorganelle_cosem_er_cnn_prediction_volume_s4_u8/janelia-cosem.yaml"
+notes = "License evidence only; not used to build samples."
+
+[[resources]]
+id = "s4_metadata"
+origin = "janelia_cosem_s3"
+url = "https://janelia-cosem-datasets.s3.amazonaws.com/<ds>/<ds>.n5/labels/er_pred/s4/attributes.json and https://janelia-cosem-datasets.s3.amazonaws.com/?list-type=2&max-keys=1000&prefix=<ds>/<ds>.n5/labels/er_pred/s4/ (all continuation pages)"
+type = "file"
+version = "Listing snapshot 2026-12-23; per volume N5 dimensions, blockSize, grid block count, listed block count, block byte total and SHA-256 of the sorted listing pinned in scripts/volumes.tsv"
+access = "Anonymous HTTPS; refreshed on every download run and compared with the pins."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/openorganelle_cosem_er_cnn_prediction_volume_s4_u8/<ds>/{attributes.json,listing.<page>.xml}"
+notes = "attributes.json must say dataType uint8, compression gzip with useZlib false, 64 nm in-plane pixelResolution and the pinned dimensions/blockSize (read per volume: 96^3 blocks for hela-1/-2/-3, jurkat-1, macrophage-2; 64^3 for hela-bfa and cos7-11). The listing pages must chain by continuation token to a non-truncated last page and hold only in-grid single-part (MD5 ETag) blocks."
+
+[[resources]]
+id = "s4_blocks"
+origin = "janelia_cosem_s3"
+url = "https://janelia-cosem-datasets.s3.amazonaws.com/<ds>/<ds>.n5/labels/er_pred/s4/<ix>/<iy>/<iz>"
+type = "file"
+version = "Listing snapshot 2026-12-23 (scripts/volumes.tsv)"
+access = "Anonymous HTTPS GET of every listed block; size and ETag MD5 checked per block."
+size_bytes = 85021057
+sha256 = ""
+local_path = "downloads/openorganelle_cosem_er_cnn_prediction_volume_s4_u8/<ds>/s4/<ix>/<iy>/<iz>"
+notes = "1,916 listed N5 default-mode blocks of 2,374 grid blocks (jrc_hela-1 260/260, jrc_hela-2 80/80, jrc_hela-3 72/72, jrc_hela-bfa 379/416, jrc_jurkat-1 84/84, jrc_macrophage-2 112/112, jrc_cos7-11 929/1350). The 458 unlisted blocks are N5 fill 0 and are never requested. Edge blocks are stored at full blockSize with zero padding beyond the dataset bounds (seen on every probed edge block); the decoder also accepts spec-style truncated edge blocks."
+
+[local_paths]
+downloads = "downloads/openorganelle_cosem_er_cnn_prediction_volume_s4_u8/"
+filtered = "filtered/openorganelle_cosem_er_cnn_prediction_volume_s4_u8/"
+index = "index/openorganelle_cosem_er_cnn_prediction_volume_s4_u8/"
+samples = "samples/openorganelle_cosem_er_cnn_prediction_volume_s4_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/openorganelle_cosem_er_cnn_prediction_volume_s4_u8/samples.jsonl"
+summary = "Fetch the license YAML, the s4 attributes and paginated S3 listing of labels/er_pred for 7 pinned COSEM cultured-cell volumes, and all 1,916 listed gzip N5 blocks (85,021,057 bytes); decode each block (uint8, x fastest), place its in-bounds part into the volume, leave the 458 unlisted blocks at N5 fill 0, and write one raw uint8 C-order (z, y, x) volume per source volume (7 samples, 643,243,475 values and bytes)."
+deterministic_notes = "Volume selection (authoring time, 2026-12-23): of the 107 bucket prefixes, 11 publish labels/er_pred/s4. Kept: the 7 Janelia cultured-cell COSEM datasets jrc_hela-1, jrc_hela-2, jrc_hela-3, jrc_hela-bfa, jrc_jurkat-1, jrc_macrophage-2, jrc_cos7-11 (N5 gzip uint8, 64 nm in-plane at s4). Excluded: jrc_mus-liver (blosc/zstd N5 compression, mouse tissue, 1593x1591x1116 = 2.8 GB at s4, over the cap); jrc_choroid-plexus-2 (different histogram: in 8 random blocks only 31.6% zeros, 13.7% at value 3, 33.7% in 32-127, H0 5.27 bits vs 0.5-2.1 for the jrc cultured cells, and 36.5 MB of gzip blocks for 49 M voxels, so a different regime); aic_desmosome-3 (Allen Institute collaboration, attributes record a separate network run at iteration 625000 with a foreground mask, half the grid absent, and a second background floor at values 5-6 holding 36.6% of probed voxels); aic_desmosome-2 (its probed histogram is close to the jrc ones, but it belongs to the same separate Allen collaboration run (iteration 800000, different raw normalisation recorded in attributes.json), so it is left out to keep one network run and one acquisition programme). Pins: scripts/volumes.tsv holds per volume the N5 dimensions (x, y, z), blockSize, grid block count, listed block count, byte total and the SHA-256 of the sorted 'ix/iy/iz<TAB>size<TAB>md5' listing lines. download.sh pages the listing with continuation tokens (exercised at max-keys=400 during authoring: 3 pages, identical pin), refuses any drift, fetches only listed blocks (an HTTP error is fatal, never read as an absent block), checks size and MD5 per block, and validates every N5 header (mode 0, ndim 3, dims equal to either the in-bounds or the full block size) and gzip payload length (prod(dims) bytes). build.sh runs a synthetic self-test (truncated and zero-padded edge blocks on all three axes, an absent block as fill 0 with voxel accounting, rejection of nonzero padding, varlength mode, ndim 2, zlib instead of gzip, wrong dims, short payload, uint16-sized payload and short header), re-validates the download, then assembles each volume and fails if the present/absent block counts differ from the pins, padding beyond the bounds is nonzero, the volume is not exactly X * Y * Z bytes, it is constant, has nonzero share < 0.02, fewer than 100 distinct values, max < 128 or fewer than 1000 voxels > 127 (no ER plateau), or two samples are identical. Index min/max/median/mode/zero share are computed from the stored uint8 values. verify.sh re-decodes every block with a separate path (zlib wbits=31, own header parse and grid walk), compares every in-bounds row with the sample bytes, checks padding is zero and every unlisted block region is zero in the sample, recomputes statistics and the degeneracy rules, sha256, index fields, the sample directory contents and the manifest totals."
+
+[[series]]
+id = "cosem_er_pred_s4_u8"
+description = "Published COSEM CNN endoplasmic-reticulum prediction volumes of whole cultured cells, source-published multiscale level s4 of labels/er_pred, one whole volume per COSEM dataset."
+semantic_meaning = "Each value is the stored uint8 output of the Janelia COSEM organelle-segmentation network for the ER class at one voxel of a FIB-SEM cell volume. The network was trained to regress a tanh-squashed signed distance to the ER boundary (float range [-1, 1], recorded as float_range in the er_pred attributes of the same bucket's aic datasets; Heinrich et al. 2021), and the provider stores it as uint8 with 0 for the saturated far-outside value. Low values (0 to about 10) are the cytosol, nucleus and resin farther than the saturated distance range from any ER, values rise smoothly across the ER membrane, and the highest values (up to about 250 at s4) sit inside ER sheets and tubules. Level s4 is the provider's 16x downsampling of the s0 (4 nm in-plane) prediction to 64 nm in-plane (z 51.84-83.84 nm per volume from attributes.json), so thin ER plateaus are averaged down. 0 is also the N5 fill value of blocks the provider did not store (all outside the ER)."
+role = "primary"
+representation_class = "derived_operational_numeric"
+representation_notes = "The payload is a published, pinned machine-learning model output: the provider's own uint8 encoding of the COSEM network's ER distance prediction, stored as labels/er_pred in the public bucket and served by OpenOrganelle. It is a stable machine-facing artifact, not a local remap: values are the source uint8 voxels of the published s4 array as stored, with no rescale, clip, threshold or remap. s4 is a pyramid level computed and published by the provider and is used as-is as the bounded natural record per volume (s0 holds 4096x the s4 voxel count, about 0.12-1.1 TB per volume). No local downsampling, cropping or tiling. Blocks absent from the source listing are filled with the N5 default fill value 0, as any N5 reader does; their count per volume is pinned and recorded in the index."
+source_resources = ["s4_metadata", "s4_blocks"]
+source_format = "N5 dataset (uint8, gzip RFC1952 blocks, default block mode, 64^3 or 96^3 blocks, x fastest) in an N5 multiscale group"
+source_field = "labels/er_pred/s4 uint8 COSEM network ER prediction voxels"
+filtered_input_path = "filtered/openorganelle_cosem_er_cnn_prediction_volume_s4_u8/ingest_stats.json"
+filtering = "7 pinned volumes (N5 x, y, z): jrc_hela-1 (1172, 125, 948), jrc_hela-2 (750, 100, 398), jrc_hela-3 (775, 63, 750), jrc_hela-bfa (1015, 75, 806), jrc_jurkat-1 (625, 188, 535), jrc_macrophage-2 (625, 125, 693), jrc_cos7-11 (1093, 150, 1583). Every in-bounds voxel of each s4 array is kept; nothing is cropped, even where the volume is dominated by 0 (cell exterior and non-ER cytoplasm)."
+missing_value_policy = "There is no missing-value sentinel: 0 is the network's saturated 'far from ER' value and also the N5 fill of the 458 grid blocks the provider did not store (jrc_hela-bfa 37, jrc_cos7-11 421; pinned and recorded per volume in the index as absent_blocks and absent_block_voxel_share). Both are preserved as 0. The 0 share is high by nature (realized build 2026-12-23: hela-1 81.4%, hela-2 41.1%, hela-3 70.9%, hela-bfa 82.9%, jurkat-1 81.4%, macrophage-2 82.8%, cos7-11 91.5%; 83.3% overall) and is recorded, not capped; volumes must keep a nonzero share >= 0.02, >= 100 distinct values and >= 1000 voxels above 127. Voxels of full-size edge blocks beyond the dataset bounds are dropped and must be 0. Listing drift, size or MD5 mismatch, malformed headers or gzip streams, nonzero padding, constant, degenerate or duplicate volumes are fatal."
+conversion = "Per listed block: parse the big-endian header (u16 mode = 0, u16 ndim = 3, 3 x u32 dims), gunzip the RFC1952 payload to prod(dims) uint8 bytes with x fastest, and copy each in-bounds x row to (z0 + z, y0 + y, x0) of the zero-initialised volume. Write the volume as raw uint8, C order (z slowest, x fastest), to <ds>__er_pred_s4_z<Z>_y<Y>_x<X>.u8."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 3D volume"
+sample_geometry = "volume_3d"
+sample_rank = 3
+sample_axes = ["z", "y", "x"]
+natural_record_kind = "cosem_er_prediction_volume_published_s4_pyramid_level"
+sample_count = 7
+total_size_bytes = 643243475
+output_path = "samples/openorganelle_cosem_er_cnn_prediction_volume_s4_u8/cosem_er_pred_s4_u8/"
+measurement_type = "organelle_segmentation_network_prediction"
+instrument_line = "Janelia COSEM organelle segmentation CNN applied to enhanced FIB-SEM volumes (customized Zeiss SEM with Ga FIB column), N5 labels/<class>_pred"
+archive_collection = "janelia-cosem-datasets.s3.amazonaws.com (AWS Open Data janelia-cosem), N5 labels/*_pred"

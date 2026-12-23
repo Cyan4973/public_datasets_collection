@@ -1,0 +1,28 @@
+# polyhaven_texture_native8bit_normal_gl_x_u8
+
+- Date: 2026-12-23
+- Status: rejected
+- Candidate dataset: Poly Haven CC0 textures. The X (red) component of every natively 8-bit OpenGL tangent-space normal map (nor_gl PNG), one 1024x1024 uint8 plane per asset.
+- Source: https://api.polyhaven.com/assets?t=textures and https://api.polyhaven.com/files/<id> at nor_gl -> 1k -> png (dl.polyhaven.org/file/ph-assets/Textures/png/1k/<id>/<id>_nor_gl_1k.png). License: https://polyhaven.com/license (CC0, page re-checked 2026-12-23).
+- Why it looked promising:
+  - The 8-bit width has no local normal-map family.
+  - The selection is deterministic from the IHDR of the exact 1k PNG: 142 of 877 assets (120 RGB, 22 RGBA, all 1024x1024, mostly published 2018-2022). The other 735 are 16-bit and were excluded, not converted.
+  - It is one producer, one encoding and one component.
+- Failure class: redundant under Strict v2 (compression- and feature-equivalent to existing 8-bit families).
+- What happened:
+  - Wrote the full recipe:
+    - pinned 877-row inventory with url, size, md5 and IHDR for every asset;
+    - resumable curl download.sh with live-API pin check and md5/IHDR validation;
+    - pure-stdlib PNG decoder (filters 0-4, bpp 3/4), self-tested on 70 synthetic RGB/RGBA PNGs and byte-identical to ffmpeg on 11 real files;
+    - build/verify, with verify using an independent bytewise reference unfilter.
+  - Range-prefix decoding of all 142 maps found 5 sRGB-encoded outliers: broken_wall, defense_wall, defense_wall_02, gravel_ground_01, rocks_ground_09. They have median raw |n|² of 1.29-1.40, and more texels reach unit length after sRGB linearization. They became a documented exclusion rule, leaving 137 expected samples.
+  - Ran the Strict v2 gate early (`zlsim.py gate`) on 10 representative probe X planes. The verdict was WEAK at both 1k and 2k.
+- Evidence:
+  - 1k probe: clone of local csiro_parkes_uwl_search_mode_u8:parkes_uwl_search_bb_u8. fdist 0.1024, d_bf 0.0052, c_top3 0.0685, gap -0.88 vs -0.22, best_bf 1.314 vs 1.321. The aa and cr sibling series are also clones.
+  - 2k probe: clone of tr_ood:magellan_fmidr_sar_backscatter_u8. fdist 0.1029, d_bf 0.0041, c_top3 0.0386, gap -1.16 vs -0.18. Also a clone of local nasa_pds_magellan_fmidr_sar_u8 (fdist 0.1107, d_bf 0.002, c_top3 0.0407).
+  - Reports are saved at staging/polyhaven_texture_native8bit_normal_gl_x_u8/probe_evidence/strict_v2_{1k,2k}_probe10.json.
+  - The X plane is a high-entropy, noise-like 8-bit raster (best_bf about 1.3-1.4) that the existing radio-voltage and SAR families already cover.
+  - G is X's symmetric sibling (same statistics). B is near-saturated. Interleaved RGB would break the homogeneity rule. None of these is an honest way out.
+- Logs: /tmp/autocollect/polyhaven_texture_native8bit_normal_gl_x_u8/early_gate.out and early_gate_2k.out. The full download was never run. About 50 MB of probe planes remain under .data/samples/polyhaven_texture_native8bit_normal_gl_x_u8/ (normal_gl_x_u8 and probe_2k), plus an index under .data/index/polyhaven_texture_native8bit_normal_gl_x_u8/; both are safe to delete.
+- Decision: reject before download. Both available resolutions are Strict v2 clones of accepted or OOD 8-bit families, so the recipe would be auto-rejected as WEAK.
+- Retry conditions: revisit only if Strict v2 thresholds or the 8-bit reference pool change so that a re-gate of these probe planes, or of a full 137-map build, no longer matches Parkes UWL / Magellan SAR. Alternatively, pursue a normal-map source whose fields are materially smoother or more spatially correlated (e.g. authored or procedural 8-bit normal maps), gated first on a small probe.

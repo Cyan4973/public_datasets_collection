@@ -1,0 +1,26 @@
+# ethPandaOps Xatu libp2p_gossipsub_beacon_block (CC BY 4.0): Ethereum Mainnet Beacon-Block Gossip Arrival Delay after Slot Start (propagation_slot_start_diff, ms) for Blocks Received during their Own Slot (slot == wallclock_slot), Seen by the Fixed Four-Sentry cl-mimicry Fleet (2x sfo3, 2x syd1), One UTC Day per Sample (2024-04-26 to 2025-04-07), UInt16
+
+- Candidate id: `xatu_libp2p_gossipsub_beacon_block_inslot_arrival_ms_u16`
+- Width: uint16
+- Quantity: Gossipsub delivery delay of each new beacon block at each Xatu sentry: milliseconds between the slot's wall-clock start and the sentry receiving the block on the libp2p beacon_block topic. In-slot values run 8 to 11,989 ms (p1 about 600-780, p50 about 1,900-1,950, p99 about 3,500-3,800 ms). Rows arrive grouped by slot, so each block gives a quartet of near-equal values (one per sentry) and the next block jumps (MEV-Boost and timing-game structure).
+- Source: https://github.com/ethpandaops/xatu-data/blob/master/schema/libp2p_.md
+- Resources: https://data.ethpandaops.io/xatu/mainnet/databases/default/libp2p_gossipsub_beacon_block/YYYY/M/D.parquet, https://data.ethpandaops.io/xatu/mainnet/databases/default/libp2p_gossipsub_beacon_block/2024/10/15.parquet, https://github.com/ethpandaops/xatu-data/blob/master/README.md
+- License: CC-BY-4.0
+- License evidence: https://github.com/ethpandaops/xatu-data/blob/master/README.md
+- License quote: 'This work is licensed under CC BY 4.0' and, in the License section: 'Code: MIT / Data: CC BY (https://creativecommons.org/licenses/by/4.0/deed.en)'. This is the same bucket and license as the 9 accepted xatu_* recipes.
+- Natural record: One UTC-day parquet export (one row group) of table libp2p_gossipsub_beacon_block, restricted to rows whose slot equals wallclock_slot (the block was delivered during its own slot). This is a semantic field filter, not a value threshold. It drops re-gossiped or late blocks for past slots (0 to 30% of rows, whose diff reaches millions of ms). Keep parquet row order (slot-sorted).
+- Estimated samples: 345
+- Estimated primary values: 9,800,000
+- Estimated download bytes: 95,000,000
+- Estimated primary bytes: 19,600,000
+- Decode path: Same approach as accepted xatu_libp2p_handle_status_latency_us_u32: curl range-GETs the 8-byte trailer, the footer, and the slot, wallclock_slot, propagation_slot_start_diff (INT32, ZSTD) and meta_client_name column chunks of each day. The shared pure-stdlib reader datasets/xatu_mev_relay_builder_bid_value_wei_u64/scripts/xatu_pq.py (Python 3.14 compression.zstd) decodes them. Keep rows with slot == wallclock_slot, assert 0 <= v < 12000 and the 4-name ethpandaops fleet, and write little-endian uint16. I probed this decode on 2024-05-01, 2024-10-15 and 2025-03-20.
+- Novelty kind: new_quantity
+- Measurement type: p2p_block_propagation_delay
+- Instrument line: ethpandaops_xatu_cl_mimicry_sentry_gossipsub_beacon_block
+- Archive collection: data.ethpandaops.io/xatu/mainnet/libp2p
+- Novelty evidence: No manifest in datasets/ or staging/, and no entry in attempts/dataset_status.tsv or pipeline/candidates.tsv, mentions gossipsub or propagation_slot_start_diff. novelty.py --type p2p_block_propagation_delay returns 0 families. The archive data.ethpandaops.io/xatu/mainnet/libp2p holds one family (xatu_libp2p_handle_status_latency_us_u32, 32-bit, Status RPC round-trip latency). That is a different table, a different quantity (request/response latency vs block broadcast arrival time) and a different width. novelty.py --url crashed: a malformed recipe URL raises 'Invalid IPv6 URL' inside the tool, so I checked by grep instead.
+- Homogeneity: One fixed vantage set: the window matches the accepted handle_status recipe, and meta_client_name holds exactly 4 ethpandaops xatu-cl-mimicry instances (sfo3-001/002, syd1-001/002) on every probed day. On 2025-04-09 the fleet grows to 14 instances (101k rows/day), so the window ends 2025-04-07. 2024-04-23..25 are empty exports (6,269 B). One unit (ms), one process (gossip delivery of the canonical new-slot block), one table schema. Values in [0, 12000) by construction, so they fit u16 natively.
+- Risks: Strict v2: the value regime is a noisy ~11-bit integer around 2,000 ms. zlib on u16 gives only 1.23-1.26, so collision with some noisy u16 family is possible. The slot-grouped quartet motif (lag-1..3 near-duplicates, then a jump) is the main distinguishing structure. The fleet-pinned primary is modest (about 20 MB). The slot == wallclock_slot filter must be documented as semantic, not a value threshold. Daily objects may be re-exported (pin content-length and ETag per day, as the sibling recipe does).
+- Probe evidence: HEAD 200 on 2024/4/26..30 (0.88-1.09 MB) and 2025/4/7 (1.17 MB); 2024/4/23-25 are 6,269 B empty. Decoded footers and columns: 2024-05-01 has 28,873 rows (28,565 in-slot, max 10,848, zlib 1.234); 2024-10-15 has 40,220 rows (28,160 in-slot, 12,060 past-slot rows with diff up to 7.1M ms, in-slot max 7,443); 2025-03-20 has 28,716 rows (28,712 in-slot, max 11,989). Slot column is non-decreasing on all three days. Column chunk sizes: propagation about 115 KB, slot about 56 KB, wallclock_slot about 82 KB, meta_client_name about 10 KB per day.
+
+Proposed by the autocollect scout on 2026-12-23 (transcript `.data/pipeline/logs/scout_16bit/scout.20261223_020709_525699.jsonl`).

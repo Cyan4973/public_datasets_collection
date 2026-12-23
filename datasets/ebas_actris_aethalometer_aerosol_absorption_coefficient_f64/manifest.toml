@@ -1,0 +1,100 @@
+manifest_version = 1
+dataset_id = "ebas_actris_aethalometer_aerosol_absorption_coefficient_f64"
+name = "EBAS/ACTRIS Level-2 Magee AE31 Aethalometer Aerosol Light Absorption Coefficient at 880 nm (hourly arithmetic mean) Float64"
+description = "Native Float64 hourly arithmetic-mean aerosol light absorption coefficient sigma_ap (1/Mm) at the 880 nm channel of Magee AE31 aethalometers, from 16 non-overlapping CC BY 4.0 EBAS DOI data files (12 ACTRIS/EMEP/GAW stations, 2006-2020) on the 6-decimal data lattice, one sample per DOI data file, NaN hours dropped."
+homepage = "https://ebas.nilu.no/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Each DOI data file is cited as 10.48597/<DOI> (listed per sample in the index), e.g. 'Eleftheriadis, K., Vratolis, S., ACTRIS, GAW-WDCA, Aerosol_absorption_coefficient at Zeppelin mountain (Ny-Alesund), data hosted by EBAS at NILU, DOI: https://doi.org/10.48597/UC5J-T2BH' (each file's DAS carries its own 'citation' global attribute). Acknowledgement: data accessed from EBAS (https://ebas.nilu.no) hosted by NILU."
+notes = "Every pinned file carries the global attribute license \"https://creativecommons.org/licenses/by/4.0/\" and the variable attribute ebas_data_license \"https://creativecommons.org/licenses/by/4.0/\"; download.sh and verify.sh re-check both in each file's DAS. The DataCite records of the same DOIs (prefix 10.48597, publisher NILU EBAS) declare rightsIdentifier cc-by-4.0. Two AE31 files whose ebas_data_license attribute is empty (e.g. IT0020U SGCJ-KNGU) were excluded."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NILU THREDDS/OPeNDAP server (thredds.nilu.no, ebas_doi tree); server-side projection of one wavelength row of the native NetCDF Float64 variable; no mirrors."
+usage_notes = "Atmospheric aerosol measurements at research stations. Originator/submitter names and e-mails in the DAS metadata are not emitted."
+
+[[origins]]
+id = "nilu_thredds_ebas_doi"
+name = "NILU THREDDS EBAS_DOI catalog"
+url = "https://thredds.nilu.no/thredds/catalog/ebas_doi/catalog.html"
+type = "data_portal"
+notes = "DatasetScan tree ebas_doi/<c1c2>/<c3c4>/<c6c7>/<DOI-suffix>.nc holding one NetCDF file per EBAS DOI version. Discovery (discover.sh, 2026-12-23): DataCite prefix 10.48597 titles 'Measurement of Aerosol_absorption_coefficient' (10,461 records) -> latest versions with parts (2,002) -> DAS filter (Magee AE31/AE33, level 2, 1h, arithmetic mean, 1/Mm, CC BY 4.0: 154) -> exact 880.0 nm (142) -> 6-decimal lattice regime (AE31 42, AE33 23) -> dominant model AE31, per-station non-overlapping, >= 1,000 finite values: 16."
+
+[[origins]]
+id = "datacite_ebas_dois"
+name = "DataCite REST API, prefix 10.48597 (NILU EBAS)"
+url = "https://api.datacite.org/dois?prefix=10.48597"
+type = "api"
+notes = "Used only by discover.sh to enumerate DOI identifiers; not fetched by download.sh."
+
+[[resources]]
+id = "ebas_doi_ae31_metadata"
+origin = "nilu_thredds_ebas_doi"
+url = "https://thredds.nilu.no/thredds/dodsC/<url_path>.dds, .das and .dods?<wl_dim> for every row of files.tsv"
+type = "api_query_result"
+version = "16 DOI data files pinned in files.tsv (DOI, url path, station, time coverage, model, wavelength dimension name/length, 880 nm index, T, matrix, instrument name, revision date, probe stride/finite count/SHA-256), resolved 2026-12-23"
+access = "Anonymous OPeNDAP DDS/DAS text and DAP2 binary responses."
+size_bytes = 500000
+sha256 = ""
+local_path = "downloads/ebas_actris_aethalometer_aerosol_absorption_coefficient_f64/<DOI>/<DOI>.{dds,das,wavelength.dods}"
+notes = "Validated per file: amean variable Float64[<wl_dim>=W][time=T] as pinned; time length T; global license and variable ebas_data_license CC BY 4.0; ebas_instrument_type filter_absorption_photometer; manufacturer Magee; model AE31; ebas_component aerosol_absorption_coefficient; ebas_statistics arithmetic mean; ebas_data_level 2; units 1/Mm; _FillValue NaN; ebas_resolution_code 1h; station, matrix, instrument name, time coverage and ebas_file_name as pinned; wavelength coordinate strictly increasing within 300-1000 nm with exactly 880.0 at the pinned index. size_bytes is approximate (~30 KB per file)."
+
+[[resources]]
+id = "ebas_doi_ae31_amean_880nm_rows"
+origin = "nilu_thredds_ebas_doi"
+url = "https://thredds.nilu.no/thredds/dodsC/<url_path>.dods?v_aerosol_absorption_coefficient_amean.v_aerosol_absorption_coefficient_amean%5Bk880:1:k880%5D%5B0:1:T-1%5D for every row of files.tsv"
+type = "api_query_result"
+version = "files.tsv (16 files, 494,992 source hours); one DAP request per file (largest 104,711 values, ~0.84 MB)"
+access = "Anonymous OPeNDAP DAP2 binary responses, fetched serially; plus one .ascii rendering of the strided probe slice per file for the decode cross-check."
+size_bytes = 4000000
+sha256 = ""
+local_path = "downloads/ebas_actris_aethalometer_aerosol_absorption_coefficient_f64/<DOI>/<DOI>.amean880.dods"
+notes = "OPeNDAP output is generated on the fly (no ETag); integrity is enforced structurally (DDS declaration Float64 V[<wl_dim> = 1][time = T] and dataset path, equal XDR length words equal to T, exact byte length) and against drift by a pinned SHA-256 of a strided probe slice ([k880][0:stride:T-1], stride = max(1, T//400)) of the big-endian values, recomputed from the download. EBAS DOI versions are immutable identifiers; a server-side reprocessing would surface as a probe mismatch and fail loudly."
+
+[local_paths]
+downloads = "downloads/ebas_actris_aethalometer_aerosol_absorption_coefficient_f64/"
+filtered = "filtered/ebas_actris_aethalometer_aerosol_absorption_coefficient_f64/"
+index = "index/ebas_actris_aethalometer_aerosol_absorption_coefficient_f64/"
+samples = "samples/ebas_actris_aethalometer_aerosol_absorption_coefficient_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ebas_actris_aethalometer_aerosol_absorption_coefficient_f64/samples.jsonl"
+summary = "For each of 16 pinned EBAS DOI AE31 Level-2 hourly files, fetch the native Float64 amean row at the exact 880.0 nm wavelength via one OPeNDAP hyperslab, byte-swap XDR big-endian to little-endian bit-exactly, drop NaN hours (counted, time order kept), and write one sample per DOI file."
+deterministic_notes = "files.tsv pins DOI, url path, station, time coverage, model, wavelength dimension, 880 nm index, T, matrix, instrument name, revision date and probe-slice SHA-256 (re-derivable with discover.sh). Selection: DataCite latest-version Aerosol_absorption_coefficient DOIs -> DAS Magee AE31/AE33, level 2, 1h, arithmetic mean, 1/Mm, CC BY 4.0 -> exact 880.0 nm entry -> 6-decimal lattice regime from a strided probe (max decimals 6, >= 85 % six-decimal, |median| <= 100 1/Mm) -> dominant model AE31 (42 vs 23 AE33) -> per station greedy non-overlapping time coverage by descending estimated finite count (ties: newer revision, then DOI) -> >= 1,000 estimated finite values. build.sh re-applies the lattice (max decimals 6, >= 80 % six-decimal on the full row), >= 1,000 finite, >= 100 distinct and |value| <= 2000 rules and fails loudly on any violation. verify.sh re-decodes with struct, re-applies the NaN-drop policy, byte-compares, cross-checks the probe slice against the server ASCII rendering, re-checks the wavelength, DAS license/semantics, policy, index hashes/counters/min/max, manifest totals, floors and cap."
+
+[[series]]
+id = "ebas_ae31_absorption_coefficient_880nm_f64"
+description = "Hourly arithmetic-mean aerosol light absorption coefficient at 880 nm from Magee AE31 aethalometers, one time-ordered series of valid hours per EBAS DOI data file."
+semantic_meaning = "Aerosol particle light absorption coefficient sigma_ap in 1/Mm (inverse megametres) at 880 nm, derived by the data originators from AE31 filter attenuation (loading/multiple-scattering compensated) at ACTRIS/EMEP/GAW stations, averaged to 1 h, quality-assured EBAS Level 2. Clean polar/mountain sites sit near zero with a signed noise floor (zero and negative values occur by counting statistics); polluted sites have heavy positive pollution-episode tails."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native NetCDF Float64 values exactly as served by OPeNDAP; only the byte order changes (XDR big-endian to little-endian) and NaN hours are removed. The values sit on a 6-decimal fixed-point lattice inherited from EBAS's NASA-Ames submission format; files on other lattices (2-5 decimals, 7+ decimal re-aggregations, mixed) are excluded so that the series is one lattice regime. Only the 880 nm row is emitted: the other aethalometer wavelengths (370-950 nm) are near-proportional sibling channels."
+source_resources = ["ebas_doi_ae31_amean_880nm_rows"]
+source_format = "NetCDF EBAS DOI data file served via OPeNDAP DAP2 binary (.dods) one-wavelength hyperslab projection"
+source_field = "v_aerosol_absorption_coefficient_amean (Grid array [d_Wavelength*][time], row with wavelength == 880.0 nm, units 1/Mm, ebas_statistics arithmetic mean)"
+filtered_input_path = "filtered/ebas_actris_aethalometer_aerosol_absorption_coefficient_f64/"
+filtering = "16 files pinned in files.tsv (12 stations: BO0001R, CY0002R, CZ0003R, ES1778R, FI0050R, FR0022R, GR0100B, GR0101R, IT0004R, NO0042G, RU0100R, US0008R). Excluded: PSAP, CLAP, MAAP and other Magee models (AE8/AE16/AE22/AE30/AE42); AE33 (different processing chain with DualSpot real-time loading compensation; 23 6-decimal files, minority); files with an empty model attribute; files without CC BY 4.0 data-license attribute; non-level-2 files; files without an exact 880.0 nm entry; files off the 6-decimal lattice or mis-scaled (|probe median| > 100 1/Mm); older DOI versions and time-overlapping re-aggregations at the same station; files under 1,000 valid hours. The other wavelengths, prec1587/perc8413 statistics, qc flags, metadata strings and the time axis are not emitted."
+missing_value_policy = "NaN (the declared _FillValue and missing_value; EBAS exports invalid/missing hours as NaN) is DROPPED; the remaining finite values keep their time order and the per-file count of dropped hours is in the index (nan_dropped). Infinite values are fatal. Zero and negative values are native (EBAS: 'Zero and neg. values may appear due to statistical variations at very low concentrations') and kept. A pinned file with fewer than 1,000 finite values is a fatal build/verify error."
+conversion = "Per file: request [k880:1:k880][0:1:T-1]; parse the DDS, split at '\\nData:\\n', check two equal big-endian uint32 length words = T and exact length; byte-swap every float64 from big- to little-endian (array('d').byteswap, bit-exact); drop NaN; write <station>_<DOI>.f64. One sample per DOI data file."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 1-D series (valid hours in time order)"
+sample_geometry = "time_series"
+sample_rank = 1
+sample_axes = ["time"]
+natural_record_kind = "ebas_doi_station_instrument_period_data_file"
+sample_count = 16
+total_size_bytes = 3040152
+output_path = "samples/ebas_actris_aethalometer_aerosol_absorption_coefficient_f64/ebas_ae31_absorption_coefficient_880nm_f64/"
+measurement_type = "aerosol_light_absorption_coefficient"
+instrument_line = "magee_aethalometer_ae31_filter_absorption_photometer"
+archive_collection = "thredds.nilu.no/ebas_doi"

@@ -1,0 +1,80 @@
+manifest_version = 1
+dataset_id = "dea_ls_wo_fq_myear_clear_observation_count_i16"
+name = "DEA Water Observations Statistics, Multi-Year Summary (ga_ls_wo_fq_myear_3 v2.1.0, Landsat 5/7/8/9, 1987-2025): Per-Pixel Clear Observation Count (count_clear), Full-Resolution 96 km Tile Grids (Int16)"
+description = "Full 3200 x 3200 (30 m, GDA94 / Australian Albers) int16 grids of the Geoscience Australia Digital Earth Australia WOfS multi-year count_clear band: the number of clear (cloud-, cloud-shadow- and terrain-shadow-free, valid) Landsat 5 TM / 7 ETM+ / 8-9 OLI observations of each pixel over 1987-01-01..2025-12-31 (period label 1987--P39Y). 40 mainland tiles chosen by a documented, deterministic content screen (no nodata in the overview of the tile and all 8 neighbours, overview median >= 400) and an even stride over the 819 passing tiles of the 1,037-tile release. Counts span 0 to about 1,850 and the bulk sits at 600-1,300, so the int16 range above 255 is genuinely used. One primary series."
+homepage = "https://knowledge.dea.ga.gov.au/data/product/dea-water-observations-statistics-landsat/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Mueller, N. 2022. Geoscience Australia Landsat Water Observation Statistics Collection 3. Geoscience Australia, Canberra. https://dx.doi.org/10.26186/146091 (product DOI 10.26186/150573). © Commonwealth of Australia (Geoscience Australia). Landsat data courtesy of the U.S. Geological Survey."
+notes = "The DEA Knowledge Hub product page (fetched 2026-12-22) states: '© Commonwealth of Australia (Geoscience Australia).' and 'Released under Creative Commons Attribution 4.0 International Licence.' It lists the version as '2.0.0 (except ga_ls_wo_fq_myear_3 is 2.1.0)', and the count_clear band as int16, 30 m, no-data -999 ('Clear Count: how many times an area could be clearly seen'). Data objects are in the AWS Open Data bucket dea-public-data (anonymous HTTPS, no payer header or credentials)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Geoscience Australia Digital Earth Australia derivative product (ga_ls_wo_fq_myear_3 v2.1.0, STAC created 2026-03-25), fetched from the producer's own public bucket; every COG is checked against the producer's per-dataset .sha1 sidecar and its STAC item."
+usage_notes = "30 m satellite observation-count statistics over mainland Australia; no imagery of people, no personal data."
+
+[[origins]]
+id = "dea_public_data"
+name = "Digital Earth Australia public data bucket (AWS Open Data, dea-public-data, ap-southeast-2)"
+url = "https://dea-public-data.s3.ap-southeast-2.amazonaws.com/?list-type=2&prefix=derivative/ga_ls_wo_fq_myear_3/2-1-0/"
+type = "bucket"
+notes = "Layout derivative/ga_ls_wo_fq_myear_3/2-1-0/x<XX>/y<YY>/1987--P39Y/ga_ls_wo_fq_myear_3_x<XX>y<YY>_1987--P39Y_final_{count_clear,count_wet,frequency}.tif plus .sha1, .stac-item.json, .odc-metadata.yaml, .proc-info.yaml and a thumbnail. 1,037 tiles, all with period 1987--P39Y. At authoring time the listing, a 64 KiB prefix of every count_clear COG and 63 extra overview tiles were range-probed (scripts/discover.sh)."
+
+[[resources]]
+id = "ga_ls_wo_fq_myear_3_v210_p39y_count_clear_cogs"
+origin = "dea_public_data"
+url = "https://dea-public-data.s3.ap-southeast-2.amazonaws.com/derivative/ga_ls_wo_fq_myear_3/2-1-0/"
+type = "file"
+version = "ga_ls_wo_fq_myear_3 odc:dataset_version 2.1.0, dea:dataset_maturity final, period 1987--P39Y (start 1987-01-01, end 2025-12-31), STAC created 2026-03-25"
+access = "download.sh fetches the 40 exact *_count_clear.tif COGs pinned in sources.tsv (URL, byte size, SHA-1, ETag per tile) with resumable curl, plus each tile's .sha1 sidecar and stac-item.json; no live listing dependency."
+size_bytes = 338636271
+sha256 = "per-file SHA-1 in sources.tsv, cross-checked against the producer's .sha1 sidecar"
+local_path = "downloads/dea_ls_wo_fq_myear_clear_observation_count_i16/<tile>/"
+notes = "The count_wet and frequency bands are not downloaded. IFD0 of each COG is the full-resolution 3200x3200 grid; the overview IFDs (average-resampled 1600/800/400/200/100) are ignored by build."
+
+[local_paths]
+downloads = "downloads/dea_ls_wo_fq_myear_clear_observation_count_i16/"
+filtered = "filtered/dea_ls_wo_fq_myear_clear_observation_count_i16/"
+index = "index/dea_ls_wo_fq_myear_clear_observation_count_i16/"
+samples = "samples/dea_ls_wo_fq_myear_clear_observation_count_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/dea_ls_wo_fq_myear_clear_observation_count_i16/samples.jsonl"
+summary = "Download 40 pinned WOfS multi-year count_clear COGs, decode IFD0 (800x800 tiles, Deflate + horizontal predictor 2) with a pure-stdlib reader, and write one raw little-endian int16 3200x3200 grid per tile."
+deterministic_notes = "Selection (scripts/discover.sh + scripts/select_plan.py, run 2026-12-22; full per-key outcome in screen.tsv): all 1,037 1987--P39Y *_count_clear.tif keys sorted by key. (1) The 200x200 IFD4 overview has no -999 (13 rejected). (2) All 8 neighbouring tiles exist and pass rule 1 (194 rejected). (3) The overview median count is >= 400 (11 rejected). (4) 819 pass, and 40 are taken at positions floor(i*819/40). download.sh checks exact size, SHA-1 (both pinned and in the producer's sidecar), STAC product/version/maturity/region/period/EPSG/shape and TIFF layout, then decodes every IFD0 and requires no -999 and counts in 0..15000. Build and verify require per sample: no -999 or negative value, max <= 5000, >= 100 distinct values, dominant value <= 0.50 of the grid and <= 0.80 of each 800-row band, >= 50% of counts above 255, and no duplicate grids. Samples follow sources.tsv order (sorted tile id)."
+
+[[series]]
+id = "dea_wo_fq_myear_clear_observation_count_i16"
+description = "WOfS multi-year (1987-2025) clear Landsat observation count per 30 m pixel, one whole 96 km DEA Collection 3 summary tile (3200 x 3200) per sample."
+semantic_meaning = "Number of Landsat 5 TM / 7 ETM+ / 8-9 OLI observations (1987-01-01..2025-12-31) in which the pixel was clearly seen, i.e. not flagged by the WOfS cloud, cloud-shadow, terrain-shadow, saturation or no-contiguity masks (DEA band 'count_clear', product ga_ls_wo_fq_myear_3 v2.1.0). Dimensionless non-negative integer counts. The field is piecewise smooth, following cloud climatology and terrain, with sharp steps where neighbouring Landsat paths overlap and the revisit doubles, and with pixel-level variation from per-scene masks."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source band is native int16 (GDAL_NODATA -999). The recipe only removes the COG tiling, Deflate compression and horizontal predictor. Values are written unchanged as little-endian int16."
+source_resources = ["ga_ls_wo_fq_myear_3_v210_p39y_count_clear_cogs"]
+source_format = "geotiff_cog_deflate_int16_predictor2"
+source_field = "ga_ls_wo_fq_myear_3.count_clear.band_1.clear_observation_count"
+filtered_input_path = "filtered/dea_ls_wo_fq_myear_clear_observation_count_i16/ingest_stats.json"
+filtering = "Every pixel of the full-resolution IFD0 grid of each of the 40 pinned tiles is kept (whole tile, no cropping). Tile choice follows the documented content screen in screen.tsv."
+missing_value_policy = "-999 is the producer's nodata (outside the Landsat footprint). Tiles were chosen so that none occurs, and any -999 or other negative value in a decoded grid is fatal in download, build and verify. No pixel is dropped, filled or remapped. A count of 0 (pixel never clearly observed, e.g. persistent terrain shadow or masked edges) is a legitimate value and is kept. Size/SHA-1 mismatches, unexpected TIFF layout (including BigTIFF or non-LONG tile tables), corrupt tiles, counts above 5000, fewer than 100 distinct values, a dominant value above 0.50 (grid) or 0.80 (any 800-row band), fewer than 50% of counts above 255, and duplicate grids are all fatal. Index min/max/median are the stored int16 values."
+conversion = "Parse the classic little-endian TIFF IFD0 (3200x3200, BitsPerSample 16, SampleFormat 2, Compression 8, Predictor 2, 800x800 tiles, LONG tile tables). zlib-inflate each tile to 800*800 little-endian uint16 differences, then for each 800-sample tile row take the running sum modulo 2^16 and reinterpret it as two's-complement int16. Place tiles in raster order and write the grid row-major (y, x) as little-endian int16. No rescaling, resampling or remapping."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian int16 clear-observation-count grid"
+sample_geometry = "dea_c3_albers_summary_tile_3200x3200_30m"
+sample_rank = 2
+sample_axes = ["y", "x"]
+natural_record_kind = "dea_c3_summary_tile_96km_full_resolution_grid"
+measurement_type = "optical_clear_observation_count_raster"
+instrument_line = "Landsat 5 TM / 7 ETM+ / 8-9 OLI-TIRS via Geoscience Australia DEA WOfS Collection 3 multi-year statistics"
+archive_collection = "dea-public-data (AWS Open Data, Digital Earth Australia) derivative/ga_ls_wo_fq_myear_3/2-1-0"
+sample_count = 40
+total_size_bytes = 819200000
+output_path = "samples/dea_ls_wo_fq_myear_clear_observation_count_i16/dea_wo_fq_myear_clear_observation_count_i16/"

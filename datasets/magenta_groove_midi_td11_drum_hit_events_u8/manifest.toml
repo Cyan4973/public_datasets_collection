@@ -1,0 +1,138 @@
+manifest_version = 1
+dataset_id = "magenta_groove_midi_td11_drum_hit_events_u8"
+name = "Magenta Groove MIDI Dataset v1.0.0: Roland TD-11 Drum-Groove Hit Events (key, velocity, hi-hat pedal CC4), uint8"
+description = "Human drum-kit grooves played by 10 drummers on a Roland TD-11 electronic kit and released by Google Magenta as Standard MIDI Files (Groove MIDI Dataset v1.0.0, MIDI-only zip). Three native 7-bit MIDI data-byte series in time order, one sample per beat-type MIDI file: (1) the raw TD-11 note number of every hit (note-on, velocity > 0), (2) that hit's velocity, (3) every hi-hat pedal position value (control change 4). Fill files (647, median 16 hits) are excluded. Per-record floor: a beat file enters the key/velocity series only with at least 1,000 hits and the CC4 series only with at least 1,000 CC4 values. The unfiltered median is 443 hits per beat file, below the protocol floor. Realized: 168 of 503 beat files for key and velocity (333,173 hits), and 130 for CC4 (376,319 values)."
+homepage = "https://magenta.tensorflow.org/datasets/groove"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Jon Gillick, Adam Roberts, Jesse Engel, Douglas Eck, and David Bamman. 'Learning to Groove with Inverse Sequence Transformations.' International Conference on Machine Learning (ICML), 2019. Groove MIDI Dataset v1.0.0, Google LLC / Magenta, https://magenta.tensorflow.org/datasets/groove"
+notes = "The dataset page (https://magenta.tensorflow.org/datasets/groove, License section) says: 'The dataset is made available by Google LLC under a Creative Commons Attribution 4.0 International (CC BY 4.0) License.' The archive's own groove/LICENSE reads: 'This work is licensed under the Creative Commons Attribution 4.0 International License. To view a copy of this license, visit http://creativecommons.org/licenses/by/4.0/ ...'. download.sh requires this text. Keep the attribution to Google LLC / Magenta and the ICML 2019 citation."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Google/Magenta release in the public magentadata Google Cloud Storage bucket, fetched anonymously. Drummers are anonymized (drummer1..drummer10). The files hold only drum MIDI events."
+usage_notes = "Instrumental drum-performance MIDI under CC BY 4.0. Only note-on key/velocity and CC4 data bytes are emitted; the index carries the info.csv style, bpm, time signature and split per sample."
+
+[[origins]]
+id = "magenta_gcs"
+name = "Magenta datasets bucket (Google Cloud Storage), Groove MIDI Dataset v1.0.0"
+url = "https://magenta.tensorflow.org/datasets/groove"
+type = "bucket"
+notes = "The MIDI-only release groove-v1.0.0-midionly.zip (1,225 entries: 1,150 .mid, info.csv, LICENSE, README, directories and Finder 'Icon' files). The separate 5.1 GB groove-v1.0.0.zip (with WAV audio) is not used."
+
+[[resources]]
+id = "groove_midionly_zip"
+origin = "magenta_gcs"
+url = "https://storage.googleapis.com/magentadata/datasets/groove/groove-v1.0.0-midionly.zip"
+type = "archive"
+version = "groove-v1.0.0-midionly.zip, content-length 3,260,318, ETag \"0b59b75f6048a60f60f0ffe2e1410d07\" (GCS md5), x-goog-generation 1556581090144519, Last-Modified Mon, 29 Apr 2019 23:38:10 GMT"
+access = "Anonymous HTTPS GET with curl (resumable). download.sh checks the exact size and SHA-256, ZIP CRCs, that there are 1,150 .mid members each starting with MThd, the CC BY 4.0 LICENSE text, and that info.csv lists exactly those members (503 beat, 647 fill)."
+size_bytes = 3260318
+sha256 = "651cbc524ffb891be1a3e46d89dc82a1cecb09a57c748c7b45b844c4841dcc1e"
+local_path = "downloads/magenta_groove_midi_td11_drum_hit_events_u8/groove-v1.0.0-midionly.zip"
+notes = "All 1,150 MIDI files are SMF format 0, one track, 480 ticks per quarter note. Every channel message is on MIDI channel 10. Status bytes in the archive: 0x99 note-on 492,224 (45,912 of them velocity 0 = note-off), 0x89 note-off 400,400, 0xB9 control change 519,355 (CC4 508,117, CC16/17/18 11,238), 0xC9 program change 534, 0xA9 poly aftertouch 28."
+
+[local_paths]
+downloads = "downloads/magenta_groove_midi_td11_drum_hit_events_u8/"
+filtered = "filtered/magenta_groove_midi_td11_drum_hit_events_u8/"
+index = "index/magenta_groove_midi_td11_drum_hit_events_u8/"
+samples = "samples/magenta_groove_midi_td11_drum_hit_events_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/magenta_groove_midi_td11_drum_hit_events_u8/samples.jsonl"
+summary = "Fetch the pinned 3.26 MB MIDI-only zip, parse every beat-type MIDI member as a Standard MIDI File, and write the hits' note numbers, the hits' velocities and the CC4 values as three raw uint8 series, one file per MIDI file per series."
+deterministic_notes = "Selection: info.csv beat_type == 'beat' (file name contains '_beat_', cross-checked); all 647 fills are excluded, never concatenated. Per-record floor MIN_VALUES = 1000, applied per series on that series' own value count. The key and velocity samples are therefore the same 168 files, and the CC4 samples are 130 files: 109 of these are also in the key set, 21 have at least 1,000 CC4 values but fewer than 1,000 hits, and 59 key files have fewer than 1,000 CC4 values. Samples are named <drummer>__<session>__<file stem>.bin and the index is sorted by series and then path. SMF parsing: variable-length deltas; running status is honoured for channel messages and cancelled by meta (0xFF) and sysex (0xF0/0xF7) events, as SMF 1.0 requires. A data byte with no running status in effect, a truncated or overrunning event, a missing End of Track, a channel other than 10, a format other than 0/1-track, or a division other than 480 is fatal. Note-on with velocity 0 is a note-off and is skipped, as are 0x89 note-offs, aftertouch, program change and CC16/17/18. Fatal checks in build, and again in verify: a key outside the published TD-11 note map, a velocity of 0 among hits, a value above 127, a constant sample, or a duplicate sample. verify.sh re-parses with an independently written SMF reader, re-derives the selection, compares every sample byte, the index fields, sha256 and min/max, the build-summary aggregate SHA-256 and the manifest totals, and rejects any series in which one value holds 80% or more of all values. Both parsers run their own synthetic self-tests, including negative cases for running status after meta/sysex and for truncation."
+
+[[series]]
+id = "td11_hit_key_u8"
+description = "Raw Roland TD-11 note number of every drum hit in one human groove performance, in time order."
+semantic_meaning = "MIDI note number that the TD-11 module sent for each struck pad zone (note-on, channel 10, velocity > 0). These are the module's native numbers, not remapped to GM or to the paper's 9 classes. Per the Magenta note map: 36 kick; 38 snare head, 40 snare rim, 37 snare cross-stick; 48/50 tom 1 head/rim, 45/47 tom 2 head/rim, 43/58 tom 3 head/rim; 46/26 hi-hat open bow/edge, 42/22 hi-hat closed bow/edge, 44 hi-hat pedal; 49/55 crash 1 bow/edge, 57/52 crash 2 bow/edge; 51/59/53 ride bow/edge/bell. All 22 numbers occur. Simultaneous hits, such as kick plus hi-hat, appear in the order the module emitted them."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The note-on first data byte, stored unchanged as uint8. It is a categorical-ordinal device code (low cardinality, 22 values) whose sequence carries the groove pattern. No mapping or reordering is applied."
+source_resources = ["groove_midionly_zip"]
+source_format = "Standard MIDI File format 0 (one MTrk, 480 PPQ), Roland TD-11 recording, member of a ZIP archive"
+source_field = "MTrk channel-10 note-on event (status 0x99 or running status), data byte 1 (note number), velocity > 0 only"
+filtered_input_path = "filtered/magenta_groove_midi_td11_drum_hit_events_u8/decisions.jsonl"
+filtering = "Beat-type MIDI files with at least 1,000 hits (note-ons with velocity > 0): 168 of 503. This per-record floor is needed because the unfiltered beat median is 443 hits. It keeps the longer takes (about one minute or more), which skews the drummer mix: drummer8 60, drummer1 49, drummer5 35, drummer7 8, drummer6 7, drummer2 4, drummer10 3, drummer9 2. Fills are excluded."
+missing_value_policy = "MIDI event streams have no missing values or sentinels. Files that fail parsing or any fatal check stop the build; nothing is repaired, clamped or truncated. Files below the floor are left out whole."
+conversion = "Decode the SMF track, take data byte 1 of each channel-10 note-on with velocity > 0 in event order, and write it as one uint8 per hit to samples/<id>/td11_hit_key_u8/<drummer>__<session>__<stem>.bin."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array"
+sample_geometry = "midi_file_hit_sequence"
+sample_rank = 1
+sample_axes = ["hit_in_time_order"]
+natural_record_kind = "groove_midi_beat_performance_file"
+sample_count = 168
+total_size_bytes = 333173
+output_path = "samples/magenta_groove_midi_td11_drum_hit_events_u8/td11_hit_key_u8/"
+measurement_type = "drum_performance_hit_events"
+instrument_line = "roland_td11_electronic_drum_kit"
+archive_collection = "magenta_groove_midi"
+
+[[series]]
+id = "td11_hit_velocity_u8"
+description = "Strike velocity of every drum hit in one human groove performance, in time order. The files and order are the same as td11_hit_key_u8."
+semantic_meaning = "MIDI velocity, 1-127, that the TD-11 measured from the strike force on the pad zone of each hit (note-on second data byte, channel 10). It carries accents, ghost notes and dynamics. The value 127 is the module's ceiling, about 12% of hits."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native 7-bit MIDI velocity stored unchanged as uint8. Velocity 0 (note-off) never appears. Strict v2 screening at authoring time put the nearest existing family at fdist 0.19 (above the 0.15 clone threshold) and found no clone, including against maestro_midi_notes velocity."
+source_resources = ["groove_midionly_zip"]
+source_format = "Standard MIDI File format 0 (one MTrk, 480 PPQ), Roland TD-11 recording, member of a ZIP archive"
+source_field = "MTrk channel-10 note-on event (status 0x99 or running status), data byte 2 (velocity), velocity > 0 only"
+filtered_input_path = "filtered/magenta_groove_midi_td11_drum_hit_events_u8/decisions.jsonl"
+filtering = "The same 168 beat-type files as td11_hit_key_u8 (at least 1,000 hits each). Fills are excluded."
+missing_value_policy = "MIDI event streams have no missing values or sentinels. Parse failures and fatal checks stop the build. Files below the floor are left out whole."
+conversion = "Decode the SMF track, take data byte 2 of each channel-10 note-on with velocity > 0 in event order, and write it as one uint8 per hit to samples/<id>/td11_hit_velocity_u8/<drummer>__<session>__<stem>.bin."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array"
+sample_geometry = "midi_file_hit_sequence"
+sample_rank = 1
+sample_axes = ["hit_in_time_order"]
+natural_record_kind = "groove_midi_beat_performance_file"
+sample_count = 168
+total_size_bytes = 333173
+output_path = "samples/magenta_groove_midi_td11_drum_hit_events_u8/td11_hit_velocity_u8/"
+measurement_type = "drum_performance_hit_events"
+instrument_line = "roland_td11_electronic_drum_kit"
+archive_collection = "magenta_groove_midi"
+
+[[series]]
+id = "td11_hihat_pedal_cc4_u8"
+description = "Hi-hat foot-pedal position (MIDI control change 4) of one human groove performance, every value in time order."
+semantic_meaning = "Hi-hat pedal openness that the TD-11 reports as control change 4 on channel 10. The value runs 0-127. By the Roland V-Drums convention, larger values mean a more closed pedal; Magenta does not document the scale. In the kept files, 90 is the dominant resting value (20.3% of values), 0 holds 8.3%, and values above 90 hold 3.1%. Magenta: 'The TD-11 also records control changes specifying the position of the hi-hat pedal on each hit. We have preserved this information under control 4.' In the files it is an event stream of its own: runs of consecutive CC4 messages track pedal motion, and they are interleaved with the note events, not one value per hit."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native 7-bit controller value stored unchanged as uint8. It is a slowly varying continuous-controller state, a different quantity from the hit series. Two files hold their pedal at one position for more than 80% of values (at most 85%). They are kept as genuine closed-pedal grooves; every file has at least 24 distinct values."
+source_resources = ["groove_midionly_zip"]
+source_format = "Standard MIDI File format 0 (one MTrk, 480 PPQ), Roland TD-11 recording, member of a ZIP archive"
+source_field = "MTrk channel-10 control-change event (status 0xB9 or running status) with controller number 4, data byte 2 (controller value)"
+filtered_input_path = "filtered/magenta_groove_midi_td11_drum_hit_events_u8/decisions.jsonl"
+filtering = "Beat-type MIDI files with at least 1,000 CC4 values: 130 of 503. The per-record floor is applied to this series' own count; some beat files have few or no CC4 messages. Drummer mix: drummer1 46, drummer5 33, drummer8 27, drummer7 16, drummer2 4, drummer6 2, drummer10 1, drummer9 1. Fills are excluded."
+missing_value_policy = "There are no missing values or sentinels. Files with fewer than 1,000 CC4 values are left out of this series whole. Parse failures and fatal checks stop the build."
+conversion = "Decode the SMF track, take data byte 2 of each channel-10 control change with controller 4 in event order, and write it as one uint8 per message to samples/<id>/td11_hihat_pedal_cc4_u8/<drummer>__<session>__<stem>.bin."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array"
+sample_geometry = "midi_file_controller_sequence"
+sample_rank = 1
+sample_axes = ["cc4_event_in_time_order"]
+natural_record_kind = "groove_midi_beat_performance_file"
+sample_count = 130
+total_size_bytes = 376319
+output_path = "samples/magenta_groove_midi_td11_drum_hit_events_u8/td11_hihat_pedal_cc4_u8/"
+measurement_type = "drum_performance_hit_events"
+instrument_line = "roland_td11_electronic_drum_kit"
+archive_collection = "magenta_groove_midi"

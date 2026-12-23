@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "mendeley_woodling_dam5h_drosophila_beam_crossing_counts_u8"
+name = "TriKinetics DAM5H Drosophila Activity Monitor Per-Minute Total Infrared Beam-Crossing Counts (Woodling et al. 2023, Univ. Glasgow), UInt8"
+description = "Per-minute locomotor activity of individually housed fruit flies (Drosophila melanogaster; Canton-S, w1118 and Dahomey; 2/4/6/8-week-old females and males) recorded by TriKinetics DAM5H multibeam activity monitors (32 tubes x 4 infrared beams) under a 12:12 h light:dark cycle at 25 C (Mendeley Data 8633hm46p5 v1, Woodling, CC BY 4.0). For every tube channel of all 24 published monitor files the recipe emits the DAMSystem3 'CT' row values (total beam crossings of the 4 beams per minute) over the whole recorded run, in stored minute order, as one uint8 sample per fly."
+homepage = "https://data.mendeley.com/datasets/8633hm46p5/1"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Woodling, N. (2024). Sex- and strain-dependent effects of ageing on sleep and activity patterns in Drosophila (Version 1) [Data set]. Mendeley Data. doi:10.17632/8633hm46p5.1. University of Glasgow; funded by the Royal Society (RGS\\R1\\231248)."
+notes = "The Mendeley public API record (version 1, published 2024-01-02) declares data_licence short_name 'CC BY 4.0', full_name 'Creative Commons Attribution 4.0 International', url http://creativecommons.org/licenses/by/4.0: 'You can share, copy and modify this dataset so long as you give appropriate credit, provide a link to the CC BY license, and indicate if changes were made'. download.sh refetches the record and fails unless id, version, DOI, title and licence still hold. Changes made: the CT rows of the monitor files are transposed into per-channel uint8 series; the C1-C4, CBOE and header rows, the lifespan table and the R scripts are not redistributed."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Mendeley Data deposit by the author (Nathan Woodling, University of Glasgow), version 1. Bytes are fetched from the Mendeley bulk-zip endpoint (302 to a presigned S3 object 8633hm46p5-1.zip); no mirrors."
+usage_notes = "Insect behaviour recordings; no human subjects, locations or personal data."
+
+[[origins]]
+id = "mendeley_8633hm46p5"
+name = "Mendeley Data 8633hm46p5: Sex- and strain-dependent effects of ageing on sleep and activity patterns in Drosophila"
+url = "https://data.mendeley.com/datasets/8633hm46p5/1"
+type = "data_portal"
+notes = "Only version 1 exists. The per-file public-files endpoint returns a Cloudflare 403 challenge to curl, so only the public-api bulk zip endpoint is used (same pattern as the accepted mendeley_tumosan recipe)."
+
+[[resources]]
+id = "dataset_metadata_v1"
+origin = "mendeley_8633hm46p5"
+url = "https://data.mendeley.com/public-api/datasets/8633hm46p5?version=1"
+type = "api_query_result"
+version = "1"
+access = "Anonymous JSON; validated for id, version 1, DOI 10.17632/8633hm46p5.1, title, DAM5H method text and licence CC BY 4.0."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/mendeley_woodling_dam5h_drosophila_beam_crossing_counts_u8/dataset_v1.json"
+notes = "Licence evidence; refetched every run, not hash-pinned (volatile metadata)."
+
+[[resources]]
+id = "bulk_zip_v1"
+origin = "mendeley_8633hm46p5"
+url = "https://data.mendeley.com/public-api/zip/8633hm46p5/download/1"
+type = "archive"
+version = "1"
+access = "Anonymous GET (302 to a presigned S3 URL valid 300 s), resumable with curl --continue-at, each attempt re-resolving the redirect."
+size_bytes = 36008716
+sha256 = ""
+local_path = "downloads/mendeley_woodling_dam5h_drosophila_beam_crossing_counts_u8/8633hm46p5-1.zip"
+notes = "29 deflate members with data descriptors, no zip64. Pinned in scripts/dam_pins.py: total size, central directory offset 36,004,209 and size 4,485, sha256 of the CD+EOCD tail (18745002...1015), and CRC32/compressed size/uncompressed size/offset of all 29 members. download.sh inflates and CRC-checks the 24 monitor files, All_Monitor_Info.csv and AnalysisScript1, checks the 42-field TriKinetics line shape and monitor number of each monitor file, and logs the whole-file sha256. The lifespan CSV and two other R scripts are downloaded inside the zip but not used."
+
+[local_paths]
+downloads = "downloads/mendeley_woodling_dam5h_drosophila_beam_crossing_counts_u8/"
+filtered = "filtered/mendeley_woodling_dam5h_drosophila_beam_crossing_counts_u8/"
+index = "index/mendeley_woodling_dam5h_drosophila_beam_crossing_counts_u8/"
+samples = "samples/mendeley_woodling_dam5h_drosophila_beam_crossing_counts_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/mendeley_woodling_dam5h_drosophila_beam_crossing_counts_u8/samples.jsonl"
+summary = "Download the 36.0 MB Mendeley 8633hm46p5 v1 zip, inflate the 24 <strain>_Monitor<N>.txt TriKinetics DAM5H files, keep the CT (total beam count) rows, and write each of the 32 tube channels of each monitor as one uint8 per-minute series over the whole recorded run, dropping only channels with fewer than 10 non-zero minutes (empty tubes / flies dead from the start)."
+deterministic_notes = "Build parser A (stdlib zipfile, pinned member CRC/sizes/offsets) requires 42 tab-separated fields on every line, data types only in {CT, Ct, C1, C2, C3, C4, CBOE}, the monitor-number field equal to the N of the file name, status '1' on every CT row (the single leading 'Ct' status-24 row is not a CT row and is ignored), strictly increasing CT index and timestamps on whole minutes, and every channel value a decimal integer <= 255; any violation is fatal. Steps longer than one minute are counted as gaps (gap_count, missing_minutes in the index and ingest_stats.json), never interpolated. Samples are written as samples/<id>/<series>/<monitor_id>_chNN.bin in the fixed monitor order of dam_pins.MONITORS (CS 2-9, w1118 2-9, Dah 5-12) and channel order. A channel is emitted only if it has >= 10 non-zero minutes; dropped channels are listed in filtered/<id>/ingest_stats.json. Kept samples must have >= 3 distinct values and be unique by sha256 (fatal otherwise). verify.sh re-reads the zip with its own local-header + raw-zlib reader (pinned CRC32 and sizes), parses with separately written parser B which also requires CT == C1+C2+C3+C4 for every minute and channel (sole tolerated exception: the very first CT minute of a file may lack all four C rows - true of the 8 w1118 files, which open mid-record at index 2 - and is then not cross-checked and is logged; partial C rows or missing C rows at any later minute are fatal), re-applies the channel rule, byte-compares every sample, recomputes every index field (min, max, distinct, zero_fraction, gaps, sha256, genotype/age/sex), checks the sample directory holds exactly the expected files, and checks manifest sample_count/total_size_bytes. scripts/selftest.py runs first in build and verify: both parsers on a synthetic DAM5H file with a month boundary, a gap and an all-zero channel, each fatal rule on corrupted copies, and reader B on a synthetic zip including a CRC failure."
+
+[[series]]
+id = "dam5h_ct_beam_crossings_per_minute_u8"
+description = "Per-minute total infrared beam-crossing count of one individually housed fruit fly in a 65 mm DAM5H tube (sum of the tube's 4 beams, as written by DAMSystem3 in the CT rows), one uint8 series per fly over the whole recorded run."
+semantic_meaning = "Number of infrared beam interruptions counted by the TriKinetics DAM5H in one 1-minute bin for one tube, summed over its 4 beams (count, 0..255; observed max 149 in the probed monitor). Locomotor activity: long zero runs during sleep bouts (>= 5 min inactivity is the standard sleep definition), bursts of 1-100+ counts during wake, a 12:12 h light:dark rhythm with crepuscular peaks, and a large first-minute value right after tube loading."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "CT is a native field of the DAMSystem3 monitor file (data type 'CT' rows, one per minute), not a local sum; verify.sh confirms it equals the sum of the C1-C4 single-beam rows (all minutes except the leading CT minute of the 8 w1118 files, which upstream wrote without C1-C4 rows). Values are integer counts stored as decimal text; each is written unchanged as one uint8 (asserted <= 255). No rounding, clipping, resampling or interpolation."
+source_resources = ["bulk_zip_v1"]
+source_format = "TriKinetics DAMSystem3 DAM5H monitor file (tab-separated text, 42 fields: index, date, time, monitor_status, extras, monitor_number, tube_number, data_type, unused, light, 32 channel counts), <strain>_Monitor<N>.txt members of the Mendeley 8633hm46p5 v1 zip"
+source_field = "channel count fields 11-42 (ch_1..ch_32) of data_type == 'CT' rows (total beam crossings per minute per tube)"
+filtered_input_path = "filtered/mendeley_woodling_dam5h_drosophila_beam_crossing_counts_u8/ingest_stats.json"
+filtering = "All 24 monitor files (8 per strain: 2/4/6/8-week females and males), all CT rows of each file in stored order (the full recorded run, about 3.8 days per monitor, not only the 2-day analysis window of All_Monitor_Info.csv). The C1-C4 single-beam rows, the CBOE beam-position rows and the leading 'Ct' status-24 header row are not used. Channels with fewer than 10 non-zero minutes over the run (empty tubes or flies dead at loading) are dropped and listed in ingest_stats.json; flies that die during the run are kept whole."
+missing_value_policy = "The CT rows carry no blanks or sentinels. A non-integer or > 255 count, a CT row with monitor_status other than 1, a ragged line, an unknown data type, a wrong monitor number, or a non-increasing timestamp is fatal in build and verify alike. Missing minutes (timestamp steps > 60 s) are not filled: the series stays in stored order and the gap count and missing minutes are recorded per sample in the index."
+conversion = "Inflate the member, split lines on LF (strip CR) and fields on tab, keep data_type == 'CT' rows, parse fields 11-42 as integers, transpose to 32 per-channel series, write each kept channel as one uint8 per minute row; one sample per (monitor, channel) = one fly (<monitor_id>_chNN.bin)."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 per-minute count time series"
+sample_geometry = "time_series_1min"
+sample_rank = 1
+sample_axes = ["time_1min"]
+natural_record_kind = "dam5h_tube_channel_single_fly_activity_recording"
+sample_count = 768
+total_size_bytes = 4255616
+output_path = "samples/mendeley_woodling_dam5h_drosophila_beam_crossing_counts_u8/dam5h_ct_beam_crossings_per_minute_u8/"

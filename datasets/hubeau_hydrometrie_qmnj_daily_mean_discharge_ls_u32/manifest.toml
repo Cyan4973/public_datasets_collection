@@ -1,0 +1,104 @@
+manifest_version = 1
+dataset_id = "hubeau_hydrometrie_qmnj_daily_mean_discharge_ls_u32"
+name = "Hub'Eau Hydrometrie (French National Hydrometric Network): Validated Daily Mean River Discharge QmnJ in Integer Litres per Second, Full Published Record per Gauging Station, UInt32"
+description = "Daily mean discharge (grandeur hydrometrique elaboree QmnJ, 'debit moyen journalier') of French river gauging stations (metropolitan France and overseas departments), as published by the French state hydrometry services through the PHyC/HydroPortail database and the BRGM Hub'Eau Hydrometrie API, in exact integer litres per second. One sample per station: every validated (code_statut 16) daily value of its complete published record up to 2026-12-01, in date order, stored unchanged as little-endian uint32. Stations with fewer than 3,650 validated days, a record maximum below 65,536 L/s, fewer than 100 distinct values, any negative or non-integral validated value, or type FICTIVE are excluded whole, and stations whose values are at least half identical (same date, same non-zero value) to a longer retained station are dropped as copies."
+homepage = "https://hubeau.eaufrance.fr/page/api-hydrometrie"
+
+[license]
+name = "Licence Ouverte / Open Licence (Etalab) v2.0"
+spdx = "etalab-2.0"
+url = "https://www.etalab.gouv.fr/licence-ouverte-open-licence"
+citation = "Hub'Eau Hydrometrie API (BRGM / OFB, eaufrance), observations elaborees QmnJ, data from the French state hydrometric network (Schapi, DREAL/DEAL hydrometry services, PHyC), https://hubeau.eaufrance.fr/page/api-hydrometrie, retrieved 2026-12."
+notes = "Hub'Eau conditions generales (https://hubeau.eaufrance.fr/page/conditions-generales): 'La reutilisation des Jeux de donnees est regie par la licence ouverte Etalab, https://www.etalab.gouv.fr/licence-ouverte-open-licence . Les Jeux de donnees sont donc librement et gratuitement utilisables et reutilisables, y compris dans un but commercial. L'utilisateur de ces donnees doit neanmoins veiller a citer l'auteur des Jeux de donnees.' download.sh fetches that page and fails if the sentences are missing. Attribution required (see citation)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Hub'Eau API (operated by BRGM for the French water information system), anonymous keyless access; no mirrors. Values are river discharges at public gauging stations."
+usage_notes = "Public open-licensed hydrological time series used as numeric compression training material."
+
+[[origins]]
+id = "hubeau_hydrometrie"
+name = "Hub'Eau API Hydrometrie v2"
+url = "https://hubeau.eaufrance.fr/api/v2/hydrometrie/"
+type = "api"
+notes = "Live API, updated daily from PHyC. obs_elab serves the elaborated daily/monthly series over the whole history (from 1900 for some stations); cursor pagination (Link rel=next, max page size 20,000) with no depth limit; code_entite accepts up to 100 codes per request. Discharges are documented in l/s."
+
+[[resources]]
+id = "obs_elab_qmnj_csv_pages"
+origin = "hubeau_hydrometrie"
+url = "https://hubeau.eaufrance.fr/api/v2/hydrometrie/obs_elab.csv?code_entite=<100 station codes>&grandeur_hydro_elab=QmnJ&date_fin_obs_elab=2026-12-01&fields=code_station,date_obs_elab,resultat_obs_elab,code_statut,code_qualification&size=20000 (then the server's Link rel=next cursor URLs)"
+type = "api_query_result"
+version = "date_fin_obs_elab=2026-12-01 (inclusive); station list pinned in stations.tsv (6,578 codes from referentiel/stations on 2026-12-23 UTC); fetched at download time"
+access = "66 sequential cursor chains (one per batch of 100 station codes, stations.tsv order), 1 s pause between pages, curl --retry 8 --retry-all-errors with stall limits plus 6 outer attempts per page; raw gzip response bodies kept (Accept-Encoding: gzip)."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/hubeau_hydrometrie_qmnj_daily_mean_discharge_ls_u32/batches/b<NNN>/p<NNNN>.csv.gz"
+notes = "Station-code queries return only station-level series; the site-level QmnJ series (code_station empty, a copy of a reference station's series) are never requested. Each page is validated by scripts/hubeau.py page: exact projected header, rows only for the batch's codes, dates <= 2026-12-01, result empty or decimal text, strictly increasing (code_station, date) keys across the batch's pages, consistent status/next link. Each batch's DONE file records page sha256s, row counts and per-station row counts; download_inventory.jsonl aggregates them. The API is live (date_prod changes on revalidation), so raw page hashes are recorded for local integrity only, not as cross-run pins."
+
+[[resources]]
+id = "referentiel_stations_json"
+origin = "hubeau_hydrometrie"
+url = "https://hubeau.eaufrance.fr/api/v2/hydrometrie/referentiel/stations?size=10000&format=json&fields=code_station,code_site,libelle_station,en_service,date_ouverture_station,date_fermeture_station,code_departement,type_station"
+type = "api_query_result"
+version = "fetched at download time"
+access = "One anonymous GET."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/hubeau_hydrometrie_qmnj_daily_mean_discharge_ls_u32/referentiel_stations.json"
+notes = "Metadata only; download.sh logs drift between the live referential and the pinned stations.tsv (2026-12-23: 6,578 stations, 4,249 in service, 2,329 closed)."
+
+[[resources]]
+id = "hubeau_conditions_generales"
+origin = "hubeau_hydrometrie"
+url = "https://hubeau.eaufrance.fr/page/conditions-generales"
+type = "file"
+version = "fetched at download time"
+access = "Direct public download; validated for the Etalab reuse sentences."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/hubeau_hydrometrie_qmnj_daily_mean_discharge_ls_u32/conditions-generales.html"
+notes = "License evidence only."
+
+[local_paths]
+downloads = "downloads/hubeau_hydrometrie_qmnj_daily_mean_discharge_ls_u32/"
+filtered = "filtered/hubeau_hydrometrie_qmnj_daily_mean_discharge_ls_u32/"
+index = "index/hubeau_hydrometrie_qmnj_daily_mean_discharge_ls_u32/"
+samples = "samples/hubeau_hydrometrie_qmnj_daily_mean_discharge_ls_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/hubeau_hydrometrie_qmnj_daily_mean_discharge_ls_u32/samples.jsonl"
+summary = "Fetch the QmnJ daily mean discharge of all 6,578 pinned stations up to 2026-12-01 through obs_elab.csv cursor chains (100 codes per chain), keep validated non-empty rows, reject stations with any negative or non-integral validated value, fewer than 3,650 validated days, maximum below 65,536 L/s, fewer than 100 distinct values, or type FICTIVE, and write one little-endian uint32 L/s sample per kept station in date order."
+deterministic_notes = "Pinned: stations.tsv (order and batching), date_fin_obs_elab=2026-12-01, projected fields, page size 20000, row rules (empty result dropped; code_statut != 16 dropped; gaps never filled) and station rules (thresholds 3,650 values / 65,536 L/s / 100 distinct; any negative, non-integral or >= 2^32 validated value rejects the station whole, never rounded or clipped). Sample order follows stations.tsv; samples.jsonl records per-station first/last date, missing days, gap runs, min/max, distinct count, dropped-row counts, qualification mix (20 Bonne, 16 Non qualifiee, 12 Douteuse) and the sample sha256. filtered/station_decisions.tsv records every station's outcome; filtered/gaps.tsv lists every gap run (auxiliary metadata, not a series, not counted toward floors). The copy rule uses exact counts of identical non-zero same-date values over all station pairs (filtered/duplicates.tsv). verify.sh re-derives every sample with an independent parser, recomputes the pair counts and copy decisions with a separate implementation, and checks every sample byte for byte. Hub'Eau revalidates history continuously, so a later re-download can differ slightly; verify checks the stored pages and outputs, and the realized per-station sha256s are kept in samples.jsonl."
+
+[[series]]
+id = "qmnj_daily_mean_discharge_ls_u32"
+description = "Validated daily mean discharge of one French river gauging station over its full published record, in integer litres per second."
+semantic_meaning = "Daily mean streamflow (QmnJ) at a hydrometric station of the French national network, computed by the state hydrometry services from continuous stage records through the station's rating curves, and published in l/s (Hub'Eau: 'l/s pour les debits'). Values range from 0 (dry intermittent streams) to millions of L/s on the Rhone, Loire, Rhine and Garonne. Old records are on coarser lattices (e.g. K447001001 in 1900: 155000, 160000, 195000, multiples of 5,000 L/s; mid-century records often 3 significant digits) while modern records are exact to 1 L/s; the unit is the same throughout."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source publishes integer litres per second as decimal text with '.0'; the integer is stored unchanged. A station with any fractional, negative or >= 2^32 validated value is rejected whole, never rounded, clipped or rescaled."
+source_resources = ["obs_elab_qmnj_csv_pages"]
+source_format = "Hub'Eau obs_elab.csv (semicolon-separated, double-quoted CSV; projected columns code_station, date_obs_elab, resultat_obs_elab, code_statut, code_qualification)"
+source_field = "resultat_obs_elab (grandeur_hydro_elab = QmnJ, l/s)"
+filtered_input_path = "filtered/hubeau_hydrometrie_qmnj_daily_mean_discharge_ls_u32/station_decisions.tsv"
+filtering = "Rows: resultat_obs_elab empty -> dropped (gap); code_statut other than 16 'Donnee validee' (4 brute, 8 corrigee, 12 pre-validee) -> dropped (gap). Validated rows of every qualification (20 Bonne, 16 Non qualifiee, 12 Douteuse) are kept and counted in samples.jsonl. Stations: rejected whole if type_station is FICTIVE, any validated value is non-integral, negative or >= 2^32, fewer than 3,650 validated values remain, the maximum is below 65,536 L/s (sample would never leave the uint16 range), or fewer than 100 distinct values remain (constant/degenerate). Copy rule: among the stations passing these rules, taken by decreasing value count (ties: stations.tsv order), a station is dropped when at least half of its values are identical non-zero values on the same dates as an already retained station (a replacement station republishing the history of the one it replaced); 11 stations dropped (6 complete copies, 5 with 67-96% identical days), every pair with >= 5% identical days is listed in filtered/duplicates.tsv. Closed stations (en_service=false) are included under the same rules. Other elaborated quantities (QmM, QIXnJ, QINnJ, HIXnJ, ...) and site-level series are not requested."
+missing_value_policy = "Missing days (empty result) and non-validated days are dropped; gaps are not filled or interpolated, so a sample holds the validated daily values in date order. Gap positions are recorded in filtered/gaps.tsv and per-station missing_days/gap_runs in samples.jsonl (auxiliary metadata only). verify.sh applies the same rules with an independent parser."
+conversion = "Decimal text -> exact integer L/s -> uint32 little-endian, ascending date_obs_elab; one file per station named <code_station>.bin."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous uint32 time-series array"
+sample_geometry = "station_period_of_record_validated_daily_mean_discharge"
+sample_rank = 1
+sample_axes = ["validated_day"]
+natural_record_kind = "hydrometric_station_qmnj_daily_mean_discharge_record"
+measurement_type = "streamflow_stage"
+instrument_line = "french_national_hydrometric_network_phyc_rating_curve_discharge"
+archive_collection = "hubeau_hydrometrie_obs_elab"
+sample_count = 1293
+total_size_bytes = 70901168
+output_path = "samples/hubeau_hydrometrie_qmnj_daily_mean_discharge_ls_u32/qmnj_daily_mean_discharge_ls_u32/"

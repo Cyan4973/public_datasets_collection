@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "darts_yohkoh_sxt_sfd_daily_fullsun_log_dn_u8"
+name = "Yohkoh SXT Daily Full-Sun Soft X-ray Quick-Look Images (SFD, 4.9 arcsec/px), Native 8-bit Log-Scaled Display Codes (ISAS/JAXA DARTS, 1991-09 to 2001-12)"
+description = "Daily full-frame soft X-ray images of the Sun from the Yohkoh Soft X-ray Telescope (ISAS + NASA), as archived in DARTS isas-origin/sxt_daily1/ as 512x512 GIF87a rasters. The stored colour-table indices (0..255) are the archive's quick-look log-scaled display codes. They are monotonic in intensity within a frame, but the scale is anchored per frame at the frame's brightest pixel, so codes are not comparable across frames and are not calibrated DN. They they are decoded with a pure-stdlib LZW reader and written unchanged as uint8 (the fixed red-ramp palette, identical in every file, is never applied). Every 7th listed file from 1991-09-15 to 2001-12-14 is pinned (520 files); only native 4.9 arcsec/px frames are kept (half-resolution 9.8 arcsec frames upsampled by 2x2 pixel replication are dropped)."
+homepage = "https://darts.isas.jaxa.jp/datasets/darts:yohkoh-isas-origin"
+
+[license]
+name = "ISAS/JAXA Data Policy (open data; Government of Japan Standard Terms of Use 2.0, stated compatible with CC BY 4.0)"
+spdx = "LicenseRef-ISAS-JAXA-Data-Policy"
+url = "https://www.isas.jaxa.jp/en/researchers/data-policy/"
+citation = "Yohkoh/SXT, a joint project of ISAS and NASA. Data provided through DARTS at the Institute of Space and Astronautical Science, JAXA (origin: ISAS/JAXA). Tsuneta, S., et al. (1991), The Soft X-ray Telescope for the SOLAR-A mission, Solar Physics, 136, 37-67, doi:10.1007/BF00151694."
+notes = "The DARTS dataset page darts:yohkoh-isas-origin lists the ISAS data policy as its license. The policy (section 6) says open data 'can be used free of charge, either for commercial or non-commercial purposes. They may be copied, forwarded or modified', asks users to indicate the origin as 'ISAS/JAXA' and to state when and how data were modified, and says these rules 'are compatible with Creative Commons BY 4.0'. sxt_daily1/ carries no notice file (sxt_daily1/notice.txt returned HTTP 404 on 2026-12-22). The sibling directory sxt_daily1_carrington/ has a 2001 notice.txt ('open to any academic, scientific or educational purposes ... acknowledge ... Yohkoh/SXT, a joint project of ISAS and NASA'); that directory is NOT used, and its notice is recorded in README.md for the reviewer. Modification made here: the GIF LZW stream is decoded and the colour-table indices are written as raw uint8; frames are subset by the keep rule. Burned-in 'Yohkoh/SXT' and date/time labels are part of the archived rasters and are kept unmasked."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ISAS/JAXA DARTS anonymous HTTPS archive (data.darts.isas.jaxa.jp/pub/yohkoh/isas-origin/sxt_daily1/); solar soft X-ray imagery only."
+usage_notes = "Only sxt_daily1/ is used. sxt_daily1_carrington/ (different exposures, re-centred, restrictive 2001 notice) and sxt_synoptic/ (derived strips) are excluded."
+
+[[origins]]
+id = "darts"
+name = "ISAS/JAXA DARTS Yohkoh isas-origin archive"
+url = "https://data.darts.isas.jaxa.jp/pub/yohkoh/isas-origin/"
+type = "data_portal"
+notes = "Apache directory listings sxt_daily1/<YYYY>/<MM>/sfd<YYYYMMDD>.gif, 3,638 files 1991-09-15..2001-12-14 (listed 2026-12-22). 00readme.txt: 'sxt_daily1/ Daily SXT full-frame images (FFIs) (from 1991 Sep. to 2001 Dec.)'."
+
+[[resources]]
+id = "sxt_daily1_every7th"
+origin = "darts"
+url = "https://data.darts.isas.jaxa.jp/pub/yohkoh/isas-origin/sxt_daily1/<YYYY>/<MM>/sfd<YYYYMMDD>.gif"
+type = "file"
+version = "Files as listed 2026-12-22 (server Last-Modified 2000-05-31..2002); 520 files pinned in sources.tsv with exact Content-Length"
+access = "Anonymous HTTPS GET of each pinned file, 4 parallel transfers in batches of 100."
+size_bytes = 87466677
+sha256 = ""
+local_path = "downloads/darts_yohkoh_sxt_sfd_daily_fullsun_log_dn_u8/sfd<YYYYMMDD>.gif"
+notes = "Exact per-file sizes from HEAD requests are pinned in sources.tsv (56,273..240,286 bytes). Per-file sha256 cannot be pinned without downloading; download.sh writes downloads/<id>/SHA256SUMS after strict validation and verify.sh re-checks it. Selection rule in README.md and discover.sh."
+
+[local_paths]
+downloads = "downloads/darts_yohkoh_sxt_sfd_daily_fullsun_log_dn_u8/"
+filtered = "filtered/darts_yohkoh_sxt_sfd_daily_fullsun_log_dn_u8/"
+index = "index/darts_yohkoh_sxt_sfd_daily_fullsun_log_dn_u8/"
+samples = "samples/darts_yohkoh_sxt_sfd_daily_fullsun_log_dn_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/darts_yohkoh_sxt_sfd_daily_fullsun_log_dn_u8/samples.jsonl"
+summary = "Fetch 520 pinned daily SXT full-sun GIFs from DARTS, strictly decode each with a pure-stdlib GIF/LZW reader (palette MD5 pinned), drop 2x2-replicated half-resolution frames, dominant-value frames and duplicates, and write each kept frame's 512x512 colour-table indices unchanged as one raw uint8 sample."
+deterministic_notes = "Selection (discover.sh, 2026-12-22): all sfdYYYYMMDD.gif names from the 11 year / 124 month listings of sxt_daily1/, sorted by date (3,638 files), indices 0,7,14,... taken (520 files; days absent from the archive are simply not listed). Validation: exact pinned size; signature GIF87a/89a; logical screen 512x512; 256-entry global colour table with MD5 b103f36a4a1615b2c7fc1d4514bc34e7 (identical in all probed files 1991-2001); exactly one image descriptor at 0,0 512x512 with no local colour table and no interlace; LZW minimum code size 8; LZW output exactly 262,144 indices; no bytes after the trailer. Any violation is fatal. Keep rule (rows 480..511, which hold the burned-in labels, excluded from the tests): rep2x2 = share of aligned 2x2 blocks with four equal codes among blocks not all zero; rep2x2 >= 0.90 -> drop (9.8 arcsec frame upsampled by pixel replication), 0.30 < rep2x2 < 0.90 -> fatal (ambiguous), else native; then one code covering >= 80% of the frame -> drop; identical decoded rasters -> keep the earliest. Decisions in filtered/<id>/selection.tsv. A limb-ring fit (48 rays, centre search, radius 150..240 px) is recorded per kept frame as a weak plate-scale diagnostic (not a filter); realized: rep2x2 is 1.000 for the 14 dropped frames and <= 0.008 for all kept frames, and a visual review of all kept frames confirms one disk size. verify.sh re-decodes every pinned file with an independent prefix/suffix-table LZW decoder, re-derives the keep rule, byte-compares every sample, checks index fields, sha256 and SHA256SUMS, global distinct codes >= 64, global modal share < 0.80, floors and manifest totals. build.sh first runs a synthetic GIF/LZW self-test (clear resets, deferred clear at 4096, KwKwK, refusals)."
+
+[[series]]
+id = "sxt_sfd_log_dn_u8"
+description = "One Yohkoh SXT daily full-frame soft X-ray quick-look image of the whole Sun (512x512, 4.9 arcsec/px) as the archived 8-bit log-scaled display code per pixel (per-frame scaling, not DN)."
+semantic_meaning = "Soft X-ray (about 0.25-4 keV) coronal intensity of the full solar disk and inner corona. Each pixel is an 8-bit log-scaled display level, monotonic in intensity within the frame, but the top of the scale is anchored per frame at the frame's brightest pixel. Realized evidence: every kept frame has at least one code-255 pixel outside the label rows 480..511, and exactly one in 300 of 505 frames (an on-disk pixel whose neighbours are about 251-253); code 254 is absent in 448 of 505 frames; the highest code below 255 (rows 0..479) is >= 245 in 491 of 505 frames, with a per-year median of 252-254 in every year, including the 1996 minimum (252), the same as at solar maximum. So equal codes in different frames do not mean equal intensity, and the codes are not calibrated DN. 'Composite of long and short exposures', 'standard SXT logarithmic compression' and the analysis filter (Al/Mg/Mn 'Dagwood') are documented by DARTS only for the unused sxt_daily1_carrington directory; for sxt_daily1 they are inferred from the sfd prefix, the shared palette and the appearance, not documented. Code 0 is the display floor: dark sky and coronal holes, and in some minimum-year frames also quiet-disk areas pushed below the floor by the per-frame top anchor (e.g. 1996-06-02, 78.7% code 0). Code 0 covers 0.03% to 78.7% of a frame (median 21%) depending on solar activity, stray light and that anchor; bright active-region cores reach the 240s-250s. The 256-entry palette (black -> red -> orange -> white ramp) is identical in every file and is not applied. Solar disk radius about 195 px (about 390 px across at 4.9 arcsec/px; same disk size in all 505 kept frames by visual thumbnail review; the automatic limb fit is a weak diagnostic that underestimates 59 quiet-Sun frames), disk centre not re-centred (varies by tens of px; 1995-10-26 is off-pointed). Each raster also carries the archive's burned-in labels: 'Yohkoh/SXT' (bottom left) and the observation date/time (bottom right) drawn as code-255 glyphs in rows 485..505, 1,201-1,498 pixels (about 0.5% of the frame); column 0 holds an edge artefact (systematically brighter than column 1 in later years)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The archived GIF stores one colour-table index per pixel; these indices are the stored raster values and are copied unchanged (uint8 needs no byte swap). The per-frame log display scaling was applied upstream when the archive's QL GIFs were produced, not by this recipe. No palette lookup, rescaling, masking or re-centring is done."
+source_resources = ["sxt_daily1_every7th"]
+source_format = "GIF87a (single frame, 512x512, 256-entry global colour table, LZW min code size 8)"
+source_field = "image raster colour-table indices (quick-look log-scaled display codes, per-frame scaling)"
+filtered_input_path = "filtered/darts_yohkoh_sxt_sfd_daily_fullsun_log_dn_u8/selection.tsv"
+filtering = "Every 7th listed sxt_daily1 file (520). Native 4.9 arcsec/px frames only: frames whose rows 0..479 are 2x2 pixel-replicated (half-resolution 9.8 arcsec FFIs placed in the 512 grid) are dropped as a different sampling regime. Frames where one code covers >= 80% of pixels, and exact duplicate rasters, are dropped. Reasons in selection.tsv."
+missing_value_policy = "The GIFs have no missing-value sentinel; code 0 is the genuine display floor (dark sky, coronal holes, and quiet disk in some minimum-year frames) and is kept in place. Frames dominated (>= 80%) by one code are dropped. Burned-in label glyphs (code 255, rows 485..505) are kept unmasked as part of the archived raster. Any GIF that fails the strict structural checks is fatal at download and build. verify.sh applies the same rule independently."
+conversion = "Walk GIF blocks (header, 768-byte global colour table, optional extensions, one image descriptor, LZW data sub-blocks, trailer); concatenate sub-blocks; LZW-decode (codes 9..12 bits LSB-first, clear 256, end 257, width grows when the next free slot reaches 2^width, table frozen at 4096 until the next clear, KwKwK handled) to exactly 262,144 indices; write them row-major (top row first, as stored) as samples/<id>/sxt_sfd_log_dn_u8/sfd<YYYYMMDD>.u8."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 2-D raster, row-major [512 rows][512 columns]"
+sample_geometry = "full_sun_image_512x512"
+sample_rank = 2
+sample_axes = ["row", "column"]
+natural_record_kind = "one_daily_sxt_full_frame_quicklook_image"
+sample_count = 505
+total_size_bytes = 132382720
+output_path = "samples/darts_yohkoh_sxt_sfd_daily_fullsun_log_dn_u8/sxt_sfd_log_dn_u8/"

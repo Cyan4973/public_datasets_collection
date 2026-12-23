@@ -1,0 +1,111 @@
+manifest_version = 1
+dataset_id = "aws_ideam_santa_elena_eec_cfradial_rhohv_ccorh_i16"
+name = "IDEAM Santa Elena C-band Dual-Pol Weather Radar (EEC EDGE CfRadial), 2.0-degree PPI Sweeps: Native Int16 Correlation Coefficient RHOHV and Clutter-Filter Correction CCORH"
+description = "Stored int16 codes of two per-gate polarimetric/Doppler signal-processor moments, the co-polar cross-correlation coefficient RHOHV (scale 1e-4) and the horizontal-channel clutter-filter power correction CCORH (scale 0.01 dB, -32768 fill), for every 125 m gate of every ray (1351 rays x 960 gates) of 95 complete 2.0-degree PPI sweeps from IDEAM's Santa Elena (9100SAN) EEC C-band dual-polarization Doppler radar near Medellin, Colombia, sampled weekly from December 2023 to September 2025 out of the CfRadial netCDF files in the AWS Open Data bucket s3-radaresideam."
+homepage = "https://registry.opendata.aws/ideam-radares/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "IDEAM (Instituto de Hidrologia, Meteorologia y Estudios Ambientales), Colombian weather radar network Level II data, s3-radaresideam (AWS Open Data Registry: https://registry.opendata.aws/ideam-radares/), CC BY 4.0."
+notes = "The AWS Open Data Registry entry (awslabs/open-data-registry datasets/ideam-radares.yaml, 'IDEAM - Colombian Radar Network') states 'License: Creative Commons Attribution 4.0 International (CC BY 4.0)' for the resource 'Level II data', arn:aws:s3:::s3-radaresideam. Attribute IDEAM with any redistribution. The accepted aws_ideam_munchique_sigmet_sqi_u8 relies on the same grant."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official IDEAM bucket s3-radaresideam (us-east-1) in the AWS Open Data program (ASDI); anonymous public HTTPS, not requester-pays; each object pinned by key, S3 version id, size and ETag (sent as If-Match on every range request); no mirrors."
+usage_notes = "Operational weather-radar signal-processor output over the Aburra valley / central Andes of Colombia; no personal data."
+
+[[origins]]
+id = "ideam_radares_s3"
+name = "IDEAM Colombian radar network Level II data, bucket s3-radaresideam (AWS S3, us-east-1)"
+url = "https://s3-radaresideam.s3.amazonaws.com/"
+type = "bucket"
+notes = "Layout l2_data/YYYY/MM/DD/santa_elena/9100SAN-YYYYMMDD-HHMMSS-PPIVol-<hex>.nc, one EEC EDGE CfRadial netCDF classic (CDF-1, uncompressed) file per PPI sweep. From 2023-12 to 2025-09 the scan cycle repeats every ~10 minutes with 49,358,028-byte 4.0- and 2.0-degree long-range sweeps (1351 rays x 960 gates) plus shorter sweeps; other periods use other file classes (2023-01..05: 34/64/77 MB; 2023-06..10: same size but 0.4 us pulses; 2025-10 onward: 48.7/54.8/58.4/65.8 MB). The bucket is versioned; anonymous versionId GETs and ranged GETs work."
+
+[[resources]]
+id = "santa_elena_ppi2deg_sweeps"
+origin = "ideam_radares_s3"
+url = "https://s3-radaresideam.s3.amazonaws.com/"
+type = "file"
+version = "95 objects l2_data/YYYY/MM/DD/santa_elena/9100SAN-*-PPIVol-*.nc of 49,358,028 bytes with fixed_angle 2.0, sweep starts 2023-12-01T00:04:12Z .. 2025-09-27T02:53:47Z UTC; key, S3 version id, ETag and byte layout pinned in sources.tsv"
+access = "Anonymous HTTPS ranged GETs (?versionId=..., If-Match: <ETag>) of exactly three byte ranges per object listed in sources.tsv: bytes 0..meta_len-1 (netCDF header and metadata variables, 73,548 bytes) and the RHOHV and CCORH variable blocks (2,593,920 bytes each). Resolved by discover.sh from hour-restricted S3 listings, 80 KiB prefix range reads and HEADs only."
+size_bytes = 499831860
+sha256 = ""
+local_path = "downloads/aws_ideam_santa_elena_eec_cfradial_rhohv_ccorh_i16/sweeps/"
+notes = "Selection (scripts/discover.py): targets every 7 days 2023-12-01..2025-09-30 with the target hour cycling 00/06/12/18 UTC; per target the first 49,358,028-byte file of that hour (then later hours, then up to 3 later days) whose own header and metadata pass the pins in scripts/cfradial_pin.py. Misses are listed in discover_misses.txt (radar outages; the archive is sparse in 2024-02 and 2025-08/09). Whole-file checksums cannot be checked on ranged reads (and the ETags are multipart), so identity is enforced by version id + If-Match ETag, exact Content-Range/length, and a full header/metadata/code-range re-check."
+
+[local_paths]
+downloads = "downloads/aws_ideam_santa_elena_eec_cfradial_rhohv_ccorh_i16/"
+filtered = "filtered/aws_ideam_santa_elena_eec_cfradial_rhohv_ccorh_i16/"
+index = "index/aws_ideam_santa_elena_eec_cfradial_rhohv_ccorh_i16/"
+samples = "samples/aws_ideam_santa_elena_eec_cfradial_rhohv_ccorh_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/aws_ideam_santa_elena_eec_cfradial_rhohv_ccorh_i16/samples.jsonl"
+summary = "Range-GET the netCDF header/metadata prefix and the RHOHV and CCORH variable blocks of pinned Santa Elena 2.0-degree CfRadial sweep files (by S3 version id with If-Match ETag), validate the header and sweep configuration, convert the stored big-endian int16 codes to little-endian unchanged, and emit one [1351, 960] int16 sample per sweep for each of the two moments, skipping no-echo sweeps."
+deterministic_notes = "Fixed object list in sources.tsv (target, sweep start, key, size, ETag, version id, meta_len, RHOHV/CCORH begin and vsize, URL); no live listing at download time. Every range response must be HTTP 206 with Content-Range first-last/49358028 and the exact length. Header pins (scripts/cfradial_pin.py, re-checked in download, build and an independent walker in verify): CDF-1, numrecs 0, dims time 1351 / range 960 / sweep 1, source EDGE, institution EEC, instrument 9100SAN, fixed_angle 2.0, sweep_mode ppi, prt_mode fixed, polarization hv_sim, prt 1/900 s, prt_ratio 1, pulse_width 0.8 us, n_samples 40 on every ray, range = 62.5 m + 125 m x i, elevations within 1.9..2.1 deg, ray indices 0..1350; RHOHV and CCORH are short [time, range] with _FillValue -32768, add_offset 0, scale_factor float32(1e-4) / float32(0.01) and the begin/vsize recorded in sources.tsv; the last variable ends at the file size. Code ranges: RHOHV 0..10000, CCORH >= 0, else fill. Sweeps are processed in sources.tsv (time) order and written as samples/<id>/<series>/<file stem>.bin. Exclusion (both series together, same rule in build and verify): CCORH fill >= 80%, RHOHV fill > 1%, RHOHV < 32 distinct codes, fewer than 0.2% of gates with CCORH >= 1000 (10 dB clutter removed; no-echo / transmitter-off sweep), or duplicate bytes. A parser self-test on synthetic CDF-1 files from an independent writer runs before every download, build and verify. Floor: 95 samples per series x 1,296,960 values."
+
+[[series]]
+id = "santa_elena_ppi2deg_rhohv_i16"
+description = "Per-gate co-polar cross-correlation coefficient |rho_hv| of every ray of Santa Elena 2.0-degree PPI sweeps, as the stored CfRadial int16 codes."
+semantic_meaning = "int16 code per 125 m range gate; rho_hv = code x 1e-4 (dimensionless, 0..1). It is the magnitude of the correlation between the simultaneously received horizontal and vertical co-polar signals over the 40 pulses of the ray, computed by the EEC EDGE signal processor: ~0.97-1.0 in rain and snow, 0.8-0.95 in melting layer and mixed phase, lower in ground clutter, biological scatter and in noise-only gates (most frequent codes 3169/3353/3532, i.e. ~0.32-0.35, are the noise floor). Codes sit on the processor's nonlinear lattice of a few hundred levels re-expressed on the 1e-4 grid (65-210 distinct codes per sweep in probes). -32768 is the CfRadial _FillValue (not observed in probes). Sample axes: ray (1351 rays in stored time order covering one 360-degree rotation), range gate (960 gates, centres 62.5 m .. 119,937.5 m)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The CfRadial file stores RHOHV as netCDF 'short' with scale_factor 1e-4; the recipe copies the stored int16 codes unchanged (only big-endian -> little-endian byte order), no unscaling to float and no remap."
+source_resources = ["santa_elena_ppi2deg_sweeps"]
+source_format = "EEC EDGE CfRadial 1.x netCDF classic (CDF-1) PPI sweep file"
+source_field = "variable RHOHV (short [time, range], scale_factor 1e-4, _FillValue -32768)"
+filtered_input_path = "filtered/aws_ideam_santa_elena_eec_cfradial_rhohv_ccorh_i16/build_stats.json"
+filtering = "One radar (Santa Elena 9100SAN), one sweep task (2.0-degree long-range PPI in the 49,358,028-byte file class with the pinned 0.8 us / 900 Hz / 40-sample configuration, 2023-12..2025-09), one weekly sweep at a cycling synoptic hour, one variable. The 4.0-degree sweeps, the short-range sweeps, other configurations/periods, all other moments (UH, UV, DBZH, DBZV, ZDR, PHIDP, KDP, NCPH/V, SNRHC/VC, VELH/V, WIDTHH/V, CCORV, HMC) and other IDEAM radars are never emitted."
+missing_value_policy = "-32768 (_FillValue) is kept in place as stored. A sweep (both series) is excluded if RHOHV fill exceeds 1% of gates, RHOHV has fewer than 32 distinct codes, CCORH fill reaches 80%, fewer than 0.2% of gates have CCORH >= 1000 (no clutter echo: no-echo / transmitter-off sweep), or its bytes duplicate an earlier sweep. build.sh and verify.sh apply the same rule; excluded sweeps are listed in filtered/<id>/build_stats.json. Header deviations, wrong lengths or out-of-range codes are fatal."
+conversion = "Read the 2,593,920-byte RHOHV block at the begin offset from the file's own header (fetched by range GET), interpret as 1,296,960 big-endian int16, write the same values as little-endian int16 in stored [time, range] (ray-major) order. One file per sweep, 2,593,920 bytes."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw int16 array, shape [1351, 960] (ray, range_gate), C order"
+sample_geometry = "single_radar_polar_sweep"
+sample_rank = 2
+sample_shape = [1351, 960]
+sample_axes = ["ray", "range_gate"]
+natural_record_kind = "single_radar_cfradial_ppi_sweep_file"
+sample_count = 95
+total_size_bytes = 246422400
+output_path = "samples/aws_ideam_santa_elena_eec_cfradial_rhohv_ccorh_i16/santa_elena_ppi2deg_rhohv_i16/"
+measurement_type = "weather_radar_polarimetric"
+instrument_line = "EEC EDGE C-band dual-pol Doppler weather radar (IDEAM Santa Elena 9100SAN)"
+archive_collection = "aws_ideam_radares"
+
+[[series]]
+id = "santa_elena_ppi2deg_ccorh_i16"
+description = "Per-gate horizontal-channel clutter-filter correction (power removed by the Doppler clutter filter) of every ray of Santa Elena 2.0-degree PPI sweeps, as the stored CfRadial int16 codes."
+semantic_meaning = "int16 code per 125 m range gate; CCORH = code x 0.01 dB, the ratio of unfiltered to clutter-filtered horizontal power, i.e. how much power the EDGE processor's notch/GMAP-type clutter filter removed in that gate. Codes are multiples of ~35.28 (0.3528 dB steps), from 35 (minimal correction) to ~6800 (68 dB, strong ground clutter on the Andes ridges); -32768 (_FillValue) marks gates where no correction was computed (3-9% of gates in probes). Sample axes as RHOHV: ray (1351), range gate (960)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Stored netCDF 'short' with scale_factor 0.01; codes copied unchanged (big-endian -> little-endian only), fill kept in place."
+source_resources = ["santa_elena_ppi2deg_sweeps"]
+source_format = "EEC EDGE CfRadial 1.x netCDF classic (CDF-1) PPI sweep file"
+source_field = "variable CCORH (short [time, range], scale_factor 0.01, _FillValue -32768)"
+filtered_input_path = "filtered/aws_ideam_santa_elena_eec_cfradial_rhohv_ccorh_i16/build_stats.json"
+filtering = "Same sweeps as santa_elena_ppi2deg_rhohv_i16. The vertical-channel twin CCORV is deliberately not emitted (symmetric sibling of CCORH)."
+missing_value_policy = "-32768 (_FillValue) is kept in place as stored; the per-sample fill count is recorded in samples.jsonl (fill_count) and the mean/max fill share in build_stats.json and the verify log. Same sweep exclusion rule as santa_elena_ppi2deg_rhohv_i16 (applied to both series together)."
+conversion = "Read the 2,593,920-byte CCORH block at the begin offset from the file's own header, interpret as 1,296,960 big-endian int16, write the same values as little-endian int16 in stored [time, range] order. One file per sweep, 2,593,920 bytes."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw int16 array, shape [1351, 960] (ray, range_gate), C order"
+sample_geometry = "single_radar_polar_sweep"
+sample_rank = 2
+sample_shape = [1351, 960]
+sample_axes = ["ray", "range_gate"]
+natural_record_kind = "single_radar_cfradial_ppi_sweep_file"
+sample_count = 95
+total_size_bytes = 246422400
+output_path = "samples/aws_ideam_santa_elena_eec_cfradial_rhohv_ccorh_i16/santa_elena_ppi2deg_ccorh_i16/"
+measurement_type = "weather_radar_clutter_correction"
+instrument_line = "EEC EDGE C-band dual-pol Doppler weather radar (IDEAM Santa Elena 9100SAN)"
+archive_collection = "aws_ideam_radares"

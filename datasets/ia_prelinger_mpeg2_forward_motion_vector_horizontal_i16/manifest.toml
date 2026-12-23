@@ -1,0 +1,101 @@
+manifest_version = 1
+dataset_id = "ia_prelinger_mpeg2_forward_motion_vector_horizontal_i16"
+name = "Prelinger Archives MPEG-2 Video Originals: Reconstructed Forward Motion Vectors, Horizontal Component (half-pel), of Coded Frame-Motion P/B Macroblocks, 368x480 3.5 Mbit/s Encoder Profile, Whole Films, Int16"
+description = "Horizontal component of the forward motion vector that an MPEG-2 encoder chose for each coded, frame-motion-compensated 16x16 macroblock of the P and B pictures of 53 complete Prelinger Archives films (Internet Archive 'prelinger' collection, public domain, 1906-1970), reconstructed exactly as an ISO/IEC 13818-2 decoder does (motion_code + motion_residual + PMV prediction, f_code wrap), in decode order, one film per sample."
+homepage = "https://archive.org/details/prelinger"
+
+[license]
+name = "Public Domain (Internet Archive item licenseurl CC Public Domain)"
+spdx = "LicenseRef-PublicDomain"
+url = "http://creativecommons.org/licenses/publicdomain/"
+citation = "Prelinger Archives (Rick Prelinger), digital copies hosted by the Internet Archive, https://archive.org/details/prelinger . Per-item identifiers are pinned in sources.tsv."
+notes = "Every pinned item's archive.org metadata licenseurl is exactly http://creativecommons.org/licenses/publicdomain/ (checked by discover.sh in /metadata/<id> and again by download.sh in /metadata/<id>/metadata/licenseurl, which aborts otherwise). Prelinger items without a licenseurl (26), with the 'publicdomain/prelinger/' variant (2) or with CC BY-NC-SA (1) were never eligible."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Internet Archive hosting of Prelinger Archives MPEG-2 originals (uploaded 2003-2005); files fetched from archive.org/download with pinned size and MD5 from archive.org /metadata."
+usage_notes = "Only encoder motion-vector components are emitted; no picture, audio or caption content is part of the payload."
+
+[[origins]]
+id = "internet_archive"
+name = "Internet Archive prelinger collection"
+url = "https://archive.org/details/prelinger"
+type = "data_portal"
+notes = "1874 items with an MPEG2 file on 2026-12-22 (advancedsearch collection:prelinger AND format:\"MPEG2\"), 1845 with the CC public-domain licenseurl."
+
+[[resources]]
+id = "prelinger_mpeg2_original"
+origin = "internet_archive"
+url = "https://archive.org/download/{identifier}/{file}"
+type = "file"
+version = "files listed in sources.tsv (resolved 2026-12-22 by discover.sh)"
+access = "Direct public download, one resumable curl GET per file (curl -C - with stall detection, no --max-time); size and MD5 pinned per file in sources.tsv from https://archive.org/metadata/{identifier}."
+size_bytes = 3606313773
+sha256 = ""
+local_path = "downloads/ia_prelinger_mpeg2_forward_motion_vector_horizontal_i16/files/{identifier}/{file}"
+notes = "56 files, one per item: the item's single format='MPEG2' source='original' .mpeg program stream (18.95-146.77 MB, 41-318 s, 7,554 s in total). 3 of them (ChinaCli1935, Petaluma1932, Threadin1950) are damaged in the archived copy and produce no sample; they are pinned with their exact decoder errors in defective_sources.tsv. Per-file MD5 (archive.org metadata) replaces a SHA-256 here."
+
+[[resources]]
+id = "item_licenseurl"
+origin = "internet_archive"
+url = "https://archive.org/metadata/{identifier}/metadata/licenseurl"
+type = "api_query_result"
+version = "live"
+access = "Public JSON API, ~65 bytes per item."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/ia_prelinger_mpeg2_forward_motion_vector_horizontal_i16/licenseurl/{identifier}.json"
+notes = "Must be exactly http://creativecommons.org/licenses/publicdomain/."
+
+[[resources]]
+id = "discovery_listing"
+origin = "internet_archive"
+url = "https://archive.org/advancedsearch.php?q=collection%3Aprelinger+AND+format%3A%22MPEG2%22&fl%5B%5D=identifier&fl%5B%5D=licenseurl&fl%5B%5D=item_size&sort%5B%5D=identifier+asc&rows=5000&output=json"
+type = "api_query_result"
+version = "2026-12-22 (numFound 1874)"
+access = "Used only by discover.sh to resolve sources.tsv; not fetched by download.sh."
+size_bytes = 0
+sha256 = ""
+local_path = ""
+notes = "Selection: public-domain licenseurl, item_size <= 400 MB (325 items), single MPEG2 original of 10-160 MB (285 eligible, 15.3 GB), md5(identifier) order, 256 KiB head probe of the encoder profile (237 probed: 154 dropped for other picture sizes, mostly 352x480; 23 for 3.0/4.0 Mbit/s; 4 not MPEG-2 program streams), stop at 3.6 GB."
+
+[local_paths]
+downloads = "downloads/ia_prelinger_mpeg2_forward_motion_vector_horizontal_i16/"
+filtered = "filtered/ia_prelinger_mpeg2_forward_motion_vector_horizontal_i16/"
+index = "index/ia_prelinger_mpeg2_forward_motion_vector_horizontal_i16/"
+samples = "samples/ia_prelinger_mpeg2_forward_motion_vector_horizontal_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ia_prelinger_mpeg2_forward_motion_vector_horizontal_i16/samples.jsonl"
+summary = "Fetch 56 pinned Prelinger MPEG-2 program-stream originals, demux the 0xE0 video PES payloads and fully parse every slice at the macroblock layer in pure Python (address increments, macroblock types, motion vectors, coded block patterns and every DCT coefficient VLC, which must be consumed to stay in sync), reconstruct the forward motion vectors per ISO/IEC 13818-2 7.6.3, and write each film's forward frame-motion horizontal components as one raw int16 sample."
+deterministic_notes = "sources.tsv pins identifier, file, size, MD5, year and length. download.sh checks size, MD5, item licenseurl and the encoder profile of each file's first 256 KiB. build.sh runs a synthetic self-test (table Kraft sums, random streams written by an independent encoder model incl. wrap-around, field and dual-prime motion, skips, escapes, both coefficient tables; mutation-tested), then decodes each whole file: lost sync, truncated packets, invalid VLCs, more than 64 coefficients in a block, a slice that does not end bit-exact before the next byte-aligned start code, or a picture not covered exactly once by its slices is fatal. Every sequence header / extension and picture coding extension must match the pinned profile (368x480, frame_rate_code 4, 3,500,000 bit/s, MP@ML, interlaced 4:2:0, frame pictures, P f_codes (7,5,15,15), B f_codes (7,5,7,5)); a file that leaves it is excluded and listed in build_stats.json (none realized). Three archived files are damaged (16 bytes missing inside a pack in ChinaCli1935 and Petaluma1932; macroblock 505 of picture 1510 never coded in Threadin1950; ffmpeg 8.0.3 reports errors or concealment at the same places). They are pinned in defective_sources.tsv with the exact error each decoder must raise and are excluded only if that exact error occurs; any other format error is fatal. MPEG-1 legacy picture-header fields (full_pel/f_code) that deviate from the MPEG-2 '0'/'111' are counted (legacy_vector_field_anomalies, 1 picture in KayStins1917), not fatal, because they carry no decoding meaning and the file's slices all parse bit-exactly in both decoders. verify.sh re-derives every sample with a second, separately written string-based decoder (verify_reader.py) and requires byte equality, the same exclusions, index/manifest consistency, values within [-1024, 1023], >= 64 distinct values and >= 1000 values per sample, top-value fill < 80 % and no duplicate payloads. Decoder validated in development against ffmpeg 8.0.3 on a 4 MB TestTube1941 head: 185,610 macroblock types identical to -debug mb_type, and all 249 not-coded forward-predicted macroblocks pixel-exact against ffmpeg's decoded frames when predicted with the reconstructed vectors."
+
+[[series]]
+id = "mpeg2_forward_motion_vector_horizontal_i16"
+description = "Reconstructed forward motion vector, horizontal component, in half-pel units, of every coded frame-motion macroblock with macroblock_motion_forward = 1 in the P and B pictures of a complete Prelinger MPEG-2 film, decode order."
+semantic_meaning = "The horizontal displacement (half-pel units of the 368-sample-wide luma raster, positive = reference block to the right) between a 16x16 macroblock and the block of the past reference picture from which the encoder predicts it. Values follow camera pans, object motion, film weave and grain-driven search noise, so they are spatially and temporally correlated with many small magnitudes, frequent exact zeros, half-pel odd values and occasional large search-range excursions up to the f_code-7 limit [-1024, 1023]."
+role = "primary"
+representation_class = "derived_operational_numeric"
+representation_notes = "The bitstream codes each vector differentially (motion_code VLC + motion_residual against the previous vector PMV, modulo the f_code range). The emitted value is the normative reconstructed vector vector'[0][0][0] that every conforming MPEG-2 decoder computes in 7.6.3.1 and uses for motion compensation: no other transform, scaling or smoothing. Only vectors actually transmitted are emitted: skipped macroblocks (P zero vector, B inherited vector), P 'No MC' macroblocks (implicit zero vector), intra macroblocks and concealment vectors are not emitted because their vectors are decoder-side conventions, not encoder measurements. Field-motion (two field vectors per macroblock, 33.4 M field-motion vector sets in the build against 72.1 M emitted frame-motion forward vectors) and dual-prime macroblocks are fully parsed and update the predictors but are not emitted, so the series contains one vector kind only (frame vectors). Backward vectors and the vertical component are omitted to keep a single homogeneous component."
+source_resources = ["prelinger_mpeg2_original"]
+source_format = "MPEG-2 program stream (ISO/IEC 13818-1) carrying MPEG-2 MP@ML video (ISO/IEC 13818-2)"
+source_field = "macroblock motion_vectors(0): motion_code[0][0][0] + motion_residual[0][0][0] reconstructed with PMV[0][0][0] to vector'[0][0][0] (7.6.3.1)"
+filtered_input_path = "filtered/ia_prelinger_mpeg2_forward_motion_vector_horizontal_i16/build_stats.json"
+filtering = "One complete MPEG-2 original per pinned item. Only stream_id 0xE0 PES payloads form the video elementary stream; audio (0xC0), padding (0xBE) and system headers are skipped by their length fields. I pictures contribute nothing; in P and B pictures every coded macroblock with macroblock_motion_forward = 1 and frame motion (frame_motion_type = 'frame', or frame_pred_frame_dct = 1) contributes one value. Files leaving the pinned encoder profile and files whose most frequent value fills >= 80 % would be excluded (documented rules; none realized). Files pinned in defective_sources.tsv as damaged in the archive (3 realized: ChinaCli1935, Petaluma1932, Threadin1950) are excluded only when they fail with their exact pinned error; realized exclusions are recorded in build_stats.json."
+missing_value_policy = "No missing values exist in a valid stream: any demux desynchronisation, truncated packet, invalid VLC, block overflow, slice that does not end bit-exact, or picture not covered exactly once is fatal for the whole build; nothing is dropped, imputed or padded."
+conversion = "Demux the program stream (pack headers, PES packets by PES_packet_length, payload after 9 + PES_header_data_length bytes). Walk 0x000001xx start codes of the video stream; parse sequence header/extension, GOP and picture header/picture coding extension; decode each slice macroblock by macroblock with Tables B.1-B.4, B.9-B.15; for forward vectors compute delta = motion_code (f == 1 or code 0) else sign * ((|code|-1)*f + residual + 1), vector' = PMV + delta wrapped into [-16f, 16f-1] with f = 2^(f_code-1) = 64; PMVs reset at slice start, on intra macroblocks, on P No-MC and P skipped macroblocks. Values are written as little-endian int16 in decode (bitstream) order, one file per film."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous int16 array"
+sample_geometry = "per_macroblock_sequence_decode_order"
+sample_rank = 1
+sample_axes = ["macroblock"]
+natural_record_kind = "prelinger_film_mpeg2_forward_frame_motion_vector_horizontal_sequence"
+sample_count = 53
+total_size_bytes = 144189064
+output_path = "samples/ia_prelinger_mpeg2_forward_motion_vector_horizontal_i16/mpeg2_forward_motion_vector_horizontal_i16/"

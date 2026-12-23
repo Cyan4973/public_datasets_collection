@@ -1,0 +1,26 @@
+# Digital Earth Australia Land Cover 30 m (ga_ls_landcover_class_cyear_3 v2.0.0, Geoscience Australia, CC BY 4.0): Native UInt8 FAO LCCS Level-4 Land-Cover Class Codes (about 100 combined classes 1-104: cultivated/natural terrestrial vegetation x lifeform x canopy-cover class, natural/artificial surfaces, water persistence and intertidal classes; 255 nodata), One Complete 3200x3200 Annual Albers Tile (96 km) per Sample, One Pinned Year, About 80 Land-Dominant Tiles Evenly Spread over the Australian Tile Grid, UInt8
+
+- Candidate id: `dea_ls_landcover_cyear_level4_lccs_class_u8`
+- Width: uint8
+- Quantity: Per-pixel annual land-cover class in the DEA implementation of FAO LCCS, Level 4. Each code combines the Level-3 base class with environmental descriptors (lifeform, canopy cover, water persistence, bare-surface gradation). The output is a categorical uint8 class map, native as published.
+- Source: https://knowledge.dea.ga.gov.au/data/product/dea-land-cover-landsat/
+- Resources: https://dea-public-data.s3.ap-southeast-2.amazonaws.com/?list-type=2&delimiter=/&prefix=derivative/ga_ls_landcover_class_cyear_3/2-0-0/, https://dea-public-data.s3.ap-southeast-2.amazonaws.com/derivative/ga_ls_landcover_class_cyear_3/2-0-0/x60/y30/2025--P1Y/ga_ls_landcover_class_cyear_3_x60y30_2025--P1Y_final_level4.tif, https://dea-public-data.s3.ap-southeast-2.amazonaws.com/derivative/ga_ls_landcover_class_cyear_3/2-0-0/x60/y30/2025--P1Y/ga_ls_landcover_class_cyear_3_x60y30_2025--P1Y_final.stac-item.json
+- License: CC BY 4.0
+- License evidence: https://knowledge.dea.ga.gov.au/data/product/dea-land-cover-landsat/
+- License quote: Licence: Creative Commons Attribution 4.0 International Licence (DEA Land Cover 30m product page, Tissott et al. 2025, DOI 10.26186/149976). The bucket is the anonymous AWS Open Data bucket dea-public-data, also used by the accepted DEA FC recipe.
+- Natural record: One complete published annual tile file <...>_final_level4.tif: 3200x3200 at 30 m, Australian Albers (EPSG:3577), DEA 96 km tile grid xNNyNN.
+- Estimated samples: 80
+- Estimated primary values: 819,200,000
+- Estimated download bytes: 120,000,000
+- Estimated primary bytes: 819,200,000
+- Decode path: curl over plain anonymous HTTPS from the S3 bucket; tiles are discovered with list-type=2 S3 listings of x*/y*/<year>--P1Y/. The GeoTIFF is little-endian, tiled 800x800, Deflate (8) with horizontal predictor 2 (byte-wise cumulative sum per row), 8 bits per sample, GDAL nodata 255. Pure stdlib does struct IFD parsing, zlib per tile, undoes predictor 2 and stitches the 3200x3200 uint8 raster. This was verified in /tmp on three real tiles.
+- Novelty kind: new_content_same_modality
+- Measurement type: land_cover_class_raster
+- Instrument line: dea_landsat_land_cover
+- Archive collection: dea-public-data.s3.ap-southeast-2.amazonaws.com/derivative
+- Novelty evidence: novelty.py --url for the product prefix matches the DEA host only (dea_ls_fractional_cover_pv_npv_bs_u8 and dea_ls_wo_fq_myear_water_observation_frequency_f32, which are different products). The terms landcover_class, 'dea land cover', level4 and lccs have no registry, ledger or downstream hits. The only local land-cover class family is esa_worldcover_landcover_tiles_u8 (11 classes at 10-unit codes, 10 m). This one uses the much richer LCCS Level-4 alphabet (33-34 distinct codes per tile observed, codes 1-104) and is honestly labelled as a new source within the land-cover-class modality. --type land_cover_class_raster returns 0 families.
+- Homogeneity: One product version (2-0-0), one band (level4), one pinned year, one grid and one legend. Level 3 is a coarsening of Level 4 and is excluded as a derived sibling. Ocean- or desert-dominated tiles where one code covers 80% or more (x28y37: code 101 = 93%) should be skipped by a documented one-value-share rule applied after decode, or by choosing land tiles from the tile index. Do not mix years of the same tile: that would add near-duplicates.
+- Risks: (1) The land-cover class raster modality exists (WorldCover u8), and Strict v2 may pair the two. Mitigation: the DEA L4 alphabet and histogram differ strongly (an agricultural tile has H0 2.77 bits over 33 codes, versus about 11 WorldCover codes). (2) Fill and one-value dominance in arid or coastal tiles (x45y35 is 79% code 101), so tile selection matters. (3) The code legend must come from the DEA Level-4 documentation for the README. (4) Low-entropy piecewise-constant maps compress strongly (6-34x zlib), which is fine but sensitive to tile choice.
+- Probe evidence: The S3 listing works anonymously: 2-0-0/continental_mosaics/ plus x26-x?? tile prefixes, and annual dirs 1988--P1Y..2025--P1Y. Per-tile files are level3.tif (~100 KB) and level4.tif (0.48-2.5 MB), plus stac-item, sha1 and odc-metadata. Three level4 tiles were decoded (3200x3200, Deflate + predictor 2, 800x800 tiles). x60y30 (Murray-Darling cropland, 2025), 2,485,046 bytes: codes 34 = 27%, 28 = 25%, 33 = 15%, 16 = 13%, 15 = 6%, 17 = 6%, 27 = 4% ...; 33 distinct, H0 2.77, transition fraction 0.20, zlib-9 6.2x. x45y35: 79% code 101, 34 distinct, H0 1.0, zlib 20.7x, 255 = 1.1%. x28y37 (coastal): 93% code 101, zlib 34x. Probe transfer was about 4 MB.
+
+Proposed by the autocollect scout on 2026-12-22 (transcript `.data/pipeline/logs/scout_8bit/scout.20261222_182926_392619.jsonl`).

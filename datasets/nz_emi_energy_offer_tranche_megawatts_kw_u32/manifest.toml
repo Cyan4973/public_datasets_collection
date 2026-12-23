@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "nz_emi_energy_offer_tranche_megawatts_kw_u32"
+name = "NZ Electricity Authority EMI Generator Energy Offer Tranche Quantities (kW) UInt32"
+description = "Offered generation quantity of every price tranche of every New Zealand wholesale-market generating unit for every half-hour trading period, including every resubmitted revision of the offer, from the Electricity Authority's EMI BidsAndOffers/Offers daily CSVs. Megawatts (always 3 decimals) is stored exactly as integer kW (little-endian uint32). Energy/Injection rows only. One sample per daily file, for the first day of every month 2013-01..2022-10 (118 files)."
+homepage = "https://www.emi.ea.govt.nz/Wholesale/Datasets/BidsAndOffers/Offers"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Electricity Authority (Te Mana Hiko), New Zealand. Electricity Market Information (EMI) wholesale datasets, BidsAndOffers/Offers, https://www.emi.ea.govt.nz/Wholesale/Datasets/BidsAndOffers/Offers . Licensed under CC BY 4.0."
+notes = "The Electricity Authority copyright statement (https://www.ea.govt.nz/copyright-disclaimer-transparency/, fetched 2026-12-23) reads: 'Copyright material on this website is protected by copyright owned by the Electricity Authority on behalf of the Crown. Unless indicated otherwise for specific items or collections of content (either below or within specific items or collections), this copyright material is licensed for re-use under the Creative Commons Attribution (CC-BY) 4.0 international licence. In essence, you are free to copy, store, distribute and adapt the material, as long as you attribute it to the Electricity Authority and abide by the other license terms.' The exclusions are logos/trade marks, site design and imagery, 'copyright works produced by a party other than the Electricity Authority including, without limitation, letters, reports, submissions made to us in response to consultations and responses to information requests under section 46 of the Electricity Industry Act 2010', and market operator service provider agreements. The Offers files are an EA-published market dataset compiled from the offers generators must submit under the Electricity Industry Participation Code; they are not one of the listed third-party works (letters, reports, consultation submissions), and the EMI page carries no item-specific terms. This is the same basis as the accepted nz_emi_metered_reactive_power_net_kvarh_i32 and nz_emi_final_energy_nodal_price_cents_i32 recipes. Attribute the Electricity Authority when redistributing derived samples."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Electricity Authority public data container (emidatasets.blob.core.windows.net/publicdata), anonymous HTTPS. Rows identify market participants (companies) and generating units, not people."
+usage_notes = "Only the Megawatts column of Energy/Injection rows is emitted, as integer kW. TradingDate, TradingPeriod, ParticipantCode, PointOfConnection, Unit, Tranche, SubmissionOrder and IsLatestYesNo are used for validation and ordering only and are not emitted."
+
+[[origins]]
+id = "ea_emi_blob"
+name = "Electricity Authority EMI public datasets container"
+url = "https://emidatasets.blob.core.windows.net/publicdata?restype=container&comp=list&prefix=Datasets/Wholesale/BidsAndOffers/Offers/"
+type = "bucket"
+notes = "Anonymous Azure blob container behind https://www.emi.ea.govt.nz/Wholesale/Datasets. The Offers listing (two pages, fetched 2026-12-23) holds one daily file YYYYMMDD_Offers.csv per day from 2013-01-01 onward. It gives Content-Length, ETag and Last-Modified for every blob and no Content-MD5 for the kept files."
+
+[[resources]]
+id = "offers_daily_first_of_month_201301_202210"
+origin = "ea_emi_blob"
+url = "https://emidatasets.blob.core.windows.net/publicdata/Datasets/Wholesale/BidsAndOffers/Offers/"
+type = "file"
+version = "container listing 2026-12-23; per-file Content-Length, ETag and Last-Modified pinned in sources.tsv"
+access = "Direct anonymous HTTPS GET of the 118 files YYYY/YYYYMM01_Offers.csv for every month 2013-01..2022-10, listed in sources.tsv."
+size_bytes = 2211842375
+sha256 = ""
+local_path = "downloads/nz_emi_energy_offer_tranche_megawatts_kw_u32/csv/"
+notes = "Per-file Content-Length and ETag are pinned for all 118 files (13.8-29.5 MB each). download.sh records each file's SHA-256 in download_plan.tsv; build writes source_sha256 into samples.jsonl and verify cross-checks the file, the index and the plan."
+
+[local_paths]
+downloads = "downloads/nz_emi_energy_offer_tranche_megawatts_kw_u32/"
+filtered = "filtered/nz_emi_energy_offer_tranche_megawatts_kw_u32/"
+index = "index/nz_emi_energy_offer_tranche_megawatts_kw_u32/"
+samples = "samples/nz_emi_energy_offer_tranche_megawatts_kw_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nz_emi_energy_offer_tranche_megawatts_kw_u32/samples.jsonl"
+summary = "Download the 118 pinned first-of-month daily Offers CSVs (2013-01..2022-10), validate schema and values, keep every Energy/Injection row (all submission revisions), convert Megawatts exactly to integer kW, order rows by the canonical offer key, and emit one raw little-endian uint32 sample per daily file."
+deterministic_notes = "Calendar rule: the file YYYYMM01_Offers.csv for every month from 2013-01 to 2022-10 (118 files, all present). 2013-01 is the first published day. 2022-10 is the last month before New Zealand real-time pricing (1 November 2022), after which offer volumes and file sizes change regime (2024 files average 52 MB, 2026 files 240 MB). The other days of each month are skipped (a fixed calendar subset; all days would be about 70 GB). The header must be exactly the 21 columns TradingDate..DollarsPerMegawattHour (utf-8-sig, matched by name). Every row must carry the file's TradingDate, a TradingPeriod in 1..n (n = 48, 50 on the DST-end day 2018-04-01; build uses the NZ statute rule, verify zoneinfo Pacific/Auckland) and ProductType/ProductClass in {Energy, Reserve} x {Injection, Offtake}. Kept rows: ProductType = Energy and ProductClass = Injection. Each kept row must have a non-blank participant, POC and unit, Tranche in 1..5, a positive SubmissionOrder, IsLatestYesNo in {Y, N}, and Megawatts matching ^[0-9]+\\.[0-9]{3}$; anything else is fatal. Energy offers must cover every period 1..n, and the key (TradingPeriod, ParticipantCode, PointOfConnection, Unit, Tranche, SubmissionOrder) must be unique. Rows are stably sorted by that key, which is the published row order of most files; the few exports written in another block order (seen in probes of 20140101, 20180401 and the 2022 files) are brought into the same layout, and the number of adjacent order inversions in the source is recorded per sample as file_order_inversions. Index rows carry per-file source SHA-256 and ETag, row and energy-row counts, product counts, Y/N revision counts, tranche counts, unit count, period count, min/max, distinct count, mode value and share, zero count, the count and share of values above 65535 kW, and the count of non-whole-MW values. filtered/.../build_stats.json carries totals and the per-year share above 65535."
+
+[[series]]
+id = "energy_offer_tranche_megawatts_kw_u32"
+description = "Offered quantity of each price tranche of each NZ generating unit's energy offer, per trading period and per submission revision, in integer kW, one daily file per sample."
+semantic_meaning = "Quantity (MW, published with 3 decimals) that a generator offers to the NZ wholesale market from one generating unit in one price tranche (1-5) for one 30-minute trading period, in one offer submission. The daily file publishes every submission (SubmissionOrder, with IsLatestYesNo = Y for the one in force and N for superseded ones), so the stream is the full energy offer book of the day with its revision history, stored as exact integer kW."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Upstream publishes MW on a 0.001 tick (always exactly 3 decimals); multiplying by 1000 is an exact, lossless rescale to integer kW (the published tick), not a remap. Unsigned 32-bit is needed because large thermal and hydro units offer up to ~730 MW (730,000 kW): realized over the 118 samples, 1,208,351 of 7,619,075 values (15.86%) exceed 65,535 kW (per sample 6.9%-34.5%; per year 2013 11.2%, 2014 9.9%, 2015 9.9%, 2016 9.4%, 2017 11.0%, 2018 12.9%, 2019 15.4%, 2020 22.1%, 2021 22.7%, 2022 28.5%), max 794,000 kW. 34.5% of values are not whole MW (non-zero kW remainder), so the kW tick is genuinely used. 29.4% of values are zero (unused tranches). Superseded revisions are kept deliberately: they are genuine published offer-book rows, and the resulting repetition across submissions and trading periods is the real structure of the source, not local duplication. No IsLatest = Y-only variant is emitted."
+source_resources = ["offers_daily_first_of_month_201301_202210"]
+source_format = "EMI BidsAndOffers/Offers daily CSV (21 columns, TradingDate..DollarsPerMegawattHour)"
+source_field = "Megawatts (offered tranche quantity, MW, 0.001 tick) of rows with ProductType = Energy and ProductClass = Injection"
+filtered_input_path = "filtered/nz_emi_energy_offer_tranche_megawatts_kw_u32/build_stats.json"
+filtering = "All Energy/Injection rows of all 118 files are kept: every unit, trading period, tranche and submission revision (IsLatestYesNo Y and N). Reserve rows (FIR/SIR, Injection and Offtake) are excluded as a different product. No value is clipped or filtered."
+missing_value_policy = "The kept column has no blanks or sentinels in the probed files. A blank or malformed Megawatts (not exactly 3 decimals, negative, exponent, sign), an unknown product type or class, a tranche outside 1..5, a bad SubmissionOrder or IsLatestYesNo, a trading date other than the file's day, a period outside the DST-aware range, an energy period with no offers, a duplicate offer key or a ragged row is fatal in download, build and verify alike. No imputation."
+conversion = "Decode the CSV as utf-8-sig, require the exact 21-column header, keep Energy/Injection rows, parse each Megawatts string as integer digits and exactly 3 fraction digits, compute kW = int(whole) * 1000 + int(frac), stably sort the kept rows by (TradingPeriod, ParticipantCode, PointOfConnection, Unit, Tranche, SubmissionOrder), and write the values as little-endian uint32. One sample = one daily Offers CSV. verify re-derives the bytes independently with decimal.Decimal and a grouped ordering."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "period_then_unit_then_tranche_then_submission_flattened"
+sample_rank = 1
+sample_axes = ["trading_period_unit_tranche_submission"]
+natural_record_kind = "emi_daily_offers_file"
+sample_count = 118
+total_size_bytes = 30476300
+output_path = "samples/nz_emi_energy_offer_tranche_megawatts_kw_u32/energy_offer_tranche_megawatts_kw_u32/"

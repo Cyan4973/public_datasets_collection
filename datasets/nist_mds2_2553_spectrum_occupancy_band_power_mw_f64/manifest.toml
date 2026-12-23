@@ -1,0 +1,91 @@
+manifest_version = 1
+dataset_id = "nist_mds2_2553_spectrum_occupancy_band_power_mw_f64"
+name = "NIST Distributed Sensing of Radio Spectrum Occupancy Amid COVID-19 (mds2-2553): Raw 0.5 ms RF Band Power (mW), Float64"
+description = "Raw, offset-calibrated RF power at the sensor input (mW) in consecutive 0.5 ms time bins of a 4 MHz channel, 210 bins per sensor dwell window, from the NIST CTL swept spectrum-occupancy sensors deployed at 13 residential telework sites and one hospital in 2020. One sample is the complete first daily sensor CSV (first tar member) of each site's 'time series/<site>.tar.gz' archive, parsed from 3-significant-digit decimal text to float64."
+homepage = "https://doi.org/10.18434/mds2-2553"
+
+[license]
+name = "NIST public data (not subject to US copyright, 17 U.S.C. 105; NIST open license)"
+spdx = "LicenseRef-NIST-Public-Data"
+url = "https://www.nist.gov/open/license"
+citation = "Kuester, D. et al., Distributed Sensing of Radio Spectrum Occupancy Amid COVID-19, Version 1.0.0, National Institute of Standards and Technology, https://doi.org/10.18434/mds2-2553"
+notes = "The PDR record (version 1.0.0, accessLevel public, publisher National Institute of Standards and Technology) declares license https://www.nist.gov/open/license, whose text states 'This data/work was created by employees of the National Institute of Standards and Technology (NIST), an agency of the Federal Government. Pursuant to title 17 United States Code Section 105, works of NIST employees are not subject to copyright protection in the United States.' and grants, where NIST may hold copyright abroad, a non-exclusive royalty-free right to publish, prepare derivative works and distribute the data. Same terms as the accepted NIST PDR recipes (e.g. nist_mds2_3799_dualcomb_time_transfer_offsets_f64). download.sh re-checks license, version and accessLevel in the live record."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NIST Public Data Repository record mds2-2553 (data.nist.gov, 302 to the NIST OAR S3 cache). Spectrum-monitoring sensor readings; sites are identified only by a 2-digit number or 'hospital'. No addresses, identities, or traffic content: only received RF channel power and timestamps."
+usage_notes = "Only the raw 'time series' product is used. Not used: 'time series denoised' (noise-subtracted sibling of the same samples), 'histograms' and 'occupancy durations' (derived from the denoised product), 'network profiling' (protocol-tester tables), and source-code.zip."
+
+[[origins]]
+id = "nist_pdr_mds2_2553"
+name = "NIST Public Data Repository record mds2-2553 v1.0.0"
+url = "https://data.nist.gov/od/id/mds2-2553"
+type = "data_portal"
+version = "1.0.0"
+notes = "Metadata API https://data.nist.gov/rmm/records?@id=ark:/88434/mds2-2553 lists every component with size and SHA-256 (record modified 2022-04-20). Contact: Dan Kuester (NIST CTL)."
+
+[[resources]]
+id = "readme"
+origin = "nist_pdr_mds2_2553"
+url = "https://data.nist.gov/od/ds/ark:/88434/mds2-2553/README.txt"
+type = "file"
+version = "1.0.0"
+access = "Direct public download."
+size_bytes = 7287
+sha256 = "450d07d7654973bc86654be743e7ee27af982ea6fa5330ccd5846be4026a39aa"
+local_path = "downloads/nist_mds2_2553_spectrum_occupancy_band_power_mw_f64/README.txt"
+notes = "Documents the 'time series' table layout: Time, Frequency (MHz), Sweep, then one column per time bin labelled by elapsed seconds, cells = average power in mW; offset-calibrated, not noise-corrected."
+
+[[resources]]
+id = "time_series_site_prefixes"
+origin = "nist_pdr_mds2_2553"
+url = "https://data.nist.gov/od/ds/ark:/88434/mds2-2553/time%20series/<site>.tar.gz"
+type = "archive"
+version = "1.0.0"
+access = "HTTP Range requests (206) on the public archives; sites 00-12 and hospital."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/nist_mds2_2553_spectrum_occupancy_band_power_mw_f64/<site>.prefix.tar.gz"
+notes = "Leading byte ranges only, in 8 MiB steps, stopping at the first multiple of 8 MiB (or archive end) at which the first tar member, its padding and the next tar header decompress; whole archives are 10.2 MB (hospital) to 20.2 GB (site 07), 129 GB in total. Per-site whole-archive size and SHA-256 (from the PDR record), first-member name and size, and the realized prefix length, prefix SHA-256 and member-CSV SHA-256 are pinned in pins.tsv. The archive .sha256 sidecars cover whole archives only and cannot verify a range; the hospital prefix equals the whole archive only if the 8 MiB rule reaches its end, in which case its whole-archive SHA-256 is checked."
+
+[local_paths]
+downloads = "downloads/nist_mds2_2553_spectrum_occupancy_band_power_mw_f64/"
+filtered = "filtered/nist_mds2_2553_spectrum_occupancy_band_power_mw_f64/"
+index = "index/nist_mds2_2553_spectrum_occupancy_band_power_mw_f64/"
+samples = "samples/nist_mds2_2553_spectrum_occupancy_band_power_mw_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nist_mds2_2553_spectrum_occupancy_band_power_mw_f64/samples.jsonl"
+summary = "Fetch the leading byte range of each of the 14 'time series' site archives that contains the complete first tar member (one daily sensor CSV), stream-decompress it, and write the 210 power-bin cells of every row, in file order, as little-endian IEEE-754 float64 parsed with Python float(), one sample per site."
+deterministic_notes = "Selection rule: the FIRST member in tar order of each site archive (tar order is not chronological; e.g. site 12's first member is 2020-08-01 and its second 2020-06-12). It must be a plain regular-file header (GNU 'ustar  ' magic observed); GNU longname/PAX headers before it are fatal. Header checksum, pinned name and octal size are checked; the member must decompress completely (exactly size bytes, zero padding, next 512-byte header present) or the site is rejected. The CSV header must be Time,Frequency,Sweep plus 210 bin labels on the 0.195 + 0.0005*i s grid; every data row must have exactly 213 fields, a timestamp, a positive frequency label and an integer sweep. Build uses zlib + a hand-written ustar parser + byte line splitting; verify independently re-derives with tarfile (stream mode) + gzip + csv.reader and must reproduce the sample SHA-256, then recomputes value_count, min, max, mean, distinct_count, mode_share and adjacent_repeat_fraction from the stored float64 files and checks manifest totals. Both scripts self-test on synthetic tar.gz inputs (complete, truncated, longname header, bad cells, short row) first."
+
+[[series]]
+id = "band_power_mw_f64"
+description = "Raw offset-calibrated RF band power (mW) per 0.5 ms time bin, 210 bins per dwell window, rows in file (time) order, complete first daily sensor file per site."
+semantic_meaning = "Average RF power at the sensor input, in milliwatts, integrated over a 4 MHz channel during each consecutive 0.5 ms time bin (bin starts 0.195-0.2995 s after the row timestamp) of one sensor dwell window. The sensor sweeps 21 band centres (cellular 702-888 MHz, 2.41-2.7 GHz WLAN/WPAN, 5.17-5.8 GHz WLAN), one dwell window per CSV row. Offset calibration only; the sensor noise floor (a few 1e-9 mW) is NOT subtracted. Values seen in probes span about 2.6e-10 to 1e-2 mW."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source writes each cell as a 3-significant-digit decimal ('%.3g', e.g. 9.74e-08, 0.000113). Float64 is the faithful parse of that decimal text (Python float() = nearest binary64); it is not a widened f32 mirror: in probes 0.0% of the values are exactly representable as float32. The information content is about 10 bits per value; the float64 container is the natural numeric type for decimal-text measurements, as in the other accepted decimal-text f64 families."
+source_resources = ["time_series_site_prefixes"]
+source_format = "CSV (UTF-8) member of a gzip-compressed GNU tar archive"
+source_field = "time series CSV columns 4..213 (per-time-bin average power, mW; column labels 0.195 ... 0.2995 s)"
+filtered_input_path = "filtered/nist_mds2_2553_spectrum_occupancy_band_power_mw_f64/provenance.json"
+filtering = "All rows of the first tar member of each of the 14 site archives (00-12, hospital); all 210 power columns. The Time, Frequency (written as %.3g, so only a band label, not an exact centre) and Sweep columns are validated but not emitted. The 'time series denoised' product is never used."
+missing_value_policy = "No missing values are expected or tolerated: a blank, unparseable, NaN, infinite, zero or negative power cell, a row with other than 213 fields, a malformed timestamp/frequency/sweep field, or an incomplete member is fatal in both build and verify (none were seen in probes of all 14 sites). No range ceiling is imposed (probe maxima reach 1.1e-2 mW at site 06). Timestamps are local time; non-monotonic steps are counted (timestamp_decreases) but not fatal. Degeneracy checks (build and verify): at least 100,000 values, non-constant, at least 1,000 distinct values, adjacent-repeat fraction <= 0.9 and most-common-value share <= 0.5 per sample."
+conversion = "Python float() on each power cell, packed as little-endian IEEE-754 float64 in file order (row by row, 210 cells per row). One raw file per site: samples/<id>/band_power_mw_f64/site_<site>.bin; value_count = rows * 210."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian IEEE-754 float64 array (mW), row-major dwell windows x 210 time bins"
+sample_geometry = "dwell_window_power_time_series_1d"
+sample_rank = 1
+sample_axes = ["dwell_window_time_bin"]
+natural_record_kind = "daily_sensor_csv_file_per_site"
+sample_count = 14
+total_size_bytes = 769104000
+output_path = "samples/nist_mds2_2553_spectrum_occupancy_band_power_mw_f64/band_power_mw_f64/"

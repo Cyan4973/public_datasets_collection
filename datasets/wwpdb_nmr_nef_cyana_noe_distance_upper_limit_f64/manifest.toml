@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "wwpdb_nmr_nef_cyana_noe_distance_upper_limit_f64"
+name = "wwPDB NMR NEF NOE Distance Upper Limits (0.01-A Calibrated Regime) Float64"
+description = "Per-restraint NOE distance upper bounds (Angstrom) from the wwPDB combined NMR data files in NEF (<id>_nmr-data.nef.gz), restricted to calibrated 0.01-A NOE upper-bound lists (CYANA, XPLOR-NIH/CNS, AMBER and other formats) printed on a 0.01-A decimal lattice; one float64 sample per PDB NMR entry, with re-deposited list versions and byte-identical entries removed."
+homepage = "https://files.wwpdb.org/pub/pdb/data/structures/divided/nmr_chemical_shifts/"
+
+[license]
+name = "Creative Commons CC0 1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://www.wwpdb.org/about/usage-policies"
+citation = "wwPDB consortium, Protein Data Bank: the single global archive for 3D macromolecular structure data, Nucleic Acids Res. 47, D520-D528 (2019); cite the individual PDB entries (pdb_id in the sample index) where possible."
+notes = "wwPDB usage policy: 'Data files contained in the PDB archive are available under the CC0 1.0 Universal (CC0 1.0) Public Domain Dedication. Users of PDB data are encouraged to attribute the original authors of the PDB structure data where possible.' The NEF files are part of the PDB archive tree (pub/pdb/data/structures/divided/nmr_chemical_shifts)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official wwPDB archive HTTPS file server; files are wwPDB NMR-restraint-remediation conversions of author-deposited restraint files to NEF."
+usage_notes = "Only the numeric upper_limit column of NOE distance restraint loops is emitted; atom names, sequences, and metadata are not."
+
+[[origins]]
+id = "wwpdb_archive"
+name = "Worldwide Protein Data Bank archive (files.wwpdb.org)"
+url = "https://files.wwpdb.org/pub/pdb/data/structures/divided/nmr_chemical_shifts/"
+type = "repository"
+notes = "927 two-character hash subdirectories, each a single-line HTML index listing <id>_cs.str.gz, <id>_nmr-data.nef.gz and <id>_nmr-data.str.gz."
+
+[[resources]]
+id = "nmr_data_nef_files"
+origin = "wwpdb_archive"
+url = "https://files.wwpdb.org/pub/pdb/data/structures/divided/nmr_chemical_shifts/<hh>/<id>_nmr-data.nef.gz"
+type = "file"
+version = "directory listings crawled 2026-12-23 (4,403 files dated 2025-09-25 remediation release, 305 later additions through 2026-12)"
+access = "Anonymous HTTPS; the 4,708 files are pinned in file_list.tsv (pdb_id, subdirectory, URL, listing timestamp and listed size). discover.sh re-creates that list."
+size_bytes = 173420769
+sha256 = ""
+local_path = "downloads/wwpdb_nmr_nef_cyana_noe_distance_upper_limit_f64/nef/"
+notes = "size_bytes is the sum of the listing sizes, which are rounded to 0.1 KB/MB. The listings have no checksums, so download.sh records a per-file sha256 in download_status.tsv, and build and verify check each source file against it. Each payload must pass gzip -t and its first 8 KB must contain a STAR data_ block header and a _nef_*.sf_category tag (the _nef_nmr_meta_data saveframe is absent from some wwPDB files, e.g. 7l98). Withdrawn files (HTTP 403/404/410) are tolerated up to 2% of the pinned list."
+
+[local_paths]
+downloads = "downloads/wwpdb_nmr_nef_cyana_noe_distance_upper_limit_f64/"
+filtered = "filtered/wwpdb_nmr_nef_cyana_noe_distance_upper_limit_f64/"
+index = "index/wwpdb_nmr_nef_cyana_noe_distance_upper_limit_f64/"
+samples = "samples/wwpdb_nmr_nef_cyana_noe_distance_upper_limit_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/wwpdb_nmr_nef_cyana_noe_distance_upper_limit_f64/samples.jsonl"
+summary = "Fetch every pinned <id>_nmr-data.nef.gz. Parse the STAR/NEF saveframes with a stdlib parser and keep _nef_distance_restraint_list saveframes whose restraint_origin is 'noe'. Take the upper_limit of the first row per restraint_id and keep only lists and entries on the calibrated 0.01-A lattice, skip re-deposited list versions (>= 50% atom-pair overlap with earlier kept lists of the entry), and drop entries byte-identical to an earlier kept entry. Emit one little-endian float64 sample per PDB entry."
+deterministic_notes = "The selection is a fixed function of the pinned files; entries are processed in pdb_id order, and lists and rows keep their stored order. Every excluded entry and list is logged with its reason in filtered/<id>/excluded_entries.jsonl. ingest_stats.json records exclusion counts and the format labels of the kept lists. verify.sh re-derives every entry with an independent regex-based STAR reader and checks sample bytes, index fields (min/max taken from the stored doubles), per-file source sha256, the redundant-version and duplicate-sample exclusions (no two index rows may share sample_sha256), floors, and manifest totals."
+
+[[series]]
+id = "wwpdb_nmr_nef_cyana_noe_distance_upper_limit_f64"
+description = "NOE-derived interproton distance upper bounds of one PDB NMR entry, in restraint stored order."
+semantic_meaning = "Upper distance bound (Angstrom) of each NOE distance restraint deposited with a solution-NMR structure: the calibrated value that NOE-volume-to-distance calibration (e.g. CYANA CALIBA, r^-6 volume law) assigns to a cross-peak, printed to 0.01 A. Kept lists are calibrated 0.01-A NOE upper-bound lists in CYANA, XPLOR-NIH/CNS, AMBER and other formats (framecodes: CYANA in 742 entries, XPLOR-NIH 568, AMBER 48, CNS 18, others 17). Values cluster around 2.2-7 A, with a pile-up at the calibration ceiling (typically 5.5 or 6.0 A)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source publishes decimal text with at most 2 decimals. float() of that text, stored as IEEE-754 binary64, is the natural machine representation. Float32 cannot hold these 0.01 lattice values exactly: in the kept regime only 2-22% of values are float32-exact (multiples of 0.25)."
+source_resources = ["nmr_data_nef_files"]
+source_format = "gzip-compressed NMR Exchange Format (NEF 1.1, STAR syntax) combined NMR data file"
+source_field = "_nef_distance_restraint.upper_limit (loop column of _nef_distance_restraint_list saveframes with restraint_origin = noe)"
+filtered_input_path = "filtered/wwpdb_nmr_nef_cyana_noe_distance_upper_limit_f64/excluded_entries.jsonl"
+filtering = "Lists: only restraint_origin 'noe', compared case-insensitively. hbond, disulfide_bond, 'metal coordination', undefined and missing ('.') origins are skipped. Within a list, the first row per restraint_id is kept (later rows are extra atom-pair contributions with the same bound), and rows whose upper_limit is '.' or '?' are skipped. A noe list is kept only on the 0.01-A calibrated lattice: every token matches ^[0-9]+(\\.[0-9]{1,2})?$, at least one token has exactly two decimals, and fewer than 25% of values are float32-exact. This drops XPLOR-style class bins (2.7/3.3/5.0/6.0), 1-decimal classes, ARIA-style 3-decimal and full-precision lists. Lattice lists of one entry are processed in stored order. Re-deposited versions are skipped whole: once one list of the entry has been kept, a later lattice list is skipped (logged as skip_redundant_version with its overlap fraction) when at least 50% of its distinct atom-pair keys (sorted ((chain_code_1, sequence_code_1, atom_name_1), (chain_code_2, sequence_code_2, atom_name_2)); bound not part of the key) already occur among the pair keys of the entry's earlier kept lists. Its keys are then not added to that union. Kept lists are concatenated in stored order; within them a restraint whose (atom pair, bound token) already appeared in an earlier kept list of the same entry is dropped. Entry gate: at least 500 restraints, at least 50 distinct values, entry float32-exact share below 25%, no single value at 80% or more (ceiling fill), and every value within 1.5-15.0 A. Finally, entries are taken in pdb_id order, and an entry whose float64 payload is byte-identical (same sha256) to an earlier kept entry is excluded as duplicate_sample_of:<pdb_id>."
+missing_value_policy = "'.' and '?' upper limits are omitted, never imputed. Malformed STAR (unterminated quotes or semicolon fields, ragged loops, distance loops without restraint_id/upper_limit columns) is fatal. So is a source file whose sha256 differs from download_status.tsv. Entries failing the regime gate are excluded as whole entries and logged; values are never clipped or dropped individually."
+conversion = "float(upper_limit token) packed as struct '<d' (IEEE-754 binary64 little-endian). One file per PDB entry, samples/<id>/<series>/<pdb_id>.bin, values in restraint stored order across the entry's kept noe lists. Index min/max are taken from the stored doubles."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "restraint_list_attribute_1d"
+sample_rank = 1
+sample_axes = ["restraint_stored_order"]
+natural_record_kind = "pdb_nmr_entry_noe_distance_restraint_upper_limits"
+sample_count = 1392
+total_size_bytes = 18688816
+output_path = "samples/wwpdb_nmr_nef_cyana_noe_distance_upper_limit_f64/wwpdb_nmr_nef_cyana_noe_distance_upper_limit_f64/"

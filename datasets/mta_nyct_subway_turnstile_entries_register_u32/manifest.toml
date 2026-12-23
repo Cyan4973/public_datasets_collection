@@ -1,0 +1,113 @@
+manifest_version = 1
+dataset_id = "mta_nyct_subway_turnstile_entries_register_u32"
+name = "MTA NYC Transit Subway Turnstile Usage Data (data.ny.gov, 2014-2022): Cumulative ENTRIES Register of Every Turnstile Audit Event, One Saturday-to-Friday Weekly Report per Sample, UInt32"
+description = "The raw cumulative entry-register reading of every NYCT-reporting fare-control turnstile (SCP) at every audit event (about 4-hourly REGULAR audits plus off-schedule RECOVR AUD reads), as published in the MTA weekly turnstile reports and archived on data.ny.gov in the nine yearly 'MTA Subway Turnstile Usage Data: YYYY' Socrata views. One little-endian uint32 sample per Saturday-to-Friday weekly report, rows in the original MTA file order (control area, remote unit, SCP, date, time, description), so each device's readings form a contiguous non-decreasing run followed by a jump to the next device's register level. 107 weeks: the first fully present, non-duplicated week of each month 2014-02..2022-12. Values kept exactly as published (no de-cumulation)."
+homepage = "https://data.ny.gov/Transportation/MTA-Subway-Turnstile-Usage-Data-2022/k7j9-jnct"
+
+[license]
+name = "OPEN-NY Terms of Use (New York State open data portal)"
+spdx = "LicenseRef-OPEN-NY-Terms-of-Use"
+url = "https://data.ny.gov/download/77gx-ii52/application/pdf"
+citation = "Metropolitan Transportation Authority, 'MTA Subway Turnstile Usage Data: 2014' .. '2022' (data.ny.gov views i55r-43gk, ug6q-shqc, ekwu-khcy, v5y5-mwpb, bjcb-yee3, xfn5-qji9, py8k-a8wg, uu7b-3kff, k7j9-jnct), https://data.ny.gov"
+notes = "No CC/SPDX license: the view metadata licenseId is null and attribution is 'Metropolitan Transportation Authority'. Rights rest on the OPEN-NY Terms of Use PDF (fetched 2026-12-23, 128,817 bytes, sha256 9437c849705d58df008f01fc23f404444becce6b86676adc3974f9160a4cb650), which states: 'Then use our government information however you wish, in private sector projects or in government collaborations ... The OPEN NY Terms of Service do not contain restrictions requiring members of the public to use attribution, to re-post the license terms with any re-uses of the data, to impose share-alike or technical restrictions, nor require the public to obtain pre-approval before re-use of the data.' download.sh re-fetches the PDF and re-checks both quoted sentences on every run, and aborts if a restrictive license field appears on any view. Caveat stated plainly: the same document's website-conduct section says users 'must not ... access the site through unauthorized means, including but not limited to, by using an automated device, script, bot, spider, crawler or scraper'; this recipe uses only the portal's documented public SODA API endpoints (the 'API' access path data.ny.gov advertises for every dataset), anonymously, at about one request every few seconds. Precedent: NYC Open Data portal-terms recipes (nyc_311_descriptor_u16, nyc_tlc_yellow_taxi_meter_fare_distance_f64)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official MTA dataset on the New York State open-data portal (Socrata SODA API), anonymous access. The data are machine counter readings of fare-control devices; no rider-level information exists in the source. Only the entries column is requested."
+usage_notes = "Public infrastructure telemetry (aggregate turnstile counters)."
+
+[[origins]]
+id = "data_ny_gov"
+name = "data.ny.gov (Socrata) - MTA Subway Turnstile Usage Data, yearly views 2014-2022"
+url = "https://data.ny.gov/browse?q=MTA%20Subway%20Turnstile%20Usage%20Data"
+type = "api"
+notes = "Nine retired, static yearly views ('Posting Frequency: Static - Not Updated'): 2014 i55r-43gk (audit dates 2014-02-01..2014-12-31, 10,800,770 rows; columns linename/desc), 2015 ug6q-shqc (2015-01-01..2016-01-01), 2016 ekwu-khcy (2016-01-02..2016-12-30), 2017 v5y5-mwpb (2016-12-31..2017-12-22), 2018 bjcb-yee3 (2017-12-23..2018-12-28), 2019 xfn5-qji9 (2018-12-29..2019-12-27), 2020 py8k-a8wg (2019-12-28..2021-01-01, 13,318,000 rows), 2021 uu7b-3kff (2021-01-02..2021-12-31), 2022 k7j9-jnct (2022-01-01..2022-12-30). The yearly views partition by audit date and do not overlap. The 2014-2017 per-division duplicate views are not used. MTA's 2010-2013 weekly files are not on data.ny.gov."
+
+[[resources]]
+id = "view_metadata"
+origin = "data_ny_gov"
+url = "https://data.ny.gov/api/views/<view_id>.json"
+type = "api_query_result"
+version = "rowsUpdatedAt pinned per view in scripts/mta.py (static views)"
+access = "Anonymous GET."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/mta_nyct_subway_turnstile_entries_register_u32/views/<view_id>.json"
+notes = "Nine records, ~15-20 KB each. Checked: id, exact name 'MTA Subway Turnstile Usage Data: YYYY', attribution 'Metropolitan Transportation Authority', pinned rowsUpdatedAt, column types (date calendar_date, entries number, desc/description text), no restrictive license field. Not sha256-pinned because view-count metadata changes."
+
+[[resources]]
+id = "open_ny_terms"
+origin = "data_ny_gov"
+url = "https://data.ny.gov/download/77gx-ii52/application/pdf"
+type = "file"
+version = "Last-Modified 2025-12-14"
+access = "Anonymous GET (redirects to the portal's blob store)."
+size_bytes = 128817
+sha256 = "9437c849705d58df008f01fc23f404444becce6b86676adc3974f9160a4cb650"
+local_path = "downloads/mta_nyct_subway_turnstile_entries_register_u32/open_ny_terms_of_use.pdf"
+notes = "Rights evidence. download.sh requires a PDF containing the two quoted permissive sentences; a different sha256 is logged, not fatal."
+
+[[resources]]
+id = "week_aggregates"
+origin = "data_ny_gov"
+url = "https://data.ny.gov/resource/<view_id>.json?$select=count(*) as n, count(entries) as ne, min(entries) as mn, max(entries) as mx, sum(entries) as s&$where=date>='<sat>T00:00:00' AND date<'<next sat>T00:00:00'"
+type = "api_query_result"
+version = "pinned in weeks.tsv (2026-12-23)"
+access = "Anonymous SODA aggregate query, URL-encoded by curl --get --data-urlencode."
+size_bytes = 0
+sha256 = ""
+local_path = "weeks.tsv (recipe)"
+notes = "Per week the server aggregates must equal the pins before paging, and the fetched pages must reproduce rows/min/max/sum exactly afterwards. A second query $group=c_a,unit,scp,date,time,description(`desc`)&$having=count(*)>1 must return [] (no double-loaded weekly file)."
+
+[[resources]]
+id = "week_pages"
+origin = "data_ny_gov"
+url = "https://data.ny.gov/resource/<view_id>.csv?$select=entries&$where=date>='<sat>T00:00:00' AND date<'<next sat>T00:00:00'&$order=c_a,unit,scp,date,time,description,:id&$limit=50000&$offset=<k*50000>"
+type = "api_query_result"
+version = "static views; per-page size/sha256 recorded in downloads/<id>/<week>/week_summary.json"
+access = "Anonymous SODA CSV query (gzip transfer), URL-encoded by curl --get --data-urlencode; 2014 uses `desc` in $order."
+size_bytes = 190000000
+sha256 = ""
+local_path = "downloads/mta_nyct_subway_turnstile_entries_register_u32/<week_start>/page_NNNNN.csv"
+notes = "107 weeks x 4-6 pages (~440 pages, 21,889,647 rows, ~8.6 bytes per row on disk, ~190 MB). Each page: exact header \"entries\", one quoted unsigned integer < 2^32 per row, at most 50,000 rows; paging stops at the first short page. size_bytes is an estimate (page sha256 values are recorded at download, not pinned in advance)."
+
+[local_paths]
+downloads = "downloads/mta_nyct_subway_turnstile_entries_register_u32/"
+filtered = "filtered/mta_nyct_subway_turnstile_entries_register_u32/"
+index = "index/mta_nyct_subway_turnstile_entries_register_u32/"
+samples = "samples/mta_nyct_subway_turnstile_entries_register_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/mta_nyct_subway_turnstile_entries_register_u32/samples.jsonl"
+summary = "Page the entries column of each pinned Saturday-to-Friday week from the yearly data.ny.gov turnstile views in original MTA file order, check against pinned server aggregates, and write one little-endian uint32 sample per week."
+deterministic_notes = "Week selection (discover.sh, pinned in weeks.tsv, decisions in discover_decisions.tsv): for each month 2014-02..2022-12 the first Saturday S of the month such that dates S..S+6 lie in one yearly view, all 7 dates have rows, and no (c_a,unit,scp,date,time,description) key repeats. 94 months take their first Saturday; 13 fall back to a later Saturday (10 because whole weekly files are missing from the portal, e.g. 2017-02-04..10; 3 because the portal loaded the weekly file twice: 2015-01-03, 2020-08-01/15/22, 2020-10-03). 2014-01 has no data (the 2014 view starts 2014-02-01). Order: $order=c_a,unit,scp,date,time,description(2014: `desc`),:id with $offset paging; the full key plus the Socrata row id makes the order total, so pages cannot repeat or drop rows; fetched rows/min/max/sum must equal the pinned server aggregates. Missing-value policy: none exist (count(entries) == count(*) in every pinned week); empty, signed, decimal or >= 2^32 cells are fatal in download, build and verify. Build uses csv.reader; verify uses an independent byte-level regex parser, re-checks page sha256 against week_summary.json, compares sample bytes, recomputes min/max/distinct/mode, and rejects samples with < 100,000 values, < 10,000 distinct values, or one value filling >= 25%, or any two byte-identical samples; it also checks the index rows and the manifest sample_count/total_size_bytes."
+
+[[series]]
+id = "entries_u32"
+description = "Cumulative ENTRIES register reading of every turnstile at every audit event in one Saturday-to-Friday MTA weekly turnstile report, in original file order (device-contiguous, chronological within device)."
+semantic_meaning = "MTA turnstile data field ENTRIES: the cumulative entry register value for a device (MTA field description), read by the station audit system at each REGULAR audit (about every 4 hours, on two staggered station schedules) and at RECOVR AUD (recovered/missed audit) events. Unitless count of fare-control entry registrations since the register's last reset. Each sample interleaves several thousand independent device registers (scout estimate ~4,700 per week): within a device the values advance by small non-negative steps (rush-hour increments of hundreds), between devices the value jumps to an unrelated register level anywhere in 0..2^31; resets, stuck registers (e.g. 117440512 = 0x07000000 repeated, seen in a 2019 probe page) and any decreasing counters are kept as published. Covers all reporting control areas in the files: NYCT IRT/BMT/IND subway, plus PATH (PTH), Staten Island Railway (SRT) and Roosevelt Island Tram (RIT) devices reported in the same audit system (e.g. 2022-03-05 week: IRT 76,133, IND 73,021, BMT 46,377, PTH 13,040, SRT 1,247, RIT 420 rows)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Socrata column type number; every value in the pinned weeks is a non-negative integer below 2^31 (server max 2,147,479,647 across the views), stored unchanged as uint32. Upper bytes are genuinely used: in the scout's probe of 2020-03-02, 87% of values were >= 2^16 and 9% >= 2^24; per-week shares are logged by build.sh and stored in filtered/<id>/ingest_stats.json. EXITS (the sibling exit register, statistically the same regime) is deliberately not emitted; station, SCP, date and time are not emitted."
+source_resources = ["week_pages", "week_aggregates", "view_metadata"]
+source_format = "Socrata SODA 2 CSV query result (single column, header \"entries\", values double-quoted decimal integers)"
+source_field = "entries"
+filtered_input_path = "filtered/mta_nyct_subway_turnstile_entries_register_u32/ingest_stats.json"
+filtering = "All audit rows (REGULAR and RECOVR AUD, all divisions) whose audit date lies in the pinned Saturday-to-Friday week, from the yearly view whose date span contains the week. No row-level filtering; weeks with missing dates or duplicated audit keys are excluded at selection time (see processing.deterministic_notes)."
+missing_value_policy = "No missing values exist in the pinned weeks (server count(entries) == count(*), pinned). Any empty, non-integer, signed or >= 2^32 cell is fatal in download.sh, build.sh and verify.sh. Zeros, stuck values, resets and backwards counters are kept as published; no clipping, imputation, dedup or de-cumulation."
+conversion = "int(entries) packed as little-endian uint32 (array('I'), byteswapped on big-endian hosts), concatenating the week's pages in $offset order, i.e. in the order c_a, unit, scp, date, time, description, :id. One sample per week: samples/<id>/entries_u32/<week_start>.bin."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "weekly_report_device_ordered_register_readings"
+sample_rank = 1
+sample_axes = ["audit_row"]
+natural_record_kind = "weekly_turnstile_audit_report"
+sample_count = 107
+total_size_bytes = 87558588
+output_path = "samples/mta_nyct_subway_turnstile_entries_register_u32/entries_u32/"

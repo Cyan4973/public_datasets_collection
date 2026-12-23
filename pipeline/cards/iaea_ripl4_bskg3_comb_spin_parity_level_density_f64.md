@@ -1,0 +1,26 @@
+# IAEA RIPL-4 Reference Input Parameter Library (May 2026 release, IAEA Nuclear Data Section, numerical data CC BY 4.0): BSkG3 + Combinatorial Microscopic Nuclear Level Densities (Goriely et al. 2025), Spin- and Parity-Dependent Level Density rho(U, J=0..49, pi) in 1/MeV on the 60-Energy (0.25-200 MeV) Grid, about 7,677 Nuclei with 8<=Z<=110, One Isotopic-Chain Table File (zXXX.tab) per Sample, Float64
+
+- Candidate id: `iaea_ripl4_bskg3_comb_spin_parity_level_density_f64`
+- Width: float64
+- Quantity: Spin- and parity-dependent nuclear level density rho(U,J,pi) [MeV^-1] from the BSkG3 Skyrme-HFB plus combinatorial model, as tabulated in RIPL-4 densities/total/bskg3-comb/zXXX.tab (Fortran 1p e9.2, 3 significant digits). Values span exact zeros (high spin at low energy) up to about 1e46 or more, beyond float32 range. U, T, Ncumul, Rhoobs and Rhotot are excluded.
+- Source: https://github.com/IAEA-NDS/RIPL-4
+- Resources: https://raw.githubusercontent.com/IAEA-NDS/RIPL-4/main/densities/total/bskg3-comb/z008.tab, https://raw.githubusercontent.com/IAEA-NDS/RIPL-4/main/densities/total/bskg3-comb/z110.tab, https://raw.githubusercontent.com/IAEA-NDS/RIPL-4/main/densities/total/bskg3-comb/bskg3-comb-tab.readme, https://raw.githubusercontent.com/IAEA-NDS/RIPL-4/main/LICENSE.md, https://github.com/IAEA-NDS/RIPL-4/tree/main/densities/total/bskg3-comb
+- License: CC-BY-4.0
+- License evidence: https://raw.githubusercontent.com/IAEA-NDS/RIPL-4/main/LICENSE.md
+- License quote: Unless otherwise indicated, numerical data developed and distributed as part of RIPL-4 are made available under the Creative Commons Attribution 4.0 International (CC BY 4.0) licence. ... RIPL-4 numerical data --> CC BY 4.0
+- Natural record: One isotopic-chain file zXXX.tab (Z = 8..110, 103 files, 1.3-6.5 MB of text each). For every isotope, in file order: 60 positive-parity rows, then 60 negative-parity rows. Each row contributes its 50 spin columns J=00..49. That gives 6,000 values per nucleus and roughly 75 nuclei per file.
+- Estimated samples: 103
+- Estimated primary values: 46,000,000
+- Estimated download bytes: 470,000,000
+- Estimated primary bytes: 370,000,000
+- Decode path: curl -fL each raw.githubusercontent.com file, pinned to a RIPL-4 commit SHA. Pure-stdlib fixed-width parse: skip asterisk banner/title lines and the 'U[MeV] T[MeV] ...' header line. A data line matches ^\s*\d+\.\d\d and has the format (f7.2,f7.3,1x,1p,53e9.2). Take line[15:], split into 9-character fields, drop the first 3 (Ncumul, Rhoobs, Rhotot), keep the next 50 as float(), and pack with array('d'), little-endian. Validate 53 fields per data line and 120 data lines per isotope block pair.
+- Novelty kind: new_modality
+- Measurement type: nuclear_level_density_table
+- Instrument line: bskg3_hfb_combinatorial_model
+- Archive collection: github.com/IAEA-NDS/RIPL-4
+- Novelty evidence: novelty.py --terms RIPL 'level densit' IAEA-NDS combinatorial 'nuclear level': no recipe, registry, ledger or downstream match. The only hits came from the substring 'ripl' inside 'triple'. The vocabulary has no nuclear-structure statistical-model quantity. Existing nuclear families are neutron reaction cross sections (openmc_fendl32_neutron_reaction_xs_f64, github_mit_wmp_endfb71_multipole_curvefit_f64, ENDF-derived). Level densities are a different physical object with a distinct exponent-spanning byte regime (about 50 decades within one sample).
+- Homogeneity: One model (BSkG3 + combinatorial, Goriely 2025, ground-state deformation), one quantity (spin/parity-resolved level density), one unit (MeV^-1), one tabulation grid (60 energies x 50 spins x 2 parities) and one print precision (e9.2). The other RIPL-4 level-density models in the same directory (thfb-comb, bsk14-comb, qrpabe, egsm) are deliberately excluded, as are the auxiliary columns (U, T, cumulative levels, total densities).
+- Risks: 1) 3-significant-digit print precision: a judge may question 64-bit width. It is justified by range: in the z092 probe 1,628 of 19,600 values (8%) exceed float32 max (up to 2.27e46), and heavier nuclei at 200 MeV go higher. 2) Table regularity (smooth growth along energy, Gaussian-like spin profile) could compress well, but the probe shows a distinct regime (zlib 3.5x, xz 4.3x, 26% zeros, 6,630 distinct values in 19.6k) rather than generic noisy f64. 3) RIPL-4 is a GitHub repository 'released May 2026'. Pin the commit SHA. nds.iaea.org/RIPL-4 returns 403 to bots, so use GitHub raw only. 4) The model output is a computed table rather than a measurement; it is still a genuine numeric physical quantity.
+- Probe evidence: raw.githubusercontent.com returned HTTP/2 200 with content-length for z008.tab (1,343,606), z030.tab (2,992,578), z070.tab (5,863,008), z110.tab (6,534,810) and z050.tab (4,641,548). The GitHub tree lists 103 zXXX.tab files (z008-z110). LICENSE.md and bskg3-comb-tab.readme were fetched (format (f7.2,f7.3,1x,1p,53e9.2), 50 spins, 60 energies 0.25-200 MeV, about 7,677 nuclei). Range-fetched the first 200 KB of z092.tab and parsed 19,600 spin-density values: 26.3% exact zeros, min non-zero 2.76e-4, max 2.27e46, 1,628 values above 3.4e38, zlib 3.48x, xz 4.27x.
+
+Proposed by the autocollect scout on 2026-12-22 (transcript `.data/pipeline/logs/scout_64bit/scout.20261222_185053_204792.jsonl`).

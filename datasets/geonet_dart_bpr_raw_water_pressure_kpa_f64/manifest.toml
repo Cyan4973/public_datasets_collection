@@ -1,0 +1,80 @@
+manifest_version = 1
+dataset_id = "geonet_dart_bpr_raw_water_pressure_kpa_f64"
+name = "GeoNet New Zealand DART Tsunameter Network (AWS Open Data s3://geonet-open-data, tilde v1): Raw Seafloor Bottom-Pressure-Recorder Water Pressure in kPa at 15 s, One Station x Sensor x Month per Sample, Float64"
+description = "Absolute seafloor water pressure (kPa) from the DART 4G bottom pressure recorders (Paroscientific quartz sensors) of the GeoNet / Earth Sciences NZ deep-ocean tsunameter network (12 stations NZA-NZL, Hikurangi and Kermadec margins), as published in the tilde time-series tree: name=water-pressure, method=raw, sensorcodes 40 and 41 (the first two deployments of each station), 15 s cadence. One little-endian float64 sample per station x sensorcode x calendar-month CSV, January and July months 2020-2024; values are float(value) of the published decimal text, in file order."
+homepage = "https://registry.opendata.aws/geonet/"
+
+[license]
+name = "Creative Commons Attribution 3.0 New Zealand"
+spdx = "CC-BY-3.0-NZ"
+url = "https://creativecommons.org/licenses/by/3.0/nz/"
+citation = "GeoNet DART tsunameter network, tilde v1 time series (domain=dart, name=water-pressure, method=raw), accessed from the AWS Open Data bucket s3://geonet-open-data (objects pinned by key, size and ETag on 2026-12-23). We acknowledge the GeoNet programme and its sponsors: GeoNet is a collaboration between Earth Sciences NZ (formerly GNS Science), Ministry of Business, Innovation and Employment (MBIE), Natural Hazards Commission Toka Tu Ake (NHC), Land Information New Zealand Toitu Te Whenua (LINZ), and the National Emergency Management Agency (NEMA)."
+notes = "GeoNet policy page (https://www.geonet.org.nz/policy): 'GeoNet content is copyright Earth Sciences New Zealand and is licensed under a Creative Commons Attribution 3.0 New Zealand License'. AWS Open Data registry entry (https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/geonet.yaml, fetched 2026-12-23): 'License: GeoNet data are made available free of charge under CC3 licence (https://creativecommons.org/licenses/by/3.0/nz/) to facilitate research and risk assessment. Please acknowledge the GeoNet programme and its sponsors when using the data, see GeoNet Data Policy'. The same registry entry lists 'Time Series data products ... Data are in compressed comma separated format (csv.gz)' (the tilde tree used here). The same CC BY 3.0 NZ terms were accepted for geonet_benchmark_seismic_phase_pick_arrival_time_us_i64 and geonet_gnss_rinex3_gps_l1ca_snr_decidbhz_u16 from this bucket. Modification notice: one column (value) was extracted from each CSV and stored as binary float64; empty values were skipped and some station-months were dropped (see filtering)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official GeoNet time-series archive in the AWS Open Data bucket s3://geonet-open-data (anonymous HTTPS, ap-southeast-2); no mirrors."
+usage_notes = "Seafloor pressure measurements from fixed deep-ocean hazard-monitoring instruments; no personal data."
+
+[[origins]]
+id = "geonet_open_data_tilde_dart"
+name = "GeoNet Open Data on AWS, time-series/tilde/v1/domain=dart/ prefix"
+url = "https://geonet-open-data.s3-ap-southeast-2.amazonaws.com/?list-type=2&prefix=time-series/tilde/v1/domain=dart/&delimiter=/"
+type = "bucket"
+notes = "Hive-style tree station=<STA>/name=<series>/sensorcode=<NN>/method=<m>/aspect=nil/start=YYYY-MM-01/dart.<STA>.<series>.<NN>.<m>.nil.<unit>.<unit>.YYYY-MM-01T00:00:00Z.csv.gz. Each station holds name=water-pressure, water-height, water-height-detided and water-temperature; only water-pressure (all objects method=raw) is used. The sensorcode increments with each redeployment of the BPR (40, 41, 42, 43); 718 water-pressure objects exist (2019-12..2026-06), of which 80 are sensorcode 40/41 January/July months."
+
+[[resources]]
+id = "geonet_dart_water_pressure_raw_janjul_4041"
+origin = "geonet_open_data_tilde_dart"
+url = "https://geonet-open-data.s3-ap-southeast-2.amazonaws.com/time-series/tilde/v1/domain=dart/"
+type = "exact_file_selection"
+version = "80 tilde monthly CSVs, name=water-pressure, method=raw, sensorcode 40 or 41, months YYYY-01 and YYYY-07 (2020-01..2024-07), 12 stations NZA-NZL; resolved 2026-12-23 with discover.sh"
+access = "Anonymous HTTPS GET of each pinned key in sources.tsv (station, sensorcode, month, key, size, ETag, LastModified, URL), resumable; validated by size, MD5 == pinned single-part ETag, gzip CRC32/ISIZE, exact header 'timestamp,value,error,qc_flags', 4 fields per row, timestamps inside the file month, decimal values, and a plausibility test (median and >= 50% of values inside 15,000..65,000 kPa)."
+size_bytes = 80161016
+sha256 = ""
+local_path = "downloads/geonet_dart_bpr_raw_water_pressure_kpa_f64/csv/"
+notes = "Content integrity is pinned by the per-object MD5 ETag rather than a sha256. Station counts: NZA 8, NZB 6, NZC 8, NZD 7, NZE 8, NZF 3, NZG 7, NZH 6, NZI 6, NZJ 7, NZK 7, NZL 7."
+
+[local_paths]
+downloads = "downloads/geonet_dart_bpr_raw_water_pressure_kpa_f64/"
+filtered = "filtered/geonet_dart_bpr_raw_water_pressure_kpa_f64/"
+index = "index/geonet_dart_bpr_raw_water_pressure_kpa_f64/"
+samples = "samples/geonet_dart_bpr_raw_water_pressure_kpa_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/geonet_dart_bpr_raw_water_pressure_kpa_f64/samples.jsonl"
+summary = "Stream each pinned .csv.gz through gzip, check the header and row structure, take float(value) of every non-empty value field in file order, apply the whole-file keep rule, and write one little-endian float64 sample per kept station x sensorcode x month."
+deterministic_notes = "Fixed source list (sources.tsv) pinned by key, size and MD5 ETag. Keep rule per file (whole file kept or dropped, never partially): at least 20,000 non-empty values, every value within 15,000..65,000 kPa, and month range max-min <= 50 kPa (rejects deployment descent/recovery ramps and sensor steps). Samples sorted by (station, month, sensorcode). Per-file decisions and counts (empty values, non-empty error / qc_flags, duplicate or backward timestamps, gaps) are written to filtered/<id>/files.tsv. verify.sh re-reads every CSV with the csv module and Decimal, re-makes every keep/drop decision, byte-compares, checks index fields (min/max from the stored float64), manifest totals, and non-degeneracy (>= 1,000 distinct values and range >= 1 kPa per sample)."
+
+[[series]]
+id = "water_pressure_raw_kpa_f64"
+description = "Raw DART bottom-pressure-recorder water pressure in kPa at 15 s, one float64 sample per GeoNet station x sensorcode (40/41) x month (January/July)."
+semantic_meaning = "Absolute pressure at the seafloor sensor (about 19,600 kPa at NZJ to 59,500 kPa at NZE, i.e. roughly 1.9-5.9 km water depth plus atmosphere), dominated by the semidiurnal and diurnal ocean tide (about 11-18 kPa peak-to-peak per month) plus sub-centimetre noise, sampled every 15 s. The Paroscientific counts are calibrated onto a fine lattice (dominant step about 0.0125 kPa, about 20-30% exact repeats between consecutive values) and printed with 6 decimals."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source value is a decimal kPa number with 6 fractional digits and 5 integer digits (11 significant digits), so float32 cannot hold it (f32-exact share about 0% in probes); float64 is the narrowest IEEE type that round-trips the published text. No scaling, offset removal or detiding."
+source_resources = ["geonet_dart_water_pressure_raw_janjul_4041"]
+source_format = "GeoNet tilde v1 monthly CSV (gzip), header timestamp,value,error,qc_flags"
+source_field = "value (kPa), tilde series name=water-pressure method=raw"
+filtered_input_path = "filtered/geonet_dart_bpr_raw_water_pressure_kpa_f64/files.tsv"
+filtering = "Files: the 80 pinned CSVs of sources.tsv (water-pressure, method=raw, sensorcode 40/41, January/July). Whole files are dropped when they hold fewer than 20,000 values (short partial deployment or swap months), any value outside 15,000..65,000 kPa (deck values and descent ramps, e.g. NZL 40 2021-07 starts with 361 zeros), or a monthly range above 50 kPa. Decisions are recorded in filtered/<id>/files.tsv."
+missing_value_policy = "Rows with an empty value field are skipped (no fill). Rows are kept in stored file order including any duplicate/backward timestamps or gaps (counted in files.tsv). error and qc_flags are not used to filter; their non-empty counts are recorded in files.tsv (zero in all probed files). Malformed rows (wrong field count, bad timestamp, timestamp outside the file month, non-decimal value) are fatal."
+conversion = "gzip-decompress in a stream, parse each 'timestamp,value,error,qc_flags' row, value -> Python float (IEEE 754 binary64, correctly rounded from the decimal text), pack little-endian '<d' in file order: samples/geonet_dart_bpr_raw_water_pressure_kpa_f64/water_pressure_raw_kpa_f64/<STA>_<sensorcode>_<YYYY-MM>.bin."
+numeric_kind = "float"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 pressure series"
+sample_geometry = "station_sensor_month_time_series_1d"
+sample_rank = 1
+sample_axes = ["time_15s"]
+natural_record_kind = "tilde_station_sensor_month_csv"
+sample_count = 76
+total_size_bytes = 106526976
+output_path = "samples/geonet_dart_bpr_raw_water_pressure_kpa_f64/water_pressure_raw_kpa_f64/"
+measurement_type = "seafloor_bottom_pressure"
+instrument_line = "dart4g_paroscientific_bpr_geonet_nz"
+archive_collection = "aws_geonet_open_data"

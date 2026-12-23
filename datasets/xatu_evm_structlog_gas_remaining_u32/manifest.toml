@@ -1,0 +1,93 @@
+manifest_version = 1
+dataset_id = "xatu_evm_structlog_gas_remaining_u32"
+name = "ethPandaOps Xatu Canonical Execution Transaction Structlogs: Per-Block EVM Remaining Gas Before Every Executed Opcode, Ethereum Mainnet, pre-Fusaka (uint32)"
+description = "Remaining gas of the current call frame just before every executed opcode step of every traced transaction of an Ethereum mainnet block (geth structLogger 'gas' field), from the ethPandaOps Xatu public parquet export of table canonical_execution_transaction_structlog (CC BY 4.0). One sample per block: all structlog rows of that block in execution order (transaction_index ascending, then structlog index ascending), as little-endian uint32. 80 candidate blocks: blocks C+20 and C+21 of 40 pinned 100-block chunks spread evenly over the populated pre-Fusaka export window (blocks 22,743,620 .. 23,704,021, about 2025-06-20 .. 2025-11-03), none of them a chunk of the accepted program-counter recipe. Only the needed column chunks are fetched by footer-driven HTTP range projection. Each block is checked complete against canonical_execution_transaction and against the exact gas-cost identity of consecutive steps."
+homepage = "https://github.com/ethpandaops/xatu-data"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://github.com/ethpandaops/xatu-data/blob/master/README.md"
+citation = "ethPandaOps, Xatu data (mainnet canonical_execution_transaction_structlog and canonical_execution_transaction), https://github.com/ethpandaops/xatu-data, CC BY 4.0."
+notes = "The xatu-data README states 'This work is licensed under CC BY 4.0' and, in its License section, '- Code: MIT (./LICENSE) - Data: CC BY (https://creativecommons.org/licenses/by/4.0/deed.en)'. The schema page schema/canonical_execution_.md documents the exact data.ethpandaops.io/xatu/NETWORK/databases/default/canonical_execution_transaction_structlog/100/CHUNK_NUMBER.parquet paths fetched here (availability 22,731,300 to 24,294,300 on mainnet). Same host, publisher and license as the accepted xatu_* recipes (xatu_evm_structlog_program_counter_u16, xatu_execution_tx_gas_used_u32, ...). CC BY 4.0 permits redistribution and derivative use with attribution."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ethPandaOps public parquet bucket (Cloudflare, anonymous, Range-capable). Only eight numeric/opcode column chunks of the structlog files (block_number, transaction_index, index, gas, gas_cost, operation, depth, transaction_gas) and seven numeric column chunks of the transaction files (block_number, transaction_index, gas_limit, gas_used, transaction_type, n_input_zero_bytes, n_input_nonzero_bytes) are fetched; hashes, addresses, calldata, return data and values are never downloaded."
+usage_notes = "Public blockchain execution traces (gas counters). No personal or sensitive content in the emitted values."
+
+[[origins]]
+id = "ethpandaops_xatu"
+name = "ethPandaOps Xatu public parquet exports"
+url = "https://github.com/ethpandaops/xatu-data/blob/master/schema/canonical_execution_.md"
+type = "bucket"
+notes = "Exports of the Xatu ClickHouse tables default.canonical_execution_transaction_structlog (100-block chunks, ZSTD, 60-200 row groups of up to about 1M rows, 0.5-1.4 GB per file in the window used) and default.canonical_execution_transaction (1000-block chunks, one row group). Structlog rows are ordered by block_number only: a transaction's steps can be scattered over the adjacent row groups that cover its block. On 2026-12-22 the structlog exports from about 23,750,000 to at least 23,930,000 are empty 620/647-byte files (the program-counter recipe saw the gap run to about 24,041,300), and the transaction exports 23,064,000..23,077,999 and 23,285,000..23,295,999 are empty or partial."
+
+[[resources]]
+id = "structlog_projection"
+origin = "ethpandaops_xatu"
+url = "https://data.ethpandaops.io/xatu/mainnet/databases/default/canonical_execution_transaction_structlog/100/<CHUNK>.parquet"
+type = "other"
+version = "40 chunks pinned in chunks.tsv by content-length, multipart ETag and Last-Modified (discover.sh, 2026-12-22)"
+access = "Public anonymous HTTPS with Range support. download.sh range-GETs the 8-byte trailer, the footer, and eight column chunks of every row group whose block_number statistics intersect blocks C+20..C+21; whole files are never fetched."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/xatu_evm_structlog_gas_remaining_u32/<CHUNK>/{sl_tail8,sl_footer,rg<k>.<column>}.bin"
+notes = "The 40 remote objects total about 31.6 GB; the planned projection is 581,585,480 B of column chunks plus 11,842,080 B of footers (discover.sh). size_bytes/sha256 are per object in chunks.tsv (content-length + multipart ETag). Example pins: 22743600.parquet 634,577,919 B ETag ff2eb90b95f56ed005ae793ae8227e06-76; 23704000.parquet 874,751,506 B ETag 1bd3b5c105944dacf15c2cf781ef9592-105."
+
+[[resources]]
+id = "transaction_projection"
+origin = "ethpandaops_xatu"
+url = "https://data.ethpandaops.io/xatu/mainnet/databases/default/canonical_execution_transaction/1000/<TX_CHUNK>.parquet"
+type = "other"
+version = "40 objects pinned in chunks.tsv by content-length, multipart ETag and Last-Modified; each has footer block_number statistics spanning exactly its 1000 blocks"
+access = "Public anonymous HTTPS with Range support; trailer, footer and seven column chunks only (about 2 MB per object)."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/xatu_evm_structlog_gas_remaining_u32/<CHUNK>/{tx_tail8,tx_footer,tx<k>.<column>}.bin"
+notes = "Used only for the per-block completeness cross-check and the per-transaction gas-limit bound (see deterministic_notes). Not emitted."
+
+[local_paths]
+downloads = "downloads/xatu_evm_structlog_gas_remaining_u32/"
+extracted = "extracted/xatu_evm_structlog_gas_remaining_u32/"
+filtered = "filtered/xatu_evm_structlog_gas_remaining_u32/"
+index = "index/xatu_evm_structlog_gas_remaining_u32/"
+samples = "samples/xatu_evm_structlog_gas_remaining_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/xatu_evm_structlog_gas_remaining_u32/samples.jsonl"
+summary = "Check that no pinned chunk is one of the program-counter recipe's chunks, check each pinned structlog and transaction object (size + ETag), range-fetch the parquet footers and the needed column chunks, decode them with the pure-stdlib parquet reader imported from datasets/xatu_evm_structlog_program_counter_u16/scripts/xatu_pq.py (Thrift compact, ZSTD via compression.zstd, dictionary/PLAIN pages), gather all rows of each selected block from every row group whose block_number statistics cover it, stable-sort by (transaction_index, index), validate the block, and write gas as little-endian uint32, one file per block."
+deterministic_notes = "Pinned: chunks.tsv (40 structlog chunks + the 1000-block transaction object containing each, with size, ETag, Last-Modified). Selection rule in discover.sh: targets at the midpoints of 40 equal slices of the populated pre-Fusaka window 22,731,300..23,716,300; the first chunk at or after each target that is not one of the 30 chunks of xatu_evm_structlog_program_counter_u16, whose structlog export is >= 10 MB with footer block_number statistics spanning exactly C..C+99, and whose transaction export has statistics spanning its 1000 blocks (two targets moved: 23,063,700 -> 23,078,100 and 23,285,400 -> 23,296,100, because the transaction exports are empty or partial there). Blocks C+20, C+21 of each chunk (80 candidate blocks; the program-counter recipe uses C+50..C+52). Order inside a block: ascending (transaction_index, index). Block validation (a failing block is dropped and logged in build.latest.log and ingest_stats.json, never patched): unique (transaction_index, index) keys; every transaction's index exactly 0..n-1; one transaction_gas per transaction; no empty operation; canonical cross-check (structlog transaction k is the k-th canonical transaction of type 0/1/2, its transaction_gas must equal that receipt's gas_used, and every type 0/1/2 transaction without structlog rows must have exactly the no-code gas 21000 + 10*zero_bytes + 40*nonzero_bytes; fallback mappings skip only type 3, or nothing); per transaction, no step has more gas than the first step, and the first step's gas is <= gas_limit - (21000 + 4*zero_bytes + 16*nonzero_bytes); gas-cost identity gas[k+1] = gas[k] - gas_cost[k] on every consecutive pair of steps of one transaction at the same depth whose first opcode is not CALL/CALLCODE/DELEGATECALL/STATICCALL/CREATE/CREATE2, zero violations allowed; at least 1000 steps. Any gas outside 0..2^32-1 aborts the build (no clamping). verify.sh re-derives every block by direct placement at [transaction][index] (no sort), re-implements the cross-check, the gas bounds and the gas-cost identity, compares bytes, sha256 and index fields (min/max computed from the stored uint32), manifest totals and ingest stats, and rejects samples with < 100 distinct values, a series where one value fills >= 80% or one delta fills >= 95% of the stream, a series where < 10% of values exceed 65535, or below-floor output."
+
+[[series]]
+id = "gas_remaining_u32"
+description = "Remaining gas of the current call frame just before every executed opcode step of every traced transaction of one Ethereum mainnet block, in execution order."
+semantic_meaning = "canonical_execution_transaction_structlog.gas: the gas still available to the executing call frame before the opcode of this step runs (the 'gas' field of the geth structLogger trace, gas units). At a transaction's first step it equals the transaction gas_limit minus the intrinsic gas; within a frame it falls by each opcode's gas cost (3 for most arithmetic/stack ops, 2100/2600 for cold storage/account access, ...); at a CALL/CREATE the child frame starts with at most 63/64 of the remaining gas, and on return the parent continues with the child's leftover added back; at the next transaction it resets. Values are bounded by the block gas limit (36M-45M in this window), so every value fits uint32 while typically using 17-24 bits."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Upstream column is UInt64 (parquet INT64, unsigned). Every value is bounded by the transaction gas limit (< block gas limit, at most 45,000,000 in this window) and is emitted unchanged as uint32; a value above 2^32-1 aborts the build rather than being clipped. No delta, remap or quantization."
+source_resources = ["structlog_projection", "transaction_projection"]
+source_format = "parquet"
+source_field = "canonical_execution_transaction_structlog.gas"
+filtered_input_path = "filtered/xatu_evm_structlog_gas_remaining_u32/"
+filtering = "80 candidate blocks (C+20, C+21 of 40 pinned chunks); all structlog rows of each kept block. The window lies entirely in the first export window of the program-counter recipe, where the upstream structlog export omits EIP-4844 blob (type 3) and EIP-7702 set-code (type 4) transactions, so each sample is the execution trace of all type 0/1/2 transactions of the block; the mapping and excluded-transaction counts are recorded per sample in the index. Window ends at chunk 23,704,000, about 230,000 blocks before the Fusaka activation (EIP-7825 2^24 per-transaction gas cap, 2025-12-03 21:49:11 UTC, about block 23,935,700), so one gas-schedule era (post-Pectra, pre-Fusaka)."
+missing_value_policy = "All structlog and transaction columns used are REQUIRED (no nulls). A block with a duplicated or missing structlog step, a code-executing type 0/1/2 transaction absent from the structlog, a transaction_gas/gas_used mismatch, a gas-bound or gas-cost identity violation, or fewer than 1000 steps is dropped whole (logged); transactions are never partially emitted and blocks are never patched. A value outside uint32 or a malformed page is fatal."
+conversion = "Thrift compact footer and page headers decoded; ZSTD pages decompressed with Python's compression.zstd; PLAIN dictionary page plus RLE_DICTIONARY data pages (PLAIN fallback pages accepted). Rows of a block gathered from all covering row groups, stable-sorted by (transaction_index, index), and gas packed as '<I'. One file per block: samples/<id>/gas_remaining_u32/block_<BLOCK>.bin."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous numeric array"
+sample_geometry = "per_block_opcode_step_sequence"
+sample_rank = 1
+sample_axes = ["executed opcode step (transaction_index, structlog index order)"]
+natural_record_kind = "ethereum_block_execution_trace"
+sample_count = 80
+total_size_bytes = 312496024
+output_path = "samples/xatu_evm_structlog_gas_remaining_u32/gas_remaining_u32/"
+measurement_type = "vm_execution_gas_remaining_trace"
+instrument_line = "ethPandaOps execution-processor (debug_traceTransaction structLogger), Ethereum mainnet"
+archive_collection = "data.ethpandaops.io/xatu"

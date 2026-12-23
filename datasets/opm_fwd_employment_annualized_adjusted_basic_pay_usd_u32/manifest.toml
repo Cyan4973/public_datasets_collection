@@ -1,0 +1,126 @@
+manifest_version = 1
+dataset_id = "opm_fwd_employment_annualized_adjusted_basic_pay_usd_u32"
+name = "OPM Federal Workforce Data (EHRI Status): Annualized Adjusted Basic Pay per Federal Employee, September Snapshots 2005-2026 (USD, uint32)"
+description = "Per-employee annualized adjusted basic pay (whole US dollars per year: rate of basic pay plus any locality or special-rate supplement, after the applicable pay cap) of every non-redacted active federal civilian employee in the US Office of Personnel Management's EHRI Status record-level employment snapshot of September of each year 2005-2026 (22 snapshots), in published row order, decoded from ranged ZSTD Parquet column chunks of the data.opm.gov Federal Workforce Data (FWD) employment files."
+homepage = "https://data.opm.gov/get-data/data-downloads"
+
+[license]
+name = "US Government work, public domain (17 U.S.C. 105)"
+spdx = "LicenseRef-US-Government-Work-Public-Domain"
+url = "https://www.law.cornell.edu/uscode/text/17/105"
+citation = "U.S. Office of Personnel Management, Federal Workforce Data (FWD), EHRI Status employment files, https://data.opm.gov/get-data/data-downloads (API: https://data.opm.gov/api/v1/files/employment)."
+notes = "The files are produced and published by the US Office of Personnel Management, a federal agency, from its Enterprise Human Resources Integration (EHRI) system; works of the US Government are not subject to copyright in the US (17 U.S.C. 105). data.opm.gov states the release is for open use: Data Downloads page: 'This page provides access to individual record-level data from the EHRI Status and Dynamics datasets. The data does not include personally-identifiable information (PII), and some fields are redacted for sensitive individual records to comply with OPM's data release policy. These datasets are designed to provide open access for analysts, researchers, and data practitioners to explore and analyze federal workforce data.' API Access page: 'Open, programmatic access to Employment, Accessions, and Separations data. No authentication required.' The page shows no separate license; the linked OPM Data Release Policy PDF on www.opm.gov answered 403 to our proxy and could not be quoted. download.sh re-fetches both pages and re-checks these statements on every run."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official data.opm.gov public API (anonymous HTTPS, no key). OPM publishes the record-level files without PII and redacts the sensitive records itself (the literal 'REDACTED'). Only the annualized_adjusted_basic_pay column chunk is fetched; no other column (agency, occupation, duty station, age bracket, grade, etc.) is downloaded, kept or emitted, so no emitted value can be linked to a person or position."
+usage_notes = "Only the pay amount is emitted, as an anonymous stream in published row order. Redacted records are dropped, never imputed."
+
+[[origins]]
+id = "opm_fwd"
+name = "US OPM Federal Workforce Data (data.opm.gov)"
+url = "https://data.opm.gov/get-data/api-access"
+type = "api"
+notes = "GET https://data.opm.gov/api/v1/files/employment lists every employment file version (713 entries on 2026-12-23; 210 current: quarterly 2005-03..2010-12, monthly from 2011). Download: https://data.opm.gov/api/v1/files/employment/<YYYY>/<MM>/<version>/download -> employment_<YYYYMM>_<version>.parquet (Spark/Photon parquet-mr writer, one row group, ZSTD, all text columns as optional BYTE_ARRAY). HEAD answers 404; ranged GETs answer 206 with Content-Range total and Content-Disposition filename. No ETag is served."
+
+[[resources]]
+id = "data_downloads_page"
+origin = "opm_fwd"
+url = "https://data.opm.gov/get-data/data-downloads"
+type = "file"
+version = "fetched 2026-12-23 ('Data as of October 2026')"
+access = "Public anonymous; validated by content (open-access / no-PII statement)."
+size_bytes = 160497
+sha256 = ""
+local_path = "downloads/opm_fwd_employment_annualized_adjusted_basic_pay_usd_u32/evidence/data-downloads.html"
+notes = "Rights/terms evidence; validated by quoted text, not checksum (the page carries monthly status banners)."
+
+[[resources]]
+id = "api_access_page"
+origin = "opm_fwd"
+url = "https://data.opm.gov/get-data/api-access"
+type = "file"
+version = "fetched 2026-12-23"
+access = "Public anonymous; validated by content ('No authentication required.')."
+size_bytes = 139632
+sha256 = ""
+local_path = "downloads/opm_fwd_employment_annualized_adjusted_basic_pay_usd_u32/evidence/api-access.html"
+notes = "Access-terms evidence; validated by quoted text."
+
+[[resources]]
+id = "fwd_data_dictionary"
+origin = "opm_fwd"
+url = "https://data.opm.gov/FWD%20Data%20Dictionary.xlsx"
+type = "file"
+version = "fetched 2026-12-23"
+access = "Public anonymous; validated by content (field annualized_adjusted_basic_pay and its definition)."
+size_bytes = 16026
+sha256 = ""
+local_path = "downloads/opm_fwd_employment_annualized_adjusted_basic_pay_usd_u32/evidence/fwd_data_dictionary.xlsx"
+notes = "Definition: 'The sum of an employee's rate of basic pay and any basic pay supplement (standard OR special), after applying any applicable pay cap, on an annualized basis.'"
+
+[[resources]]
+id = "employment_file_listing"
+origin = "opm_fwd"
+url = "https://data.opm.gov/api/v1/files/employment"
+type = "api_query_result"
+version = "fetched on every download run"
+access = "Public anonymous JSON array of {filename, publishDate, version, current, month, year}."
+size_bytes = 93194
+sha256 = ""
+local_path = "downloads/opm_fwd_employment_annualized_adjusted_basic_pay_usd_u32/employment_listing.json"
+notes = "download.sh fails unless each pinned snapshot is still the single current entry for its year/month with the pinned filename, version and publishDate (OPM re-publishes files as new versions; e.g. 2015-09 is at version 4)."
+
+[[resources]]
+id = "employment_september_pay_column_chunks"
+origin = "opm_fwd"
+url = "https://data.opm.gov/api/v1/files/employment/<YYYY>/09/<version>/download"
+type = "other"
+version = "22 files pinned in resources.tsv (filename, version, publishDate, object size, footer length and SHA-256, row count, row-group count, pay column-chunk byte ranges, footer null_count), resolved 2026-12-23 by scripts/discover.py"
+access = "Anonymous HTTPS range GETs: per file the footer (last footer_len+8 bytes) and the annualized_adjusted_basic_pay column chunk of every row group [min(dictionary_page_offset, data_page_offset), + total_compressed_size), located by column name in the footer. Each response must carry the pinned Content-Range object size and Content-Disposition filename; each footer must match its pinned SHA-256; each file is fully decoded and validated before it is marked complete, and the chunk SHA-256s are recorded in <file>/check.json and re-checked by build."
+size_bytes = 62817539
+sha256 = ""
+local_path = "downloads/opm_fwd_employment_annualized_adjusted_basic_pay_usd_u32/<filename>/{footer.bin,pay_rg0.bin,check.json}"
+notes = "size_bytes = 62,547,426 column-chunk bytes + 270,113 footer bytes over 22 files (45,829,183 employee rows). The 22 source files total 1,302,328,639 bytes and are never fetched whole. The API serves no ETag; the footer SHA-256 pins the exact column layout, chunk offsets/sizes and column statistics."
+
+[local_paths]
+downloads = "downloads/opm_fwd_employment_annualized_adjusted_basic_pay_usd_u32/"
+index = "index/opm_fwd_employment_annualized_adjusted_basic_pay_usd_u32/"
+samples = "samples/opm_fwd_employment_annualized_adjusted_basic_pay_usd_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/opm_fwd_employment_annualized_adjusted_basic_pay_usd_u32/samples.jsonl"
+summary = "Range-fetch the footer and the annualized_adjusted_basic_pay column chunk of the current version of the 22 September EHRI Status employment snapshots 2005-2026, decode them with a pure-stdlib Parquet reader plus the zstd CLI, drop nulls and 'REDACTED', parse the canonical decimal strings and emit one little-endian uint32 sample per snapshot in published row order."
+deterministic_notes = "Snapshots: September of every year 2005-2026 (22), the API's current version of each (v1 for 2005-2009 and 2026, v3 for 2010-2014, v4 for 2015-2025). September exists every year (2005-2010 are quarterly); other months are not added because consecutive snapshots are near-duplicates of the same workforce. Pins: filename, version, publishDate, object size, footer length + SHA-256, num_rows, row-group count, pay chunk byte ranges and footer null_count (resources.tsv); the column is located by name in each footer (the schema grew from 31 to 64 columns across versions). Decoding: Thrift compact footer; DICTIONARY_PAGE (PLAIN BYTE_ARRAY) + DATA_PAGE v1 / DATA_PAGE_V2 with RLE/bit-packed definition levels and dictionary indices, PLAIN fallback pages; ZSTD via the zstd CLI; every chunk must decode exactly (num_values, total_compressed_size, total_uncompressed_size) and the decoded null count must equal the footer statistics null_count. Policy: drop nulls and the literal 'REDACTED'; every other token must match 0|[1-9][0-9]* and be <= 4294967295, else fatal. Order: published row order, no sorting or deduplication. Validation: >= 100,000 values, >= 1,000 distinct, mode share <= 20%, 15-99% of values above 65,535 and max <= 10,000,000 per sample; index min/max from stored uint32; per-sample SHA-256 recorded and re-checked. Per-snapshot kept / REDACTED / null counts are recorded in the sample index and listed in README.md."
+
+[[series]]
+id = "annualized_adjusted_basic_pay_usd_u32"
+description = "Annualized adjusted basic pay of each non-redacted active federal civilian employee in one September EHRI Status snapshot, whole USD per year."
+semantic_meaning = "annualized_adjusted_basic_pay (FWD Data Dictionary): 'The sum of an employee's rate of basic pay and any basic pay supplement (standard OR special), after applying any applicable pay cap, on an annualized basis.' One value per employee row of the end-of-September snapshot. Values sit on the statutory pay-table lattice (GS/WG/SES/EX schedules times locality or special-rate adjustments, plus agency-specific pay plans), with heavy motifs at exact grade/step/locality amounts and at the pay cap (158,700 in 2015, 197,200 in 2026); 52k-102k distinct values per snapshot; range 0 to ~550,000, plus one isolated 1,220,381 in 2019-09 kept as reported. 0 values (0-429 per snapshot, at most 0.045%) and a few values below 1,000 are reported by the source and kept as genuine values; they presumably are without-compensation (WOC) or nominal-pay appointments, which the FWD dictionary does not document separately."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source column stores whole-dollar integers as decimal strings (so that sensitive rows can carry 'REDACTED'); parsing the canonical decimal string to an integer is lossless (strict grammar, no leading zeros, re-checked by verify). 41% (2005) to 81% (2026) of values exceed 65,535, so 32 bits is the natural integer width."
+source_resources = ["employment_september_pay_column_chunks"]
+source_format = "Apache Parquet (Spark/Photon parquet-mr writer, ZSTD, PLAIN BYTE_ARRAY dictionary + PLAIN_DICTIONARY data pages v1), OPM FWD EHRI Status employment monthly snapshot employment_<YYYYMM>_<version>.parquet"
+source_field = "annualized_adjusted_basic_pay (optional BYTE_ARRAY decimal-string column)"
+filtering = "Every row of the snapshot is considered; only the pay column is read. No value-based filtering, clipping, deduplication or reordering."
+missing_value_policy = "Nulls (definition level 0; 0.05-0.31% of rows) and the literal 'REDACTED' (OPM's redaction of sensitive records, 45.5-48.9% of rows) are dropped, not imputed; per-snapshot counts are recorded in the sample index. Any other non-canonical-integer token or a value above 4294967295 is fatal. 0 is kept as a genuine reported value."
+conversion = "Range-fetched Parquet column chunk -> pure-stdlib Thrift compact + RLE/bit-packed + dictionary page decoding with ZSTD pages decompressed by the zstd CLI (scripts/opmpq.py) -> pay tokens in stored row order -> nulls and 'REDACTED' dropped -> int(decimal string) -> little-endian uint32, one file per snapshot."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "variable_length_employee_record_sequence"
+sample_rank = 1
+sample_axes = ["employee_row_in_published_order"]
+natural_record_kind = "opm_ehri_status_monthly_employment_snapshot"
+sample_count = 22
+total_size_bytes = 95976208
+output_path = "samples/opm_fwd_employment_annualized_adjusted_basic_pay_usd_u32/annualized_adjusted_basic_pay_usd_u32/"
+measurement_type = "employee_annual_basic_pay_rate"
+instrument_line = "OPM Enterprise Human Resources Integration (EHRI) Status, end-of-month snapshot of active federal civilian employees"
+archive_collection = "opm_federal_workforce_data"

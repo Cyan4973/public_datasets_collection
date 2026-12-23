@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "dwd_icon_global_nwp_significant_weather_ww_codes_u8"
+name = "DWD ICON Global NWP Significant Weather (WW, WMO 4677 codes) Forecast Fields, Native Icosahedral Cell Order, UInt8"
+description = "Complete global fields of the DWD ICON model's diagnosed significant weather WW (a WMO code table 4677 present-weather code per cell: cloud states 0-3, fog 45/48, drizzle 51-57, rain and freezing rain 61-67, snow 71-77, showers 80-86, thunderstorm 95/96/99) on the 2,949,120-cell R03B07 icosahedral grid. Every 12 h forecast step (+12 h .. +180 h for the 00/12 UTC runs, +12 h .. +120 h for the 06/18 UTC runs) of the four consecutive runs retained on the DWD open data server at download time; decoded from the GRIB2 CCSDS (template 5.42) message to the integer codes, one field per sample."
+homepage = "https://opendata.dwd.de/weather/nwp/v1/m/icon/p/WW/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International (DWD open data)"
+spdx = "CC-BY-4.0"
+url = "https://www.dwd.de/EN/service/legal_notice/legal_notice_node.html"
+citation = "Source: Deutscher Wetterdienst (DWD), ICON global model output, parameter WW, via opendata.dwd.de."
+notes = "opendata.dwd.de/README.txt: 'Access is granted without registration. The following terms of use apply: https://www.dwd.de/EN/service/legal_notice/legal_notice_node.html'. DWD legal notice: 'All open spatial data and spatial data services of the DWD as well as all DWD services that are defined as high-value datasets (HVD) may be re-used under the Creative Commons licence conditions CC BY 4.0 providing the source is acknowledged. Spatial data here includes any location-related weather and climate information offered for access.' Attribution: Deutscher Wetterdienst."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official DWD open data server, anonymous HTTPS; operational numerical weather prediction output, no personal data."
+usage_notes = "Only the WW parameter of the ICON global model, 12-hourly steps of the retained runs, is fetched (about 175 MB). The server keeps only about 24 h of runs: the exact objects cannot be re-fetched later; they are pinned by sha256 in downloads/<id>/sources.tsv at download time."
+
+[[origins]]
+id = "dwd_opendata"
+name = "DWD Open Data Server, weather/nwp/v1 (ICON global, parameter WW)"
+url = "https://opendata.dwd.de/weather/nwp/v1/m/icon/p/WW/r/"
+type = "data_portal"
+notes = "nginx autoindex. Layout r/<run ISO time, ':' URL-encoded as %3A>/s/PT<hhh>H00M.grib2, one GRIB2 message per file. Probed 2026-12-22: runs 2026-12-22T06, T12, T18 and 2026-12-23T00 listed; 00/12 runs list 113 steps (hourly to +78 h, 3-hourly to +180 h), 06/18 runs 93 steps (to +120 h). Files are 3.4-3.6 MB (2.7 MB at step 0)."
+
+[[resources]]
+id = "icon_global_ww_grib2"
+origin = "dwd_opendata"
+url = "https://opendata.dwd.de/weather/nwp/v1/m/icon/p/WW/r/<run>/s/PT<hhh>H00M.grib2"
+type = "file"
+version = "rolling: the up to four most recent complete consecutive ICON runs listed at download time (at least three required); steps +12 h..+180 h (00/12 UTC) or +12 h..+120 h (06/18 UTC) every 12 h; exact URL, size and sha256 of every fetched file pinned in downloads/dwd_icon_global_nwp_significant_weather_ww_codes_u8/sources.tsv"
+access = "Anonymous HTTPS GET with curl -fL -C - (resumable, stall-based abort). Size must equal the listed size; each file is fully decoded and checked (pinned GRIB2 layout, DWD WW code set) before it is pinned."
+size_bytes = 174459269
+sha256 = ""
+local_path = "downloads/dwd_icon_global_nwp_significant_weather_ww_codes_u8/grib/"
+notes = "size_bytes is the total for the 50 files planned from the 2026-12-22 06/12/18 and 2026-12-23 00 UTC listings; the realized total depends on the window at download time and is recorded in sources.tsv. Per-file sha256 values are in sources.tsv and the sample index (source_sha256)."
+
+[local_paths]
+downloads = "downloads/dwd_icon_global_nwp_significant_weather_ww_codes_u8/"
+filtered = "filtered/dwd_icon_global_nwp_significant_weather_ww_codes_u8/"
+index = "index/dwd_icon_global_nwp_significant_weather_ww_codes_u8/"
+samples = "samples/dwd_icon_global_nwp_significant_weather_ww_codes_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/dwd_icon_global_nwp_significant_weather_ww_codes_u8/samples.jsonl"
+summary = "Discover the retained ICON global runs from the DWD listing, fetch the 12-hourly WW GRIB2 files, pin them by sha256, walk the GRIB2 sections with a pure-stdlib reader, decode the section 7 CCSDS 121.0-B (libaec-compatible) adaptive Rice stream with a pure-Python decoder, invert the unit-delay predictor per 4096-sample RSI, scale X * 2^E to the integer WW code and write one uint8 field per file in native ICON cell order."
+deterministic_notes = "Run selection: all runs in the r/ listing whose s/ listing contains every target step; the most recent four complete runs are kept (at least three, consecutive 6-hourly); a newer run still being published is waited for up to 2 h; a run that disappears mid-download is dropped and the plan recomputed. Targets: +12..+180 h every 12 h for 00/12 UTC (15 fields), +12..+120 h every 12 h for 06/18 UTC (10 fields); step 0 is excluded (analysis: only cloud/fog codes, no precipitation states, and packed with E = -10). Every message must be GRIB2, discipline 0, centre 78, one message per file, grid template 3.101 with 2,949,120 points, numberOfGridUsed 26 and grid UUID a27b8de618c411e4820ab5b098c6a5c0 (ICON R03B07), product template 4.0 category 19 parameter 25, generating process 2, surface type 1, reference time = run directory, forecast time = step, data template 5.42 with R = 0.0, E in {-9, -10}, D = 0, 16 bits, ccsds flags 0x0e, block size 32, RSI 128, bitmap indicator 255, '7777' trailer. The decoded stream must yield exactly 2,949,120 values, end with < 8 zero padding bits, every value must be an exact multiple of 2^-E and every code must be in the DWD WW set {0,1,2,3,45,48,51,53,55,56,57,61,63,65,66,67,71,73,75,77,80,81,82,85,86,95,96,99}; any violation is fatal. verify.sh re-derives every sample with an independent section walker and a second AEC decoder and requires byte equality; it rejects fields with < 10 distinct codes, a single code >= 80% of cells, < 1% precipitation codes (>= 50), duplicate fields, a collection with < 20 distinct codes, non-consecutive runs, incomplete step lists, sha256 mismatches and manifest/realized mismatches."
+
+[[series]]
+id = "ww_codes_u8"
+description = "DWD ICON global significant-weather code WW per model cell, one complete field per (run, forecast step)."
+semantic_meaning = "WMO code table 4677 present-weather code ww diagnosed by the ICON post-processing from the model's cloud cover, precipitation rate and phase, convection and fog state, for each of the 2,949,120 cells of the global R03B07 (~13 km) icosahedral grid at one forecast lead time. DWD subset: 0 clear, 1 mainly clear, 2 partly cloudy, 3 overcast, 45 fog, 48 depositing rime fog, 51/53/55 drizzle slight/moderate/dense, 56/57 freezing drizzle, 61/63/65 rain slight/moderate/heavy, 66/67 freezing rain, 71/73/75 snow fall, 77 snow grains, 80/81/82 rain showers, 85/86 snow showers, 95 thunderstorm, 96 thunderstorm with hail, 99 heavy thunderstorm with hail. Categorical codes, ordered by WMO by increasing weather significance; the spatial structure in ICON cell order is the compressible content."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The GRIB2 value is Y = (R + X * 2^E) / 10^D with R = 0, D = 0 and E = -9 (all target steps probed) or -10, i.e. Y = X / 512 exactly; Y is the WW code itself (the physical value DWD disseminates). Emitted unchanged as uint8; no remapping, compaction or reordering. The 16-bit stored integer X is only the packing of Y and differs by the packer's scale choice, so the code Y is the coherent quantity."
+source_resources = ["icon_global_ww_grib2"]
+source_format = "WMO GRIB edition 2 message, data representation template 5.42 (CCSDS 121.0-B adaptive Rice, libaec), grid template 3.101 (ICON unstructured)"
+source_field = "Section 7 data values of DWD ICON global parameter WW (discipline 0, category 19, parameter 25), decoded and scaled to the integer WW code"
+filtered_input_path = "filtered/dwd_icon_global_nwp_significant_weather_ww_codes_u8/field_stats.tsv"
+filtering = "Only ICON global (no ICON-EU/ICON-D2 nests), only parameter WW, only the 12-hourly steps listed above of the retained runs; step 0 excluded."
+missing_value_policy = "No bitmap (indicator 255): every cell carries a code, nothing is dropped or imputed. Any value that is not an exact integer code, any code outside the DWD WW set, a wrong value count or a layout deviation is fatal (never remapped). A run lacking any target step is not used."
+conversion = "Walk GRIB2 sections (big-endian), assert the pinned layout, decode section 7 as a CCSDS AEC bitstream (4-bit option ids; zero-block runs with ROS, second extension, split-sample k = 0..13, uncompressed; one 16-bit reference sample per 128-block RSI, no RSI padding), invert the CCSDS mapping and unit-delay predictor per RSI, divide by 2^-E (exact), write the 2,949,120 codes as uint8 in GRIB/ICON cell order to <YYYYMMDDHH>_PT<hhh>.bin."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array, 2,949,120 values in native ICON R03B07 cell order"
+sample_geometry = "icon_icosahedral_unstructured_grid_cells"
+sample_rank = 1
+sample_axes = ["icon_cell_index"]
+natural_record_kind = "grib2_message_global_icon_ww_field_one_forecast_step"
+sample_count = 50
+total_size_bytes = 147456000
+output_path = "samples/dwd_icon_global_nwp_significant_weather_ww_codes_u8/ww_codes_u8/"

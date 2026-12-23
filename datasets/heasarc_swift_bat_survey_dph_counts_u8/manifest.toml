@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "heasarc_swift_bat_survey_dph_counts_u8"
+name = "Swift BAT Survey-Mode Detector Plane Histograms: Per-Detector 78-Channel Hard-X-ray Photon Counts (uint8)"
+description = "Native onboard 8-bit photon-count histograms of the Swift Burst Alert Telescope (BAT) coded-mask CdZnTe detector plane in survey mode (BAT_DPH / DPH_COUNTS, Survey_80): for each survey snapshot, the count in each of 80 pulse-height channels (about 14-195 keV) for every cell of the 286 x 173 detector-plane grid (32,768 detectors plus module/sandwich gaps that are always 0). One sample per snapshot row of 30 pinned HEASARC files sw<obsid>bsvpbo*.dph.gz, one per month bucket evenly spaced over 2005_01..2025_12. The FITS int16 container is narrowed losslessly to uint8 (build fails on any value outside 0..255); the underflow/overflow edge channels 0 and 79, whose 8-bit counters wrap modulo 256, are removed, leaving 173 x 286 x 78 = 3,859,284 values per sample in stored order."
+homepage = "https://heasarc.gsfc.nasa.gov/docs/swift/archive/"
+
+[license]
+name = "Creative Commons Zero 1.0 (NASA Science Mission Directorate data license for NASA-led missions) plus the HEASARC open-use statement"
+spdx = "CC0-1.0"
+url = "https://science.data.nasa.gov/about/license"
+citation = "This research has made use of data obtained from the High Energy Astrophysics Science Archive Research Center (HEASARC), provided by NASA's Goddard Space Flight Center. Swift is a NASA MIDEX mission (managed by NASA GSFC; BAT built by GSFC) with participation of Italy (ASI) and the UK."
+notes = "NASA SMD data license page (fetched and checked by download.sh on every run): 'Unless the data file is marked with a restrictive notice or license, data that is provided from a NASA-led mission including observations, engineering, calibration, and auxiliary data are licensed as Creative Commons Zero. There are no restrictions on the usage of these data.' HEASARC data policy (https://heasarc.gsfc.nasa.gov/docs/heasarc/data_policy.html): 'HEASARC materials are all available freely for your use.' Swift is NASA-led (GSFC) and BAT is a GSFC instrument; the DPH headers (ORIGIN='GSFC') carry no license, rights or restrictive keyword, and Swift data have no proprietary period. Same rights basis as the accepted heasarc_swift_xrt_pc_unfiltered_event_grade_u8 and heasarc_swift_xrt_pc_cleaned_event_frame_time_f64 recipes."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NASA HEASARC Swift archive over anonymous HTTPS (heasarc.gsfc.nasa.gov/FTP/swift/data/obs/<YYYY_MM>/<obsid>/bat/survey/)."
+usage_notes = "Only the BAT_DPH DPH_COUNTS column is emitted as samples. The index carries obsid, month, row, MET time, exposure, gain/offset index, detector count, astronomical target name (OBJECT), DATE-OBS and PROCVER; no PI or observer names are copied."
+
+[[origins]]
+id = "heasarc_swift"
+name = "HEASARC Swift observation archive"
+url = "https://heasarc.gsfc.nasa.gov/FTP/swift/data/obs/"
+type = "data_portal"
+notes = "Monthly directories obs/YYYY_MM/ (month of observation start), one directory per 11-digit observation segment; bat/survey/ holds the survey-mode detector plane histogram files. 'bsvpbo' = BAT, survey, pointed (the TOO-commanded 'bsvtoo' DPHs are not used)."
+
+[[resources]]
+id = "swift_bat_survey_dph_30_months"
+origin = "heasarc_swift"
+url = "https://heasarc.gsfc.nasa.gov/FTP/swift/data/obs/"
+type = "file"
+version = "30 sw<obsid>bsvpbo*.dph.gz files, one per month bucket (2005_01, 2005_10, ..., 2025_03, 2025_12), resolved 2026-12-23 by discover.sh; URL, gzip size, ETag, Last-Modified, NAXIS2, BAT_DPH data offset, DATE-OBS, OBJECT, PROCVER, LDPGAIN/LDPOFFST, EXPOSURE and BAT_DPH CHECKSUM/DATASUM pinned per file in sources.tsv"
+access = "Anonymous HTTPS GET of each pinned file (curl, resumable, stall-based limits)."
+size_bytes = 42022819
+sha256 = ""
+local_path = "downloads/heasarc_swift_bat_survey_dph_counts_u8/dph/"
+notes = "size_bytes is the sum of the 30 pinned gzip sizes (260,049 to 2,469,539 bytes; 1-3 snapshot rows each, 63 rows total). HEASARC publishes no per-file checksum list; integrity is the exact pinned size, gzip CRC, the pinned BAT_DPH CHECKSUM/DATASUM header strings, the DATASUM recomputed over the data unit and pinned header geometry. The SHA-256 of each file is recorded in downloads/<id>/download_plan.tsv by download.sh and enforced by build and verify."
+
+[[resources]]
+id = "nasa_smd_data_license"
+origin = "heasarc_swift"
+url = "https://science.data.nasa.gov/about/license"
+type = "file"
+version = "fetched on every download.sh run"
+access = "Anonymous HTTPS; download.sh fails unless the CC0 sentence for NASA-led mission data is present."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/heasarc_swift_bat_survey_dph_counts_u8/evidence/nasa_smd_data_license.html"
+notes = "Rights evidence only; not a numeric resource."
+
+[local_paths]
+downloads = "downloads/heasarc_swift_bat_survey_dph_counts_u8/"
+filtered = "filtered/heasarc_swift_bat_survey_dph_counts_u8/"
+index = "index/heasarc_swift_bat_survey_dph_counts_u8/"
+samples = "samples/heasarc_swift_bat_survey_dph_counts_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/heasarc_swift_bat_survey_dph_counts_u8/samples.jsonl"
+summary = "Fetch 30 pinned Swift BAT pointed survey DPH files (one per evenly spaced month bucket 2005-2025), locate the BAT_DPH binary table by EXTNAME, compute the DPH_COUNTS offset from the TFORMs, decode each snapshot row's 80 x 286 x 173 big-endian int16 histogram, assert 0..255, drop the wrapping edge channels 0 and 79, and emit each kept row as one uint8 sample of 3,859,284 values in stored order."
+deterministic_notes = "Selection (discover.sh, pinned in sources.tsv; per-bucket outcomes in discovery_outcomes.tsv): month buckets round(i*251/29), i=0..29, over 2005_01..2025_12; in each month the sorted obsid list is entered at its middle and a window of 40 consecutive obsids (wrapping) is listed; candidates are only sw<obsid>bsvpbo<hex>g<hex>.dph.gz files listed at <= 6 MiB; they are ranked by closeness of listed size to the window median (a representative, not the brightest, file; ties smaller then name) and the first whose BAT_DPH header passes the regime checks is pinned (TELESCOP SWIFT, INSTRUME BAT, DATAMODE Survey_80, LDPEBINS 80, OBS_MODE POINTING, TDIM3 (80,286,173), TNULL3 -32768, no TZERO3/TSCAL3, CTYPEs CHANNEL/DETX/DETY, exactly the 11-column layout TIME:1D,EXPOSURE:1D,DPH_COUNTS:3958240I,DATA_FLAGS:1I,GAIN_INDEX:1J,OFFSET_INDEX:1J,LDPNAME:240A15,BLOCK_MAP:1I,NUM_DETS:1J,APID:1I,LDP:1J with NAXIS1 7916758, 1 <= NAXIS2 <= 8). All 30 buckets selected their median-ranked first candidate. Build order: sources.tsv order (chronological), then BAT_DPH row order. Row policy (identical in build.py and verify.sh): any DPH_COUNTS value outside 0..255 that is not TNULL is fatal; a row holding TNULL values is dropped as missing telemetry; rows with DATA_FLAGS != 0, EXPOSURE <= 0 or EXPOSURE < 20 s (truncated snapshot fragment, nearly all-zero plane) are dropped; a row is dropped when any kept in-band (channel 1..78) value is >= 250, because an 8-bit bin that wrapped must have passed 255 and a row reaching that close to the ceiling cannot be certified wrap-free. Every row's decision is written to filtered/<id>/row_decisions.tsv. Build and verify reject constant samples, duplicate sample content, layout/pin/DATASUM mismatches and mixed geometry. Index min/max come from the stored uint8 values."
+
+[[series]]
+id = "swift_bat_survey_dph_counts_u8"
+description = "Per-detector, per-energy-channel photon counts accumulated onboard over one Swift BAT survey snapshot, across the whole coded-mask CdZnTe detector plane (channels 1-78 of the 80-channel survey histogram)."
+semantic_meaning = "BAT_DPH/DPH_COUNTS of the HEASARC Swift BAT survey detector plane histogram: for one snapshot (typically 55-900 s of a pointing), the number of events recorded by each CdZnTe detector in each onboard pulse-height bin, binned by the flight gain/offset tables (LDPEBINS 80, roughly 14-195 keV; energy edges in the file's EBOUNDS). Axes in stored order: DETY (173) slowest, DETX (286), channel (78, fastest). Cells in the gaps between detector modules/sandwiches and disabled detectors are 0 in every channel; most enabled detectors register a few counts per channel, so values are small non-negative integers with a long upper tail (bright sources, high background) and 55-95% zeros. Counts are produced by the sky (coded-mask shadowgram of sources plus diffuse background), the particle background and detector noise."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "FITS TFORM '3958240I' (TDIM (80,286,173), TNULL -32768, no TZERO/TSCAL), big-endian signed 16-bit as written by BAT2FITS, holding onboard 8-bit histogram counters: across the archive no value exceeds 255 (the rejected int16 attempt showed the high byte is always 0). Every value is asserted in 0..255 and written as one unsigned byte; the narrowing is lossless. Channel indices 0 (underflow) and 79 (overflow) are removed because their counters wrap modulo 256 (they routinely reach 255 and alias), so every kept value is an unwrapped in-band count. No re-binning, reordering, sparsification or energy calibration."
+source_resources = ["swift_bat_survey_dph_30_months"]
+source_format = "FITS BINTABLE BAT_DPH (Swift BAT survey-mode detector plane histogram sw<obsid>bsvpbo*.dph, gzip-compressed)"
+source_field = "BAT_DPH/DPH_COUNTS (channels 1..78 of the fastest TDIM axis)"
+filtered_input_path = "filtered/heasarc_swift_bat_survey_dph_counts_u8/row_decisions.tsv"
+filtering = "Files: one pointed survey DPH (bsvpbo) per month bucket, 30 buckets evenly spaced over 2005_01..2025_12, chosen as described in processing.deterministic_notes. Within a file: every BAT_DPH row (snapshot) passing the row policy, in stored order. Within a row: channels 1..78 of every one of the 286 x 173 detector-plane cells; channel 0 and channel 79 removed; structural zeros kept in place."
+missing_value_policy = "DPH_COUNTS declares TNULL -32768: a row containing it is dropped whole (missing telemetry), never imputed. Any other value outside 0..255 is fatal. Rows with DATA_FLAGS != 0, EXPOSURE <= 0, EXPOSURE < 20 s (truncated snapshot) or a kept in-band value >= 250 (possible 8-bit wrap) are dropped and recorded in row_decisions.tsv. Zeros are genuine (module gaps, disabled detectors, empty bins) and stay."
+conversion = "gzip-decode, walk FITS headers (2880-byte blocks) to the BINTABLE with EXTNAME=BAT_DPH, verify DATASUM, compute the DPH_COUNTS byte offset from the TTYPEn/TFORMn list (16 bytes into each 7,916,758-byte row), read 3,958,240 big-endian int16 per row, assert high byte 0 (value 0..255), take the low byte, drop channel indices 0 and 79 of the fastest (80) axis, and write the remaining 173 x 286 x 78 bytes in stored order as one uint8 sample per row."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw uint8 array, 3,859,284 values per sample (DETY 173 x DETX 286 x channel 78, C order)"
+sample_geometry = "detector_plane_spectral_cube"
+sample_rank = 3
+sample_axes = ["dety", "detx", "channel"]
+natural_record_kind = "swift_bat_survey_dph_snapshot_row"
+sample_count = 62
+total_size_bytes = 239275608
+output_path = "samples/heasarc_swift_bat_survey_dph_counts_u8/swift_bat_survey_dph_counts_u8/"

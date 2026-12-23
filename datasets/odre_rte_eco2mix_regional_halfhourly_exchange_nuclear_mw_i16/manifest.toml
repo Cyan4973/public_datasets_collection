@@ -1,0 +1,115 @@
+manifest_version = 1
+dataset_id = "odre_rte_eco2mix_regional_halfhourly_exchange_nuclear_mw_i16"
+name = "ODRE / RTE eCO2mix regional definitive balance: half-hourly net physical exchanges and nuclear generation per French region (int16 MW)"
+description = "RTE eCO2mix regional 'Données définitives' half-hourly balance, 2013-2025, from the ODRÉ dataset eco2mix-regional-cons-def. Two primary int16 series, both exact integer MW as published: ech_physiques (net physical exchange of each of the 12 mainland administrative regions with its neighbours, signed) and nucleaire (regional nuclear generation, only the 7 regions that host nuclear plants). One sample per region x local (Europe/Paris) calendar year."
+homepage = "https://odre.opendatasoft.com/explore/dataset/eco2mix-regional-cons-def/"
+
+[license]
+name = "Licence Ouverte / Open Licence v2.0 (Etalab)"
+spdx = "etalab-2.0"
+url = "https://www.etalab.gouv.fr/wp-content/uploads/2017/04/ETALAB-Licence-Ouverte-v2.0.pdf"
+citation = "RTE, 'Données éCO2mix régionales consolidées et définitives' (eco2mix-regional-cons-def), ODRÉ - Open Data Réseaux Énergies, https://odre.opendatasoft.com/explore/dataset/eco2mix-regional-cons-def/"
+notes = "The ODS dataset metadata states metas.default.license = 'Licence Ouverte v2.0 (Etalab)' with license_url pointing to the Etalab v2.0 PDF, publisher 'RTE'; download.sh re-checks these fields. Etalab 2.0 permits reuse, redistribution and commercial use with attribution (source and date of last update); it is CC BY 2.0/4.0-compatible."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official TSO (RTE) transparency publication on the ODRÉ open-data portal; region-level aggregate power flows and generation, no personal data."
+usage_notes = "Attribute RTE / ODRÉ. Only ech_physiques and nucleaire are emitted; consumption, other sectors (eolien is a text-typed field), TCO/TCH ratios and the partial 'Données consolidées' year 2026 are not collected."
+
+[[origins]]
+id = "odre"
+name = "ODRÉ (Open Data Réseaux Énergies) Opendatasoft portal"
+url = "https://odre.opendatasoft.com/"
+type = "data_portal"
+notes = "Public anonymous Explore API v2.1; CSV exports with server-side field projection and filtering."
+
+[[resources]]
+id = "eco2mix_regional_meta"
+origin = "odre"
+url = "https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/eco2mix-regional-cons-def"
+type = "api_query_result"
+version = "metadata modified 2026-10-07T08:15:32Z, data_processed 2026-12-22T23:01:40Z, records_count 2,880,672 (2,734,848 'Données définitives' rows 2013-01-01..2025-12-31 local, 145,824 'Données consolidées' rows from 2026-01-01 local)"
+access = "Public JSON; download.sh checks dataset_id, license, license_url, publisher RTE, records_count >= 2,734,848 and the types of the projected fields."
+size_bytes = 60000
+sha256 = ""
+local_path = "downloads/odre_rte_eco2mix_regional_halfhourly_exchange_nuclear_mw_i16/meta/eco2mix-regional-cons-def.json"
+notes = "Metadata is re-served dynamically (processing timestamps change), so no byte checksum is pinned."
+
+[[resources]]
+id = "eco2mix_regional_region_year_csv"
+origin = "odre"
+url = "https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/eco2mix-regional-cons-def/exports/csv?select=date_heure,date,heure,nature,nucleaire,ech_physiques&where=code_insee_region=\"RR\" and date_heure >= date'<Y-1>-12-31T23:00:00Z' and date_heure < date'<Y>-12-31T23:00:00Z'&delimiter=;"
+type = "table_export"
+version = "12 regions (INSEE 11, 24, 27, 28, 32, 44, 52, 53, 75, 76, 84, 93) x local years 2013-2025 = 156 files; 17,520 rows (17,568 in 2016/2020/2024) each, 2,734,848 rows total, all 'Données définitives'"
+access = "Public anonymous CSV export (UTF-8 with BOM, ';' delimiter). Generated on the fly and ignores Range, so it is split per region-year; each file is validated (BOM, header, every local date of the year has exactly 48 unique HH:MM slots, nature, integer-or-empty MW cells) before being kept."
+size_bytes = 205000000
+sha256 = ""
+local_path = "downloads/odre_rte_eco2mix_regional_halfhourly_exchange_nuclear_mw_i16/csv/"
+notes = "size_bytes is an estimate (~1.3 MB per file on disk). download.sh writes a sha256 inventory of the realized files to logs/<id>/download_sha256.txt. Definitive data for past years is frozen; a later re-publication would be caught by the row/slot/nature validation, not by checksums."
+
+[local_paths]
+downloads = "downloads/odre_rte_eco2mix_regional_halfhourly_exchange_nuclear_mw_i16/"
+filtered = "filtered/odre_rte_eco2mix_regional_halfhourly_exchange_nuclear_mw_i16/"
+index = "index/odre_rte_eco2mix_regional_halfhourly_exchange_nuclear_mw_i16/"
+samples = "samples/odre_rte_eco2mix_regional_halfhourly_exchange_nuclear_mw_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/odre_rte_eco2mix_regional_halfhourly_exchange_nuclear_mw_i16/samples.jsonl"
+summary = "Fetch 156 projected region x local-year CSV exports, drop the two non-existent local slots of each spring-forward day (source filler rows), order by UTC instant, drop and count null cells, and pack ech_physiques (12 regions) and nucleaire (7 nuclear regions) as exact little-endian int16 MW, one sample per region x local year."
+deterministic_notes = "Year boundary is the source's local 'date' field (Europe/Paris calendar year = UTC [Y-1-12-31T23:00Z, Y-12-31T23:00Z)); this is also the exact definitive/consolidated boundary. The source always publishes 48 local-clock slots per local day: on the last Sunday of March the non-existent local 02:00 and 02:30 rows carry a date_heure that duplicates the real 03:00/03:30 instants and values copied from a neighbouring slot; they are dropped (2 per region-year). On the last Sunday of October the CEST occurrence of 02:00-02:59 is not published, leaving exactly one 1-hour gap, which is asserted and not filled. build.sh (positional rule) and verify.sh (independent EU DST local->UTC conversion that must reproduce every published date_heure) must agree byte for byte. verify.sh also checks index sha256/min/max/value counts, manifest sample_count/total_size_bytes, median >= 1,000 values, int16 range, null share <= 0.1% and non-constancy of every sample."
+
+[[series]]
+id = "ech_physiques_mw_i16"
+description = "Half-hourly net physical power exchange of one French administrative region with its neighbouring regions and countries, signed integer MW, one local calendar year."
+semantic_meaning = "RTE metered physical exchange balance of the region (field 'Ech. physiques (MW)'): the power flowing across the region's boundary, in RTE's sign convention (positive = net import into the region, so exporting nuclear regions such as Auvergne-Rhône-Alpes or Grand Est are mostly negative and importing regions such as Île-de-France or Bretagne mostly positive). It closes the regional balance consumption = generation + exchanges and is a strongly diurnal/seasonal, signed, noisy series. Observed range 2013-2025: -12,787..+13,959 MW."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The ODS field is typed int and every published cell is an integer MW (no decimals); stored exactly as int16 (|value| < 14,000 << 32,767)."
+source_resources = ["eco2mix_regional_region_year_csv"]
+source_format = "Opendatasoft CSV export (UTF-8 BOM, ';' delimiter) of the ODRÉ eco2mix-regional-cons-def dataset"
+source_field = "ech_physiques"
+filtered_input_path = "filtered/odre_rte_eco2mix_regional_halfhourly_exchange_nuclear_mw_i16/ingest_stats.json"
+filtering = "All 12 mainland regions, local years 2013-2025, nature 'Données définitives' only (the partial 2026 'Données consolidées' year is not requested). The 2 non-existent local slots of each spring-forward day are dropped as source filler. No other filtering."
+missing_value_policy = "Empty cells are dropped and counted per sample (null_cells_dropped in the index): only the first half-hour of the dataset (2013-01-01 00:00 local) is null, so 2013 samples have 17,517 values. A region-year with a null share above 0.1% is fatal. Hours missing in the source (the fall-back CEST hour) are not filled. Non-integer cells or values outside int16 are fatal."
+conversion = "int(cell) packed as little-endian int16 ('<h'), ordered by UTC instant. One sample per region x local year: 17,518 values (17,566 in leap years; 17,517 in 2013). verify.sh re-derives via float parsing and local->UTC conversion and requires identical bytes."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian int16 array (MW)"
+sample_geometry = "half_hourly_time_series_one_local_year"
+sample_rank = 1
+sample_axes = ["half_hour_utc"]
+natural_record_kind = "region_local_calendar_year_half_hourly_balance"
+sample_count = 156
+total_size_bytes = 5469048
+output_path = "samples/odre_rte_eco2mix_regional_halfhourly_exchange_nuclear_mw_i16/ech_physiques_mw_i16/"
+
+[[series]]
+id = "nucleaire_mw_i16"
+description = "Half-hourly aggregate nuclear generation of one nuclear-hosting French administrative region, integer MW, one local calendar year."
+semantic_meaning = "RTE metered net nuclear generation within the region (field 'Nucléaire (MW)'): the sum of the region's reactors (e.g. Bugey/Cruas/Saint-Alban/Tricastin in Auvergne-Rhône-Alpes, Golfech alone in Occitanie). Shows load-following modulation, refuelling/maintenance outage steps and long flat plateaus at rated output; small negative values (auxiliary consumption while all units are offline) occur in Occitanie before 2020 and zeros during full-site outages (Occitanie 2023: ~51% zeros). Observed range: -144..13,689 MW."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The ODS field is typed int and every published cell is an integer MW; stored exactly as int16."
+source_resources = ["eco2mix_regional_region_year_csv"]
+source_format = "Opendatasoft CSV export (UTF-8 BOM, ';' delimiter) of the ODRÉ eco2mix-regional-cons-def dataset"
+source_field = "nucleaire"
+filtered_input_path = "filtered/odre_rte_eco2mix_regional_halfhourly_exchange_nuclear_mw_i16/ingest_stats.json"
+filtering = "Only the 7 regions with nuclear plants (INSEE 24 Centre-Val de Loire, 28 Normandie, 32 Hauts-de-France, 44 Grand Est, 75 Nouvelle-Aquitaine, 76 Occitanie, 84 Auvergne-Rhône-Alpes). The 5 other regions (11, 27, 52, 53, 93) publish only null (2013-2019) or 0 (2020-2025) nucleaire; build/verify assert that and emit nothing for them. Local years 2013-2025, 'Données définitives' only; the 2 spring-forward filler slots per year are dropped."
+missing_value_policy = "Same as ech_physiques: empty cells dropped and counted (only 2013-01-01 00:00 local), region-year null share above 0.1% fatal, fall-back CEST hour not filled, non-integer or out-of-int16 values fatal."
+conversion = "int(cell) packed as little-endian int16 ('<h'), ordered by UTC instant; one sample per nuclear region x local year (17,518 / 17,566 / 17,517 values as for ech_physiques)."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian int16 array (MW)"
+sample_geometry = "half_hourly_time_series_one_local_year"
+sample_rank = 1
+sample_axes = ["half_hour_utc"]
+natural_record_kind = "region_local_calendar_year_half_hourly_balance"
+sample_count = 91
+total_size_bytes = 3190278
+output_path = "samples/odre_rte_eco2mix_regional_halfhourly_exchange_nuclear_mw_i16/nucleaire_mw_i16/"

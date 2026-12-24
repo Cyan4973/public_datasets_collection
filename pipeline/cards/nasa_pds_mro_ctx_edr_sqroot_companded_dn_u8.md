@@ -1,0 +1,26 @@
+# MRO Context Camera (CTX, MSSS; NASA PDS Imaging Node MRO-M-CTX-2-EDR-L0-V1.0) Raw EDR Pushbroom Images of Mars: Native UInt8 Square-Root-Companded DN (SAMPLE_BIT_MODE_ID = SQROOT, 12-to-8-bit onboard companding), Uncompressed PDS3 IMAGE (one attached-label record, no line prefix or suffix), Line x Sample Order as Stored. Pinned to INSTRUMENT_MODE_ID = NIFL, LINE_SAMPLES = 5056, SPATIAL_SUMMING = 1 and LINES = 7168 (the most common short strip length, 36.2 MB per image). One complete EDR image per sample, about 20 images evenly spaced over the 5,626 mrox volumes (2006-2025), UInt8
+
+- Candidate id: `nasa_pds_mro_ctx_edr_sqroot_companded_dn_u8`
+- Width: uint8
+- Quantity: Raw CTX detector DN after onboard square-root companding of the 12-bit CCD signal: one 8-bit code per pixel of a 5056-pixel-wide pushbroom line, 6 m/pixel Mars surface imagery
+- Source: https://planetarydata.jpl.nasa.gov/img/data/mro/ctx/
+- Resources: https://planetarydata.jpl.nasa.gov/img/data/mro/ctx/mrox_0800/data/B08_012857_1907_XN_10N297W.IMG, https://planetarydata.jpl.nasa.gov/img/data/mro/ctx/mrox_2000/index/index.tab, https://planetarydata.jpl.nasa.gov/img/data/mro/ctx/mrox_2000/index/index.lbl, https://planetarydata.jpl.nasa.gov/img/data/mro/ctx/mrox_5600/index/index.tab
+- License: NASA SMD Open Scientific Data Policy (public NASA PDS mission data; US Government work)
+- License evidence: https://science.nasa.gov/researchers/science-data/science-information-policy/
+- License quote: NASA SMD policy: information produced from SMD-funded scientific research is held as a public trust, made publicly available, and openly shared; mission data are released as soon as possible. This is the same evidence used by the accepted nasa_pds_mro_hirise_edr_red5_lut8_channel_dn_u8 and nasa_pds_voyager_iss_saturn_raw_u8 recipes. The volume is served anonymously by the NASA PDS Imaging Node.
+- Natural record: One complete CTX EDR image file: 7168 lines x 5056 samples = 36,241,408 uint8 DN
+- Estimated samples: 20
+- Estimated primary values: 724,828,160
+- Estimated download bytes: 725,000,000
+- Estimated primary bytes: 724,828,160
+- Decode path: curl each .IMG. Parse the PDS3 attached label (RECORD_BYTES = 5056, LABEL_RECORDS = 1, ^IMAGE = 2), seek to (^IMAGE-1)*RECORD_BYTES, and read LINES*LINE_SAMPLES raw bytes as is. There is no compression, prefix or suffix, so this is pure stdlib. Choose images from each volume's index/index.tab (fixed-width CSV: INSTRUMENT_MODE_ID, LINE_SAMPLES, LINES and SPATIAL_SUMMING columns at known START_BYTEs) and check the same keywords in each label.
+- Novelty kind: new_source
+- Measurement type: raw_space_frame
+- Instrument line: MRO CTX (Malin Space Science Systems pushbroom CCD camera)
+- Archive collection: NASA PDS Imaging Node (planetarydata.jpl.nasa.gov/img/data/mro/ctx)
+- Novelty evidence: novelty.py --terms ctx / 'context camera' gave no CTX recipe, registry row or ledger row (only unrelated substring hits), and nothing in datasets/, staging/ or the ledger references the mro/ctx host path. Existing 8-bit planetary raw frames are Cassini ISS lut8, HiRISE RED5 lut8, Voyager ISS, Viking lander, JunoCam and IUE; CTX is a different instrument with a different companding (SQROOT). My strict_v2 feature pre-screen (strict_v2.extract_v2_vector plus standardize_vectors against the 802-entry 8-bit library) on two 4 MB middle-of-image probes from two volumes gave nearest fdist 0.246 (ampds2 power factor u8). The next were dmsp_ols_vis at 0.353 and others at 0.36-0.37. No raw planetary frame family is near, because CTX scenes have a very narrow DN histogram (about 50-65 distinct codes, H0 about 4.6 bits, xz about 4-6x).
+- Homogeneity: One instrument, one companding (SQROOT), one compression/readout mode (NIFL), full-resolution 5056-pixel lines with no summing, and a fixed strip length, so every sample is the same regime. ITL-mode, summed and narrow (2528/3552/...) images are excluded. Scene content varies (polar, plains, dusty or dark terrains), which is natural variation within the regime.
+- Risks: Generic grayscale-imagery class. The fdist pre-screen covers only 2 probes, and d_bf/c_top3 were not measured. Wider scene sampling could move the median toward the HiRISE lut8 or Voyager families, though the probes were far from both. The meaning of INSTRUMENT_MODE_ID NIFL vs ITL was not checked in the SIS. The builder should confirm in the label that every selected image is SQROOT and uncompressed-as-delivered. Total size can be cut to about 16 images if the cap is tight.
+- Probe evidence: One-byte range GET with -L on mrox_0800 B08_012857_1907_XN_10N297W.IMG returned 206 (content-length 20,714,432, last-modified 2009-08-31). Label: RECORD_BYTES = 5056, LABEL_RECORDS = 1, ^IMAGE = 2, SAMPLE_BIT_MODE_ID = SQROOT, LINE_PREFIX_BYTES = 0, SAMPLE_BITS = 8, UNSIGNED_INTEGER. The listing shows 5,626 volumes (mrox_0001..mrox_5626). Index tallies: mrox_0800 has 56 images (46 NIFL/5056/1), mrox_5600 has 34 (LINES 7168 most common). Middle probes: 4,064,000 B (65 codes, H0 4.57, xz 4.0) and 4,044,800 B (51 codes, H0 4.58, xz 5.95).
+
+Proposed by the autocollect scout on 2026-12-24 (transcript `.data/pipeline/logs/scout_8bit/scout.20261224_013434_320186.jsonl`).

@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "fah_covid19_nsp10_fast_md_xtc_quantized_x_coord_i16"
+name = "Folding@home COVID-19 SARS-CoV-2 nsp10 FAST MD Trajectories, XTC Fixed-Point X Coordinates Int16"
+description = "Per-atom X coordinates of all 60 Folding@home SARS-CoV-2 nsp10 FAST adaptive-sampling molecular-dynamics trajectories, decoded from the native GROMACS XTC xdr3dfcoord bit-packed stream as the stored 0.001 nm fixed-point integers (precision 1000), one int16 frame-major sample per 2,001-frame trajectory file."
+homepage = "https://registry.opendata.aws/foldingathome-covid19/"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/share-your-work/public-domain/cc0/"
+citation = "Zimmerman, M. I. et al. SARS-CoV-2 Simulations Go Exascale to Capture Spike Opening and Reveal Cryptic Pockets Across the Proteome. bioRxiv 2020, doi:10.1101/2020.06.27.175430. Data: Folding@home COVID-19 datasets, AWS Open Data Registry (s3://fah-public-data-covid19-cryptic-pockets), Bowman lab, Washington University in St. Louis."
+notes = "The AWS Open Data Registry entry for 'Foldingathome COVID-19 Datasets' (ManagedBy: Folding@home) declares License: CC0 and lists arn:aws:s3:::fah-public-data-covid19-cryptic-pockets among its resources (https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/foldingathome-covid19.yaml, checked 2026-12-23). The bucket carries no per-object license file. Citation is courteous, not required."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Folding@home public S3 bucket on the AWS Open Data program (anonymous HTTPS, not requester-pays). Simulated protein coordinates only."
+usage_notes = "Physical simulation output of a viral protein; no human-subject or personal data."
+
+[[origins]]
+id = "aws_fah_cryptic_pockets"
+name = "Folding@home COVID-19 cryptic-pockets bucket (AWS Open Data)"
+url = "https://fah-public-data-covid19-cryptic-pockets.s3.us-east-2.amazonaws.com/?list-type=2&prefix=SARS-CoV-2/nsp10/FAST_simulations/"
+type = "bucket"
+notes = "Prefix SARS-CoV-2/nsp10/FAST_simulations/ holds exactly 60 objects trj_gen000..005_kid000..009.xtc (857,137,680 bytes, LastModified 2020-10-09). Documented at https://github.com/FoldingAtHome/coronavirus and the MolSSI COVID hub ('SARS-CoV-2 nsp10 dataset: a 6.1 ms dataset ... in search of cryptic pockets')."
+
+[[resources]]
+id = "nsp10_fast_xtc"
+origin = "aws_fah_cryptic_pockets"
+url = "https://fah-public-data-covid19-cryptic-pockets.s3.us-east-2.amazonaws.com/SARS-CoV-2/nsp10/FAST_simulations/trj_genGGG_kidKKK.xtc"
+type = "file"
+version = "S3 objects as listed 2026-12-23 (LastModified 2020-10-09); key, size and multipart ETag of all 60 pinned in sources.tsv"
+access = "Anonymous HTTPS GET; ListObjectsV2 re-checked by download.sh."
+size_bytes = 857137680
+sha256 = ""
+local_path = "downloads/fah_covid19_nsp10_fast_md_xtc_quantized_x_coord_i16/"
+notes = "60 files (GGG=000..005, KKK=000..009), 14.26-14.31 MB each. S3 ETags are 2-part multipart MD5s (8 MiB parts) and are recomputed locally; per-file SHA-256 is recorded in downloads/<id>/sha256.tsv and the sample index. Each file: GROMACS XTC (magic 1995), 1,866 atoms, precision 1000.0, 2,001 frames at steps 0..10,000,000 (stride 5,000 = 20 ps; 40 ns)."
+
+[local_paths]
+downloads = "downloads/fah_covid19_nsp10_fast_md_xtc_quantized_x_coord_i16/"
+filtered = "filtered/fah_covid19_nsp10_fast_md_xtc_quantized_x_coord_i16/"
+index = "index/fah_covid19_nsp10_fast_md_xtc_quantized_x_coord_i16/"
+samples = "samples/fah_covid19_nsp10_fast_md_xtc_quantized_x_coord_i16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/fah_covid19_nsp10_fast_md_xtc_quantized_x_coord_i16/samples.jsonl"
+summary = "Fetch all 60 pinned nsp10 FAST XTC trajectories, decode the xdr3dfcoord bit-packed coordinates with a pure-stdlib port of the GROMACS decompressor, and emit the integer X lattice coordinate of every atom of every frame as int16 little-endian, one sample per trajectory."
+deterministic_notes = "Source list, sizes and ETags pinned in sources.tsv; download.sh re-validates the live S3 listing, recomputes each multipart ETag and checks the first and last XTC frame headers. build.sh first runs scripts/xtc_selftest.py (round trip against an independent Python port of the GROMACS compressor covering runs, the first-pair swap, persistent run flags, smallidx up/down and the large-integer path), then decodes each file strictly: magic 1995, natoms = lsize = 1866, precision 1000.0, step = 5000*frame, time = 20*frame ps, exactly 2,001 frames, every frame consumes exactly its declared byte count with zero padding, every decoded integer inside the frame's [minint, maxint], every X value inside int16 (fatal otherwise, never clamped). Output order is native: frame-major, atom index order within each frame. verify.sh re-decodes every source and byte-compares every frame, checks SHA-256s, index/manifest totals, consecutive-atom distance medians (100-250 lattice units), non-constant and non-frozen frames, and absence of duplicate samples."
+
+[[series]]
+id = "nsp10_fast_xtc_x_lattice_i16"
+description = "Per-atom X coordinate of SARS-CoV-2 nsp10 in Folding@home FAST adaptive-sampling MD trajectories, as the XTC fixed-point integer."
+semantic_meaning = "Cartesian X position of each of the 1,866 atoms of the nsp10 output group, in units of 0.001 nm (the XTC compression lattice: value = round(x_nm * 1000)), for 2,001 consecutive frames 20 ps apart of one continuous 40 ns GROMACS run. Coordinates are as written by GROMACS (not re-wrapped or re-centred), inside a rhombic-dodecahedron periodic box of ~7.5 nm."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "XTC stores coordinates as integers on a lattice of 1/precision nm and bit-packs them; the emitted value is exactly that stored integer (minint + decoded offset / run-length delta), with no division by precision and no float round-trip. Only the X component is emitted: Y and Z are the same quantity on the same lattice (statistically equivalent siblings) and are dropped per the one-representative-per-symmetric-group rule."
+source_resources = ["nsp10_fast_xtc"]
+source_format = "GROMACS XTC trajectory (XDR big-endian frames, magic 1995, xdr3dfcoord compressed coordinates, precision 1000)"
+source_field = "xdr3dfcoord integer coordinate triplets, component 0 (x), all atoms of every frame"
+filtered_input_path = "filtered/fah_covid19_nsp10_fast_md_xtc_quantized_x_coord_i16/ingest_stats.json"
+filtering = "All 60 trajectories of the nsp10 FAST_simulations prefix, all 2,001 frames, all 1,866 atoms; X component only."
+missing_value_policy = "XTC has no missing values. Any malformed frame (bad magic, atom-count change, precision change, step/time stride break, byte-count mismatch, out-of-[minint,maxint] value, nonzero padding), any frame count other than 2,001, or any X value outside int16 is fatal for the whole build; nothing is dropped, imputed or clamped."
+conversion = "Parse XDR frame headers (big-endian), port of xdrfile_decompress_coord_float that returns integers: receiveints over the mixed-radix large triplet + minint, run-length small deltas relative to the previous atom minus smallnum, first-pair interchange, adaptive smallidx. Take component 0 of each atom, store as int16 little-endian, frame-major (frame 0 atoms 0..1865, frame 1 ...). One sample per trajectory file; samples are not tiled or sharded."
+numeric_kind = "int"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian int16 array"
+sample_geometry = "md_trajectory_frame_by_atom_matrix"
+sample_rank = 2
+sample_axes = ["frame", "atom"]
+natural_record_kind = "folding_at_home_fast_md_trajectory_file"
+sample_count = 60
+total_size_bytes = 448063920
+output_path = "samples/fah_covid19_nsp10_fast_md_xtc_quantized_x_coord_i16/nsp10_fast_xtc_x_lattice_i16/"

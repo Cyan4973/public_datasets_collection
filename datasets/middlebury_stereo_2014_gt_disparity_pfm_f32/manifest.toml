@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "middlebury_stereo_2014_gt_disparity_pfm_f32"
+name = "Middlebury Stereo 2014 Full-Resolution Ground-Truth Disparity Maps (disp0.pfm, float32)"
+description = "Every public left-view ground-truth disparity map (disp0.pfm) of the 23 Middlebury 2014 '-perfect' scenes (Scharstein et al., GCPR 2014; structured-light ground truth with subpixel refinement): native little-endian IEEE float32 disparity in pixels, +inf = unknown, one raw float32 raster per scene, copied byte-for-byte from the PFM payload."
+homepage = "https://vision.middlebury.edu/stereo/data/scenes2014/"
+
+[license]
+name = "Middlebury stereo datasets permission grant (use and publication permitted; citation requested)"
+spdx = "LicenseRef-Middlebury-Stereo-Permission"
+url = "https://vision.middlebury.edu/stereo/data/"
+citation = "D. Scharstein, H. Hirschmüller, Y. Kitajima, G. Krathwohl, N. Nesic, X. Wang, and P. Westling. High-resolution stereo datasets with subpixel-accurate ground truth. In German Conference on Pattern Recognition (GCPR 2014), Münster, Germany, September 2014."
+notes = "Verbatim from https://vision.middlebury.edu/stereo/data/ (How to cite our datasets): 'We grant permission to use and publish all images and disparity maps on this website. However, if you use our datasets, we request that you cite the appropriate paper(s): ... [5] for the 2014 and 2021 datasets.' [5] is the GCPR 2014 paper cited above. No non-commercial or no-derivatives restriction is stated. This is an explicit rightsholder permission grant, not a named SPDX license (the same grant as the accepted middlebury_stereo_2005_2006_fullsize_gt_disparity_u8 recipe); download.sh re-checks that the permission sentence and the 2014 -> GCPR 2014 mapping are still published."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Middlebury College vision site (Cloudflare-fronted, sha256 ETags). Ground-truth disparity of indoor object/room scenes acquired by structured light with subpixel refinement. No people, no personal data."
+usage_notes = "Only the disp0.pfm ground-truth rasters of the '-perfect' scenes are collected. Images, ambient exposures, disp1, disp0-sd, disp0-n masks, '-imperfect' duplicates and the 2021 scenes are not downloaded."
+
+[[origins]]
+id = "middlebury_stereo"
+name = "Middlebury Stereo Vision Page, 2014 datasets (Daniel Scharstein et al., Middlebury College)"
+url = "https://vision.middlebury.edu/stereo/data/scenes2014/"
+type = "website"
+notes = "The scenes2014 page links 23 scenes, each in a '-perfect' (perfectly rectified) and an '-imperfect' (realistic calibration) version. Per-scene directories scenes2014/datasets/<Scene>-perfect/ hold disp0.pfm, disp1.pfm, disp0-sd.pfm, disp0-n.pgm, calib.txt, images and ambient/."
+
+[[resources]]
+id = "license_page"
+origin = "middlebury_stereo"
+url = "https://vision.middlebury.edu/stereo/data/"
+type = "file"
+version = "fetched at download time"
+access = "Direct public HTTPS GET."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/middlebury_stereo_2014_gt_disparity_pfm_f32/stereo_data_index.html"
+notes = "Not pinned by hash (HTML page); download.sh requires the verbatim permission sentence and the '[5] for the 2014 and 2021 datasets' / GCPR 2014 citation to be present."
+
+[[resources]]
+id = "perfect_disp0_pfm"
+origin = "middlebury_stereo"
+url = "https://vision.middlebury.edu/stereo/data/scenes2014/datasets/<Scene>-perfect/disp0.pfm"
+type = "file"
+version = "Middlebury 2014 release; pinned per file by size and server sha256 ETag (probed 2026-12-23)"
+access = "23 direct public HTTPS GETs (curl -fL -C -, resumable); per-file width, height, size and sha256 pinned in scripts/resources.tsv."
+size_bytes = 512067985
+sha256 = "per-file; see scripts/resources.tsv"
+local_path = "downloads/middlebury_stereo_2014_gt_disparity_pfm_f32/<Scene>-perfect/disp0.pfm"
+notes = "Scenes: Adirondack, Backpack, Bicycle1, Cable, Classroom1, Couch, Flowers, Jadeplant, Mask, Motorcycle, Piano, Pipes, Playroom, Playtable, Recycle, Shelves, Shopvac, Sticks, Storage, Sword1, Sword2, Umbrella, Vintage. Every header is 'Pf\\n<W> <H>\\n-0.003922\\n' (23 bytes), W 2300..3000, H 1848..2020. The server ETag 'sha256-<hex>' was confirmed to equal the content sha256 on a sibling file (Adirondack-perfect/calib.txt)."
+
+[local_paths]
+downloads = "downloads/middlebury_stereo_2014_gt_disparity_pfm_f32/"
+filtered = "filtered/middlebury_stereo_2014_gt_disparity_pfm_f32/"
+index = "index/middlebury_stereo_2014_gt_disparity_pfm_f32/"
+samples = "samples/middlebury_stereo_2014_gt_disparity_pfm_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/middlebury_stereo_2014_gt_disparity_pfm_f32/samples.jsonl"
+summary = "Fetch the 23 pinned '-perfect' disp0.pfm ground-truth disparity maps, validate the PFM header and payload, and write each float32 payload unchanged as one raw little-endian float32 raster per scene."
+deterministic_notes = "Files are listed in scripts/resources.tsv (scene, width, height, size, sha256, url) in fixed alphabetical order; download.sh rejects any size/sha256 mismatch and any file that is not single-channel 'Pf' with negative scale, header_len + W*H*4 == size, only +inf as non-finite, finite values in (0, 1500), >= 10,000 distinct finite values and >= 10% distinct in a stride-7 subsample, <= 50% integral values (rejects an integer lattice) and +inf fraction <= 0.30. The header is parsed as three newline-terminated ASCII lines, not a fixed byte count. The build copies the payload bytes unchanged (no flip, no NaN/inf replacement); the parser is self-tested on synthetic PFMs (wide/narrow headers, +inf, 'PF', positive scale, truncation, trailing bytes, NaN, -inf, integer lattice) before each run. verify.sh re-parses every source with an independently written regex + struct decoder, byte-compares the stored samples with the source payloads, recomputes inf_count and finite min/max from the stored float32, checks the +inf fraction per map (<= 0.30) and overall (0, 0.10), the distinct-value probe, duplicates and the manifest counts. Index min/max are over finite values only. No tiling, cropping, rescaling or concatenation."
+
+[[series]]
+id = "middlebury2014_gt_disparity_f32"
+description = "Full-resolution structured-light ground-truth stereo disparity map of the left view (disp0.pfm), float32 pixels, one per 2014 '-perfect' scene."
+semantic_meaning = "Per-pixel horizontal disparity, in pixels at full resolution (about 6 Mpx), between the perfectly rectified left (im0) and right (im1) views of a Middlebury 2014 scene, measured by structured light with subpixel refinement (Scharstein et al. GCPR 2014). Depth Z = baseline * f / (d + doffs) using the scene's calib.txt (not applied). +inf marks pixels with unknown disparity (occluded or no reliable structured-light correspondence)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The PFM stores IEEE float32 little-endian (negative scale). The payload is copied byte-for-byte; no rescaling, flipping or substitution. The PFM scale magnitude (0.003922 = 1/255) is a header convention of the writer and is not applied."
+source_resources = ["perfect_disp0_pfm"]
+source_format = "PFM (Portable Float Map), single-channel 'Pf', little-endian float32 (negative scale), rows stored bottom-to-top"
+source_field = "single float channel of disp0.pfm (left-view ground-truth disparity, pixels)"
+filtered_input_path = "filtered/middlebury_stereo_2014_gt_disparity_pfm_f32/ingest_stats.json"
+filtering = "Keep all 23 2014 scenes, '-perfect' calibration only, left view (disp0.pfm) only: 23 maps. disp1.pfm (right view), disp0-sd.pfm (uncertainty), disp0-n.pgm (non-occlusion mask), every '-imperfect' copy (same scenes re-rectified, near-duplicate) and the 2021 scenes (different rig, 1920x1080) are excluded. Every pixel of each kept map is kept."
+missing_value_policy = "IEEE +inf is the source's unknown-disparity code and is preserved in place (not dropped, not replaced); every index row carries missing_value_code = '+inf', inf_count and inf_fraction. NaN or -inf anywhere is a fatal error in build and verify, as is a per-map +inf fraction above 0.30 or an overall fraction outside (0, 0.10). Index min/max are computed over finite values only, from the stored float32."
+conversion = "Parse 'Pf\\n<W> <H>\\n<scale>\\n' as three newline-terminated lines, require 'Pf', scale < 0 and header_len + W*H*4 == file size, then write bytes [header_len:] unchanged as raw little-endian float32 (H rows of W values, bottom-to-top as stored in the PFM). One file per scene: <Scene>_disp0.f32."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float32 disparity raster, row-major (y bottom-to-top, x left-to-right)"
+sample_geometry = "2d_raster"
+sample_rank = 2
+sample_axes = ["y_bottom_to_top", "x"]
+natural_record_kind = "full_resolution_ground_truth_disparity_map_per_scene_left_view"
+sample_count = 23
+total_size_bytes = 512067456
+output_path = "samples/middlebury_stereo_2014_gt_disparity_pfm_f32/middlebury2014_gt_disparity_f32/"

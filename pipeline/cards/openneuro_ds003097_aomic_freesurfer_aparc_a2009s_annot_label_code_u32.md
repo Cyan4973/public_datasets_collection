@@ -1,0 +1,26 @@
+# AOMIC-ID1000 (OpenNeuro ds003097, CC0) FreeSurfer 6 Destrieux Cortical Surface Parcellation Annotations (label/?h.aparc.a2009s.annot): Per-Vertex Packed-RGB Colortable Label Code (R + G*256 + B*65536, 0 to ~16.4M, 75 distinct codes) in Stored Vertex Order, One Hemisphere Annotation File per Sample, UInt32
+
+- Candidate id: `openneuro_ds003097_aomic_freesurfer_aparc_a2009s_annot_label_code_u32`
+- Width: uint32
+- Quantity: Per-vertex cortical parcellation label code from the FreeSurfer .annot file. FreeSurfer stores each white-surface vertex's Destrieux (aparc.a2009s) region as the colortable-packed integer R + 256*G + 65536*B. The value is the native big-endian int32 label word of each (vno, label) pair. Vertex indices run 0..n-1 contiguously, so only the label column is emitted.
+- Source: https://openneuro.org/datasets/ds003097
+- Resources: https://s3.amazonaws.com/openneuro.org/ds003097/derivatives/freesurfer/sub-0001/label/lh.aparc.a2009s.annot, https://s3.amazonaws.com/openneuro.org/ds003097/derivatives/freesurfer/sub-0500/label/rh.aparc.a2009s.annot, https://s3.amazonaws.com/openneuro.org?list-type=2&prefix=ds003097/derivatives/freesurfer/&delimiter=/, https://s3.amazonaws.com/openneuro.org/ds003097/dataset_description.json
+- License: CC0-1.0
+- License evidence: https://s3.amazonaws.com/openneuro.org/ds003097/dataset_description.json
+- License quote: "Name": "AOMIC-ID1000", ... "License": "CC0"
+- Natural record: One FreeSurfer hemisphere annotation file (sub-XXXX/label/lh|rh.aparc.a2009s.annot) = one sample. It holds one label word per white-surface vertex of that hemisphere (124,319 vertices for sub-0001 lh, 159,205 for sub-0500 rh).
+- Estimated samples: 300
+- Estimated primary values: 42,000,000
+- Estimated download bytes: 330,000,000
+- Estimated primary bytes: 168,000,000
+- Decode path: Pure stdlib. annot = big-endian int32 vtxct, then vtxct (vno:int32, label:int32) pairs, then a colortable tail (tag 1, version -2, max index 76, 'Simple_surface_labels2009' table). Steps: struct.unpack('>i'); struct.unpack('>%di' % (2*n)); check vno == range(n); emit the label column as little-endian uint32. All labels are >= 0 (0 = unknown/unlabeled). Verify each code appears in the file's own colortable, packed R+G*256+B*65536. Subjects are listed by S3 ListObjectsV2 under derivatives/freesurfer/ (928 sub- prefixes). Take e.g. the first 150 subjects in sorted order with both hemispheres; skip any subject whose annot is missing.
+- Novelty kind: new_quantity
+- Measurement type: cortical_surface_parcellation_label
+- Instrument line: FreeSurfer 6.0.1 recon-all (Destrieux aparc.a2009s surface atlas) on Philips 3T Intera T1w MRI
+- Archive collection: OpenNeuro (s3://openneuro.org) ds003097 AOMIC-ID1000 derivatives/freesurfer
+- Novelty evidence: novelty.py --terms 'freesurfer annot' finds only AOMIC cortical thickness f32 (mri_surface_scalar), the ds002785 white-surface face indices i32 (mesh connectivity), the narratives T1 mgz u8, and the accepted 16-bit volumetric openneuro_ds002785_aomic_freesurfer_aparc_a2009s_aseg_labels_u16. That 16-bit family is a voxel label volume with LUT codes 0-12175, not surface .annot packed-RGB codes. No family collects surface-vertex annotation label words at any width. The surface parcellation is new; the source (AOMIC FreeSurfer derivatives) is already used for other quantities. Nearest 32-bit label regime is coco_panoptic_segment_id_u32 (also RGB-packed ids), but that is a 2D raster with long runs. The annot stream follows mesh vertex order, with mean run 3.8 and 75 codes.
+- Homogeneity: One pipeline (FreeSurfer 6.0.1 recon-all on the ID1000 cohort, one scanner site), one atlas (Destrieux a2009s, fixed 75-code colortable), one stored field. lh and rh files are the same regime: same colortable, same vertex-ordering process. Do not mix in aparc (DK), DKTatlas or BA_exvivo annots; they are separate sibling atlases and must not be bundled.
+- Risks: (1) The judge may read packed-RGB label codes as categorical IDs rather than magnitude-bearing numbers. Counter: segmentation label maps, including RGB-packed coco panoptic u32, are an accepted family type, and the stored int32 word is the native artifact. (2) Strict v2 might pair it with coco_panoptic_segment_id_u32 or the pending MICrONS nucleus-ID u32. Statistics differ (short runs in vertex order, 75-symbol alphabet, 92% of values above 65535), but the gate has not been run. (3) A few subjects may lack FreeSurfer output; the builder should enumerate rather than assume. (4) Very compressible (zlib about 16x, xz about 21x); that is the intended structured regime, not a defect.
+- Probe evidence: Fetched two complete annots (about 1 MB each, metadata-scale). sub-0001 lh (ds002785 copy): n=124,319, vno contiguous 0..n-1, 75 distinct labels, min 0, max 16,399,385, modal share 6.4%, mean run 3.76, zlib 15.7x, xz 20.9x. ds003097 sub-0500 rh: n=159,205, 75 distinct, max 16,399,385, 92.1% of values > 65535, mean run 3.82, colortable tail 'Simple_surface_labels2009'. S3 listing shows 928 sub- prefixes under ds003097/derivatives/freesurfer/. sub-0001 lh.aparc.a2009s.annot is 1,055,236 B and sub-0928 is 1,124,100 B. dataset_description.json says License CC0.
+
+Proposed by the autocollect scout on 2026-12-24 (transcript `.data/pipeline/logs/scout_32bit/scout.20261224_010608_986267.jsonl`).

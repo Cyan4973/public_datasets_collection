@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "bcodmo_magi_lisst_holo_inline_holograms_u8"
+name = "BCO-DMO 718403 MAGI 2015 LISST-Holo Raw In-Line Digital Holograms of Marine Particles UInt8"
+description = "Raw 8-bit in-line (Gabor) digital holograms (1600x1200 PGM frames) recorded by a Sequoia LISST-Holo submersible holographic camera towed behind the Wave Glider AUV 'Honey Badger' in the North Pacific subtropical gyre, June-November 2015 (MAGI project, BCO-DMO dataset 718403). One complete hologram frame per sample: every 40th canonical member of the 12.26 GB RAW.zip in central-directory order, fetched by HTTP byte range, with dark (laser-off) frames replaced by the next member of the same 40-member window."
+homepage = "https://www.bco-dmo.org/dataset/718403"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Villareal, T. A., Wilson, C. (2018). Holographic images from LISST-Holo system while deployed on the AUV Honey Badger (Wave Glider) during a deployment in the North Pacific gyre in 2015 (MAGI project). Biological and Chemical Oceanography Data Management Office (BCO-DMO). (Version 1) Version Date 2018-01-05. http://lod.bco-dmo.org/id/dataset/718403"
+notes = "The BCO-DMO dataset page (https://www.bco-dmo.org/dataset/718403.md) states '**License:** Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/)', 'Access: Unrestricted', and in Terms of Use 'Licensed under Creative Commons Attribution 4.0'. download.sh fetches the page and fails if the license line or the RAW.zip link is absent. Attribution: cite the dataset as above (BCO-DMO 718403). BCO-DMO recommends contacting the PIs when using the data."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official BCO-DMO file service (datadocs.bco-dmo.org, which 307-redirects to a short-lived presigned URL in the BCO-DMO production S3 bucket); anonymous access, no mirrors. Content is open-ocean particle holograms (plankton, diatom chains, aggregates) with no people or identifiers."
+usage_notes = "Only the hologram pixel blocks are emitted. The PGM header and the 2,048-byte instrument trailer (acquisition timestamp, LISST-Holo serial '1493', settings) are stripped; the trailer timestamp is copied into the sample index as provenance only."
+
+[[origins]]
+id = "bcodmo"
+name = "Biological and Chemical Oceanography Data Management Office (BCO-DMO)"
+url = "https://www.bco-dmo.org/dataset/718403"
+type = "data_portal"
+notes = "Dataset 718403, version 1 (2018-01-05), status Final, NSF award OCE-1430048. Files: holo.csv (3.37 MB, image metadata and manual cell counts, not used) and RAW.zip (11.41 GiB, raw holograms in .pgm format)."
+
+[[resources]]
+id = "dataset_page"
+origin = "bcodmo"
+url = "https://www.bco-dmo.org/dataset/718403.md"
+type = "file"
+version = "fetched at download time"
+access = "Anonymous HTTPS; must contain the CC BY 4.0 license line, the dataset URL, the RAW.zip file link and 'LISST-Holo'."
+size_bytes = 13965
+sha256 = ""
+local_path = "downloads/bcodmo_magi_lisst_holo_inline_holograms_u8/dataset_718403.md"
+notes = "License evidence only. Size is indicative (2026-12-23), not enforced."
+
+[[resources]]
+id = "raw_zip_ranges"
+origin = "bcodmo"
+url = "https://datadocs.bco-dmo.org/dataset/718403/file/8XB0xvMuYp2MM4/RAW.zip"
+type = "archive"
+version = "S3 object Last-Modified Thu, 17 Aug 2023 21:19:23 GMT, ETag \"7350e8c640801cd8207a107c803c964d-1169\", 12,256,385,706 bytes"
+access = "Range requests only, always through the stable datadocs URL with curl --location (the presigned S3 redirect expires after 3600 s and is never reused or hard-coded; every request starts again from the datadocs URL, although curl --dump-header records the 307 location header in the cached *.h files). Ranges: last 65,536 bytes (ZIP64 EOCD); the exact central directory, bytes 12,255,454,910-12,256,385,607 (930,698 bytes, SHA-256 pinned); and, per candidate member, its byte span from the local header to the byte before the next local header. Every response must be HTTP 206 with the exact Content-Range and total size 12,256,385,706."
+size_bytes = 320000000
+sha256 = ""
+local_path = "downloads/bcodmo_magi_lisst_holo_inline_holograms_u8/"
+notes = "size_bytes is an estimate: about 229 selected member spans (median deflated size 1.34 MB) plus roughly 20-30 small dark-frame candidates (0.2 MB each) plus the 0.93 MB central directory and the 64 KiB tail. The 12.26 GB archive is never fetched whole. Central directory SHA-256 3c4fd7df29462d5ae73a9f21eea3a000793b490bb6c51a0b3deec46c398772fc."
+
+[local_paths]
+downloads = "downloads/bcodmo_magi_lisst_holo_inline_holograms_u8/"
+filtered = "filtered/bcodmo_magi_lisst_holo_inline_holograms_u8/"
+index = "index/bcodmo_magi_lisst_holo_inline_holograms_u8/"
+samples = "samples/bcodmo_magi_lisst_holo_inline_holograms_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/bcodmo_magi_lisst_holo_inline_holograms_u8/samples.jsonl"
+summary = "Range-read the ZIP64 central directory of BCO-DMO 718403 RAW.zip, take every 40th canonical hologram member (dark frames replaced by the next member of the window), inflate each deflated member with CRC-32 check, strip the 17-byte PGM P5 header and the 2,048-byte LISST-Holo trailer, and emit the 1600x1200 uint8 pixel block unchanged as one raw sample per hologram."
+deterministic_notes = "Pins (scripts/holo_tool.py): archive size 12,256,385,706; ZIP64 EOCD at 12,256,385,608 declaring 9,142 entries, central directory offset 12,255,454,910 and size 930,698; central directory SHA-256. Every member is deflate (method 8), flags 0, uncompressed 1,922,065 bytes. Canonical population: the 9,140 members named exactly 004-NNNN.pgm in central-directory order (which is also name and offset order); the two members '004-2427 copy.pgm' and '004-4225 copy.pgm' are byte-identical duplicates (same CRC-32 and sizes) of 004-2427.pgm and 004-4225.pgm and are dropped before the stride. Selection rule (fixed before building): slot s = 0..228 covers canonical members 40s..40s+39; the slot's frame is member 40s unless that frame is degenerate (pixel max - min < 64, or one value covers > 50 % of pixels: laser-off/dark frames such as 004-7393.pgm with max 14), in which case members 40s+1, 40s+2, ... of the same window are tried in order; a slot whose 40 members are all degenerate yields no frame (not expected; the 2026-12-23 compressed-size scan predicts all 229 slots filled, with about 3-6 slots needing fallbacks). Per member: the local header is parsed with its own name and extra lengths; name, method, flags and CRC-32 must match the central directory; the deflate stream is inflated with zlib.decompressobj(-15) and must end exactly, have 1,922,065 bytes and the central CRC-32. The PGM header must be exactly 'P5\\n1600 1200 255\\n'; the 2,048-byte trailer after the pixels must carry a little-endian uint32 Unix time within 2015-05-01..2015-12-31, the ASCII serial '1493' at trailer offset 182 and at least 1,400 zero bytes (it is instrument metadata, never pixels). Emitted frames must be unique by SHA-256. verify.sh re-implements the central-directory walk, the duplicate drop, the selection and the extraction independently, byte-compares every sample, recomputes statistics and checks index fields, sample-directory equality and the manifest totals."
+
+[[series]]
+id = "lisst_holo_hologram_u8"
+description = "One raw LISST-Holo in-line digital hologram frame (1600x1200, uint8) per sample, from the 2015 MAGI Wave Glider deployment 004 in the North Pacific gyre."
+semantic_meaning = "Each value is the 8-bit digital number (0-255) recorded by the LISST-Holo CCD camera for one pixel of an in-line (Gabor) hologram: a collimated 658 nm laser beam crosses the open-water sample volume and overfills the sensor, and the camera records the interference of the unscattered reference beam with light diffracted by particles (diatoms such as Hemiaulus and Rhizosolenia, aggregates, zooplankton, bubbles), giving concentric fringe patterns over a speckled background. The holograms are not reconstructed. Realized frames other than slot 119: min 12-47, max 144-255, mean 92.77-117.47 DN, 101-229 distinct values, modal value covering 1.41-2.87 % of pixels; 4 frames reach 255 (slots 71, 102, 131, 228 = 004-3053, 004-4298, 004-5463, 004-9363, dated 2015-07-19, 2015-08-09, 2015-08-28, 2015-11-02). Slot 119 (004-4980) is partly dark: min 0, max 241, mean 33.2 DN, modal share 21.35 %, 221 distinct values."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The PGM P5 frames (maxval 255) are the instrument's native 8-bit sensor output as archived by BCO-DMO; the pixel block is emitted byte for byte. No reconstruction, background subtraction, normalization or cropping."
+source_resources = ["raw_zip_ranges"]
+source_format = "binary PGM (P5, 1600x1200, maxval 255) with a 2,048-byte LISST-Holo trailer, stored as deflated members of a ZIP64 archive (RAW.zip)"
+source_field = "PGM raster: 1200 rows x 1600 columns of uint8 hologram intensity"
+filtered_input_path = "filtered/bcodmo_magi_lisst_holo_inline_holograms_u8/selection.tsv"
+filtering = "Canonical population: the 9,140 frames 004-0197.pgm .. 004-9382.pgm (the two ' copy' duplicates dropped). One frame per 40-member window in central-directory order (229 windows), i.e. about one frame every ~2.7 bursts of 15 frames over the June-November 2015 deployment; dark/laser-off frames (pixel range < 64 or modal share > 50 %) are replaced by the next member of the same window under the pinned rule. Each selected frame is emitted whole (all 1,920,000 pixels). holo.csv, montages and derived products are not used."
+missing_value_policy = "No missing-value sentinels: every pixel is a sensor reading, including zeros and saturated 255s. Fatal in download, build and verify: any size, Content-Range, pin, ZIP structure, local-header, deflate or CRC-32 deviation; a PGM header other than 'P5\\n1600 1200 255\\n'; a trailer that does not look like LISST-Holo metadata; a duplicate frame; a missing candidate span. Degenerate frames are skipped by the selection rule (download and build) and are fatal if found among emitted samples (verify)."
+conversion = "Inflate the member (raw deflate), check length and CRC-32, drop the 17-byte header 'P5\\n1600 1200 255\\n' and the final 2,048 trailer bytes, and write the 1,920,000 pixel bytes verbatim: 1200 rows of 1600 pixels, row-major top to bottom as in the PGM. 8-bit values need no byte-order change. File name slot<SSS>_004-NNNN.bin."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 hologram frame"
+sample_geometry = "camera_frame_raster_2d"
+sample_rank = 2
+sample_shape = [1200, 1600]
+sample_axes = ["image_row_y", "image_column_x"]
+natural_record_kind = "hologram_frame"
+sample_count = 229
+total_size_bytes = 439680000
+output_path = "samples/bcodmo_magi_lisst_holo_inline_holograms_u8/lisst_holo_hologram_u8/"

@@ -1,0 +1,99 @@
+manifest_version = 1
+dataset_id = "phenocam_db_roistats_per_image_gcc_f64"
+name = "PhenoCam Network Deciduous-Broadleaf ROI Colour Statistics: Per-Image Green Chromatic Coordinate (gcc) Float64, One Camera Site per Sample"
+description = "Per-image green chromatic coordinate gcc = G/(R+G+B) of the ROI mean digital numbers, from the deciduous-broadleaf (DB) canopy region of interest of PhenoCam near-surface repeat-photography cameras. One <site>_DB_<seq>_roistats.csv per camera site (131 selected sites with at least 5 site-years, one ROI per site; 129 emitted after excluding 2 files whose images are each processed with two interleaved ROI masks), every processed image row dated on or before 2026-11-30, gcc decimal text (exact 1e-5 lattice) parsed to IEEE-754 float64 in stored row order."
+homepage = "https://phenocam.nau.edu/webcam/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Data used in this research were provided by the PhenoCam Network (https://phenocam.nau.edu/), which has been supported by the Northeastern States Research Cooperative, the National Science Foundation, the Long-Term Agroecosystem Research (LTAR) network (USDA), the National Ecological Observatory Network (NEON), the U.S. Department of Energy, Oak Ridge National Laboratory, the U.S. National Park Service Inventory and Monitoring Program, the USA National Phenology Network, and the North Central Climate Science Center (USGS). Richardson, A.D., Hufkens, K., Milliman, T. et al. (2018) Tracking vegetation phenology across diverse North American biomes using PhenoCam imagery. Scientific Data 5, 180028."
+notes = "PhenoCam Fair Use Data Policy (updated 3 March 2026, https://phenocam.nau.edu/webcam/fairuse_statement/, fetched and checked by download.sh and build.sh): 'imagery and data from the PhenoCam archive are made publicly available, without restriction, following the CC BY 4.0 license ... understand and abide by the terms of the Creative Commons CC-BY-4.0 Attribution License.' The policy covers the imagery and derived data products (the ROI statistics files are derived data products). Site-specific acknowledgments are requested and live in each site's metadata."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official PhenoCam archive at Northern Arizona University (phenocam.nau.edu/data/archive/<site>/ROI/). Only per-ROI colour statistics of vegetation canopy regions are used; the camera images themselves (which can incidentally show people) are not downloaded. The image file name column is read only to count duplicate rows."
+usage_notes = "Primary payload is the gcc column only. The other ~36 colour-statistic columns (rcc, channel means, standard deviations, quantiles, correlations), solar elevation, exposure and mask_index are not emitted."
+
+[[origins]]
+id = "phenocam"
+name = "PhenoCam Network archive and API (Northern Arizona University)"
+url = "https://phenocam.nau.edu/webcam/"
+type = "data_portal"
+notes = "The ROI list API https://phenocam.nau.edu/api/roilists/ (Django REST, public) lists every ROI with roitype, site_years and the roistats URL; roistats files are plain CSV under /data/archive/<site>/ROI/, regenerated/appended daily for active cameras and served with HTTP Range support."
+
+[[resources]]
+id = "roilists_api"
+origin = "phenocam"
+url = "https://phenocam.nau.edu/api/roilists/?format=json&limit=2000"
+type = "api_query_result"
+version = "live; 1,663 ROIs (count == len(results), next == null) at authoring 2026-12-23"
+access = "Public JSON API, no token."
+size_bytes = 1697834
+local_path = "downloads/phenocam_db_roistats_per_image_gcc_f64/roilists.json"
+notes = "Not hash-pinned (live: site_years and last_date change daily). download.sh/build.sh require next == null, count == len(results), and that every ROI pinned in selection.tsv is still listed as roitype DB with the same site, sequence number and roistats URL. They also re-derive the selection rule and report (never apply) differences; at authoring the re-derived rule selected exactly the pinned 131 ROIs."
+
+[[resources]]
+id = "fairuse_statement"
+origin = "phenocam"
+url = "https://phenocam.nau.edu/webcam/fairuse_statement/"
+type = "file"
+version = "Fair Use Data Policy updated 3 March 2026"
+access = "Public web page."
+size_bytes = 32484
+local_path = "downloads/phenocam_db_roistats_per_image_gcc_f64/fairuse_statement.html"
+notes = "License evidence; checked for the 'without restriction' / 'CC BY 4.0' grant text."
+
+[[resources]]
+id = "db_roistats_csv"
+origin = "phenocam"
+url = "https://phenocam.nau.edu/data/archive/<site>/ROI/<site>_DB_<seq>_roistats.csv"
+type = "file"
+version = "live files; rows dated <= 2026-11-30 are used; ROI list pinned in selection.tsv, realized per-ROI value counts and sha256 pinned in pinned_output.tsv"
+access = "Direct public download, 131 files, resumable curl."
+size_bytes = 3099058214
+local_path = "downloads/phenocam_db_roistats_per_image_gcc_f64/roistats/"
+notes = "size_bytes is the HEAD Content-Length total at authoring (2026-12-23; smallest marcell_DB_1000 0.6 MB, largest proctor_DB_1000 80.7 MB); active files grow daily. Each file is validated semantically (first line '#', second line '# ROI color statistics timeseries for <site>', header Site / Veg Type DB / ROI ID Number / Version 1, leading columns date,local_std_time,doy,filename,solar_elev,exposure,awbflag,mask_index,gcc,rcc, trailing newline, per-row field counts)."
+
+[local_paths]
+downloads = "downloads/phenocam_db_roistats_per_image_gcc_f64/"
+filtered = "filtered/phenocam_db_roistats_per_image_gcc_f64/"
+index = "index/phenocam_db_roistats_per_image_gcc_f64/"
+samples = "samples/phenocam_db_roistats_per_image_gcc_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/phenocam_db_roistats_per_image_gcc_f64/samples.jsonl"
+summary = "Fetch the license page, the roilists API page and the 131 pinned DB roistats.csv files; parse each file's gcc column by header name, keep rows dated on or before 2026-11-30, drop NA/empty and off-lattice tokens, and emit one little-endian float64 sample per ROI file in stored row order."
+deterministic_notes = "Selection rule (applied once at authoring to the 2026-12-23 roilists API page and pinned in selection.tsv): roitype == 'DB' and site_years >= 5 (153 ROIs over 131 sites), then exactly one ROI per site: most site_years, ties broken by lowest sequence_number (e.g. harvard_DB_0001 over harvard_DB_1000). The roistats files are live, so they cannot be sha-pinned: rows are filtered by date <= 2026-11-30 and verify.sh compares every ROI's realized value count and sample sha256 against pinned_output.tsv (written from the first build). If upstream later reprocesses older rows, verify fails and names the drifted ROIs; PHENOCAM_ALLOW_DRIFT=1 accepts a drifted re-download while still reporting it. Samples are ordered by roi_name. verify.sh re-parses each file with an independent split-based parser and integer lattice test, compares sample bytes, re-derives index rows, recomputes min/max from the stored words, rejects constant, degenerate (< 100 distinct values), duplicate or below-1000-value samples, and checks manifest sample_count/total_size_bytes."
+
+[[series]]
+id = "gcc_f64"
+description = "Per-image green chromatic coordinate gcc of the deciduous-broadleaf canopy ROI of one PhenoCam camera site, over the whole camera record up to 2026-11-30."
+semantic_meaning = "gcc = mean_G / (mean_R + mean_G + mean_B) of the ROI pixels of one repeat-photography image (dimensionless, observed about 0.2-0.55). It tracks canopy greenness: spring green-up and autumn senescence of deciduous broadleaf trees, with diurnal illumination, weather and camera-exposure noise. One value per processed image (cadence 15-30 min daytime for most cameras, one image per day for some), in the file's stored chronological order."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source prints gcc as decimal text on an exact 1e-5 lattice ('0.38983'). Each kept token is parsed with float(token); verify asserts the stored double equals int_part*1e5+fraction / 1e5 and prints back to the same token with '%.5f'. Width honesty: five decimals are about five significant digits, so the decimal value would also survive a float32 round trip (build counts this per sample as f32_print_lossless_values). The stored bits are not float32-exact, though: the doubles are the nearest float64 to each decimal and carry the full 52-bit mantissa pattern of n/1e5. Low-digit decimal text parsed to f64 has precedent in accepted recipes (noaa_ngs_gravd_airborne_full_field_gravity_f64, 0.01 mGal print; fasttext_cc_crawl_word_vectors_f64, 4-decimal text), and borealis_mcmaster_a123_hev_wltp_aging_ah_current_f64 stores 4-decimal cycler values as f64 (there as the publisher's own doubles)."
+source_resources = ["db_roistats_csv", "roilists_api", "fairuse_statement"]
+source_format = "PhenoCam ROI color statistics timeseries CSV v1 (17 '#' header lines, then a 'date,local_std_time,...' header and one row per processed image)"
+source_field = "gcc"
+filtered_input_path = "filtered/phenocam_db_roistats_per_image_gcc_f64/ingest_stats.json"
+filtering = "Files: the 131 DB ROIs of selection.tsv (one per camera site). Rows: date <= 2026-11-30 (column 'date', local standard date). Every remaining row is used in stored order: no sorting, no dedupe, and mask_index changes inside a file (the ROI mask redrawn after camera moves) are kept as part of the native product and counted per sample (mask_index_values, mask_index_changes). Low-sun and night images are part of the product and stay in. Whole-file exclusion (identical in build and verify): off-lattice tokens > 0.1% of non-NA tokens, fewer than 1,000 kept values, fewer than 100 distinct values, or more than 1% of used rows repeating an already-seen image filename (the same images processed with two ROI masks, written row-interleaved mask A / mask B: two series in one file). Realized: 0 off-lattice tokens in any file; NEON.D05.STEI.DP1.00033_DB_1000 (83,829 duplicate-image rows of 179,814) and caryinstitute_DB_1000 (48,471 of 223,064) are excluded by the interleave rule; the 129 emitted files contain 58 duplicate-image rows in total (max 28 in one file) and 542 mask_index changes over 69 files. Exclusions are listed in ingest_stats.json and pinned_output.tsv."
+missing_value_policy = "gcc 'NA' or empty -> row dropped and counted (na_dropped). A token not matching ^[01]\\.[0-9]{5}$ with 0 <= value <= 1 -> dropped and counted (offlattice_dropped, examples kept in build log); the file is excluded whole if such tokens exceed 0.1% of its non-NA tokens. A row with the wrong field count or a malformed date is fatal (the file must be re-downloaded). Duplicate image rows (same filename) and backwards dates are kept as stored and counted (duplicate_filenames, date_regressions)."
+conversion = "Skip '#' comment lines, read the column header, locate 'gcc', 'date', 'mask_index' and 'filename' by name, apply the date cutoff and missing-value policy, convert each kept token with Python float() and pack with struct '<d' into one little-endian IEEE-754 float64 array per ROI file. Sample file samples/<id>/gcc_f64/<roi_name>.bin."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian IEEE-754 float64 array"
+sample_geometry = "time_series"
+sample_rank = 1
+sample_axes = ["image"]
+natural_record_kind = "phenocam_roi_color_statistics_timeseries_file"
+sample_count = 129
+total_size_bytes = 98368944
+output_path = "samples/phenocam_db_roistats_per_image_gcc_f64/gcc_f64/"

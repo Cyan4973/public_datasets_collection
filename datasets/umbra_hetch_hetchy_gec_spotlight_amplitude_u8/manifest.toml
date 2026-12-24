@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "umbra_hetch_hetchy_gec_spotlight_amplitude_u8"
+name = "Umbra Open Data X-band Spotlight SAR, Hetch Hetchy Reservoir 2023 Time Series: Native UInt8 GEC Detected Amplitude Images"
+description = "Fourteen complete Umbra-04/05/06 X-band VV spotlight SAR Geocoded Ellipsoid Corrected (GEC) detected-amplitude images of Hetch Hetchy Reservoir (Yosemite, California), July-November 2023, product SKU UMB-SPOTLIGHT-50-1, from the CC BY 4.0 Umbra Open Data Program bucket. Each sample is the full-resolution IFD0 raster of one GEC GeoTIFF as stored by Umbra (uint8, single band, uncompressed 512x512 tiles), emitted row-major with tile padding cropped and the GDAL overview IFDs ignored."
+homepage = "https://registry.opendata.aws/umbra-open-data/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Umbra Space, Umbra Synthetic Aperture Radar (SAR) Open Data, https://registry.opendata.aws/umbra-open-data/ (s3://umbra-open-data-catalog). Credit Umbra and preserve collect identifiers (e.g. 2023-08-19-04-59-16_UMBRA-04) when redistributing."
+notes = "AWS Open Data registry entry https://github.com/awslabs/open-data-registry/blob/main/datasets/umbra-open-data.yaml (raw file fetched 2026-12-24), License field: 'All data is provided with a Creative Commons License ([CC by 4.0](https://umbra.space/open-license)), which gives you the right to do just about anything you want with it.' The same entry lists arn:aws:s3:::umbra-open-data-catalog as 'Umbra Spotlight collects including GEC, SICD, SIDD, CPHD data and metadata', RequesterPays: False. Same license evidence as the accepted umbra_spotlight_sicd_complex_slc_f32 recipe."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Umbra Open Data Program objects served anonymously from the AWS Open Data bucket umbra-open-data-catalog (us-west-2, not requester-pays). No mirrors."
+usage_notes = "Spaceborne radar imagery (~0.5-0.6 m pixels) of a granite-walled reservoir, dam and forested slopes in Yosemite National Park. No personal data. Only IFD0 pixel values are emitted; GeoTIFF tags and overviews stay in downloads."
+
+[[origins]]
+id = "umbra_open_data_s3"
+name = "Umbra Open Data Program (AWS Open Data bucket umbra-open-data-catalog)"
+url = "https://umbra-open-data-catalog.s3.amazonaws.com/?list-type=2&max-keys=1000&prefix=sar-data/tasks/Hetch%20Hetchy%20Reservoir/"
+type = "bucket"
+version = "Listing of 2026-12-24: 1,084 keys under the Hetch Hetchy Reservoir prefix (2 ListObjectsV2 pages), 201 *_GEC.tif, 47 of them 2023 collects"
+notes = "Anonymous S3 ListObjectsV2 with continuation tokens (discover.py). Keys contain spaces, URL-encoded as %20 in sources.tsv. Object ETags are S3 multipart with 8 MiB parts; download.sh recomputes them."
+
+[[resources]]
+id = "umbra_hetch_hetchy_gec_2023"
+origin = "umbra_open_data_s3"
+url = "https://umbra-open-data-catalog.s3.amazonaws.com/sar-data/tasks/Hetch%20Hetchy%20Reservoir/"
+type = "file"
+version = "14 GEC GeoTIFF objects pinned in sources.tsv (collects 2023-07-22 .. 2023-11-20, S3 LastModified 2023-07-22 .. 2023-11-20)"
+access = "Direct anonymous HTTPS GET of each object, resumable (curl -C -, speed-limit stall detection, no hard timeout)."
+size_bytes = 1095060408
+sha256 = "f06d5233cd41d852a760932c062c233352df80c0c20fbd8d3e3c97d063ce730a"
+local_path = "downloads/umbra_hetch_hetchy_gec_spotlight_amplitude_u8/"
+notes = "The SHA-256 identifies the tracked source plan sources.tsv (produced by discover.sh: listing + 64 KB header range probes). Per object it pins key/URL, exact size, multipart ETag, part size, LastModified, IFD0 width/height and tile count, and collector."
+
+[local_paths]
+downloads = "downloads/umbra_hetch_hetchy_gec_spotlight_amplitude_u8/"
+filtered = "filtered/umbra_hetch_hetchy_gec_spotlight_amplitude_u8/"
+index = "index/umbra_hetch_hetchy_gec_spotlight_amplitude_u8/"
+samples = "samples/umbra_hetch_hetchy_gec_spotlight_amplitude_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/umbra_hetch_hetchy_gec_spotlight_amplitude_u8/samples.jsonl"
+summary = "Fetch 14 pinned Umbra Hetch Hetchy 2023 GEC GeoTIFFs, assert the uncompressed 8-bit tiled IFD0 layout, and emit each full-resolution raster as one raw uint8 row-major sample."
+deterministic_notes = "Selection rule (discover.py): every *_GEC.tif under 'sar-data/tasks/Hetch Hetchy Reservoir/' whose collect name starts with 2023- (47 objects, all Umbra-04/05/06, all passing the layout check: classic little-endian TIFF, IFD0 Compression 1, BitsPerSample 8, SamplesPerPixel 1, SampleFormat 1, Photometric 1, PlanarConfiguration 1, TileWidth/TileLength 512, every TileByteCount 262144), restricted to objects of at most 90,000,000 bytes (14 objects, 62.7-89.4 MB; the next size class is 107.2 MB), ordered by object size then collect name. 2024+ GECs are excluded: they come from later processor versions (LZW-compressed, e.g. 16001x16001 with a floor value of 1) and would mix scaling regimes. All 14 selected collects are product SKU UMB-SPOTLIGHT-50-1, VV, pixel spacing 0.49-0.63 m (ModelTransformationTag), grazing 45-67 deg, 7 ascending and 7 descending (METADATA.json, not downloaded). download.sh rejects size or ETag mismatches and any layout/dims deviation. verify.sh re-derives every sample with an independent TIFF reader and byte-compares. Output order: sources.tsv ordinal."
+
+[[series]]
+id = "gec_amplitude_u8"
+description = "Umbra X-band (9.6 GHz) VV spotlight SAR GEC detected amplitude, uint8, whole full-resolution image per collect."
+semantic_meaning = "Per-pixel detected radar backscatter amplitude of a spotlight collect, geocoded to the WGS84 ellipsoid on a UTM zone 11N grid rotated to the collect geometry (GeoTIFF ModelTransformationTag), ~0.5-0.6 m pixels, quantized by Umbra's GEC processor to 8 bits. The scaling law is Umbra's product convention and is not stated in the file tags; observed histograms (probe of 6 tile rows from 3 collects) are unimodal with a long bright tail (mean ~30-60, values to 255 rare), consistent with a linear-amplitude display scaling, plus a clipped low-amplitude bin at 0 (3-12% in probes) from calm water, radar shadow and speckle troughs. Scene: granite cliffs with layover/shadow, specular reservoir water, conifer forest speckle, O'Shaughnessy Dam and shoreline point scatterers."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Umbra delivers the GEC as an 8-bit unsigned single-band raster; the recipe copies those bytes from the IFD0 tiles without any scaling, filtering or reordering beyond tile-to-row assembly and cropping of the tile padding."
+source_resources = ["umbra_hetch_hetchy_gec_2023"]
+source_format = "GeoTIFF (classic TIFF 6.0, little-endian, uncompressed 512x512 tiles, GDAL COG layout with ghost tile leaders), Umbra GEC product"
+source_field = "IFD0 (full-resolution) band 1 pixel array: ImageLength x ImageWidth uint8 (BitsPerSample 8, SampleFormat 1, Photometric BlackIsZero)"
+filtered_input_path = "filtered/umbra_hetch_hetchy_gec_spotlight_amplitude_u8/build_summary.json"
+filtering = "Keep the 14 objects of sources.tsv; read only IFD0. Reduced-resolution overview IFDs (NewSubfileType 1, 4-5 per file) are ignored; the padding of right-edge and bottom-edge tiles beyond ImageWidth/ImageLength is dropped. Every image pixel is kept."
+missing_value_policy = "The GEC files declare no GDAL_NODATA tag and no mask. Value 0 is kept as stored; it is the clipped lowest-amplitude bin (and would also cover any outside-footprint fill). Per-sample zero_fraction, top_value_share, mode, mode_nonzero, mean and entropy are recorded in samples.jsonl. build and verify both fail a sample if zero_fraction > 0.35, top_value_share > 0.35, fewer than 128 distinct values, mean outside [20, 100], (verify) order-0 entropy < 4 bits, or repeated rows; verify also fails if per-scene means differ by more than 2.5x (scaling-regime drift)."
+conversion = "Parse the TIFF header and IFD0 (TileOffsets/TileByteCounts as SHORT or LONG; BigTIFF rejected); for each tile row read its 512x512 tiles and append, for each of the (up to) 512 image rows, the first min(512, W - 512*c) bytes of each tile c. Result: H*W uint8 values, row-major, one sample file per GEC. No resampling, scaling, tiling or concatenation across collects."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array, row-major [row][col]"
+sample_geometry = "geocoded_sar_amplitude_image_2d"
+sample_rank = 2
+sample_axes = ["gec_row", "gec_col"]
+natural_record_kind = "umbra_spotlight_collect_gec_amplitude_image"
+sample_count = 14
+total_size_bytes = 762840664
+output_path = "samples/umbra_hetch_hetchy_gec_spotlight_amplitude_u8/gec_amplitude_u8/"

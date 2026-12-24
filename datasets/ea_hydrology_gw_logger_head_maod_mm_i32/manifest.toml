@@ -1,0 +1,104 @@
+manifest_version = 1
+dataset_id = "ea_hydrology_gw_logger_head_maod_mm_i32"
+name = "Environment Agency (England) Hydrology API: Qualified Logged Groundwater Head in Boreholes, Hourly On-the-Hour Readings in Integer Millimetres above Ordnance Datum Newlyn, Full Published History per Measure, Int32"
+description = "Groundwater head (water level in a monitoring borehole, metres above Ordnance Datum Newlyn, 'mAOD') recorded by automatic pressure loggers in Environment Agency groundwater monitoring boreholes in England, from the qualified sub-daily logged series ('-gw-logged-i-subdaily-mAOD-qualified') of the EA Hydrology API. One sample per measure (one borehole): every kept reading of its complete published history before 2026-12-01, restricted to on-the-hour instants (HH:00:00) so all samples share one hourly lattice, converted exactly to integer millimetres and stored as little-endian int32. The 124 collected measures are the first 124 (in station-GUID order) of the 371 measures at stations with a published datum >= 80 m: the EA service began answering HTTP 403 to this client after those were fetched, so the scope was frozen there; measures with any kept value below 65,536 mm, fewer than 10,000 kept readings, sub-millimetre values, fewer than 100 distinct values, any 10 mm / 5 mm resolution era (an index-aligned 168-value week block made only of multiples of 5 mm), fewer than half their steps exactly hourly, or copies of another measure are excluded whole. Realized: 49 samples, 5,322,744 values."
+homepage = "https://environment.data.gov.uk/hydrology/doc/reference"
+
+[license]
+name = "Open Government Licence v3.0"
+spdx = "OGL-UK-3.0"
+url = "http://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/"
+citation = "Contains Environment Agency information (c) Environment Agency and/or database right. Environment Agency Hydrology API, groundwater logged sub-daily qualified measures, https://environment.data.gov.uk/hydrology/, retrieved 2026-12."
+notes = "Every Hydrology API response carries the meta block \"publisher\":\"Environment Agency\",\"license\":\"http://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/\",\"licenseName\":\"OGL 3\" (seen on measures.json, stations.json and readings.json on 2026-12-24). download.sh fetches the measures and stations listings and fails if that licence meta block is missing or changed. OGL v3 permits copying, publishing, adaptation and commercial use with attribution (see citation)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Environment Agency Hydrology API (environment.data.gov.uk), anonymous keyless access, no mirrors. Values are groundwater levels at public monitoring boreholes; station names are place/farm names of monitoring sites, not personal data."
+usage_notes = "Public open-licensed hydrogeological time series used as numeric compression training material."
+
+[[origins]]
+id = "ea_hydrology_api"
+name = "Environment Agency Hydrology API (v2.1.1)"
+url = "https://environment.data.gov.uk/hydrology/"
+type = "api"
+notes = "Live API. Readings endpoint /hydrology/id/measures/{measure}/readings.csv supports mineq-date (inclusive), min-date/max-date (exclusive), _limit (hard cap 2,000,000 rows per call) and _projection. Fair-use note in the reference: bulk users should ideally keep one non-batch request in flight at a time. The gateway answers HTTP 502 after about 120 s on slow queries. The batch API (/hydrology/data/batch-readings/batch) was probed and not used: it rejects date filters (HTTP 500 with max-date), serves possibly stale cached histories, and its global queue did not advance in a 3-minute probe."
+
+[[resources]]
+id = "gw_logged_readings_windows"
+origin = "ea_hydrology_api"
+url = "https://environment.data.gov.uk/hydrology/id/measures/<notation>/readings.csv?_limit=2000000&max-date=<hi>&_projection=dateTime,value,quality[&mineq-date=<lo>]"
+type = "api_query_result"
+version = "max-date=2026-12-01 (exclusive) for the last window; measure list pinned in measures.tsv (124 notations, sha256 93f9216f8948fe8b60ae8b3dcbd6f93f055b8ed4f332d559f6cd73c224e226c7: the leading 124 rows of discovery_selection.tsv, 371 notations, sha256 2fc86925c74851fb977a335537b5cf2344f884965890743dd05c3d787004b66f, from the listings of 2026-12-24); fetched at download time"
+access = "One measure at a time (JOBS=1), requests spaced by PAUSE_S=5 s; HTTP 403/429 stops the whole run without retries (remaining measures deferred). First request: the whole history (no mineq-date). On HTTP 502/504 the date window is halved recursively ([lo, hi) with lo inclusive, hi exclusive, the open first window counted from 1900-01-01) down to 4 days; other failures retry the same window up to 4 times. Raw gzip bodies kept (Accept-Encoding: gzip). Projected gzip CSV is about 5 bytes per row."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/ea_hydrology_gw_logger_head_maod_mm_i32/readings/<notation>/w_<lo|open>_<hi>.csv.gz"
+notes = "Each window body is validated by scripts/ea.py part: exact projected header dateTime,value,quality (or an empty body when the window holds no reading), 3 fields per row, ISO dateTime non-decreasing and inside [lo, hi), value empty or plain decimal, row count below _limit. scripts/ea.py finish checks the windows chain from the open start to 2026-12-01 without gap or overlap and writes DONE.json (per-window bytes, sha256, rows, first/last dateTime, quality counts). download_inventory.jsonl aggregates the DONE records. The data are revised by the EA (quality codes and values change), so window hashes are recorded for local integrity, not as cross-run pins."
+
+[[resources]]
+id = "measures_listing_json"
+origin = "ea_hydrology_api"
+url = "https://environment.data.gov.uk/hydrology/id/measures.json?observedProperty=groundwaterLevel&period=900&_limit=5000"
+type = "api_query_result"
+version = "fetched at download time (2026-12-24 discovery copy: 1,084 logged measures, sha256 4abee2991d8d87d92b9451df62e17652b999048edc360007b06599660ee0da74)"
+access = "One anonymous GET."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/ea_hydrology_gw_logger_head_maod_mm_i32/measures.json"
+notes = "Licence evidence and drift check only; period=900 selects exactly the 1,084 '-gw-logged-i-subdaily-mAOD-qualified' measures (the unfiltered groundwaterLevel listing with _limit=2000 truncates and mixes in the manual 'dipped' measures)."
+
+[[resources]]
+id = "stations_listing_json"
+origin = "ea_hydrology_api"
+url = "https://environment.data.gov.uk/hydrology/id/stations.json?observedProperty=groundwaterLevel&_limit=10000"
+type = "api_query_result"
+version = "fetched at download time (2026-12-24 discovery copy: 3,617 groundwater stations, sha256 4af95681a1421f6859101ea0a9c2073b6c8738e6924933a87a83991edb1f8e89)"
+access = "One anonymous GET."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/ea_hydrology_gw_logger_head_maod_mm_i32/stations.json"
+notes = "Station datum (m above ODN of the borehole reference point), aquifer, status; used by scripts/discover.py to pin discovery_selection.tsv and by download.sh to log drift."
+
+[local_paths]
+downloads = "downloads/ea_hydrology_gw_logger_head_maod_mm_i32/"
+filtered = "filtered/ea_hydrology_gw_logger_head_maod_mm_i32/"
+index = "index/ea_hydrology_gw_logger_head_maod_mm_i32/"
+samples = "samples/ea_hydrology_gw_logger_head_maod_mm_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ea_hydrology_gw_logger_head_maod_mm_i32/samples.jsonl"
+summary = "Fetch the complete projected readings history (dateTime, value, quality; before 2026-12-01) of the 124 pinned logged groundwater measures (leading rows of the 371-measure datum >= 80 m discovery selection), keep non-empty Good/Estimated/Unchecked readings at HH:00:00, convert metres to exact integer millimetres, reject measures that fail the whole-measure rules, and write one little-endian int32 sample per kept measure in dateTime order."
+deterministic_notes = "Pinned: measures.tsv = first 124 rows of discovery_selection.tsv (selection rule datum >= 80 m on the 2026-12-24 listings, station-GUID order; download.sh checks both sha256 and the prefix relation), cutoff max-date=2026-12-01, projection, _limit=2000000 (a window reaching it fails). Row rules: empty value dropped; quality other than Good/Estimated/Unchecked (Suspect, Missing, anything else) dropped; dateTime not ending in :00:00 dropped; value -> Decimal(value)*1000 must be integral (else the measure is rejected, never rounded). Measure rules: duplicate kept dateTime, < 10,000 kept values, any kept value < 65,536 or > 2^31-1, < 100 distinct values, or a single value > 50% of the sample reject the measure whole (never clipped). Coarse-lattice rule: the kept values are split into index-aligned blocks of 168 (values[168*i:168*(i+1)], trailing partial block ignored); any block made only of multiples of 5 mm rejects the measure whole (coarse_lattice_segment; never trimmed, rounded or rescaled). Cadence rule: fewer than half of the consecutive kept steps exactly 3600 s rejects the measure (non_hourly_cadence). Copy rule: by decreasing kept count (ties: notation), a measure whose kept midnight readings are >= 50% identical (same date, same mm) to an already retained measure is dropped; pairs >= 5% are listed in filtered/duplicates.tsv. Sample order follows measures.tsv. samples.jsonl records per sample: measure, station label, wiski id, datum, aquifer, first/last dateTime, min/max, distinct count, mode share, multiple_of_10_share, multiple_of_5_share, hourly_share, zero-delta fraction, max |delta|, hourly steps, gap runs, missing hours, dropped-row counts by reason, kept quality mix, published decimal-place mix, source windows (lo, hi, rows, sha256) and the sample sha256. filtered/measure_decisions.tsv records every measure's outcome. verify.sh re-derives everything with an independent parser (string-arithmetic mm conversion, no csv/Decimal), recomputes the copy rule by exact pair counts, checks every window against DONE.json and every sample byte for byte, and on every emitted sample's bytes asserts that no 168-value block is all multiples of 5 mm and that the gcd of nonzero first differences is 1. The EA revises data, so a later re-download can differ slightly."
+
+[[series]]
+id = "gw_logged_hourly_head_maod_mm_i32"
+description = "Hourly (on-the-hour) groundwater head of one EA monitoring borehole over its full published logger history, in integer millimetres above Ordnance Datum Newlyn."
+semantic_meaning = "Instantaneous groundwater level (piezometric head) measured by a pressure transducer/logger in an Environment Agency observation borehole, referenced to Ordnance Datum Newlyn and published by the EA in metres (mAOD) with up to 3 decimals as the qualified sub-daily logged series. Kept heads range from 65.6 m to 214.2 m (mainly Chalk, plus Upper Greensand, oolitic limestone and Pleistocene sand and gravel aquifers of England). Values move by 0 to a few mm per hour with seasonal recharge cycles of metres. EA logger histories are not uniformly 1 mm: many boreholes include eras published at 10 mm (cm) or 5 mm resolution; measures containing any such week-block are excluded whole, so every kept sample is on the 1 mm lattice (gcd of nonzero hourly steps = 1, multiple-of-10 share 0.09-0.45 per sample, 0.105 overall). On these mm series the 1- and 2-decimal source strings are trailing-zero drops of mm values."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source publishes metres with at most 3 decimals; metres x 1000 is the exact integer millimetre value, stored unchanged. A measure with any sub-millimetre kept value would be rejected whole. Measures with any index-aligned 168-value block entirely on a 5 mm lattice (10 mm / 5 mm logger eras) are excluded whole rather than mixed in, following the bro_gld_groundwater_level_logger_mm_i16 precedent of excluding cm segments whole. int32 is the native width: every kept value is >= 65,536 mm (outside 16 bits) and heads above ODN are a signed quantity."
+source_resources = ["gw_logged_readings_windows"]
+source_format = "EA Hydrology API readings.csv with _projection=dateTime,value,quality (comma-separated, double-quoted CSV), one or more date-window bodies per measure"
+source_field = "value (groundwater level, mAOD) of measure <guid>-gw-logged-i-subdaily-mAOD-qualified"
+filtered_input_path = "filtered/ea_hydrology_gw_logger_head_maod_mm_i32/measure_decisions.tsv"
+filtering = "Measures: the first 124 (station-GUID order, pseudo-random with respect to geography and aquifer) of the 371 '-gw-logged-i-subdaily-mAOD-qualified' measures at stations with published datum >= 80 m (of 1,084 logged measures; scope frozen at 124 because the EA Hydrology service returned HTTP 403 to this client after they were fetched; datum is the borehole reference level, heads sit below it, so lower-datum stations cannot keep every head >= 65.536 m; 172 logged stations without a datum and 15 with datum 0.0 are not requested). Manual 'dipped' measures are never requested. Rows: empty value, quality Suspect/Missing/other, and off-the-hour dateTimes are dropped (gaps, never filled). Cadence: the EA notes logged groundwater 'may be a mix of 15min and hourly intervals' and probes show hourly-only, 15-minute-only and mixed histories (e.g. hourly to 2010s then 15-minute) plus some early eras clocked at HH:10/HH:25/HH:54; keeping only HH:00:00 instants makes every sample hourly (15-minute eras keep 1 reading in 4; off-the-hour eras are dropped and counted as off_hour); a measure with fewer than half of its kept steps exactly hourly is rejected (non_hourly_cadence), and all kept samples have 99.2-100% exact hourly steps. Resolution: measures with any 168-value week block made only of multiples of 5 mm (10 mm / 5 mm eras) are rejected whole (coarse_lattice_segment). Realized on the 124 measures: 49 kept; rejected 37 coarse_lattice_segment, 34 min_below_65536, 2 no_kept_values, 2 too_few_values, 0 non_hourly_cadence (rule order: coarse before cadence, so the 70%-6-hourly 4079ae95 is counted as coarse), 0 copies. Other whole-measure rules and the copy rule as in processing.deterministic_notes."
+missing_value_policy = "Empty values (quality Missing) and dropped rows are gaps; no filling or interpolation, so a sample holds the kept hourly values in dateTime order. Per-sample gap_runs, missing_hours and dropped-row counts by reason are recorded in samples.jsonl (auxiliary metadata, not series). Estimated (EA infill) and Unchecked (not yet quality-controlled) readings are kept and counted; Suspect readings are dropped. Isolated published spikes and steps are retained as published (no outlier filter): 12 of 49 samples have a largest hourly step above 5 m (largest 22.37 m), e.g. 2b1257fe..._SU28_65B has one-hour dips of -12.8 m and -22.4 m in 2023-11 and 2024-02 that recover the next hour; other large steps sit across unfilled gaps (logger resets or datum changes). verify.sh applies the same rules with an independent parser."
+conversion = "Decimal metres text -> exact integer mm (x1000) -> int32 little-endian, ascending dateTime; one file per measure named <station-guid-part of the notation>.bin."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous int32 time-series array"
+sample_geometry = "borehole_period_of_record_hourly_groundwater_head"
+sample_rank = 1
+sample_axes = ["kept_hourly_reading"]
+natural_record_kind = "ea_gw_logged_subdaily_qualified_measure_history"
+measurement_type = "groundwater_level_insitu"
+instrument_line = "ea_groundwater_borehole_pressure_logger"
+archive_collection = "environment.data.gov.uk/hydrology"
+sample_count = 49
+total_size_bytes = 21290976
+output_path = "samples/ea_hydrology_gw_logger_head_maod_mm_i32/gw_logged_hourly_head_maod_mm_i32/"

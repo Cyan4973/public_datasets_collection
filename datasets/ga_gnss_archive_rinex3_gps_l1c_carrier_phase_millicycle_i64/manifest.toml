@@ -1,0 +1,116 @@
+manifest_version = 1
+dataset_id = "ga_gnss_archive_rinex3_gps_l1c_carrier_phase_millicycle_i64"
+name = "Geoscience Australia GNSS Data Archive, ARGN/AuScope Daily 30-s RINEX 3 (CRINEX): GPS L1 C/A Carrier Phase L1C in Exact Millicycles and C1C Pseudorange in Exact mm per Station-Day, Int64"
+description = "GPS L1 C/A carrier phase (RINEX observation code L1C) and L1 C/A pseudorange (C1C) recorded by the geodetic receivers of the Australian Regional GNSS Network (ARGN, incl. the AuScope sites), decoded from the daily 30-s Hatanaka-compressed RINEX 3 observation files of 2025-07-01 (doy 182) in the Geoscience Australia GNSS Data Archive. One little-endian int64 sample per station-day and observable (satellite-major in PRN order, epochs in time order, untracked epochs skipped). The stored integer is the RINEX F14.3 value x 1000 exactly as carried by Compact RINEX: carrier phase in millicycles (~1.0e11-1.4e11, far above 2^32) and pseudorange in millimetres (~2.0e10-2.6e10)."
+homepage = "https://data.gnss.ga.gov.au/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Geoscience Australia (Commonwealth of Australia), 'Geodesy - Continuously Operating' (GNSS data from the Australian Regional GNSS Network, the AuScope network and other GNSS observatories), eCat 74501, UUID c692fb4b-4d67-719d-e044-00144fdd4fa6, DOI 10.4225/25/552B5AAD0C34A, https://pid.geoscience.gov.au/dataset/ga/74501; files retrieved from the GA GNSS Data Archive https://data.gnss.ga.gov.au/. Compact RINEX: Hatanaka, Y. (2008), A Compression Format and Tools for GNSS Observation Data, Bulletin of the Geospatial Information Authority of Japan, 55, 21-30."
+notes = "The GA eCat ISO 19115-3 record c692fb4b-4d67-719d-e044-00144fdd4fa6 (https://ecat.ga.gov.au/geonetwork/srv/api/records/c692fb4b-4d67-719d-e044-00144fdd4fa6/formatters/xml, fetched 2026-12-23, sha256 2b7a8d5eb165e26f109fdcb822705e20476952bba0fe1743af21a54a109cdb9e) for 'Geodesy - Continuously Operating' carries an MD_LegalConstraints of type 'license': 'Creative Commons Attribution 4.0 International Licence', 'CC-BY', '4.0'. Its abstract: 'Data collected from the Australian Regional Global Navigation Satellite System (GNSS) network, AuScope network and other GNSS observatories located around the world over the last 15 years.' The Research Data Australia record of the same collection (https://researchdata.edu.au/geodesy-continuously-operating/3408780) states the same licence. To stay inside GA-operated data, the station list is restricted to PUBLIC sites with an ARGN or AuScope tenancy whose open tenancies are only GA/international networks (APREF, ARGN, AUSCOPE, IGS, NPIC, RVS); sites also in state or commercial CORS networks (GPSnet, CORSnet-NSW, SunPOZ, SmartNet, ...) are excluded (none of the 206 PUBLIC ARGN/AuScope sites was). Attribution to Geoscience Australia is required."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Geoscience Australia GNSS Data Archive files, obtained through the archive's anonymous public API (https://data.gnss.ga.gov.au/api/v2/rinexFiles), which returns presigned S3 URLs; no credentials, keys or logins."
+usage_notes = "Satellite-signal phase and range measurements at fixed geodetic monitoring stations; no personal data. Station coordinates are public site-log metadata and are not emitted."
+
+[[origins]]
+id = "ga_gnss_data_archive"
+name = "Geoscience Australia GNSS Data Archive"
+url = "https://data.gnss.ga.gov.au/"
+type = "api"
+notes = "GET /api/v2/rinexFiles?stationId=<SITE>&startDate=2025-07-01T00:00:00Z&endDate=2025-07-02T00:00:00Z&filePeriod=01D&rinexVersion=3&fileType=obs returns JSON entries (siteId, fileSize, fileId, createdAt, modifiedAt, metadataStatus, fileLocation = presigned S3 URL with versionId, 1 h expiry); it returns the next day's file too and answers 404 with body [] when no file exists. The bare S3 object URL returns 403. No checksums are published."
+
+[[origins]]
+id = "ga_site_log_api"
+name = "Geoscience Australia GNSS site-log web service"
+url = "https://gws.geodesy.ga.gov.au/corsSites"
+type = "api"
+notes = "Station population: corsSites (2,029 sites) with siteStatus and networkTenancies (ARGN = corsNetwork 51, AUSCOPE = 101). Used only by discover.sh; the resolved list is stations.tsv."
+
+[[resources]]
+id = "ga_argn_obs_2025_182"
+origin = "ga_gnss_data_archive"
+url = "https://data.gnss.ga.gov.au/api/v2/rinexFiles"
+type = "api_query_result"
+version = "186 daily 30-s mixed observation files <SITE>00CCC_R_20251820000_01D_30S_MO.crx.gz (2025-07-01) of 186 distinct ARGN/AuScope stations, each pinned by file name, API fileSize, S3 versionId and fileId (sources.tsv); resolved 2026-12-23 with discover.sh"
+access = "Anonymous HTTPS. download.sh asks the API per station at run time for a fresh presigned URL (again on every resume attempt), checks that the API fileSize and S3 versionId equal the pinned ones, downloads resumably with curl -C -, validates size, gzip CRC32/ISIZE, the CRINEX 3.0 and RINEX OBS header lines, sha256 where pinned, then a full header parse with GPS L1C and C1C at the recorded indexes."
+size_bytes = 1026661678
+sha256 = ""
+local_path = "downloads/ga_gnss_archive_rinex3_gps_l1c_carrier_phase_millicycle_i64/obs/"
+notes = "Of the 206 PUBLIC ARGN/AuScope candidate stations, 20 have no daily RINEX 3 obs file for 2025-07-01 (API 404 or no matching entry); the other 186 all declare GPS L1C and C1C (receivers: 104 Trimble Alloy, 77 Septentrio PolaRx5, 3 PolaRx5TR, 2 Trimble NetR9). GA publishes no checksums; sha256 is pinned for the 3 files fetched in full during authoring (ALIC, ANDA, CA07) and every run writes observed digests to downloads/<id>/download_plan.tsv."
+
+[local_paths]
+downloads = "downloads/ga_gnss_archive_rinex3_gps_l1c_carrier_phase_millicycle_i64/"
+filtered = "filtered/ga_gnss_archive_rinex3_gps_l1c_carrier_phase_millicycle_i64/"
+index = "index/ga_gnss_archive_rinex3_gps_l1c_carrier_phase_millicycle_i64/"
+samples = "samples/ga_gnss_archive_rinex3_gps_l1c_carrier_phase_millicycle_i64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ga_gnss_archive_rinex3_gps_l1c_carrier_phase_millicycle_i64/samples.jsonl"
+summary = "Stream each pinned CRINEX 3 file (gzip -> Hatanaka decode in pure Python -> int64, nothing decompressed is stored) with the repository decoder datasets/igs_bkg_rinex3_gps_l1_doppler_i32/scripts/crxd1c.py (imported, not copied), restore the GPS L1C and C1C columns located from the file's own SYS / # / OBS TYPES record, and emit one little-endian int64 sample per station-day and observable, satellite-major (PRN order) then epoch order."
+deterministic_notes = "Fixed source list (sources.tsv) pinned by name, size, S3 versionId and fileId, plus 3 pinned sha256; the presigned URL is requested at run time and never stored. Decoder rules follow RNXCMP crx2rnx.c (see crxd1c.py); Python integers are unbounded, values are packed with array('q') / struct '<q'. Emission: flag 0/1 epochs dated 2025-07-01, on the 30-s grid, strictly later than the last emitted epoch; blank fields (untracked, or arc end) are skipped. Per-series station-day selection on the full decoded day: >= 1000 values, >= 4 satellites, <= 30% of values with last digit 0 (full 0.001 lattice); C1C additionally within 1.5e10..3.5e10 mm. Samples sorted by station. build.sh first runs a self-test (handcrafted CRINEX with hand-computed L1C ~1.1e11 and negative ~-5.1e10 values, an arc restart after a blank field, and 40 randomized Hatanaka round trips with large smooth ramps; the build and verify decoders must agree). verify.sh re-derives every sample with an independent crx2rnx-literal decoder that restores all GPS observables, byte-compares, re-checks every selection decision, index fields, segment tables, manifest totals and non-degeneracy."
+
+[[series]]
+id = "gps_l1ca_carrier_phase_l1c_millicycle_i64"
+description = "GPS L1 C/A carrier phase L1C in exact millicycles, one int64 sample per ARGN/AuScope station-day (2025-07-01)."
+semantic_meaning = "Accumulated carrier-beat phase of the GPS L1 C/A (1575.42 MHz) signal as measured by the station receiver's phase-locked loop, in units of 0.001 cycle (one cycle = 19.03 cm). Within a satellite pass the series is a smooth ramp following the satellite-receiver range (rate up to ~4.2e6 millicycles per second, i.e. 30-s steps of up to ~1.3e8), offset by an integer-cycle ambiguity fixed at lock; the receivers in this set (Septentrio PolaRx5, Trimble Alloy/NetR9) align that ambiguity near the pseudorange, so values sit at ~1.0e11-1.4e11. Values are satellite-major (PRN G01..G32), each satellite's tracked epochs in time order, so passes, re-acquisitions and gaps are concatenated without fill."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "RINEX 3 stores L1C as F14.3 cycles; Compact RINEX stores every observable as the integer value x 1000 and differences it. The restored CRINEX integer is the phase in millicycles exactly as published, written unchanged as int64 (no scaling, rounding, detrending or re-differencing). Values exceed 2^36, so the 64-bit width is native (the 32-bit range cannot hold them). LLI/SSI flags are not values and are dropped."
+source_resources = ["ga_argn_obs_2025_182"]
+source_format = "Compact RINEX (Hatanaka CRINEX 3.0) of RINEX 3.04 mixed observation files, gzip-compressed (<SITE>00CCC_R_20251820000_01D_30S_MO.crx.gz)"
+source_field = "GPS (system G) observation code L1C (L1 C/A carrier phase, cycles with 3 decimals), located per file from the SYS / # / OBS TYPES header record"
+filtered_input_path = "filtered/ga_gnss_archive_rinex3_gps_l1c_carrier_phase_millicycle_i64/station_days.tsv"
+filtering = "Files: sources.tsv selection=keep (PUBLIC ARGN/AuScope station, daily file for 2025-07-01 present, GPS L1C and C1C declared, 30-s interval). Values: GPS satellites only (Galileo/GLONASS/BeiDou/QZSS/SBAS phases and GPS L1W/L1L/L1X/L2*/L5* are excluded: different signals or frequencies), data epochs with flag 0 or 1 dated 2025-07-01, on the 30-s grid, strictly increasing. A station-day's L1C sample is dropped (and listed in station_days.tsv) if it has fewer than 1000 values or 4 satellites, if more than 30% of values end in digit 0 (coarser lattice), or if the CRINEX stream is structurally invalid."
+missing_value_policy = "No fill values: epochs where a satellite is not listed or its L1C field is blank (untracked, or end of arc) are skipped, not filled; there are no sentinels. Off-day, off-grid, repeated or backward epochs are decoded (to keep the Hatanaka state exact) but not emitted. A difference field without a live arc or a truncated stream excludes the whole station-day (decode error), never partially emitted."
+conversion = "gzip-decompress in a stream, Hatanaka-decode (crxd1c.decode_observable(path, 'G', 'L1C')), take the restored integer (F14.3 cycles x 1000 = millicycles) per GPS satellite, order satellite-major (PRN ascending) then by epoch, write little-endian int64 (array('q')): samples/<id>/gps_l1ca_carrier_phase_l1c_millicycle_i64/2025182_<STATION9>.bin. Per-satellite segment offsets are recorded in filtered/<id>/segments.jsonl."
+numeric_kind = "int"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous little-endian int64 carrier-phase series"
+sample_geometry = "station_day_satellite_major_epoch_series_1d"
+sample_rank = 1
+sample_axes = ["gps_satellite_then_epoch_30s"]
+natural_record_kind = "ga_argn_station_day_rinex_observation_file"
+sample_count = 186
+total_size_bytes = 47270616
+output_path = "samples/ga_gnss_archive_rinex3_gps_l1c_carrier_phase_millicycle_i64/gps_l1ca_carrier_phase_l1c_millicycle_i64/"
+measurement_type = "gnss_carrier_phase"
+instrument_line = "geodetic_gnss_receiver"
+archive_collection = "geoscience_australia_gnss_archive"
+
+[[series]]
+id = "gps_l1ca_pseudorange_c1c_mm_i64"
+description = "GPS L1 C/A code pseudorange C1C in exact millimetres, one int64 sample per ARGN/AuScope station-day (2025-07-01)."
+semantic_meaning = "Pseudorange of the GPS L1 C/A code as measured by the station receiver's delay-locked loop: geometric range plus receiver/satellite clock offsets and atmospheric delays, in units of 0.001 m (~2.0e10-2.6e10 mm for a ground receiver). Within a pass it follows the same range trend as L1C but carries decimetre-level code noise and multipath in the low digits; it is a different measured quantity (code delay, not carrier phase), not a frequency or axis sibling. Values are satellite-major (PRN order), epochs in time order."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "RINEX 3 stores C1C as F14.3 metres; the restored CRINEX integer is the pseudorange in millimetres exactly as published, written unchanged as int64. Values exceed 2^34, so the 64-bit width is native."
+source_resources = ["ga_argn_obs_2025_182"]
+source_format = "Compact RINEX (Hatanaka CRINEX 3.0) of RINEX 3.04 mixed observation files, gzip-compressed (<SITE>00CCC_R_20251820000_01D_30S_MO.crx.gz)"
+source_field = "GPS (system G) observation code C1C (L1 C/A pseudorange, metres with 3 decimals), located per file from the SYS / # / OBS TYPES header record"
+filtered_input_path = "filtered/ga_gnss_archive_rinex3_gps_l1c_carrier_phase_millicycle_i64/station_days.tsv"
+filtering = "Same files and epochs as the L1C series. GPS C1C only (C1W/C1L/C1X, C2*, C5* and other constellations excluded). A station-day's C1C sample is dropped if it has fewer than 1000 values or 4 satellites, if more than 30% of values end in digit 0, or if any value lies outside 1.5e10..3.5e10 mm (15,000-35,000 km, not a ground-receiver GPS range)."
+missing_value_policy = "Same as L1C: blank or untracked epochs skipped, no sentinels; off-day/off-grid/non-increasing epochs not emitted; structurally invalid streams excluded whole."
+conversion = "crxd1c.decode_observable(path, 'G', 'C1C'), restored integer (F14.3 m x 1000 = mm), satellite-major then epoch order, little-endian int64: samples/<id>/gps_l1ca_pseudorange_c1c_mm_i64/2025182_<STATION9>.bin."
+numeric_kind = "int"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous little-endian int64 pseudorange series"
+sample_geometry = "station_day_satellite_major_epoch_series_1d"
+sample_rank = 1
+sample_axes = ["gps_satellite_then_epoch_30s"]
+natural_record_kind = "ga_argn_station_day_rinex_observation_file"
+sample_count = 186
+total_size_bytes = 48341912
+output_path = "samples/ga_gnss_archive_rinex3_gps_l1c_carrier_phase_millicycle_i64/gps_l1ca_pseudorange_c1c_mm_i64/"
+measurement_type = "gnss_pseudorange"
+instrument_line = "geodetic_gnss_receiver"
+archive_collection = "geoscience_australia_gnss_archive"

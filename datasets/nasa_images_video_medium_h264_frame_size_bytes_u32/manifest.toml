@@ -1,0 +1,84 @@
+manifest_version = 1
+dataset_id = "nasa_images_video_medium_h264_frame_size_bytes_u32"
+name = "NASA Image and Video Library ~medium.mp4 H.264 Per-Frame Coded Sizes (UInt32)"
+description = "Per-frame coded size in bytes of the H.264 video track (ISO-BMFF stsz sample-size table, decode order) of the 4,631 rights-eligible NASA-centre videos in the NASA Image and Video Library whose uniform '~medium.mp4' rendition (pinned in sources.tsv on 2026-12-24) is at most 400,000,000 bytes, has at least 1,000 frames at 1280x720 or 1280x674, and was produced by the single FFmpeg Lavf57.71.100 / x264 core 148 ABR-2200 kbps, keyint 90, 3 B-frame, 30 fps transcode profile. Byte-identical re-uploads are emitted once. Longer ~medium.mp4 files (mostly multi-hour live broadcasts) are out of scope. One sample per video item."
+homepage = "https://images.nasa.gov/"
+
+[license]
+name = "United States Government work (public domain in the U.S.); NASA Images and Media Usage Guidelines"
+spdx = "LicenseRef-US-Government-Work"
+url = "https://www.nasa.gov/nasa-brand-center/images-and-media/"
+citation = "NASA Image and Video Library, https://images.nasa.gov/ (courtesy NASA)."
+notes = "NASA guidelines: 'NASA content - images, audio, video, and media files used in the rendition of 3-dimensional models ... generally are not subject to copyright in the United States ... NASA occasionally uses copyright-protected material of third parties with permission on its website. Those images will be marked identified as copyright protected.' The recipe keeps only items whose API 'center' is a NASA civil-servant centre or HQ (JSC, KSC, GSFC, MSFC, AFRC, LaRC/LRC, ARC, GRC, SSC, HQ); JPL (Caltech-operated), MAF and WSTF items are excluded, as is every item whose title/description/keywords/album/location/photographer/secondary_creator carries a copyright sign, 'copyright', '(c)', 'all rights reserved' or 'courtesy' mark, or whose photographer/secondary_creator names a third party (commercial launch providers, foreign agencies, universities, broadcasters). The emitted numbers are encoder rate-control frame sizes, not audiovisual content."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NASA asset host (images-assets.nasa.gov, S3/CloudFront) and the official images-api.nasa.gov search API; no mirrors."
+usage_notes = "Only container metadata (moov box) and at most 4 KiB at the start of each mdat (to read the x264 SEI options string) are fetched; no picture or audio payload is downloaded or emitted."
+
+[[origins]]
+id = "nasa_images_api"
+name = "NASA Image and Video Library search API"
+url = "https://images-api.nasa.gov/search?media_type=video"
+type = "api"
+notes = "Used at author time by scripts/discover.py to enumerate all video items (sharded by year and, for years above 100 hits, by centre): 8,903 unique items == total_hits; 8,178 pass the rights policy; 6,958 have a ~medium.mp4 (sources_all.tsv); 5,521 with Content-Length <= 400,000,000 are selected (sources.tsv)."
+
+[[origins]]
+id = "nasa_images_assets"
+name = "NASA Image and Video Library asset host"
+url = "https://images-assets.nasa.gov/video/"
+type = "bucket"
+notes = "Public anonymous HTTPS (S3 behind CloudFront) with byte-range support; per-item renditions at <nasa_id>/<nasa_id>~medium.mp4."
+
+[[resources]]
+id = "medium_mp4_moov_ranges"
+origin = "nasa_images_assets"
+url = "https://images-assets.nasa.gov/video/<nasa_id>/<nasa_id>~medium.mp4"
+type = "other"
+version = "sources.tsv pinned 2026-12-24 (Content-Length, S3 ETag, x-amz-version-id, Last-Modified per item)"
+access = "Anonymous byte-range GETs: first 64 bytes (items whose ftyp is not the FFmpeg isom/iso2avc1mp41 one stop here), top-level box headers, the full moov box and at most 4096 bytes of the mdat payload per pinned file. ETag and Content-Range total are checked on every response."
+size_bytes = 1622998907
+sha256 = ""
+local_path = "downloads/nasa_images_video_medium_h264_frame_size_bytes_u32/items/"
+notes = "size_bytes is the realized on-disk total of the download directory (1,618,838,246 fetched moov+mdat-head bytes plus 64-byte heads and per-item JSON) for 4,921 fully fetched items and 600 head-only (non-Lavf ftyp) items. Per-item moov/mdat-head SHA-256 are recorded in items/<seq>.json."
+
+[local_paths]
+downloads = "downloads/nasa_images_video_medium_h264_frame_size_bytes_u32/"
+filtered = "filtered/nasa_images_video_medium_h264_frame_size_bytes_u32/"
+index = "index/nasa_images_video_medium_h264_frame_size_bytes_u32/"
+samples = "samples/nasa_images_video_medium_h264_frame_size_bytes_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nasa_images_video_medium_h264_frame_size_bytes_u32/samples.jsonl"
+summary = "Range-fetch the moov box and a <=4 KiB mdat head of every pinned NASA-centre ~medium.mp4, keep files of the single Lavf57.71.100 / x264 core 148 (bframes=3, keyint=90, rc=abr, bitrate=2200) avc1 1280-wide 30 fps profile, and emit the video track's stsz entry_size table as little-endian uint32, one sample per video."
+deterministic_notes = "sources.tsv pins nasa_id, Content-Length, ETag, version id and Last-Modified for the 5,521 NASA-centre ~medium.mp4 files of at most 400,000,000 bytes (resolved by scripts/discover.py; see discovery_summary.json; the bound excludes 1,437 longer, mostly multi-hour live-broadcast recordings whose moov ranges alone would exceed the download budget). Filter (build and verify, independently implemented): top-level ftyp equal to the FFmpeg default isom/0x200/isomiso2avc1mp41 (checked at download on the first 64 bytes, so Elemental 'M4V ' renditions never have their moov fetched), exactly one moov before exactly one mdat, top-level sizes sum to Content-Length; moov/udta/meta/ilst/(c)too == 'Lavf57.71.100', no 'Elemental' string; exactly one 'vide' trak with a single avc1 sample entry, width 1280, height 720 or 674 (letterboxed variant of the same profile, included); mdhd timescale divisible by 30 and every stts delta == timescale/30; stsz sample_size == 0 and count == sum(stts) >= 1000; x264 SEI in the mdat head reports core 148 with bframes=3, keyint=90, rc=abr, bitrate=2200; sum of stsz over all traks == mdat payload size (largesize handled) and every stco/co64 offset lies inside the mdat payload. Byte-identical stsz tables (re-uploads of the same encode) are emitted once (first seq). Samples are ordered by seq; index min/max are computed from the stored uint32 values."
+
+[[series]]
+id = "h264_video_frame_size_bytes_u32"
+description = "H.264 access-unit (coded frame) sizes in bytes of one NASA ~medium.mp4 video track, decode order."
+semantic_meaning = "Encoded size in bytes of each H.264 access unit of the video track as recorded in the ISO-BMFF sample size table; reflects x264 ABR rate control with periodic/scene-cut I-frame spikes, B-pyramid P/B alternation and scene-complexity variation."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The stsz entry_size field is a native unsigned 32-bit integer in the container; it is copied exactly (big-endian to little-endian byte swap only)."
+source_resources = ["medium_mp4_moov_ranges"]
+source_format = "ISO-BMFF moov/trak/mdia/minf/stbl/stsz"
+source_field = "entry_size of the vide (H.264 avc1) track"
+filtered_input_path = "filtered/nasa_images_video_medium_h264_frame_size_bytes_u32/decisions.tsv"
+filtering = "Pinned NASA-centre items with a ~medium.mp4 rendition of at most 400,000,000 bytes; keep only files passing the encoder-profile and integrity filter in deterministic_notes. The AAC audio track's stsz is never emitted. Files with moov after mdat are skipped at download time (no full-file fallback)."
+missing_value_policy = "No missing values exist in an stsz table; malformed boxes, constant-size stsz, stz2, integrity failures or filter failures exclude the whole file (recorded in decisions.tsv). Pinned-source drift (ETag/size/HTTP error) is fatal at download."
+conversion = "Parse stsz (version/flags 0, sample_size 0, sample_count N, N big-endian uint32 entries) and write the N entries as little-endian uint32 in table (decode) order to one file per video."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "per_frame_sequence_1d"
+sample_rank = 1
+sample_axes = ["decode_order_frame"]
+natural_record_kind = "one_nasa_video_item_h264_track_sample_size_table"
+sample_count = 4631
+total_size_bytes = 174022628
+output_path = "samples/nasa_images_video_medium_h264_frame_size_bytes_u32/h264_video_frame_size_bytes_u32/"

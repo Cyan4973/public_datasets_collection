@@ -1,0 +1,26 @@
+# DWD Climate Data Center German Station Sub-Daily Wind Observations (Terminwerte FK, CC BY 4.0): Observer/Climate-Term Wind Force on the Beaufort Scale (FK_TER, integer Bft 0-12, three terms per day at 07/14/21 MOZ), Stored Time Order, Missing (-999) Dropped, One Station's Complete historical Record per Sample, All ~1,147 Station Files with at Least 1,000 Values (1781-2025), UInt8
+
+- Candidate id: `dwd_cdc_subdaily_wind_force_beaufort_u8`
+- Width: uint8
+- Quantity: Wind force in Beaufort numbers (0 = calm up to 12 = hurricane force), a 13-level ordinal scale. It was estimated or reduced at the climate observation terms. The observed range is 0-11.
+- Source: https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/subdaily/wind/historical/
+- Resources: https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/subdaily/wind/historical/, https://opendata.dwd.de/climate_environment/CDC/observations_germany/climate/subdaily/wind/historical/terminwerte_FK_00044_19710301_20111231_hist.zip, https://opendata.dwd.de/climate_environment/CDC/Terms_of_use.txt
+- License: CC-BY-4.0
+- License evidence: https://opendata.dwd.de/climate_environment/CDC/Terms_of_use.txt
+- License quote: The Creative Commons BY 4.0 - Licence "CC BY 4.0" apply. For detailed information see https://www.dwd.de/copyright (Status: May 2024)
+- Natural record: One station's sub-daily wind file terminwerte_FK_<stid>_<from>_<to>_hist.zip, member produkt_fk_termin_*.txt, read as the FK_TER column (fields STATIONS_ID;MESS_DATUM;QN_4;DK_TER;FK_TER;eor). Probed files hold 9,225 to 261,829 rows; station 02290 (Hohenpeissenberg) runs 1781-2025.
+- Estimated samples: 1,100
+- Estimated primary values: 45,000,000
+- Estimated download bytes: 180,206,829
+- Estimated primary bytes: 45,000,000
+- Decode path: curl the zips (the listing gives 1,147 files, 180.2 MB in total, 3.6 KB to 962 KB each). Open each with Python zipfile, decode latin-1, split on ';', and take column 5 (FK_TER, stripped int). Drop -999, assert 0 <= v <= 12, write uint8 in file order, and keep only files with at least 1,000 values. DK_TER (direction) is not emitted, because its lattice mixes 8-point (multiples of 4) and 16/32-point stations.
+- Novelty kind: new_quantity
+- Measurement type: observer_wind_force_beaufort
+- Instrument line: DWD German climate-station network, sub-daily climate-term (07/14/21 MOZ) observations
+- Archive collection: opendata.dwd.de/climate_environment/CDC/observations_germany/climate/subdaily/wind
+- Novelty evidence: novelty.py --terms beaufort 'wind force' FK_TER terminwerte hits only the unrelated BGEP ULS ice draft (beaufort = the sea) and SHEBA recon imagery. Its 'terminwerte' hit is dwd_cdc_subdaily_state_of_ground_code_u8, which is a different product directory (subdaily/soil, EK) and quantity. No registry or downstream match. --type surface_wind_force_beaufort --archive opendata.dwd.de returns 0 and 0. The nearest existing quantity is noaa_asos_1min_pg1_wind_speed_u8 (anemometer knots, 1-min). This candidate is a 13-level observer Beaufort class at 3 terms per day, different in scale, generation process and cardinality. The DWD CDC recipes already in the corpus (sunshine, okta, ww, cloud genus, state of ground, snow depth, soil moisture, fire index, frost depth) do not include the subdaily/wind product.
+- Homogeneity: One quantity (FK_TER, integer Beaufort), one unit and lattice, one product directory (subdaily/wind/historical, Terminwerte at the three climate terms) and one network. Station files differ only in location and period. The direction column is excluded because its lattice varies by station. Sample = one station's whole historical record, so there is no tiling or concatenation.
+- Risks: (1) Strict v2: this is a low-cardinality ordinal station series, like the already-accepted DWD okta/ww/state-of-ground codes. Stats on two probed stations: H0 2.28-2.44 bits, lag-1 autocorrelation 0.29-0.54, xz 3.2x, top symbol 27-31%, unimodal at Bft 2-3 (okta is U-shaped). It could still land near one of them or near ASOS wind knots. (2) The DWD CDC vein is heavily mined (about 11 recipes), so a judge may weigh saturation. (3) Pre-1950 Hohenpeissenberg-type records may come from mixed historical reduction methods. They are still integer Bft, but the builder could pin a start year (e.g. at least 1936) if variance looks regime-shifted. (4) The QN_4 quality level is not filtered, so the build keeps all non-missing values.
+- Probe evidence: The directory listing is live with 1,147 terminwerte_FK_*_hist.zip files, 180,206,829 bytes in total. A one-byte range GET returned 206. I fetched 5 small station zips (58-962 KB) and parsed them. Station 44 (1971-2011): 44,748 rows, FK distinct 0-9, {3:11964, 2:11803, 1:8618, 4:6509, 0:3314, ...}. Station 02290 (1781-2025): 261,829 rows, FK 0-11 plus 14 values of -999. Stations 550, 3955 and 5885 look alike. The header was 'STATIONS_ID;MESS_DATUM;QN_4;DK_TER;FK_TER;eor'. Terms_of_use.pdf returned 200, and the existing DWD recipe cites Terms_of_use.txt as CC BY 4.0.
+
+Proposed by the autocollect scout on 2026-12-24 (transcript `.data/pipeline/logs/scout_8bit/scout.20261224_081916_120467.jsonl`).

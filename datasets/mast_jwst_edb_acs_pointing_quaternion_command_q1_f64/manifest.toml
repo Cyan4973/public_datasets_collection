@@ -1,0 +1,105 @@
+manifest_version = 1
+dataset_id = "mast_jwst_edb_acs_pointing_quaternion_command_q1_f64"
+name = "JWST Engineering Database: ACS Pointing-Control-Law Commanded Attitude Quaternion q1 (float64)"
+description = "176 whole UTC days (1st, 11th and 21st of every month, 2022-02-01 to 2026-12-11) of the JWST Attitude Control Subsystem telemetry mnemonic SA_ZPTQCMD1, the commanded attitude quaternion component q1 fed into the onboard pointing control law. Fetched from the public MAST JWST Engineering Database (EDB) API and stored as one little-endian float64 stream per day at the native ~1.024 s telemetry cadence."
+homepage = "https://mast.stsci.edu/portal/Mashup/Clients/JwstEdb/JwstEdb.html"
+
+[license]
+name = "Public domain (NASA mission data hosted at MAST)"
+spdx = "LicenseRef-MAST-Public-Domain"
+url = "https://archive.stsci.edu/publishing/data-use"
+citation = "James Webb Space Telescope (NASA/ESA/CSA) Engineering Database, telemetry mnemonic SA_ZPTQCMD1, Mikulski Archive for Space Telescopes (MAST), Space Telescope Science Institute."
+notes = "The MAST Data Use Policy states: 'Most data hosted at MAST are in the public domain. Per NASA policy, they are licensed under CC0 and therefore do not have restrictions on use.' (re-fetched 2026-12-24). The page names three restricted subsets: exclusive-access data, community HLSPs (CC BY 4.0) and the DSS / Guide Star Catalogs. JWST EDB engineering telemetry served anonymously by the MAST JWST EDB API is none of these. Rights handling matches the accepted mast_jwst_nircam_sw_rate_dq_flag_word_u32 recipe. download.sh fetches the policy page best effort: a transport failure only warns, a changed page (public-domain sentence missing) is fatal. Acknowledge JWST, MAST and STScI."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official MAST JWST EDB API (anonymous HTTPS); spacecraft attitude-control telemetry."
+usage_notes = "Only the euvalue column is emitted. No personal or proposal information is present in the export."
+
+[[origins]]
+id = "mast_jwst_edb_api"
+name = "MAST JWST Engineering Database API (STScI)"
+url = "https://mast.stsci.edu/jwst/api/v0.1/"
+type = "api"
+notes = "Download/file?uri=mast:jwstedb/<MNEMONIC>-<YYYYMMDDTHHMMSS>-<YYYYMMDDTHHMMSS>.csv returns the telemetry rows of one mnemonic over one window as CSV. The endpoint ignores HTTP Range (always the full body) and HEAD reports content-length 0. The mnemonic dictionary is the MAST portal service Mast.JwstEdb.Dictionary at https://mast.stsci.edu/api/v0/invoke."
+
+[[resources]]
+id = "edb_sa_zptqcmd1_daily_csv"
+origin = "mast_jwst_edb_api"
+url = "https://mast.stsci.edu/jwst/api/v0.1/Download/file?uri=mast:jwstedb/SA_ZPTQCMD1-<YYYYMMDD>T000000-<YYYYMMDD>T235959.csv"
+type = "api_query_result"
+version = "176 daily exports; nominal days in days.tsv; source day, kept rows, byte size and SHA-256 recorded per day in downloads/<id>/download_plan.tsv on first download and frozen into days.tsv afterwards"
+access = "Anonymous HTTPS GET, one whole-day window per request, whole-body transfer into a .part file (no Range resume; the endpoint ignores Range)."
+size_bytes = 1000000000
+sha256 = ""
+local_path = "downloads/mast_jwst_edb_acs_pointing_quaternion_command_q1_f64/days/"
+notes = "size_bytes is an estimate (about 5.4 MB per day for pure 1.024 s days, about 6.2 MB for days with extra interleaved packets) until the first download pins the exact per-day sizes. Header must be exactly 'theTime,MJD,euvalue,sqldataType' and every row must have sqldataType 'float' (the EDB SQL double type). After pinning, any size or SHA-256 change is fatal, because the EDB export could be regenerated upstream."
+
+[[resources]]
+id = "edb_dictionary_record"
+origin = "mast_jwst_edb_api"
+url = "https://mast.stsci.edu/api/v0/invoke"
+type = "api_query_result"
+version = "fetched at download time (best effort)"
+access = "Anonymous HTTPS POST request={\"service\":\"Mast.JwstEdb.Dictionary\",\"params\":{\"mnemonic\":\"SA_ZPTQCMD1\"},\"format\":\"json\"}"
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/mast_jwst_edb_acs_pointing_quaternion_command_q1_f64/evidence/dictionary.json"
+notes = "Semantic evidence only: subsystem ACS, tlmIdentifier 1235, description 'Quaternion command input into the pointing control law - q1', sqlDataType float, unit None. A reachable record with different values is fatal."
+
+[[resources]]
+id = "mast_data_use_policy"
+origin = "mast_jwst_edb_api"
+url = "https://archive.stsci.edu/publishing/data-use"
+type = "file"
+version = "fetched at download time (best effort)"
+access = "Anonymous HTTPS."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/mast_jwst_edb_acs_pointing_quaternion_command_q1_f64/evidence/mast_data_use.html"
+notes = "Rights evidence only; not a sample source."
+
+[local_paths]
+downloads = "downloads/mast_jwst_edb_acs_pointing_quaternion_command_q1_f64/"
+filtered = "filtered/mast_jwst_edb_acs_pointing_quaternion_command_q1_f64/"
+index = "index/mast_jwst_edb_acs_pointing_quaternion_command_q1_f64/"
+samples = "samples/mast_jwst_edb_acs_pointing_quaternion_command_q1_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/mast_jwst_edb_acs_pointing_quaternion_command_q1_f64/samples.jsonl"
+summary = "Fetch 176 whole-day EDB CSV exports of SA_ZPTQCMD1, keep the rows dated the requested UTC day, parse euvalue as a double and emit each day as one little-endian float64 sample in source time order."
+deterministic_notes = "Schedule: the 1st, 11th and 21st of every month from 2022-02-01 to 2026-12-11 (176 nominal days, days.tsv). January 2022 is excluded because early commissioning telemetry carried this mnemonic at 4.096 s (about 21k rows per day, a different sampling regime). Probes showed 1.024 s cadence from 2022-02-01, and 2022-01-29/30 still at 2.048 s. Days after 2026-12-11 are excluded to avoid exports that may still be filling. Validation (scripts/edb_day.py, run by download.sh and build.sh): exact header; 4 fields per row; sqldataType == 'float' on every row; theTime parses (fractional seconds optional) and never decreases; |MJD - MJD(theTime)| <= 2e-8 day; euvalue finite. Kept-row rule: keep exactly the rows whose theTime date equals the requested day. The API adds one boundary row before the window start, which is dropped, so adjacent days never overlap. Usability: >= 80,000 kept rows, <= 200,000, every kept value in [-1, 1], >= 64 distinct values. A malformed export is re-fetched once and then fatal. An unusable day (comms gap, safe mode, frozen command) is replaced by the next calendar day, up to 5 days later. This rule is deterministic, and the replacements are listed in download_plan.tsv and rejected_days.tsv. After the first download the chosen source day, kept rows, CSV size and SHA-256 are frozen into days.tsv, and from then on any deviation is fatal. verify.sh (scripts/verify_check.py) does not import the build code. It re-reads each CSV with the csv module and Decimal, applies its own date-prefix rule, and checks that the sample bytes equal the packed re-derivation. It also checks that every value has at most 10 decimals (the export lattice) and lies in [-1, 1], with >= 64 distinct values per day. It requires the index fields (min/max computed from the stored doubles, distinct count, hashes), no duplicate samples, source days unique and within 5 days of their nominal day, and the manifest totals. scripts/selftest.py exercises both readers on synthetic exports (boundary rows, CRLF, missing fractional seconds, wrong header or type, time disorder, MJD mismatch, NaN, HTML body, out-of-range, short and constant days)."
+
+[[series]]
+id = "sa_zptqcmd1_q1_f64"
+description = "One UTC day of the JWST ACS commanded attitude quaternion component q1 (EDB mnemonic SA_ZPTQCMD1), float64, native telemetry order and cadence."
+semantic_meaning = "Scalar component q1 of the unit attitude quaternion that the JWST onboard Attitude Control Subsystem feeds as the command into its pointing control law (EDB dictionary: subsystem ACS, 'Quaternion command input into the pointing control law - q1', sqlDataType float, dimensionless). It is commanded control-law telemetry, an operational setpoint, not a sensor measurement. It holds piecewise-constant values during science dwells and moves along smooth onboard-generated slew and settle profiles between pointings, with small dither or mosaic steps in between. Values are orientation magnitudes in [-1, 1]. Telemetry is sampled every 1.024 s. On some days a second packet stream carrying the same mnemonic is interleaved at about 8.2 s, giving 0.384/0.640 s spacings and about 95k rows per day instead of about 84.4k. Rows are kept exactly as recorded, in time order."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The EDB stores SA_ZPTQCMD1 as SQL float (double precision). The MAST CSV export prints it as fixed-point decimal text with 10 decimals, so the stored doubles lie on a 1e-10 decimal lattice. That lattice is an export artifact, not an onboard quantisation. Each value is parsed with Python float() (correctly rounded) and stored as IEEE-754 binary64. No value is float32-exact, and the values carry 9-10 significant digits, so 64 bits is the honest width. No resampling, interpolation, normalisation or sign convention change is applied. The sibling components q2-q4 (SA_ZPTQCMD2..4) are statistically symmetric siblings of the same generator and are deliberately not emitted (one representative per sibling group). The time and MJD columns are not emitted."
+source_resources = ["edb_sa_zptqcmd1_daily_csv"]
+source_format = "MAST JWST EDB API CSV export (theTime, MJD, euvalue, sqldataType)"
+source_field = "euvalue of telemetry mnemonic SA_ZPTQCMD1 (engineering-unit value, sqldataType float)"
+filtered_input_path = "filtered/mast_jwst_edb_acs_pointing_quaternion_command_q1_f64/build_stats.json"
+filtering = "Only the rows dated the requested UTC day are kept. 176 nominal days (1st/11th/21st of each month, 2022-02-01..2026-12-11), each replaced by the next usable calendar day (within 5 days) when it is unusable. The realized source days are listed in days.tsv (pinned after the first download) and the index. Realized replacements: 2022-07-21 -> 2022-07-22 (1 distinct value) and 2026-11-01 -> 2026-11-03 (2026-11-01: 22 distinct values; 2026-11-02: 1)."
+missing_value_policy = "The export has no sentinel or fill value. Telemetry gaps are simply absent rows and are not filled or interpolated. A day with fewer than 80,000 kept rows (about 95% coverage at 1.024 s), any value outside [-1, 1], or fewer than 64 distinct values is unusable as a whole and is replaced by the next calendar day by the deterministic rule. These are fatal: a non-float sqldataType, a wrong header, an unparsable row, time disorder, an MJD/time mismatch, a non-finite value, a pin mismatch, or a duplicate sample."
+conversion = "For each source day D: decode the CSV as ASCII and drop rows whose theTime date differs from D (the one pre-window boundary row). Parse euvalue with float() and pack it as '<d' in returned (time) order. Write samples/mast_jwst_edb_acs_pointing_quaternion_command_q1_f64/sa_zptqcmd1_q1_f64/<YYYYMMDD>.f64, one sample per UTC day. Index min/max are computed from the stored doubles."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 time series"
+sample_geometry = "variable_length_daily_telemetry_stream"
+sample_rank = 1
+sample_axes = ["telemetry_time"]
+natural_record_kind = "jwst_edb_mnemonic_utc_day_telemetry_stream"
+sample_count = 176
+total_size_bytes = 119591832
+output_path = "samples/mast_jwst_edb_acs_pointing_quaternion_command_q1_f64/sa_zptqcmd1_q1_f64/"
+measurement_type = "spacecraft_attitude_command_quaternion"
+instrument_line = "JWST Attitude Control Subsystem (ACS) pointing control law, commanded quaternion q1 (EDB mnemonic SA_ZPTQCMD1)"
+archive_collection = "MAST JWST Engineering Database (EDB) API"

@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "ooi_rs01slbs_hpies_hef_e1a_electrode_adc_counts_i32"
+name = "OOI Slope Base HPIES Horizontal Electric Field Electrode e1a Raw ADC Counts Int32"
+description = "Native integer ADC counts of horizontal-electric-field electrode channel e1a of the UW-APL HPIES (Horizontal Electric Field, Pressure and Inverted Echo Sounder) HPIESA101 on the OOI Cabled Array Slope Base seafloor node RS01SLBS-LJ01A (~2,900 m): the e1a field of every Kermit-CRC-valid '#3__DE' HEF data record, in file order, one little-endian int32 sample per complete UTC-day port-agent file, for 257 days spread over 2015-07 .. 2026-12 (one per 15-day slot with a passing candidate)."
+homepage = "https://rawdata.oceanobservatories.org/files/RS01SLBS/LJ01A/HPIESA101/"
+
+[license]
+name = "OOI Data Use Policy 1102-00010 v2-00 with User Terms and Conditions 1102-00020"
+spdx = "LicenseRef-OOI-Data-Use-Policy"
+url = "https://oceanobservatories.org/wp-content/uploads/2024/01/1102-00010_Data_Use_Policy_OOI.pdf"
+citation = "Ocean Observatories Initiative (OOI), funded by the U.S. National Science Foundation. Cabled Array, Slope Base seafloor node (RS01SLBS-LJ01A) HPIES (HPIESA101) raw data, https://rawdata.oceanobservatories.org/files/RS01SLBS/LJ01A/HPIESA101/, accessed 2026-12-23."
+notes = "Data Use Policy section 4.1: 'all OOI data will be made publicly available, free of charge ... The User is granted the right to use OOI data and web sites for any legal and non-prohibited purpose whatsoever ... -- to access, link to and use, create derivative works, publish, distribute, disseminate, transfer, or copy.' The User Terms and Conditions (1102-00020) add the NSF/OOI acknowledgement requirement. Not an SPDX license: a broad written grant plus mandatory attribution, the same terms and the same raw archive as the accepted recipes ooi_rs01sbps_sf01a_ctdpf_sbe16plus_raw_counts_u32, ooi_ce04osps_spkir_ocr507_irradiance_counts_u32, ooi_rca_vel3db_mavs4_acoustic_path_counts_i16 and the other accepted ooi_* recipes. Policy PDF sha256 52dc5db1709f3a264eec678fa8e71a107d3209b83f5ee7999ea1bf11d8b990d2 (155,027 bytes, re-fetched 2026-12-23; unchanged since 2026-10-09)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official OOI raw-data archive (Oregon State University / OOI Cabled Array), anonymous HTTPS. Seafloor geophysical instrument telemetry; no human subjects."
+usage_notes = "Only the e1a field of CRC-valid '#3__DE' HEF records is emitted. Port-agent headers and NTP timestamps, the DE index and the other five DE channels, and the HE header, DM motor current, DC calibration, s1/s2/s3 status, SM/Sm, #5_AUX inverted-echo-sounder and #2_TOD records are not emitted."
+
+[[origins]]
+id = "ooi_rawdata"
+name = "OOI Raw Data Archive"
+url = "https://rawdata.oceanobservatories.org/files/"
+type = "data_portal"
+notes = "Apache-style directory listings of raw instrument port-agent streams, one file per UTC day per instrument port."
+
+[[resources]]
+id = "hpiesa101_day_files"
+origin = "ooi_rawdata"
+url = "https://rawdata.oceanobservatories.org/files/RS01SLBS/LJ01A/HPIESA101/"
+type = "file"
+version = "257 complete UTC-day port-agent files (2015-07-10 .. 2026-12-22, one per 15-day slot with a passing candidate), listed, size/ETag-pinned and range-pre-screened 2026-12-23 by discover.sh"
+access = "Direct anonymous HTTPS; exact URLs, byte sizes, ETags and Last-Modified in sources.tsv."
+size_bytes = 1514411669
+sha256 = ""
+local_path = "downloads/ooi_rs01slbs_hpies_hef_e1a_electrode_adc_counts_i32/"
+notes = "OOI publishes no checksums. Each file is pinned by size and nginx ETag (hex mtime-size), checked by HEAD before fetching; download.sh applies the full day screen to each file and self-hashes accepted files (SHA-256) into download_plan.tsv, and build/verify re-check those hashes. prescreen.tsv records every candidate tried by discover.sh and its verdict."
+
+[local_paths]
+downloads = "downloads/ooi_rs01slbs_hpies_hef_e1a_electrode_adc_counts_i32/"
+filtered = "filtered/ooi_rs01slbs_hpies_hef_e1a_electrode_adc_counts_i32/"
+index = "index/ooi_rs01slbs_hpies_hef_e1a_electrode_adc_counts_i32/"
+samples = "samples/ooi_rs01slbs_hpies_hef_e1a_electrode_adc_counts_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ooi_rs01slbs_hpies_hef_e1a_electrode_adc_counts_i32/samples.jsonl"
+summary = "Walk OOI port-agent frames (XOR-checksummed), concatenate the type-1 payloads in file order, find every '#3__DE <index> <e1c> <e1a> <e1b> <e2c> <e2a> <e2b>*<crc>' line terminated by CR LF, keep it only if its Kermit CRC-16 verifies, and write the e1a field of each day as one little-endian int32 series in file order."
+deterministic_notes = "Era: from 2015-07 on the port agent writes binary frames (sync a3 9d 7a, type, BE uint16 length incl. the 16-byte header, BE uint16 XOR checksum, 8-byte NTP time); earlier files wrap the records in ASCII <OOI-TS> text and are out of scope. Day selection (discover.sh, run 2026-12-23): days with exactly one port-agent file named ..._YYYYMMDDT00MM_UTC.dat (MM 00..09; the day roll drifts to T0001..T0003 on some deployments; days with a restart file are excluded) whose listing time is on its own date at >= 23:30, grouped into 15-day slots from 2015-07-01, tried by distance to the slot middle, at most 4 per slot; the first candidate whose HEAD size is >= 3,000,000 bytes and whose 6 x 12,288-byte multipart range windows (centred on the six sixths of the file) hold >= 400 CRC-valid DE records, <= 3 CRC failures, e1a inside 1 .. 2^23-2 and >= 100 distinct e1a values fills the slot. 279 slots with candidates, 257 filled, 348 candidates tried (76 stub files < 3 MB, 15 calibration-dominated days without enough DE records). Record grammar: '#3__DE' SP index SP six signed integers, optionally the two literal characters backslash-r, then '*', 4 hex digits and CR LF; the CRC is crc3kerm (CRC-16/KERMIT) of the text from '#3__DE' up to the '*' (including the literal backslash-r when present), as in the OOI driver mi-instrument mi/instrument/uw/hpies. Full day screen (download.sh check-file, build, verify): >= 30,000 CRC-valid DE records; CRC failures <= 0.5% and malformed '#3__DE' occurrences <= 0.5% of records; bytes outside valid frames <= 0.1% of the file; port-agent clock span between the first and last type-1 frame 84,600 .. 87,300 s (span rather than absolute time because the port-agent clock was unset, 1970-01-02, in 2015-07 files such as 20150710; the UTC day is pinned by the file name and listing time); e1a values outside the live range 1 .. 2^23-2 <= 0.1% of records; >= 500 distinct e1a values, mode share <= 2%, longest identical run <= 30 records. A day that downloads correctly but fails the screen is recorded as screen-rejected in download_plan.tsv and not emitted; at least 85% of the pinned days must pass."
+
+[[series]]
+id = "hef_e1a_electrode_adc_counts_i32"
+description = "HPIES horizontal-electric-field electrode channel e1a raw ADC counts, every CRC-valid '#3__DE' record of one complete UTC day in file order."
+semantic_meaning = "Raw integer ADC output of HEF channel e1a of the HPIES at the OOI Slope Base (~2,900 m). The HEF measures the motional-induction voltage of seawater moving through the geomagnetic field across Ag-AgCl electrode pairs; a motor swaps the electrodes every half-cycle (the '#3__HE05 E/f a/b' headers, a few minutes apart) to cancel electrode drift, so each day holds blocks of about 265 records (index 9 .. 2649 in steps of 10) with plateaus, switching transients and noise on a deployment-dependent ADC offset. Probed e1a levels 2.1e5 .. 3.6e5 counts, within-block spread about 1e2 .. 3e3 counts."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Native decimal integer of the instrument record, stored unchanged as int32 (values below 2^23; the top byte is always 0x00 and the next byte varies only slowly with the deployment offset). No calibration, offset removal, detrending or filtering; switching plateaus and transients are kept."
+source_resources = ["hpiesa101_day_files"]
+source_format = "OOI port-agent framed UW-APL HPIES STM text records ('#3__DE' HEF data records with Kermit CRC-16)"
+source_field = "third integer of '#3__DE <index> <e1c> <e1a> <e1b> <e2c> <e2a> <e2b>*<crc>' (hpies_e1a, OOI HEFDataParticle channel_2)"
+filtered_input_path = "filtered/ooi_rs01slbs_hpies_hef_e1a_electrode_adc_counts_i32/ingest_stats.json"
+filtering = "All CRC-valid DE records of each screened day file, in file order; CRC-failing and malformed DE lines are dropped (counted per day in ingest_stats.json). All other record types are ignored."
+missing_value_policy = "No values are imputed or substituted; dropped (CRC-failing or malformed) records and gaps stay gaps. Zero, negative or rail values are kept as recorded but a day with more than 0.1% of them fails the screen. A day failing the day screen is not emitted (download screen) and fails build/verify if present."
+conversion = "int(field) of the third integer of each CRC-valid DE record, appended in file order and written as little-endian int32; one file per UTC-day port-agent file. Index min/max are computed from the stored int32 values."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous int32 array"
+natural_record_kind = "daily_hpies_port_agent_file"
+sample_count = 257
+total_size_bytes = 72437360
+output_path = "samples/ooi_rs01slbs_hpies_hef_e1a_electrode_adc_counts_i32/hef_e1a_electrode_adc_counts_i32/"
+measurement_type = "seafloor_motional_electric_field_electrode_counts"
+instrument_line = "UW-APL HPIES (OOI HPIES-A, HPIESA101) HEF Ag-AgCl electrode ADC on the OOI Cabled Array Slope Base seafloor node RS01SLBS-LJ01A"
+archive_collection = "ooi_rawdata"

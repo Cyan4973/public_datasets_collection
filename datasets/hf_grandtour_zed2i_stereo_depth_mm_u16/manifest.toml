@@ -1,0 +1,84 @@
+manifest_version = 1
+dataset_id = "hf_grandtour_zed2i_stereo_depth_mm_u16"
+name = "ETH RSL GrandTour Stereolabs ZED 2i Stereo Depth Frames (mm, UInt16)"
+description = "Native 16-bit metric depth images (millimetres, 0 = invalid) of the Stereolabs ZED 2i stereo camera on the GrandTour ANYmal D legged robot, one full 1920x1080 frame per sample, picked at 25/50/75 % of the depth-image archive of each of the 47 field missions that ship one (2024-10 to 2024-12)."
+homepage = "https://grand-tour.leggedrobotics.com/"
+
+[license]
+name = "Creative Commons Attribution-ShareAlike 4.0 International (data)"
+spdx = "CC-BY-SA-4.0"
+url = "https://creativecommons.org/licenses/by-sa/4.0/"
+citation = "The GrandTour Dataset, Robotic Systems Lab (RSL), ETH Zurich. https://grand-tour.leggedrobotics.com/ (dataset paper arXiv:2602.18164); Hugging Face: leggedrobotics/grand_tour_dataset (revision af6b6dd6f91696f8ec8c98134e195514834911b2)."
+notes = "grand-tour.leggedrobotics.com (re-read 2026-12-24): 'The GrandTour Dataset is licensed under Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0), allowing use in both academic and commercial projects.' and 'All data is licensed under the Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).' The Hugging Face card metadata says `license: mit`, which the site attributes to the software; this recipe follows the stricter data license stated on the project website (same choice as the accepted hf_grandtour_anymal_anydrive_joint_position_f32 and hf_grandtour_hesai_xt32_lidar_point_intensity_u8 recipes). Share-alike: derivatives must credit RSL/ETH Zurich and be distributed under CC BY-SA 4.0."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official dataset repository of the ETH Zurich Robotic Systems Lab on Hugging Face (not gated), pinned to a commit. Only depth values are emitted; no RGB images, no confidence maps, no poses."
+usage_notes = "Depth maps of field, urban and indoor scenes from a legged robot. A depth map carries no colour or texture; passers-by could at most appear as silhouettes of depth. Preserve the CC BY-SA 4.0 attribution and share-alike terms."
+
+[[origins]]
+id = "hf_grand_tour"
+name = "leggedrobotics/grand_tour_dataset on Hugging Face"
+url = "https://huggingface.co/datasets/leggedrobotics/grand_tour_dataset"
+type = "repository"
+notes = "51 mission directories at revision af6b6dd6f91696f8ec8c98134e195514834911b2; 47 carry a non-empty images/zed2i_depth_image.tar (2024-10-29-09-53-44, 2024-11-04-16-05-00, 2024-11-04-16-52-38 and 2024-11-15-15-07-36 do not). All 47 are used (sources.tsv, resolved by discover.sh)."
+
+[[origins]]
+id = "grand_tour_site"
+name = "GrandTour project website"
+url = "https://grand-tour.leggedrobotics.com/"
+type = "website"
+notes = "License statement (CC BY-SA 4.0 for data, MIT for software)."
+
+[[resources]]
+id = "zed2i_depth_tar_windows"
+origin = "hf_grand_tour"
+url = "https://huggingface.co/datasets/leggedrobotics/grand_tour_dataset/resolve/af6b6dd6f91696f8ec8c98134e195514834911b2/<mission>/images/zed2i_depth_image.tar"
+type = "archive"
+version = "af6b6dd6f91696f8ec8c98134e195514834911b2"
+access = "Public anonymous HTTP range GETs through the HF resolve URL (-L each time; the signed CDN redirect is never stored). Per tar, three 512-aligned windows of 2 MiB (widened to 8 MiB only if no complete member is inside) starting at floor(size*f/100/512)*512 for f = 25, 50, 75. Whole tars are never downloaded."
+size_bytes = 165915023360
+sha256 = ""
+local_path = "downloads/hf_grandtour_zed2i_stereo_depth_mm_u16/windows/"
+notes = "size_bytes is the sum of the 47 full tars (1.32-7.80 GB each); only 141 windows (~296 MB) are fetched. Each tar's size and Git-LFS sha256 are pinned in sources.tsv and re-checked against the HF paths-info API before fetching; picks.tsv and windows_sha256.tsv record each window, its member name, offset, size and sha256."
+
+[local_paths]
+downloads = "downloads/hf_grandtour_zed2i_stereo_depth_mm_u16/"
+filtered = "filtered/hf_grandtour_zed2i_stereo_depth_mm_u16/"
+index = "index/hf_grandtour_zed2i_stereo_depth_mm_u16/"
+samples = "samples/hf_grandtour_zed2i_stereo_depth_mm_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/hf_grandtour_zed2i_stereo_depth_mm_u16/samples.jsonl"
+summary = "Range-fetch three byte windows (25/50/75 % of the tar size) from each of 47 pinned zed2i_depth_image.tar files, resync to the first complete depth-PNG tar member in each window, decode the 16-bit grayscale PNG with a pure-stdlib decoder and write the 1920x1080 depth raster as raw little-endian uint16, one sample per frame."
+deterministic_notes = "Pinned HF revision; per-tar size and LFS sha256 pinned in sources.tsv and re-validated. Window offsets are a fixed function of the pinned tar size. Member resync: scan 512-byte blocks for a ustar header with valid checksum (pax 'x' header before it parsed and its path/size honoured), take the first member named zed2i_depth_image/NNNNNN.png whose data lies wholly inside the window. PNG contract asserted: chunk CRCs, IHDR 1920x1080, bit depth 16, colour type 0, compression/filter/interlace 0, inflated length 1080*(3840+1). Filter types 0-4 unfiltered with bpp=2, big-endian samples swapped to little-endian; values are never rescaled. Exclusions (build_stats.json; realized: 2 of 141 picks dropped, both 2024-11-14-14-36-02 p50/p75 at 97.5 % / 89.0 % zeros): >= 80 % zero pixels, < 256 distinct values, or near-duplicate of an earlier kept pick of the same mission (>= 95 % agreement on a 1-in-97 pixel lattice). Samples ordered by mission then fraction. verify.sh re-derives everything without the build's helper module (stdlib tarfile resync, separately written PNG decoder), compares sample bytes, index fields and manifest totals, and rejects constant or byte-identical frames. Parsers self-tested on synthetic PNGs (all five filter types, multi-IDAT, bad CRC / wrong IHDR rejects) and synthetic pax/ustar/GNU tars at every 512-aligned window."
+
+[[series]]
+id = "zed2i_depth_mm_u16"
+description = "One ZED 2i stereo depth frame (1920x1080) from the GrandTour ANYmal D, metric depth in millimetres, row-major."
+semantic_meaning = "Per-pixel depth (distance along the optical axis) in millimetres estimated by the Stereolabs ZED 2i passive stereo camera on the GrandTour ANYmal D, as exported by the dataset authors to 16-bit grayscale PNG (images/zed2i_depth_image). 0 marks pixels without a valid depth (sky, occlusion, out of range); the 139 kept frames have 0.4-79.7 % zero pixels (median 28.8 %). The ZED depth mode used is not documented and is not claimed here."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The dataset ships depth as native uint16 millimetres in 16-bit grayscale PNG; the PNG is decoded losslessly and the values are written unchanged as raw little-endian uint16. Confidence maps (zed2i_depth_confidence_image), RealSense depth_camera_* tars and RGB images are not mixed in."
+source_resources = ["zed2i_depth_tar_windows"]
+source_format = "16-bit grayscale PNG (non-interlaced) as a member of an uncompressed pax/ustar tar"
+source_field = "zed2i_depth_image/NNNNNN.png depth raster (1920x1080 uint16 mm)"
+filtered_input_path = "filtered/hf_grandtour_zed2i_stereo_depth_mm_u16/build_stats.json"
+filtering = "47 missions x 3 fixed fractions (25/50/75 % of the tar size), one frame per window (the first complete depth member). A frame is excluded (logged) when >= 80 % of its pixels are 0, when it has < 256 distinct values, or when it nearly duplicates an earlier kept frame of the same mission (static robot)."
+missing_value_policy = "0 = invalid depth is the native sentinel and is kept in place; no interpolation, masking or imputation. Malformed PNGs or tar members are fatal, not filtered."
+conversion = "Inflate the concatenated IDAT chunks, undo PNG scanline filters 0-4 (bpp = 2), swap the big-endian 16-bit samples to little-endian, and write the 2,073,600 values row-major to <mission>_<frame>.bin."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw uint16 depth raster"
+sample_geometry = "2d_raster"
+sample_rank = 2
+sample_axes = ["y", "x"]
+natural_record_kind = "zed2i_stereo_depth_frame"
+sample_count = 139
+total_size_bytes = 576460800
+output_path = "samples/hf_grandtour_zed2i_stereo_depth_mm_u16/zed2i_depth_mm_u16/"

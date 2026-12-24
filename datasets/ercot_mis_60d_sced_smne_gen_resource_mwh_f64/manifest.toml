@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "ercot_mis_60d_sced_smne_gen_resource_mwh_f64"
+name = "ERCOT 60-Day SCED Disclosure: Settlement Metered Net Energy per Generation Resource (MWh per 15-min interval) Float64"
+description = "Settlement Metered Net Energy (SMNE, MWh per 15-minute settlement interval) of every ERCOT generation resource, one operating day per sample, parsed from the 'Interval Value' column of the 60d_SCED_SMNE_GEN_RES member of 64 evenly spaced daily 60-Day SCED Disclosure zips (operating days 2024-01-24 .. 2026-10-24), kept in published row order as little-endian float64."
+homepage = "https://www.ercot.com/mp/data-products/data-product-details?id=NP3-965-ER"
+
+[license]
+name = "ERCOT website Terms of Use (public contents and raw data may be used, reproduced and redistributed)"
+spdx = "LicenseRef-ERCOT-Website-Terms"
+url = "https://www.ercot.com/help/terms"
+citation = "Electric Reliability Council of Texas (ERCOT), 60-Day SCED Disclosure Reports (NP3-965-ER, MIS report type 13052)."
+notes = "ERCOT Terms of Use, item 5 (fetched 2026-12-23): 'The publicly available contents of this website may be used, reproduced, and redistributed, provided that the contents are not modified and that you maintain all copyright and other notices contained in the contents, including this Agreement. Notwithstanding the foregoing, raw data provided in public portions of this website may be used, reproduced, and redistributed in compilations, charts, and analyses without maintaining such notices.' Item 6 prohibits use that degrades site performance; download.sh fetches sequentially with a pause between files."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ERCOT Market Information System public documents (SecurityStatus P) fetched anonymously through mirDownload by pinned DocID. Rows are identified by public generation resource codes (power plant units); no personal data."
+usage_notes = "Public market disclosure published 60 days after the operating day. Only the numeric Interval Value column of the SMNE member is emitted."
+
+[[origins]]
+id = "ercot_mis"
+name = "ERCOT Market Information System (public reports)"
+url = "https://www.ercot.com/misapp/servlets/IceDocListJsonWS?reportTypeId=13052"
+type = "data_portal"
+notes = "IceDocListJsonWS lists DocID, PublishDate, ContentSize and ConstructedName for report type 13052; mirDownload?doclookupId=<DocID> returns the zip (ignores Range; an unknown or expired DocID returns HTTP 200 with a 105-byte XML 'Error Downloading Content - NO Results' body). The listing exposes no checksum."
+
+[[resources]]
+id = "sced_60d_daily_zips"
+origin = "ercot_mis"
+url = "https://www.ercot.com/misdownload/servlets/mirDownload?doclookupId=<doc_id>"
+type = "archive"
+version = "Listing of 2026-12-23: 1,004 regular daily docs (FriendlyName 60_Day_SCED_Disclosure), publish dates 2024-03-24 .. 2026-12-23"
+access = "Direct anonymous HTTPS GET per pinned DocID (days.tsv)."
+size_bytes = 1639819765
+sha256 = ""
+local_path = "downloads/ercot_mis_60d_sced_smne_gen_resource_mwh_f64/"
+notes = "64 zips at listing indices round(i*1003/63), i=0..63 (discover.sh), pinned by DocID, ContentSize and ConstructedName in days.tsv. SHA-256 is pinned for the two zips fetched while probing (2024-03-24 and 2026-12-23); for the rest download.sh records SHA256SUMS on first fetch and verify.sh re-checks it. Only the 60d_SCED_SMNE_GEN_RES member is read; corrections and multi-day SUPPLEMENTAL zips (up to 1.0 GB) are excluded."
+
+[local_paths]
+downloads = "downloads/ercot_mis_60d_sced_smne_gen_resource_mwh_f64/"
+filtered = "filtered/ercot_mis_60d_sced_smne_gen_resource_mwh_f64/"
+index = "index/ercot_mis_60d_sced_smne_gen_resource_mwh_f64/"
+samples = "samples/ercot_mis_60d_sced_smne_gen_resource_mwh_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ercot_mis_60d_sced_smne_gen_resource_mwh_f64/samples.jsonl"
+summary = "Download 64 pinned daily 60-Day SCED Disclosure zips, read only the 60d_SCED_SMNE_GEN_RES-<DD-MON-YY>.csv member, parse 'Interval Value' with float(), and write each operating day's values in published row order as one raw little-endian float64 sample."
+deterministic_notes = "Day selection is a size-blind fixed rule over the publish-date-sorted regular-doc listing, pinned in days.tsv. Every member must have the exact header Interval Time, Interval Number, Resource Code, Interval Value; exactly 4 quoted fields per row; a single operating date 55-65 days before the publish date; Interval Number non-decreasing and contiguous 1..K with K equal to the US Central DST-aware count for that day (92 / 96 / 100); no duplicate resource within an interval; every value a plain decimal literal that parses to a finite float. Days with zero fraction >= 0.80, fewer than 1,000 distinct values or fewer than 1,000 values are fatal (no substitution). The parser is self-tested on synthetic zips (accept and 15 reject cases) at every build. verify.sh re-decodes every member with a second, csv-module-free parser, compares sample bytes exactly, and recomputes index statistics and manifest totals."
+
+[[series]]
+id = "smne_gen_res_interval_value_f64"
+description = "Settlement Metered Net Energy of every ERCOT generation resource for each 15-minute settlement interval of one operating day."
+semantic_meaning = "Value j of the sample is the settlement-metered net energy (MWh) of one generation resource over one 15-minute settlement interval, from ERCOT revenue-quality EPS meter data. Rows are interval-major (Interval Number 1..K) and, within each interval, follow the published Resource Code order (observed ascending code-point order). 53-68% of values per day are exact zeros (offline units, solar at night); maxima are 288-330 MWh (about 1.2-1.3 GW units); no negatives occur in the 64 days. Roster note: through operating day 2025-11-23 (43 samples, 1,528-1,876 resources) the member also lists about 300 battery storage resources as generation resources; from 2025-12-10 (21 samples, 1,575-1,632 resources), after ERCOT's RTC+B go-live of 2025-12-05, those storage codes move to the separate ESR member and are absent. The quantity and header are unchanged."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source column is decimal text with up to 10 fractional digits (e.g. 9.2404019999, 212.1784849999, i.e. 6-decimal meter values carrying the publisher's binary-rounding artifacts). float() yields the nearest IEEE double; float32 would not preserve these values, so float64 is the honest width."
+source_resources = ["sced_60d_daily_zips"]
+source_format = "ZIP of CSV (60-Day SCED Disclosure); member 60d_SCED_SMNE_GEN_RES-<DD-MON-YY>.csv"
+source_field = "Interval Value (Settlement Metered Net Energy, MWh)"
+filtered_input_path = "filtered/ercot_mis_60d_sced_smne_gen_resource_mwh_f64/build_stats.json"
+filtering = "Only the SMNE member; the other members (Gen_Resource_Data telemetry, offer curves, Load Resource, ESR, AS offers, etc.) are not read. All rows of the member are kept. Interval Time, Interval Number and Resource Code are used for validation only and are not emitted."
+missing_value_policy = "No missing values are tolerated: a blank, non-decimal, NaN or infinite Interval Value, a missing interval, or a duplicated resource within an interval is fatal in build (and verify re-derives the same values). Exact zeros and any negative values are real meter readings and are kept; negatives are counted in the index."
+conversion = "Python float() on the 'Interval Value' text, written in published row order with struct '<d' as raw little-endian IEEE-754 float64; one file per operating day (all 96 intervals, or 92/100 on DST days)."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 vector"
+sample_geometry = "operating_day_interval_major_resource_energy_vector"
+sample_rank = 1
+sample_axes = ["interval_major_then_resource_row"]
+natural_record_kind = "ercot_60d_sced_smne_operating_day_member"
+sample_count = 64
+total_size_bytes = 81583104
+output_path = "samples/ercot_mis_60d_sced_smne_gen_resource_mwh_f64/smne_gen_res_interval_value_f64/"

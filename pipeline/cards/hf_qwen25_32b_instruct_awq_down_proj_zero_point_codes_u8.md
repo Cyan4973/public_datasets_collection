@@ -1,0 +1,26 @@
+# Qwen2.5-32B-Instruct-AWQ (official Qwen, Apache-2.0): Native 4-bit AWQ Per-Group Asymmetric Quantization Zero-Points (qzeros, group_size 128) of the MLP down_proj Matrices. Each int32 word packs 8 nibbles; they are unpacked in AutoAWQ's interleaved order [0,2,4,6,1,3,5,7] to one zero-point code 0-15 per uint8. Shape [in/128 = 216 groups, out = 5120], stored order. One layer's down_proj qzeros tensor per sample, all 64 layers. UInt8
+
+- Candidate id: `hf_qwen25_32b_instruct_awq_down_proj_zero_point_codes_u8`
+- Width: uint8
+- Quantity: AWQ asymmetric 4-bit quantization zero point per (input group of 128 channels, output channel) of the down_proj weight, the integer offset subtracted from the 4-bit code before scaling
+- Source: https://huggingface.co/Qwen/Qwen2.5-32B-Instruct-AWQ
+- Resources: https://huggingface.co/Qwen/Qwen2.5-32B-Instruct-AWQ/resolve/5c7cb76a268fc6cfbb9c4777eb24ba6e27f9ee6c/model.safetensors.index.json, https://huggingface.co/Qwen/Qwen2.5-32B-Instruct-AWQ/resolve/5c7cb76a268fc6cfbb9c4777eb24ba6e27f9ee6c/model-00001-of-00005.safetensors, https://huggingface.co/Qwen/Qwen2.5-32B-Instruct-AWQ/resolve/5c7cb76a268fc6cfbb9c4777eb24ba6e27f9ee6c/model-00002-of-00005.safetensors, https://huggingface.co/Qwen/Qwen2.5-32B-Instruct-AWQ/resolve/5c7cb76a268fc6cfbb9c4777eb24ba6e27f9ee6c/model-00003-of-00005.safetensors, https://huggingface.co/Qwen/Qwen2.5-32B-Instruct-AWQ/resolve/5c7cb76a268fc6cfbb9c4777eb24ba6e27f9ee6c/model-00004-of-00005.safetensors, https://huggingface.co/Qwen/Qwen2.5-32B-Instruct-AWQ/resolve/5c7cb76a268fc6cfbb9c4777eb24ba6e27f9ee6c/model-00005-of-00005.safetensors
+- License: Apache-2.0
+- License evidence: https://huggingface.co/Qwen/Qwen2.5-32B-Instruct-AWQ/blob/main/LICENSE
+- License quote: README front matter: 'license: apache-2.0', 'license_link: https://huggingface.co/Qwen/Qwen2.5-32B-Instruct-AWQ/blob/main/LICENSE'. The LICENSE file reads 'Apache License Version 2.0, January 2004'. The repo is ungated (gated=False).
+- Natural record: One complete model.layers.N.mlp.down_proj.qzeros tensor: I32 [216, 640], which unpacks to 216 x 5,120 = 1,105,920 zero-point codes
+- Estimated samples: 64
+- Estimated primary values: 70,778,880
+- Estimated download bytes: 37,000,000
+- Estimated primary bytes: 70,778,880
+- Decode path: curl the index json, then for each of the 5 shards an 8-byte length range plus the JSON header range, then one range per down_proj.qzeros tensor (552,960 bytes each; data_offsets are relative to 8+header_len). Python stdlib: struct-unpack little-endian int32. Each word yields 8 nibbles ((x>>4i)&15). The nibbles are placed in AutoAWQ's AWQ_ORDER [0,2,4,6,1,3,5,7], so nibble i goes to column order[i] within each 8-column pack. The result is written as u8 in [group, out_channel] row-major order. Validate that every value is <=15 and that each row has exactly 5,120 codes. The order map should also be self-tested on a synthetic packed word.
+- Novelty kind: new_quantity
+- Measurement type: nn_quantization_zero_points
+- Instrument line: AutoAWQ 4-bit GEMM quantization (group 128, asymmetric)
+- Archive collection: huggingface.co/Qwen
+- Novelty evidence: novelty.py --terms awq qzeros 'zero point' finds only hf_qwen25_7b_instruct_awq_group_scales_f16 (the f16 dequantization scales of the 7B AWQ file) and an ONNX recipe whose zero point is a constant 128 per tensor. No AWQ/asymmetric per-group zero-point family exists at any width, locally or downstream. This candidate deliberately uses a different source file: the 32B AWQ repo, not the 7B one already used for scales, so it is not a column slice of an ingested file. The vocabulary has nn_quantization_scales and nn_quantized_integer_weights but no zero-point type.
+- Homogeneity: One quantizer (AutoAWQ GEMM, 4-bit, group 128, zero_point=True), one model, one projection type (down_proj) for all 64 layers. Gate/up projections were left out on purpose: the 7B probe showed a different distribution there, with a clamped tail at 13-15 and H0 2.69 against 1.81-1.89 for down_proj.
+- Risks: Strict v2: the stream is a low-cardinality, peaked, nearly iid code. Probed 32B layer 10: H0 1.807 bits, 15 distinct values, 50.5% equal to 8 and 31% equal to 7, conditional entropy on the left or upper neighbour only 0.01 bits lower, zlib 3.6x, xz 3.9x. It may sit near the Q4_K sub-block min/scale code family or another peaked low-cardinality u8 family (cf. the Q2_K codes rejected as a clone of genomes_u8). Small family (about 71 MB), but that is the whole natural population for this model at one projection type. The ML-quantization area is already crowded.
+- Probe evidence: HF API for Qwen/Qwen2.5-32B-Instruct-AWQ: sha 5c7cb76a..., license:apache-2.0, 5 shards. The index lists 64 down_proj.qzeros (shard counts 9/16/15/16/8). The shard-2 header gives model.layers.10.mlp.down_proj.qzeros I32 [216,640], data_offsets [70778880,71331840]. A HEAD on shard 2 redirects to 200 with content-length 3,980,134,208. A 552,960-byte range of that tensor unpacked to 1,105,920 codes: values 0-14 with histogram peak 8 (558,559) and 7 (342,273). A cross-check on the 7B AWQ down_proj gave the same shape of distribution (H0 1.89).
+
+Proposed by the autocollect scout on 2026-12-23 (transcript `.data/pipeline/logs/scout_8bit/scout.20261223_162623_691464.jsonl`).

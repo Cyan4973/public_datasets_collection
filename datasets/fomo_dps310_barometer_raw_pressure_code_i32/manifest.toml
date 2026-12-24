@@ -1,0 +1,93 @@
+manifest_version = 1
+dataset_id = "fomo_dps310_barometer_raw_pressure_code_i32"
+name = "FoMo Forêt Montmorency Infineon DPS310 MEMS Barometer Raw 24-Bit Pressure Codes, One Robot Trajectory per Sample, Int32"
+description = "Raw uncompensated pressure conversion results (24-bit two's-complement PRS_B2..B0 register codes, 64x oversampling) of the single Infineon DPS310 capacitive MEMS barometer on the FoMo Clearpath Warthog UGV (Norlab, Université Laval), logged at ~100 Hz while the robot drove forest trails in the Forêt Montmorency boreal research forest across 10 deployments Nov 2024 - Oct 2025: one complete trajectory recording (metadata/dps310.csv raw_pressure column) per sample, sign-extended to int32 in published row order."
+homepage = "https://registry.opendata.aws/fomo-norlab/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Boxan et al. FoMo: A multi-season dataset for robot navigation in Forêt Montmorency. The International Journal of Robotics Research, 2026. doi:10.1177/02783649261491481 (arXiv:2603.08433)."
+notes = "The bucket root object s3://fomo-dataset/LICENSE.txt (2,286 bytes, SHA-256 d6e2f89847dfbf4b9673ecb697710ba1a3a5e0328c616c13b79d52869b992de1, ETag 5393b11b88660cbbd576f17cd5a366c7, LastModified 2026-11-25; re-fetched unchanged 2026-12-23) begins 'Creative Commons Attribution 4.0 International License (CC BY 4.0)' and states 'This dataset is licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0)', copyright 2026 Matej Boxan, Gabriel Jeanson, Alexander Krawciw, Effie Daum, Xinyuan Qiao, Sven Lilge, Timothy D. Barfoot and Francois Pomerleau. download.sh fails unless the SHA-256 and the sentence still match; build and verify re-check the local copy. The AWS Open Data Registry entry (github.com/awslabs/open-data-registry datasets/fomo-norlab.yaml) states the same licence; the accepted fomo_navtech_cir304h_radar_polar_u8 relies on the same evidence. Attribution: cite the IJRR paper and link the licence."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official data owners' AWS Open Data bucket (s3://fomo-dataset, us-west-2, anonymous HTTPS, not requester-pays). Only the barometer CSV of each trajectory is downloaded; no imagery, audio or personal data."
+usage_notes = "Samples contain only raw barometer ADC codes. Cite the FoMo IJRR paper and the CC BY 4.0 licence."
+
+[[origins]]
+id = "fomo_s3"
+name = "FoMo dataset AWS Open Data bucket"
+url = "https://fomo-dataset.s3.amazonaws.com/"
+type = "bucket"
+notes = "Anonymous S3 REST (ListObjectsV2 + GET). Layout data/<deployment>/<trajectory>/metadata/dps310.csv; 12 deployments, 60 trajectories, 48 of which have the barometer CSV (scripts/discover.sh documents the walk)."
+
+[[resources]]
+id = "license_txt"
+origin = "fomo_s3"
+url = "https://fomo-dataset.s3.amazonaws.com/LICENSE.txt"
+type = "file"
+version = "LastModified 2026-11-25T14:53:53Z, ETag 5393b11b88660cbbd576f17cd5a366c7"
+access = "Anonymous HTTPS GET."
+size_bytes = 2286
+sha256 = "d6e2f89847dfbf4b9673ecb697710ba1a3a5e0328c616c13b79d52869b992de1"
+local_path = "downloads/fomo_dps310_barometer_raw_pressure_code_i32/LICENSE.txt"
+notes = "Licence evidence, checked by download, build and verify."
+
+[[resources]]
+id = "dps310_csvs"
+origin = "fomo_s3"
+url = "https://fomo-dataset.s3.amazonaws.com/data/<deployment>/<trajectory>/metadata/dps310.csv  (48 pinned keys in scripts/dps310_pins.py)"
+type = "file"
+version = "Objects as listed 2026-12-23 (LastModified 2026-03-05..2026-03-06)"
+access = "Anonymous HTTPS GET, resumable (curl -C -)."
+size_bytes = 565571032
+sha256 = ""
+local_path = "downloads/fomo_dps310_barometer_raw_pressure_code_i32/<deployment>/<trajectory>/dps310.csv"
+notes = "Per-object size and S3 ETag pinned in scripts/dps310_pins.py and enforced by download, build and verify: 22 single-part objects (ETag = MD5) and 26 multipart objects (ETag = MD5 of the 8 MiB part MD5s + '-n'; every n equals ceil(size/8 MiB), and the scheme was confirmed byte-exact on a probe download of 2024-11-21/magenta). Objects range from 2,224,032 to 34,945,067 bytes. Trajectories carry a CHANGELOG.md and may be updated in place; any size/ETag drift is fatal and requires re-pinning."
+
+[local_paths]
+downloads = "downloads/fomo_dps310_barometer_raw_pressure_code_i32/"
+filtered = "filtered/fomo_dps310_barometer_raw_pressure_code_i32/"
+index = "index/fomo_dps310_barometer_raw_pressure_code_i32/"
+samples = "samples/fomo_dps310_barometer_raw_pressure_code_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/fomo_dps310_barometer_raw_pressure_code_i32/samples.jsonl"
+summary = "Fetch LICENSE.txt and the 48 pinned metadata/dps310.csv objects from the anonymous FoMo S3 bucket, validate the exact 16-column header and the constant DPS310 configuration (factory coefficients c0..c30 and 64x-oversampling scale factors) on every row, cross-check each row's published compensated pressure against the DPS310 datasheet polynomial of its raw codes, and emit the raw_pressure column of each trajectory as one raw little-endian int32 sample."
+deterministic_notes = "Selection: every trajectory in the bucket that has metadata/dps310.csv (48 of 60; the 12 trajectories of deployments 2025-06-26 and 2025-11-03 have no barometer file and are logged). Order: sample files named <deployment>__<trajectory>.bin, index rows in pinned key order. Values in published row order, sample-hold repeats kept. Per-file screen (identical in build and verify; an excluded file is logged in ingest_stats.json and never mixed in): header must equal 'timestamp,c0,c1,c00,c01,c10,c11,c20,c21,c30,raw_pressure,raw_temperature,scale_pressure,scale_temperature,pressure,temperature'; every row must carry c0..c30 = (220,-293,78668,-2565,-47847,1250,-7393,67,-852) and scale_pressure = scale_temperature = 1040384; at least 1,000 rows; no single code on >= 80% of rows; published pressure equal (|dev| <= 1e-6 Pa) to the datasheet polynomial c00 + Praw_sc*(c10 + Praw_sc*(c20 + Praw_sc*c30)) + Traw_sc*c01 + Traw_sc*Praw_sc*(c11 + Praw_sc*c21) (Praw_sc = raw_pressure/kP, Traw_sc = raw_temperature/kT) on >= 95% of rows, with no row deviating by more than 25 Pa (the realized build has 99.21-99.55% exact rows per file; the rest are computed from a neighbouring row's raw value, a logging race, max 11.7 Pa). Fatal in build and verify alike: a row without 16 fields, a non-integer raw_pressure/raw_temperature/timestamp, a raw code outside -8388608..8388607, a local file whose size/ETag differs from its pin, duplicate payloads, more than 8 exclusions. scripts/dps310.py selftest exercises both parsers (LF and CRLF), the polynomial against a published FoMo row, the screen, fatal defects and the S3 single/multipart ETag computation on synthetic inputs; download, build and verify run it first. verify.sh re-parses every CSV with an independent byte splitter and struct packing, re-derives exclusions, byte-compares every sample, recomputes every index field (min/max from the stored int32), checks the sample directory, floors, the 1 GB cap and the manifest totals."
+
+[[series]]
+id = "dps310_raw_pressure_code_i32"
+description = "Infineon DPS310 MEMS barometer raw pressure conversion codes (24-bit two's complement, 64x oversampling) of the FoMo Warthog robot, one complete trajectory recording per sample."
+semantic_meaning = "Each value is the DPS310's raw uncompensated pressure result (PRS_B2..PRS_B0 register, 24-bit two's complement) as logged by the robot's acquisition software at ~100 Hz while driving the FoMo forest trails. The code decreases as absolute pressure increases (c10 < 0); compensated pressure in Pa is the datasheet polynomial of this code and the raw temperature code with the chip's factory coefficients, which are identical in every file (one physical sensor unit, one oversampling configuration). Probed values lie around -312,000 to -388,000 (~91.3-94.7 kPa, i.e. a site several hundred metres above sea level), drifting with altitude changes along the trail and with weather; the top byte of every int32 is 0xFF."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The raw_pressure column is written by the publisher as plain decimal integers (the sign-extended 24-bit chip register value); it is emitted unchanged as int32: no compensation, scaling, filtering, resampling or de-duplication by this recipe. The sensor delivers a new 64x-oversampled conversion at only ~4-5 Hz while the logger writes a row every ~10 ms, so ~95% of consecutive rows repeat the previous code (probe of 2024-11-21/magenta: 63,999 rows over 640.7 s, 2,954 hold runs, mean run 21.7 rows, 1,433 distinct codes, median non-zero step 9 codes); these sample-hold repeats are part of the published record and are kept as published (same precedent as physionet_ptt_ppg_hx711_finger_loadcell_counts_i32, an 80 Hz ADC logged at 500 Hz). int32 is the smallest standard width for 24-bit codes (precedent: the accepted 24-bit digitizer-count int32 families). The compensated pressure/temperature floats, the coefficients, the scale factors, the timestamps and raw_temperature are not emitted (raw_temperature is a different quantity, an even more run-dominated chip-temperature code; it is left out to keep the recipe one material)."
+source_resources = ["dps310_csvs"]
+source_format = "CSV (LF, 16-column header timestamp,c0,c1,c00,c01,c10,c11,c20,c21,c30,raw_pressure,raw_temperature,scale_pressure,scale_temperature,pressure,temperature; raw_pressure decimal integers)"
+source_field = "raw_pressure column of data/<deployment>/<trajectory>/metadata/dps310.csv"
+filtered_input_path = "filtered/fomo_dps310_barometer_raw_pressure_code_i32/ingest_stats.json"
+filtering = "All 48 trajectories with a dps310.csv (10 deployments 2024-11-21 .. 2025-10-14; trajectory colours blue/green/magenta/orange/red/yellow where recorded), minus any file excluded by the per-file screen in deterministic_notes (listed in ingest_stats.json and the README). Every row of every kept file is emitted; only raw_pressure is emitted."
+missing_value_policy = "The CSV has no missing-value sentinel for raw_pressure. Every row is kept in stored order; nothing is clipped, imputed, interpolated or de-duplicated. An empty, non-integer or out-of-24-bit-range raw code, or a row without exactly 16 fields, is fatal in build and verify alike (none are expected: the files are ETag pinned). Whole files that fail the configuration, polynomial or degeneracy screen are excluded and logged by the same rule in build and verify."
+conversion = "Stream each CSV with the csv module, require the exact header, check the per-row configuration, parse raw_pressure with ^-?[0-9]+$ and int(), check -8388608..8388607, collect into array('i'), byteswap on big-endian hosts, and write raw little-endian int32, one .bin per trajectory named <deployment>__<trajectory>.bin. Index min/max are computed from the stored int32 values."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian signed-int32 barometer ADC code sequence"
+sample_geometry = "variable_length_barometer_raw_code_time_series_1d"
+sample_rank = 1
+sample_axes = ["log_row_100hz"]
+sample_rate_hz = 100.0
+natural_record_kind = "fomo_robot_trajectory_dps310_barometer_recording"
+sample_count = 48
+total_size_bytes = 17172608
+output_path = "samples/fomo_dps310_barometer_raw_pressure_code_i32/dps310_raw_pressure_code_i32/"
+measurement_type = "mems_barometer_raw_adc_code"
+instrument_line = "infineon_dps310_mems_capacitive_barometer"
+archive_collection = "fomo-dataset.s3.amazonaws.com"

@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "fec_oppexp_committee_disbursement_amount_cents_i64"
+name = "FEC Operating Expenditures Bulk File: Itemized Committee Disbursement Amounts (Exact Signed Cents) Int64"
+description = "TRANSACTION_AMT of every row of the US Federal Election Commission Operating Expenditures bulk file (Schedule B itemized operating-expenditure disbursements of federal candidate committees, PACs and party committees) for all 11 two-year election cycles 2004..2024, stored as exact signed int64 US cents, one sample per cycle file, rows in published order."
+homepage = "https://www.fec.gov/campaign-finance-data/operating-expenditures-file-description/"
+
+[license]
+name = "U.S. Government work (public domain, 17 U.S.C. 105)"
+spdx = "LicenseRef-USGov-PD"
+url = "https://www.fec.gov/campaign-finance-data/operating-expenditures-file-description/"
+citation = "Federal Election Commission, Operating Expenditures bulk data files oppexp04.zip .. oppexp24.zip, https://www.fec.gov/data/browse-data/?tab=bulk-data"
+notes = "The FEC is an independent agency of the US federal government; its bulk data files are works of the US Government and are not subject to copyright (17 U.S.C. 105). The file-description page (fetched and checked by download.sh, fatal if missing) states 'This information is produced and disseminated at U.S. taxpayer expense.' The statutory sale-or-use restriction (52 U.S.C. 30111(a)(4)) concerns using names and addresses of individual contributors for soliciting contributions or commercial purposes; this recipe emits no names, addresses or other text, only the numeric disbursement amount column."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official FEC bulk-download URLs (www.fec.gov/files/bulk-downloads/<YYYY>/oppexp<YY>.zip, 302 to the FEC's public S3 bucket); no mirrors. Payee names, addresses, purposes, committee IDs and every other column are read only to locate fields and are never written; the output is the TRANSACTION_AMT column alone."
+usage_notes = "Credit the Federal Election Commission. Do not use the source files' individual-contributor information for solicitation or commercial purposes (52 U.S.C. 30111(a)(4)); the emitted numeric amounts carry no such information."
+
+[[origins]]
+id = "fec_bulk"
+name = "FEC bulk data: Operating expenditures"
+url = "https://www.fec.gov/data/browse-data/?tab=bulk-data"
+type = "data_portal"
+notes = "One zip per two-year cycle, each holding a single header-less pipe-delimited oppexp.txt; the column header is the separate oppexp_header_file.csv and the schema is on the file-description page."
+
+[[resources]]
+id = "oppexp_cycle_zips"
+origin = "fec_bulk"
+url = "https://www.fec.gov/files/bulk-downloads/"
+type = "archive"
+version = "11 cycle zips 2004..2024. 2004..2020 pinned by Content-Length, S3 ETag, Last-Modified (2017-08-31 .. 2024-12-29), s3cmd md5 (2004..2014) and member CRC-32 / size in resources.tsv. 2022 and 2024 are regenerated weekly by the FEC (Last-Modified Sun 2026-12-20 at authoring); their served size / ETag / Last-Modified are captured at download time and recorded per cycle in downloads/<id>/provenance/<cycle>.json and in the sample index."
+access = "Direct public HTTPS download, no credentials."
+size_bytes = 520474070
+sha256 = ""
+local_path = "downloads/fec_oppexp_committee_disbursement_amount_cents_i64/"
+notes = "Sizes at authoring (bytes): 2004 25,734,364; 2006 30,217,068; 2008 43,785,331; 2010 37,478,492; 2012 45,382,905; 2014 38,894,605; 2016 51,856,704; 2018 52,731,735; 2020 64,556,004; 2022 61,912,033; 2024 67,924,829. Members total ~3.36 GB uncompressed, streamed and never extracted to disk."
+
+[[resources]]
+id = "oppexp_header_and_description"
+origin = "fec_bulk"
+url = "https://www.fec.gov/files/bulk-downloads/data_dictionaries/oppexp_header_file.csv"
+type = "file"
+version = "fetched at download time"
+access = "Direct public download."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/fec_oppexp_committee_disbursement_amount_cents_i64/meta/"
+notes = "Header file must equal the pinned 25-column list (TRANSACTION_AMT at index 13, MEMO_CD at 18); the file-description page must carry the schema (TRANSACTION_AMT NUMBER (14,2)) and the taxpayer-expense statement. Schema / license evidence only, not numeric sources."
+
+[local_paths]
+downloads = "downloads/fec_oppexp_committee_disbursement_amount_cents_i64/"
+filtered = "filtered/fec_oppexp_committee_disbursement_amount_cents_i64/"
+index = "index/fec_oppexp_committee_disbursement_amount_cents_i64/"
+samples = "samples/fec_oppexp_committee_disbursement_amount_cents_i64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/fec_oppexp_committee_disbursement_amount_cents_i64/samples.jsonl"
+summary = "Download the 11 FEC oppexp cycle zips, stream the single oppexp.txt member of each, split every line on '|', take field 13 (TRANSACTION_AMT), convert exactly to signed cents with Decimal, and emit one little-endian int64 sample per cycle in published row order."
+deterministic_notes = "download.sh rejects a pinned cycle whose served size or ETag changed, recomputes the S3 multipart ETag from the bytes (and the s3cmd md5 for 2004..2014), checks the single member name, compression, CRC-32 and size, re-inflates the whole member and checks every line's field count, and writes a provenance record (size, ETag, Last-Modified, md5, sha256, member CRC) per cycle. For the live 2022/2024 objects a partial file is resumed only when the ETag is unchanged, with one fresh retry if the object changes mid-download. build.sh and verify.sh require the provenance records and a matching zip sha256 (plus the pins for 2004..2020). Every line must have 26 '|'-separated fields with an empty trailing field; malformed lines are dropped and counted (fatal above 0.01% of a cycle's lines), blank lines skipped and counted, empty TRANSACTION_AMT dropped and counted (fatal above 1%), and any amount token that is not plain decimal with at most 2 significant fractional digits is fatal. verify.sh re-derives every sample with an independent parser and rejects samples with < 1000 values, < 500 distinct values, one value filling > 50%, no negative amounts, or a series with no |value| >= 2^31. Because 2022/2024 drift weekly, a rebuild from a later download changes those two samples and verify reports the manifest total mismatch until the manifest is refreshed."
+
+[[series]]
+id = "oppexp_transaction_amount_cents_i64"
+description = "Itemized operating-expenditure disbursement amount of one Schedule B row, exact signed US cents."
+semantic_meaning = "For one itemized operating-expenditure line (FEC Schedule B: Form 3 line 17, Form 3P line 23, Form 3X line 21B and related operating lines) reported by a federal political committee in the two-year cycle, the amount disbursed (TRANSACTION_AMT, NUMBER(14,2) dollars) times 100: exact US cents. Payroll, rent, consulting, media buys, credit-card fees, travel, refunds. Heavy-tailed from 1 cent to ~1e10 cents (tens of millions of dollars for presidential media buys); negatives (~0.8-1.6%) are refunds, voids and corrections as filed."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Published as fixed-point decimal text with at most 2 fractional digits; multiplied by 100 exactly (Decimal, integrality asserted) and stored as signed int64. Negatives occur, so unsigned storage is impossible, and values above the int32 limit of 2^31 cents ($21.47M) occur in 7 of 11 cycles (registry rejection of the int32 attempt), so int64 is the narrowest native integer width. Storing cents rather than float dollars keeps the source lattice exact."
+source_resources = ["oppexp_cycle_zips"]
+source_format = "ZIP-compressed FEC bulk Operating Expenditures file oppexp.txt: header-less '|'-delimited text, 25 columns plus empty trailing field"
+source_field = "TRANSACTION_AMT"
+filtered_input_path = "filtered/fec_oppexp_committee_disbursement_amount_cents_i64/ingest_stats.json"
+filtering = "All 11 cycle files 2004..2024, every published row, TRANSACTION_AMT only. Memo rows (MEMO_CD = 'X', 10-30% of rows: memo entries and itemization subtotals excluded from FEC totals) and amended / termination report rows are kept exactly as published; no deduplication, no amount-based filtering. Published row order is preserved."
+missing_value_policy = "Blank lines are skipped and counted. A line whose field count is not 26 or whose trailing field is non-empty is malformed: dropped and counted, fatal above 0.01% of the cycle's lines. An empty (whitespace-only) TRANSACTION_AMT is a missing observation: dropped and counted, fatal above 1% of lines (probe: 6 of 109,787 rows in 2010, 0 in 2020). Any non-empty amount that is not a plain signed decimal with at most 2 non-zero fractional digits is fatal (nothing is coerced). Zeros and negatives are kept. verify.sh applies the identical policy with an independent parser and checks the counts."
+conversion = "Python zipfile streams oppexp.txt; each raw byte line is split on b'|' (byte split, so non-ASCII latin-1 text in other fields is irrelevant); field 13 is stripped of spaces/tabs and converted as Decimal(token) * 100 with an integrality check; values are packed as array('q') in explicit little-endian order. One sample per cycle file (samples/<id>/oppexp_transaction_amount_cents_i64/oppexp_<cycle>.bin), rows in published file order; cycles are neither concatenated nor split. Index min/max are computed from the stored int64 values."
+numeric_kind = "int"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous little-endian int64 vector"
+sample_geometry = "election_cycle_operating_expenditure_rows"
+sample_rank = 1
+sample_axes = ["schedule_b_row"]
+natural_record_kind = "fec_oppexp_two_year_cycle_file"
+sample_count = 11
+total_size_bytes = 144900504
+output_path = "samples/fec_oppexp_committee_disbursement_amount_cents_i64/oppexp_transaction_amount_cents_i64/"

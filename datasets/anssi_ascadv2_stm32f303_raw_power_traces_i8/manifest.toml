@@ -1,0 +1,101 @@
+manifest_version = 1
+dataset_id = "anssi_ascadv2_stm32f303_raw_power_traces_i8"
+name = "ANSSI ASCADv2 Raw STM32F303 Power-Consumption Side-Channel Traces (int8)"
+description = "200 complete 1,000,000-sample signed int8 oscilloscope acquisitions of the power consumption of an STM32F303RCT7 (Cortex-M4) running affine-masked, shuffled AES-128 (SecAESSTM32): rows 40000..40024 of HDF5 /traces in each of ANSSI's eight ASCADv2 raw files, fetched as exact byte ranges."
+homepage = "https://www.data.gouv.fr/datasets/ascadv2"
+
+[license]
+name = "Licence Ouverte / Open Licence (Etalab, data.gouv.fr license id fr-lo)"
+spdx = "LicenseRef-Etalab-Licence-Ouverte"
+url = "https://www.etalab.gouv.fr/wp-content/uploads/2014/05/Licence_Ouverte.pdf"
+citation = "Masure, L., Strullu, R. Side-Channel Analysis against ANSSI's protected AES implementation on ARM: end-to-end attacks with multi-task learning. IACR ePrint 2021/592 (J. Cryptogr. Eng. 2023). Data: ANSSI, ASCADv2, https://www.data.gouv.fr/datasets/ascadv2 ; implementation https://github.com/ANSSI-FR/SecAESSTM32"
+notes = "The data.gouv.fr API record for dataset 5f86e69087bfce2a36bef1c4 (slug 'ascadv2', title 'ASCADv2', organization 'Agence Nationale de la Sécurité des Systèmes d'Information') declares license 'fr-lo' (Licence Ouverte / Open Licence, OKD-compliant, attribution required) and lists all eight raw .h5 resources used here. download.sh re-checks slug, title, publisher, license and the eight resource URLs on every run. Same publisher, portal and license as the accepted ascad_atmega8515_raw_power_traces_i8."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ANSSI publication; resources are hosted on ANSSI's OVH object storage (anssi.s3.sbg.io.cloud.ovh.net/ascadv2/) and linked from the data.gouv.fr record. Laboratory side-channel measurements of a test microcontroller; no persons involved."
+usage_notes = "Only oscilloscope sample values from /traces are emitted. The /metadata compound dataset (plaintext, key, masks, permutation indices) is not fetched or emitted. The cryptographic keys involved are test keys of a public benchmark."
+
+[[origins]]
+id = "datagouv_ascadv2"
+name = "data.gouv.fr dataset 'ASCADv2' (ANSSI)"
+url = "https://www.data.gouv.fr/api/1/datasets/5f86e69087bfce2a36bef1c4/"
+type = "data_portal"
+notes = "API record pins license fr-lo, publisher, and the eight raw resource URLs; its description documents the device (STM32F303RCT7), the 800,000-encryption campaign split into 8 files of 100,000, and that the last trace of each raw file is zeroed. The record gives no filesize/checksum for the S3-hosted files, so download.sh pins each object's ETag and Content-Length instead."
+
+[[resources]]
+id = "datagouv_api_record"
+origin = "datagouv_ascadv2"
+url = "https://www.data.gouv.fr/api/1/datasets/5f86e69087bfce2a36bef1c4/"
+type = "api_query_result"
+version = "fetched per run"
+access = "Anonymous JSON GET."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/anssi_ascadv2_stm32f303_raw_power_traces_i8/dataset_api.json"
+notes = "Identity/license check only; content (view counters) varies per fetch, so it is not checksum-pinned."
+
+[[resources]]
+id = "raw_traces_headers"
+origin = "datagouv_ascadv2"
+url = "https://anssi.s3.sbg.io.cloud.ovh.net/ascadv2/ascadv2-stm32-conso-raw-traces{1..8}.h5"
+type = "other"
+version = "S3 objects last-modified 2026-09-17; ETags pinned in scripts/ascadv2_traces.py (e.g. traces1 0cd1ef4c79f265cc21c83be8f50553de-9538)"
+access = "HTTP range GET bytes 0-2047 of each of the 8 files (each Content-Length 100,008,602,048 B); HTTP 206 + exact Content-Range + pinned ETag required."
+size_bytes = 16384
+sha256 = "per-file sha256 pinned in scripts/ascadv2_traces.py FILES (traces1 1f3d7a20291ea70412560dd638dffebb421d4482baf8c350fc6060670deada60)"
+local_path = "downloads/anssi_ascadv2_stm32f303_raw_power_traces_i8/traces{1..8}.header2048.bin"
+notes = "HDF5 superblock v0, root symbol table (links info, metadata, traces) and the /traces v1 object header. Parsed on every download/build/verify: dims [100000, 1000000], 1-byte signed little-endian fixed point, v3 contiguous layout, no filter message, data address read from each header (8,602,048 in all 8 files at probe time) with address + 1e11 == Content-Length."
+
+[[resources]]
+id = "raw_traces_row_blocks"
+origin = "datagouv_ascadv2"
+url = "https://anssi.s3.sbg.io.cloud.ovh.net/ascadv2/ascadv2-stm32-conso-raw-traces{1..8}.h5"
+type = "other"
+version = "same pinned ETags as raw_traces_headers"
+access = "HTTP range GET of [address + 40000*1e6, address + 40025*1e6) per file (bytes 40,008,602,048-40,033,602,047 at the probed address), fetched as 5,000,000-byte sub-ranges appended to a .part file; each sub-range must be HTTP 206 with exact Content-Range and pinned ETag, --max-filesize refuses a full-body 200."
+size_bytes = 200000000
+sha256 = "per-file block sha256 pinned in scripts/ascadv2_traces.py BLOCK_SHA256 (traces1 e9788f8606a57355e35c3695b864b38bae07be296ec8abc750a16b18e3fa4e09) and recorded in downloads/<id>/range_receipt.tsv"
+local_path = "downloads/anssi_ascadv2_stm32f303_raw_power_traces_i8/traces{1..8}.rows40000-40024.bin"
+notes = "25 consecutive complete trace rows per file, 8 files, 200 traces. Row 99999 (documented as zeroed by ANSSI) is never fetched."
+
+[local_paths]
+downloads = "downloads/anssi_ascadv2_stm32f303_raw_power_traces_i8/"
+filtered = "filtered/anssi_ascadv2_stm32f303_raw_power_traces_i8/"
+index = "index/anssi_ascadv2_stm32f303_raw_power_traces_i8/"
+samples = "samples/anssi_ascadv2_stm32f303_raw_power_traces_i8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/anssi_ascadv2_stm32f303_raw_power_traces_i8/samples.jsonl"
+summary = "Range-fetch each raw file's 2 KB HDF5 header, parse superblock v0 -> root group -> /traces (dataspace, int8 datatype, v3 contiguous layout, no filters), then range-fetch 25 consecutive complete 1,000,000-byte rows (40000..40024) of each of the 8 files and write each row verbatim as one raw int8 sample."
+deterministic_notes = "Pinned: data.gouv.fr dataset id, license fr-lo, the 8 resource URLs, each object's ETag and Content-Length (100,008,602,048), each header's sha256, the row block (rows 40000..40024 of every file). The data address is read from each file's header (not hardcoded for files 2-8; traces1 is asserted at 8,602,048), and must satisfy address + 1e11 == Content-Length. Samples are ordered by file then row. verify.sh re-parses every header, byte-compares every sample against the fetched block, recomputes per-sample sha256 and min/max from the stored int8 bytes, checks manifest sample_count/total_size_bytes, and rejects all-zero, constant, degenerate (< 32 distinct values or one value > 50%), saturated (> 20% at -128/127) and exactly duplicated traces."
+
+[[series]]
+id = "ascadv2_stm32f303_raw_trace_i8"
+description = "Raw int8 power-consumption side-channel oscilloscope acquisitions, one per AES-128 execution, STM32F303RCT7, ASCADv2 campaign."
+semantic_meaning = "Signed 8-bit oscilloscope ADC codes of the supply power consumption of an STM32F303RCT7 Cortex-M4 microcontroller during one affine-masked, shuffled AES-128 encryption (SecAESSTM32), 1,000,000 consecutive time samples per acquisition. The scope model and sample rate are not stated in the HDF5 file (/info is empty) or the data.gouv.fr record."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "HDF5 /traces is stored as signed 8-bit little-endian fixed point with contiguous, unfiltered layout; bytes are copied verbatim, no rescaling."
+source_resources = ["raw_traces_headers", "raw_traces_row_blocks"]
+source_format = "HDF5 (superblock v0) file with a contiguous unfiltered int8 2-D dataset, read by HTTP byte range"
+source_field = "/traces"
+filtered_input_path = "filtered/anssi_ascadv2_stm32f303_raw_power_traces_i8/ingest_stats.json"
+filtering = "Rows 40000..40024 of /traces in each of ascadv2-stm32-conso-raw-traces1..8.h5 (25 consecutive acquisitions from each 100,000-trace file; 200 of 800,000). Row 99999 of each file (zeroed per ANSSI) is excluded by construction. /metadata and /info are not emitted."
+missing_value_policy = "int8 oscilloscope codes have no missing-value sentinel; every value is kept. An all-zero trace (ANSSI's documented acquisition failure), a constant or degenerate trace (< 32 distinct values or one value > 50%), a saturated trace (> 20% at -128/127), or an exact duplicate trace is fatal, as is any header/layout/ETag mismatch."
+conversion = "For file i, row r: sample bytes = object bytes [address + r*1,000,000, address + (r+1)*1,000,000) where address is the parsed /traces contiguous address, written verbatim as traces<i>_row<r>.bin (int8, little-endian trivially)."
+numeric_kind = "int"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous int8 array"
+sample_geometry = "oscilloscope_time_series"
+sample_rank = 1
+sample_axes = ["time_sample"]
+natural_record_kind = "single_aes_execution_power_consumption_trace"
+sample_count = 200
+total_size_bytes = 200000000
+output_path = "samples/anssi_ascadv2_stm32f303_raw_power_traces_i8/ascadv2_stm32f303_raw_trace_i8/"

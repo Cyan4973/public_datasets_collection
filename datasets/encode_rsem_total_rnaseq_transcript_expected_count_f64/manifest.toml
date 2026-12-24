@@ -1,0 +1,85 @@
+manifest_version = 1
+dataset_id = "encode_rsem_total_rnaseq_transcript_expected_count_f64"
+name = "ENCODE4 total RNA-seq RSEM transcript expected_count (GRCh38, GENCODE V29, float64)"
+description = "Per-transcript RSEM expected_count (EM-allocated fractional fragment count, printed on a 0.01 lattice) from 73 ENCODE4 uniform-pipeline total RNA-seq transcript-quantification TSVs, one file per experiment and one experiment per biosample term, in the fixed 207,507-row GENCODE V29 + tRNA/spike-in order, stored as little-endian float64."
+homepage = "https://www.encodeproject.org/"
+
+[license]
+name = "ENCODE Data Use Policy for External Users (no restrictions)"
+spdx = "LicenseRef-ENCODE-Data-Use-Policy"
+url = "https://www.encodeproject.org/help/citing-encode/"
+citation = "ENCODE Project Consortium. Expanded encyclopaedias of DNA elements in the human and mouse genomes. Nature 583, 699-710 (2020); Luo et al., New developments on the Encyclopedia of DNA Elements (ENCODE) data portal, Nucleic Acids Res 48, D882-D889 (2020). Cite the file accessions in sources.tsv."
+notes = "The citing-encode page states: 'External data users may freely download, analyze and publish results based on any ENCODE data without restrictions. This applies to all datasets, regardless of type or size'. download.sh re-fetches the page JSON and fails if this sentence is absent. This is a policy statement, not a CC licence; the same ENCODE policy backs the accepted encode_total_rnaseq_star_unique_plus_signal_rpm_f32, encode_atac_fold_change_signal_f32, encode_methylation_pct_u8 and encode_rnaseq_star_bam_template_length_i32 recipes."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Processed, released, open-access ENCODE transcript quantifications from the official ENCODE public S3 bucket (cloud_metadata.url of each ENCODE file object), each pinned by ENCODE accession, file_size and md5sum."
+usage_notes = "Only the per-transcript expected_count column is emitted: aggregate fragment counts per annotated transcript, no reads, sequences or genotypes. Biosamples include donor tissues, primary cells and cell lines; the quantification tables carry no individual-level identifying information."
+
+[[origins]]
+id = "encode_portal"
+name = "ENCODE Portal search API"
+url = "https://www.encodeproject.org/search/?type=File&output_type=transcript+quantifications&file_format=tsv&assembly=GRCh38&status=released&lab.title=ENCODE+Processing+Pipeline&assay_title=total+RNA-seq&genome_annotation=V29"
+type = "api"
+notes = "Used once by discover.sh (2026-12-24) to resolve and freeze sources.tsv: 2,035 matching files -> 1,022 RSEM (1,013 kallisto dropped) -> 673 experiments -> 219 biosample terms -> every 3rd by experiment accession -> 73 files."
+
+[[origins]]
+id = "encode_public_s3"
+name = "ENCODE public S3 bucket (AWS Open Data)"
+url = "https://encode-public.s3.amazonaws.com/"
+type = "bucket"
+notes = "Anonymous HTTPS; the same object the portal's /files/<acc>/@@download/ redirects to."
+
+[[resources]]
+id = "rsem_transcript_quantification_tsvs"
+origin = "encode_public_s3"
+url = "https://encode-public.s3.amazonaws.com/"
+type = "file"
+version = "73 ENCFF accessions pinned in sources.tsv (file_size + md5sum frozen 2026-12-24); analyses ENCODE4 v1.1.0/v1.2.1/v1.2.3/v1.2.4 GRCh38 V29"
+access = "Direct public GET of each pinned cloud_metadata.url, resumable (curl -C -, stall-based abort)."
+size_bytes = 2293548586
+sha256 = ""
+local_path = "downloads/encode_rsem_total_rnaseq_transcript_expected_count_f64/files/"
+notes = "30.9-31.8 MB per file. Each file must match the ENCODE md5sum and file_size and fully parse (exact 19-column RSEM isoforms.results header, 207,507 data rows whose transcript_id/gene_id sequence has sha256 0ba021a9...d77c, every expected_count token a non-negative decimal with exactly 2 fraction digits)."
+
+[local_paths]
+downloads = "downloads/encode_rsem_total_rnaseq_transcript_expected_count_f64/"
+filtered = "filtered/encode_rsem_total_rnaseq_transcript_expected_count_f64/"
+index = "index/encode_rsem_total_rnaseq_transcript_expected_count_f64/"
+samples = "samples/encode_rsem_total_rnaseq_transcript_expected_count_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/encode_rsem_total_rnaseq_transcript_expected_count_f64/samples.jsonl"
+summary = "Download 73 pinned ENCODE4 RSEM transcript-quantification TSVs, validate each by md5 and full parse, and emit one little-endian float64 expected_count vector of 207,507 transcripts per file (73 samples, 15,148,011 values, 121,184,088 bytes)."
+deterministic_notes = "Selection (scripts/select_files.py, frozen in sources.tsv): released GRCh38 GENCODE V29 total RNA-seq 'transcript quantifications' TSVs of the ENCODE Processing Pipeline whose analysis_step_version is bulk-rna-seq-rsem-quantification-step-v-1-0 (software RSEM only; kallisto files, which share the output_type, are dropped); one file per experiment (lowest RSEM file accession); one experiment per biosample term name (lowest experiment accession); the 219 per-term representatives sorted by experiment accession, every 3rd kept starting at index 0 -> 73 files (31 primary cell, 23 tissue, 12 cell line, 7 in vitro differentiated). No value-based selection. Rows are kept in stored order, including the 746 leading/trailing non-ENST rows (numeric-ID tRNA entries and ERCC/phiX spike-ins), which are genuine RSEM expected counts on the same scale. Samples are written in sources.tsv order; byte-identical samples are fatal. verify.sh re-derives every vector with an independent byte parser (integer cents / 100.0, which equals float(token)), and checks bytes, sha256, the 0.01 lattice (round(v*100) equals the parsed integer cents), non-negativity, index min/max (from stored float64), zero and distinct counts, and manifest totals."
+
+[[series]]
+id = "rsem_transcript_expected_count_f64"
+description = "RSEM expected_count per transcript for one ENCODE4 total RNA-seq replicate, in the fixed GENCODE V29 (+ ENCODE tRNA/spike-in) row order of the RSEM isoforms.results TSV."
+semantic_meaning = "Expected number of sequenced fragments generated by each transcript, as estimated by RSEM's EM over multi-mapping STAR transcriptome alignments (ENCODE4 bulk RNA-seq pipeline, total RNA-seq, GRCh38, GENCODE V29). Fractional because ambiguous fragments are split across isoforms; printed by RSEM with 2 decimals. In three probe files 50-65% of rows were exact zeros and per-file maxima were 1.05e6-1.9e7."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "RSEM writes expected_count as a %.2f decimal; each token is parsed with float() (correctly rounded) and stored unchanged as IEEE float64. No rescaling. The sibling columns TPM/FPKM/IsoPct/pme_* are per-sample normalisations or posterior summaries of the same EM fit and are not emitted; length/effective_length are annotation-derived and not emitted."
+source_resources = ["rsem_transcript_quantification_tsvs"]
+source_format = "RSEM isoforms.results TSV (ENCODE 'transcript quantifications', 19 columns)"
+source_field = "expected_count"
+filtered_input_path = "downloads/encode_rsem_total_rnaseq_transcript_expected_count_f64/files/"
+filtering = "All 207,507 data rows of every selected file are emitted in source row order. transcript_id/gene_id are only checked against the pinned order (written once to filtered/<id>/transcript_order_gencode_v29.tsv). Other columns are not emitted."
+missing_value_policy = "No missing values are expected or tolerated: a blank, signed, non-decimal, non-2-decimal or non-finite expected_count token, a wrong field or row count, a changed header or transcript order, or an md5/size mismatch is fatal in download validation, build and verify alike. Exact zeros (no fragments assigned) are genuine values and kept. build and verify reject a sample with fewer than 1,000 distinct values or more than 90% zeros, constant samples, and any byte-identical pair."
+conversion = "float(expected_count token) -> struct '<d' (little-endian IEEE 754 binary64); one .bin of 207,507 x 8 = 1,660,056 bytes per TSV, named <experiment>.<file accession>.bin."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous float64 per-transcript expected-count vector"
+sample_geometry = "fixed_gencode_v29_transcript_order_vector"
+sample_rank = 1
+sample_axes = ["transcript_rsem_isoforms_results_order"]
+natural_record_kind = "one_encode_rsem_transcript_quantification_file_per_total_rnaseq_experiment"
+sample_count = 73
+total_size_bytes = 121184088
+output_path = "samples/encode_rsem_total_rnaseq_transcript_expected_count_f64/rsem_transcript_expected_count_f64/"

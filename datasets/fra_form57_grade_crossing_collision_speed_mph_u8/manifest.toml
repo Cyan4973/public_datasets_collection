@@ -1,0 +1,127 @@
+manifest_version = 1
+dataset_id = "fra_form57_grade_crossing_collision_speed_mph_u8"
+name = "FRA Highway-Rail Grade Crossing Incident Reports (Form FRA F 6180.57, data.transportation.gov 7wn6-i5b9), 1975-2025: Per-Incident Reported Collision Speeds in Integer mph - Estimated Train Speed (code E) and Estimated Highway-User Vehicle Speed, One Report Year per Sample, UInt8"
+description = "Per-incident collision speeds reported by railroads to the Federal Railroad Administration on Form FRA F 6180.57 (Highway-Rail Grade Crossing Accident/Incident Report), for every incident in report years 1975-2025. Two primary uint8 series, one sample per report year per series, values in report order (incident date, then report key): (1) train speed in mph for reports whose speed is marked estimated (code E; event-recorder speeds, code R, are a different generation process and are excluded); (2) the reporting officer's estimate of the highway user's (vehicle's) speed in mph. Integer mph with strong human-estimate heaping at multiples of 5 over a skewed tail."
+homepage = "https://data.transportation.gov/Railroads/Highway-Rail-Grade-Crossing-Incident-Data-Form-57-/7wn6-i5b9"
+
+[license]
+name = "Public Domain (U.S. Government work, 17 U.S.C. 105)"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.usa.gov/government-works"
+citation = "Federal Railroad Administration, Office of Safety Analysis, Highway-Rail Grade Crossing Incident Data (Form 57), data.transportation.gov Socrata view 7wn6-i5b9, https://data.transportation.gov/d/7wn6-i5b9"
+notes = "The Socrata view metadata https://data.transportation.gov/api/views/7wn6-i5b9.json (fetched 2026-12-23, re-checked by download.sh on every run) declares \"licenseId\": \"PUBLIC_DOMAIN\", \"license\": {\"name\": \"Public Domain\"}, \"provenance\": \"official\", attribution \"FRA Safe Team\", and the Project Open Data Common Core 3 block {\"Rights\": \"public\", \"Publisher\": \"Federal Railroad Administration\", \"Bureau Code\": \"021:27\", \"Contact Email\": \"List-FRA-SAFETEAM@dot.gov\"}. The data are compiled and published by FRA (U.S. DOT) from mandatory railroad reports, a work of the U.S. Government. download.sh aborts if licenseId stops being PUBLIC_DOMAIN or the publisher/rights fields change."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official FRA dataset on the U.S. DOT open-data portal (Socrata SODA API), anonymous access. The source table has a free-text narrative and highway-user age/gender columns; none of these are requested. The $select is limited to year, date, reportkey, railroadcode, incidentnumber, hour, minute, gradecrossingid (public crossing inventory id), trainspeed, estimatedrecordedspeedcode and estimatedvehiclespeed. The non-speed columns are used only for ordering, exact-duplicate detection and drop logging (report keys of dropped values appear in the index); only the two speeds are written to samples."
+usage_notes = "Public-domain federal safety data; samples are anonymous integer speeds."
+
+[[origins]]
+id = "dot_socrata"
+name = "U.S. DOT open data portal (Socrata), dataset 7wn6-i5b9 'Highway-Rail Grade Crossing Incident Data (Form 57)' (FRA Office of Safety Analysis)"
+url = "https://data.transportation.gov/Railroads/Highway-Rail-Grade-Crossing-Incident-Data-Form-57-/7wn6-i5b9"
+type = "api"
+notes = "SODA 2 endpoints https://data.transportation.gov/resource/7wn6-i5b9.csv and .json; view metadata https://data.transportation.gov/api/views/7wn6-i5b9.json. The bulk export rows.csv returns HTTP 410. The table is live (rowsUpdatedAt 1798014609 = 2026-12-23T07:10Z at authoring; 251,926 rows in report years 1975-2026; reportkey is NOT unique: 251,902 distinct, 23 keys repeat, some as exact duplicate rows and some as different incidents sharing a key)."
+
+[[resources]]
+id = "view_metadata"
+origin = "dot_socrata"
+url = "https://data.transportation.gov/api/views/7wn6-i5b9.json"
+type = "api_query_result"
+version = "live; rowsUpdatedAt recorded per run"
+access = "Anonymous GET."
+size_bytes = 199083
+sha256 = ""
+local_path = "downloads/fra_form57_grade_crossing_collision_speed_mph_u8/view_metadata.json"
+notes = "About 200 KB. Checked for view id, licenseId PUBLIC_DOMAIN, Common Core 3 Publisher/Rights, presence of the 11 selected columns and the types of year (text), date (calendar_date), reportkey (text), trainspeed (number), estimatedrecordedspeedcode (text), estimatedvehiclespeed (number)."
+
+[[resources]]
+id = "year_groups"
+origin = "dot_socrata"
+url = "https://data.transportation.gov/resource/7wn6-i5b9.json?$select=year as y, count(*) as n&$group=year&$limit=1000 (plus $select=count(*) as n)"
+type = "api_query_result"
+version = "live; fetched at the start and end of each pass"
+access = "Anonymous SODA aggregate queries."
+size_bytes = 3000
+sha256 = ""
+local_path = "downloads/fra_form57_grade_crossing_collision_speed_mph_u8/year_groups.end.tsv"
+notes = "Table-wide row count per 'year' value and the total count(*); the group sum must equal count(*) and no year group may be null. Every kept year's fetched rows must equal its end-of-pass group count. Excluded groups (2026, partial) are listed in year_groups.end.tsv."
+
+[[resources]]
+id = "year_csvs"
+origin = "dot_socrata"
+url = "https://data.transportation.gov/resource/7wn6-i5b9.csv?$select=year,date,reportkey,railroadcode,incidentnumber,hour,minute,gradecrossingid,trainspeed,estimatedrecordedspeedcode,estimatedvehiclespeed&$where=year='YYYY'&$order=date,reportkey,:id&$limit=50000"
+type = "api_query_result"
+version = "live table; per-year fetch time, rowsUpdatedAt, server counts, size and sha256 in downloads/<id>/years/YYYY.meta.json and downloads/<id>/snapshot.tsv; combined sha256 in snapshot.json"
+access = "Anonymous SODA CSV query, URL-encoded by curl --get --data-urlencode; one request per year, no $offset paging (largest year ~13.6k rows; the script fails if a year reaches the 50,000 limit)."
+size_bytes = 25000000
+sha256 = ""
+local_path = "downloads/fra_form57_grade_crossing_collision_speed_mph_u8/years/YYYY.csv"
+notes = "51 CSVs, ~100 bytes per row, ~249,000 rows, ~25 MB (2009 probe: 1,933 rows, 195,552 bytes). The server count(*) for the year is taken before and after each fetch and must equal the fetched rows, else refetch (3 attempts). Every row is validated (exact header, 11 fields, year field equal to the requested year, date format, speed cells empty or ^[0-9]+(\\.[0-9]+)?$, code in E/R/empty). Authoring-time per-year counts are in scripts/authoring_counts.tsv; drift is reported (FRA revises rows), not fatal. size_bytes is an estimate; per-run sizes and checksums are recorded, not pinned."
+
+[local_paths]
+downloads = "downloads/fra_form57_grade_crossing_collision_speed_mph_u8/"
+filtered = "filtered/fra_form57_grade_crossing_collision_speed_mph_u8/"
+index = "index/fra_form57_grade_crossing_collision_speed_mph_u8/"
+samples = "samples/fra_form57_grade_crossing_collision_speed_mph_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/fra_form57_grade_crossing_collision_speed_mph_u8/samples.jsonl"
+summary = "Fetch the 11 needed columns of every Form 57 incident for report years 1975-2025 from the DOT SODA API (one CSV per year, server counts checked before/after), drop exact duplicate rows, order each year by (date, reportkey, remaining columns), and write one little-endian uint8 sample per year for the code-E train speed and for the estimated vehicle speed."
+deterministic_notes = "Scope: report years 1975-2025 (the 'year' text column; one $where=year='YYYY' query each); 2026 is excluded because it is a partial year at authoring time (2026-12-23). Order: build sorts each year's rows by the tuple (date, reportkey, railroadcode, incidentnumber, hour, minute, gradecrossingid, trainspeed, estimatedrecordedspeedcode, estimatedvehiclespeed) as strings (null date sorts first), so output bytes depend only on row content, not on Socrata's internal :id order. Rows identical in all 11 fetched fields are exact duplicates and kept once (their report keys are listed in the index as exact_duplicate_rows_dropped); rows sharing a reportkey but differing in any field are distinct incidents and kept. Value policy per series (identical in build and verify): empty cell -> skipped and counted (null_skipped); decimal with a non-zero fraction (tenths of mph appear from 2024 on, e.g. '9.5') -> dropped and logged with report key (nonint_dropped); integer > 255 (keying errors such as 310 and 750 mph trains, 404/409/510 mph vehicles) -> dropped and logged with report key (over_u8_dropped); everything else stored as uint8. Build fails if any sample has fewer than 1,000 values (2009 code-E train speed is the tightest at ~1,018), fewer than 10 distinct values, or one value at >= 80%. verify.sh re-derives every sample with a hand-written CSV parser and a set-based dedupe, compares bytes and sha256, re-checks the CSV sha256 values recorded by download.sh, recomputes the index statistics and checks manifest totals. The table is live, so manifest sample_count/total_size_bytes must be updated to the realized output after a rerun on another day."
+
+[[series]]
+id = "train_speed_estimated_mph_u8"
+description = "Train speed at the time of the grade crossing collision, in integer mph, for reports whose speed is marked estimated (estimatedrecordedspeedcode = 'E'), one sample per report year in report order."
+semantic_meaning = "Form 57 field 'Train Speed' (trainspeed) with the companion 'Estimated/Recorded' flag equal to E: the railroad's estimate (typically by the crew) of the train's speed when it struck or was struck by the highway user at a public or private grade crossing. Integer mph from 0 (standing train struck by a vehicle) to ~100, with strong heaping at multiples of 5 and 10 (10, 5, 25, 40, 30, 20 are the most common values) over a smooth tail of exact low speeds. Event-recorder speeds (code R) are excluded as a different measurement process; rows with a null code are excluded."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source column is Socrata type number. Through 2023 every kept value is a plain integer; from 2024 on a handful of reports give tenths (12 rows in the whole table at authoring time, 3 of them code E, only 1 of those within 1975-2025), which are dropped and logged rather than rounded. Two code-E keying errors above 255 mph (310, 750) are dropped and logged. Integers 0..255 are stored unchanged as uint8 (natural width; observed maximum ~110)."
+source_resources = ["year_csvs", "year_groups", "view_metadata"]
+source_format = "Socrata SODA 2 CSV query result (11 double-quoted columns, null as empty unquoted cell)"
+source_field = "trainspeed (rows with estimatedrecordedspeedcode = 'E')"
+filtered_input_path = "filtered/fra_form57_grade_crossing_collision_speed_mph_u8/build_summary.json"
+filtering = "All incident rows of report year YYYY with estimatedrecordedspeedcode exactly 'E', after removing exact duplicate rows. No filtering on any other field (crossing type, highway user type, railroad)."
+missing_value_policy = "Empty trainspeed on a code-E row: skipped and counted (index null_skipped). Non-integer decimal: dropped and logged by report key (nonint_dropped). Integer > 255: dropped and logged by report key (over_u8_dropped). 0 is kept as reported. Malformed (non-numeric) cells are fatal in download validation. Build and verify apply the same policy."
+conversion = "int(trainspeed) (a trailing '.0' fraction is accepted as integral) packed as uint8 (array('B')) in (date, reportkey, ...) order. One sample per report year: samples/<id>/train_speed_estimated_mph_u8/YYYY.bin."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array"
+sample_geometry = "per_report_year_incident_column"
+sample_rank = 1
+sample_axes = ["incident_report"]
+natural_record_kind = "grade_crossing_incident_report_year"
+sample_count = 51
+total_size_bytes = 204383
+output_path = "samples/fra_form57_grade_crossing_collision_speed_mph_u8/train_speed_estimated_mph_u8/"
+
+[[series]]
+id = "vehicle_speed_estimated_mph_u8"
+description = "Estimated speed of the highway user (motor vehicle, pedestrian, etc.) at the time of the grade crossing collision, in integer mph, one sample per report year in report order."
+semantic_meaning = "Form 57 field 'Estimated Vehicle Speed' (estimatedvehiclespeed): the reporting railroad's estimate of the highway user's speed at impact, integer mph. 0 is the most common value (~30%: vehicles stopped or stalled on the crossing, pedestrians), followed by heaps at 5, 10, 15, 20, 25 and a tail to ~100. Estimated by nature for every report, so no code filter applies. This is a different physical quantity (road user, not train) with a different distribution from the train series."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Socrata type number; every non-empty value in the table is a plain integer at authoring time. Three keying errors above 255 mph (404, 409, 510) are dropped and logged. Integers 0..255 stored unchanged as uint8."
+source_resources = ["year_csvs", "year_groups", "view_metadata"]
+source_format = "Socrata SODA 2 CSV query result (11 double-quoted columns, null as empty unquoted cell)"
+source_field = "estimatedvehiclespeed"
+filtered_input_path = "filtered/fra_form57_grade_crossing_collision_speed_mph_u8/build_summary.json"
+filtering = "All incident rows of report year YYYY (any estimatedrecordedspeedcode, which qualifies only the train speed), after removing exact duplicate rows."
+missing_value_policy = "Empty estimatedvehiclespeed: skipped and counted (index null_skipped; ~28,000 rows table-wide). Non-integer decimal: dropped and logged (nonint_dropped; none at authoring time). Integer > 255: dropped and logged by report key (over_u8_dropped). 0 is kept as reported (~30% of values, below the 80% fill limit enforced per sample). Build and verify apply the same policy."
+conversion = "int(estimatedvehiclespeed) packed as uint8 (array('B')) in (date, reportkey, ...) order. One sample per report year: samples/<id>/vehicle_speed_estimated_mph_u8/YYYY.bin."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 array"
+sample_geometry = "per_report_year_incident_column"
+sample_rank = 1
+sample_axes = ["incident_report"]
+natural_record_kind = "grade_crossing_incident_report_year"
+sample_count = 51
+total_size_bytes = 222266
+output_path = "samples/fra_form57_grade_crossing_collision_speed_mph_u8/vehicle_speed_estimated_mph_u8/"

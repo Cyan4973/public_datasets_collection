@@ -1,0 +1,103 @@
+manifest_version = 1
+dataset_id = "bts_db1b_market_fare_cents_u32"
+name = "BTS DB1B Market Table: Per-Market Fare MktFare in Integer US Cents, One Q1 File per Year 2000-2025, UInt32"
+description = "MktFare (the distance-prorated fare of one directional origin-destination market of a sampled airline itinerary, US dollars with 2 decimals) from the US DOT Airline Origin and Destination Survey DB1B Market table (10% ticket sample of reporting-carrier domestic itineraries), parsed exactly to integer cents. One uint32 sample per published first-quarter PREZIP file, 2000-2025 (26 samples), every row in published row order (12 negative-fare rows dropped). Split into two primary series by BTS proration regime: 2000-2011 (market fares do not add up to whole-dollar itinerary totals) and 2012-2025 (market fares are an exact split of the whole-dollar itinerary fare for ~99.8% of itineraries)."
+homepage = "https://www.transtats.bts.gov/DatabaseInfo.asp?QO_VQ=EFI"
+
+[license]
+name = "Public domain (US Government work)"
+spdx = "LicenseRef-US-Government-Work-Public-Domain"
+url = "https://www.law.cornell.edu/uscode/text/17/105"
+citation = "U.S. Department of Transportation, Bureau of Transportation Statistics, TranStats: Airline Origin and Destination Survey (DB1B), DB1BMarket table."
+notes = "BTS is a federal statistical agency of US DOT; 17 U.S.C. 105: 'Copyright protection under this title is not available for any work of the United States Government.' Same licence basis and portal as the accepted bts_t100_segment_monthly_payload_lb_u32 and bts_ontime_airport_month_taxi_out_minutes_u8 recipes."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official BTS TranStats PREZIP bulk files fetched anonymously from transtats.bts.gov; no mirrors. DB1B is a 10% sample of airline tickets released by BTS with no passenger identity: rows hold itinerary/market IDs, airports, carriers, passenger counts and fares."
+usage_notes = "Only the MktFare column is emitted. ItinID/MktID and other columns are not written."
+
+[[origins]]
+id = "bts_transtats_prezip"
+name = "BTS TranStats PREZIP bulk download directory"
+url = "https://transtats.bts.gov/PREZIP/"
+type = "data_portal"
+notes = "Static pre-zipped quarterly files Origin_and_Destination_Survey_DB1BMarket_<YYYY>_<Q>.zip; 2000 is the earliest year served (1993-1998 return 404, probed by the scout 2026-12-23). Each zip holds the CSV member Origin_and_Destination_Survey_DB1BMarket_<YYYY>_<Q>.csv (deflate, not ZIP64) and a 4,649-byte readme.html giving the record layout ('MktFare Market Fare (ItinYield*MktMilesFlown)'); the readme is identical in 2000 and 2025."
+
+[[resources]]
+id = "db1b_market_q1_2000_2025"
+origin = "bts_transtats_prezip"
+url = "https://transtats.bts.gov/PREZIP/Origin_and_Destination_Survey_DB1BMarket_{YYYY}_1.zip"
+type = "archive"
+version = "First-quarter files for 2000..2025 as served on 2026-12-23 (Last-Modified 2012-02-21 for 2000-2010, later dates for 2011-2025); per-file pins in resources.tsv"
+access = "Direct public anonymous HTTPS download (byte ranges supported)."
+size_bytes = 2011182168
+sha256 = "per-file Content-Length, CSV-member CRC-32 and compressed/uncompressed sizes pinned in resources.tsv; download.sh records the sha256 of each zip in downloads/<id>/sha256.tsv"
+local_path = "downloads/bts_db1b_market_fare_cents_u32/Origin_and_Destination_Survey_DB1BMarket_{YYYY}_1.zip"
+notes = "26 zips, 46,142,312 (2021) to 95,062,966 (2024) bytes; CSV members inflate to 792,735,073-1,868,609,242 bytes (34,650,622,607 total, never written to disk). download.sh refuses a file whose HEAD Content-Length differs from the pin, resumes with curl -C -, and accepts a file only after scripts/validate_zip.py checked the member set, local + central header pins, full inflate with CRC-32, the exact 42-column header, Year/Quarter and MktFare format of the first 2,000 rows, and >= 1,000,000 data lines."
+
+[local_paths]
+downloads = "downloads/bts_db1b_market_fare_cents_u32/"
+filtered = "filtered/bts_db1b_market_fare_cents_u32/"
+index = "index/bts_db1b_market_fare_cents_u32/"
+samples = "samples/bts_db1b_market_fare_cents_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/bts_db1b_market_fare_cents_u32/samples.jsonl"
+summary = "Fetch the 26 DB1B Market Q1 PREZIP zips (2000-2025), stream-inflate each CSV member in memory, take MktFare by header name from every row, convert the decimal string exactly to integer cents, and write one little-endian uint32 array per file in published row order, into the 2000-2011 or 2012-2025 regime series."
+deterministic_notes = "Pinned URLs and per-file Content-Length / member CRC-32 / sizes in resources.tsv. No sorting; only the 12 negative-fare rows are dropped; published row order is kept (ItinID then MktID; round-trip itineraries give consecutive markets with equal prorated fares). build.py uses zipfile + csv.reader with header-name lookup and an exact header pin (all 26 files share the identical 42-column header). verify.py re-derives each sample independently (own local-header parse, raw zlib inflate with CRC-32 check, byte line splitting, MktFare taken by rsplit from the right) and compares bytes, index fields (sha256, stored-uint32 min/max, zero_count, lag1_equal_fraction), the exact sample file set and manifest totals per series, the per-sample itinerary whole-dollar-sum fraction (< 0.5 for 2000-2011, > 0.95 for 2012-2025, guarding the regime split); it rejects samples with < 1,000 values, < 1,000 distinct values, one value >= 50%, max <= 65535 or zero fraction >= 25%."
+
+[[series]]
+id = "mkt_fare_cents_2000_2011"
+description = "DB1B Market MktFare in integer US cents, one sample per first-quarter file 2000-2011, published row order. Rounded-yield proration regime."
+semantic_meaning = "MktFare: fare in US dollars attributed to one directional market (origin to destination trip, possibly multi-coupon) of a sampled itinerary, computed by BTS as itinerary yield times market miles flown (ItinYield*MktMilesFlown), i.e. the itinerary fare prorated by distance. Per passenger; Passengers counts identical itineraries sharing the row. Zero means a zero-fare (e.g. award / frequent-flyer) ticket."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source publishes MktFare as a decimal string with exactly 2 fraction digits (a 0.01 USD lattice). It is parsed exactly with integer arithmetic (never via float) and stored as integer cents = dollars*100, which is a lossless rescaling of the published fixed-point value. Regime 2000-2011: the market fares of an itinerary add up to a whole-dollar total for only 11-16% of itineraries (per-sample itinerary_sum_whole_dollar_fraction in the index), i.e. MktFare is a rounded yield times miles with arbitrary cents (whole-dollar share 6-11%); rows are in ItinID/MktID order with ItinIDs fare-ascending within route groups, an ordering common to both eras (not a regime difference)."
+source_resources = ["db1b_market_q1_2000_2025"]
+source_format = "ZIP-wrapped CSV (BTS PREZIP), TranStats table DB1BMarket"
+source_field = "MktFare"
+filtered_input_path = "filtered/bts_db1b_market_fare_cents_u32/ingest_stats.json"
+filtering = "All data rows of each first-quarter file 2000-2011 are kept except negative-fare rows (see missing_value_policy). Only the Market table is used (never the whole-dollar Ticket ItinFare). Other quarters are intentionally not collected (one season per year; keeps primary output under the 1 GB cap)."
+missing_value_policy = "No blanks occur. Rows whose MktFare is a negative decimal (-D.DD) cannot be stored in uint32 and are dropped and counted per sample in the index (negative_fare_rows_dropped): 12 rows across all 26 files (2003: 9, 2004: 2, 2009: 1), fatal if > 1e-4 of a file. A blank, non-numeric, more-than-2-decimal or >= 2^32-cent MktFare is fatal, as is a row with a field count other than 42 or Year/Quarter other than <YYYY>/1. Zero fares are real source values (zero-fare / award tickets) and are kept; per-sample zero_count is recorded in the index. No string with fewer than 2 fraction digits occurs (noncanonical_fare_strings = 0)."
+conversion = "cents = int(integer_part)*100 + int(fraction padded to 2 digits) -> uint32 little-endian; one file per source zip: samples/bts_db1b_market_fare_cents_u32/mkt_fare_cents_2000_2011/<YYYY>Q1.bin, values in published CSV row order."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous uint32 array"
+sample_geometry = "per_market_record_sequence"
+sample_rank = 1
+sample_axes = ["itinerary_market_record"]
+natural_record_kind = "db1b_market_quarterly_file"
+sample_count = 12
+total_size_bytes = 219952756
+output_path = "samples/bts_db1b_market_fare_cents_u32/mkt_fare_cents_2000_2011/"
+
+[[series]]
+id = "mkt_fare_cents_2012_2025"
+description = "DB1B Market MktFare in integer US cents, one sample per first-quarter file 2012-2025, published row order. Exact-split proration regime."
+semantic_meaning = "MktFare: fare in US dollars attributed to one directional market (origin to destination trip, possibly multi-coupon) of a sampled itinerary, computed by BTS as itinerary yield times market miles flown (ItinYield*MktMilesFlown), i.e. the itinerary fare prorated by distance. Per passenger; Passengers counts identical itineraries sharing the row. Zero means a zero-fare (e.g. award / frequent-flyer) ticket."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source publishes MktFare as a decimal string with exactly 2 fraction digits (a 0.01 USD lattice). It is parsed exactly with integer arithmetic (never via float) and stored as integer cents = dollars*100, which is a lossless rescaling of the published fixed-point value. Regime 2012-2025: the market fares of an itinerary add up to the whole-dollar itinerary fare for ~99.8% of itineraries (exact split), so whole-dollar (42-53%) and half-dollar values dominate; rows are in ItinID/MktID order, with ItinIDs fare-ascending within route groups as in 2000-2011."
+source_resources = ["db1b_market_q1_2000_2025"]
+source_format = "ZIP-wrapped CSV (BTS PREZIP), TranStats table DB1BMarket"
+source_field = "MktFare"
+filtered_input_path = "filtered/bts_db1b_market_fare_cents_u32/ingest_stats.json"
+filtering = "All data rows of each first-quarter file 2012-2025 are kept except negative-fare rows (see missing_value_policy). Only the Market table is used (never the whole-dollar Ticket ItinFare). Other quarters are intentionally not collected (one season per year; keeps primary output under the 1 GB cap)."
+missing_value_policy = "No blanks occur. Rows whose MktFare is a negative decimal (-D.DD) cannot be stored in uint32 and are dropped and counted per sample in the index (negative_fare_rows_dropped): 12 rows across all 26 files (2003: 9, 2004: 2, 2009: 1), fatal if > 1e-4 of a file. A blank, non-numeric, more-than-2-decimal or >= 2^32-cent MktFare is fatal, as is a row with a field count other than 42 or Year/Quarter other than <YYYY>/1. Zero fares are real source values (zero-fare / award tickets) and are kept; per-sample zero_count is recorded in the index. No string with fewer than 2 fraction digits occurs (noncanonical_fare_strings = 0)."
+conversion = "cents = int(integer_part)*100 + int(fraction padded to 2 digits) -> uint32 little-endian; one file per source zip: samples/bts_db1b_market_fare_cents_u32/mkt_fare_cents_2012_2025/<YYYY>Q1.bin, values in published CSV row order."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous uint32 array"
+sample_geometry = "per_market_record_sequence"
+sample_rank = 1
+sample_axes = ["itinerary_market_record"]
+natural_record_kind = "db1b_market_quarterly_file"
+sample_count = 14
+total_size_bytes = 327596144
+output_path = "samples/bts_db1b_market_fare_cents_u32/mkt_fare_cents_2012_2025/"

@@ -1,0 +1,102 @@
+manifest_version = 1
+dataset_id = "nrel_oedi_nso_trough_drive_torque_f64"
+name = "NREL Nevada Solar One Parabolic Trough Row-1 Drive Torque Moment, 20 Hz Float64"
+description = "Field-calibrated drive-shaft torque moment (kN*m) of the outermost instrumented parabolic-trough row at the Nevada Solar One CSP plant, measured at 20 Hz by a strain-gage full torque bridge; one native Parquet DOUBLE column per complete UTC day, 45 days spread evenly over the Nov 2022 - Jun 2023 loads campaign."
+homepage = "https://data.openei.org/submissions/5938"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Egerer, U., Dana, S., Jager, D., et al. Wind and Structural Loads on Parabolic Trough Solar Collectors at Nevada Solar One. NREL / Open Energy Data Initiative (OEDI) submission 5938, DOI 10.25984/2001061. Data descriptor: Egerer et al., Wind and structural loads data measured on parabolic trough solar collectors at an operational power plant, Sci Data 11, 98 (2024), doi:10.1038/s41597-023-02896-4."
+notes = "The data.gov catalog entry for OEDI submission 5938 (DOI 10.25984/2001061) lists License https://creativecommons.org/licenses/by/4.0/; download.sh re-checks that page on every run. The Sci Data descriptor itself is also CC BY 4.0. Attribute NREL and the authors."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NREL deposit in the public, anonymous OEDI data lake bucket (oedi-data-lake, us-west-2). Engineering sensor measurements of a power-plant structure; no people, locations of individuals or personal data."
+usage_notes = "Public, permissive, and appropriate for reproducible numeric dataset collection."
+
+[[origins]]
+id = "oedi_nso"
+name = "OEDI data lake: NREL Nevada Solar One wind and structural loads (submission 5938)"
+url = "https://oedi-data-lake.s3.amazonaws.com/?list-type=2&prefix=NSO/loads_20Hz/"
+type = "bucket"
+notes = "Hive-partitioned daily parquet files NSO/loads_20Hz/year=YYYY/month=MM/day=DD/Loads_20Hz_<day>_00h_to_<day+1>_00h.parquet, written by parquet-cpp-arrow 11.0.0, last modified 2023-09-07. Documentation: https://github.com/openEDI/documentation/blob/main/NSO.md."
+
+[[resources]]
+id = "datagov_license_page"
+origin = "oedi_nso"
+url = "https://catalog.data.gov/dataset/wind-and-structural-loads-on-parabolic-trough-solar-collectors-at-nevada-solar-one"
+type = "file"
+version = "live"
+access = "Public HTML page; must contain the CC BY 4.0 URL and DOI 10.25984/2001061."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/nrel_oedi_nso_trough_drive_torque_f64/meta/datagov_oedi_5938.html"
+notes = "License evidence only; content is not pinned because the catalog page is regenerated."
+
+[[resources]]
+id = "s3_listing_loads_20hz"
+origin = "oedi_nso"
+url = "https://oedi-data-lake.s3.amazonaws.com/?list-type=2&prefix=NSO/loads_20Hz/"
+type = "api_query_result"
+version = "live (150 keys at probe time, 2026-12-23)"
+access = "Anonymous S3 ListObjectsV2; must be untruncated and contain every pinned key with its pinned size and ETag."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/nrel_oedi_nso_trough_drive_torque_f64/meta/s3_listing_loads_20Hz.xml"
+notes = "Object identity check for the 45 pinned keys in days.tsv."
+
+[[resources]]
+id = "loads_20hz_r1_do_torque_chunks"
+origin = "oedi_nso"
+url = "https://oedi-data-lake.s3.amazonaws.com/NSO/loads_20Hz/"
+type = "other"
+version = "45 pinned daily objects (key, size, S3 ETag) listed in days.tsv"
+access = "Two HTTP range requests per pinned object (HTTP 206 required): the exact footer (FileMetaData + length + PAR1) and the exact R1_DO_Torque column chunk located from the footer. Whole files are never downloaded."
+size_bytes = 116866758
+sha256 = ""
+local_path = "downloads/nrel_oedi_nso_trough_drive_torque_f64/"
+notes = "size_bytes = 115,057,488 column-chunk bytes + 1,809,270 footer bytes. Each range is checked against the pinned footer length, chunk offset/length, row count, writer string and the writer's own null_count/min/max statistics; chunk and footer SHA-256 are recorded in chunks/<day>.ok.json and meta/download_summary.json. The full 45 objects total 7.52 GB; the whole loads_20Hz prefix 23.4 GB."
+
+[local_paths]
+downloads = "downloads/nrel_oedi_nso_trough_drive_torque_f64/"
+filtered = "filtered/nrel_oedi_nso_trough_drive_torque_f64/"
+index = "index/nrel_oedi_nso_trough_drive_torque_f64/"
+samples = "samples/nrel_oedi_nso_trough_drive_torque_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nrel_oedi_nso_trough_drive_torque_f64/samples.jsonl"
+summary = "Range-read the R1_DO_Torque column chunk of 45 pinned complete-day Loads_20Hz parquet files, decode the snappy RLE_DICTIONARY DOUBLE pages with a pure-stdlib reader, drop nulls, and emit one little-endian float64 sample per UTC day in stored time order."
+deterministic_notes = "Day selection is content-blind: of the 135 complete 00h-to-00h daily keys (partial-hour keys such as 2022-11-19_02h or 2023-03-10_00h_to_19h are excluded), take every third key in chronological order starting with the first (2022-11-20 ... 2023-06-09). All 45 pinned (key, size, ETag, footer length, chunk offset/length, rows, null_count, min, max) are in days.tsv. The decoder (scripts/nso_pq.py) is self-tested on synthetic snappy/thrift/RLE-hybrid/dictionary/PLAIN v1+v2 pages before every build and verify, and was cross-checked byte-for-byte against an independent decoder on a real day. Floors: 45 samples, ~77.6 M values, median ~1.73 M values per sample."
+
+[[series]]
+id = "r1_do_torque_knm_f64"
+description = "Drive torque moment M_y of parabolic-trough row 1 at the drive (DO) location, kN*m, 20 Hz, one complete UTC day per sample."
+semantic_meaning = "Torque moment about the trough pivot axis (right-hand positive), measured by strain gages in a full torque bridge on the drive-shaft hub south of the drive actuator, field-calibrated with low-wind tilt-bin offsets and a calibration pull (Sci Data 11:98, Table 6: 'RZ_DO_Torque, M_y, Torque moment at DO, kN m'). Combines gravity/tracking load and turbulent wind load on the collector."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Values are the stored Parquet DOUBLE bit patterns (NREL rounded them to 0.001 kN*m before writing), copied without any arithmetic or float32 round trip; +0.0 and -0.0 are preserved as stored."
+source_resources = ["loads_20hz_r1_do_torque_chunks"]
+source_format = "Apache Parquet (parquet-cpp-arrow 11.0.0), one row group, snappy, DOUBLE column with PLAIN dictionary page and RLE_DICTIONARY data pages v1"
+source_field = "R1_DO_Torque"
+filtered_input_path = "filtered/nrel_oedi_nso_trough_drive_torque_f64/ingest_stats.json"
+filtering = "Only the R1_DO_Torque column of the 45 pinned complete-day files. No other columns (bending, tilt, displacement, acceleration, anemometer, coefficients) and no rows R2/R4 are emitted. Days are not selected by content; a pinned day that is all-null, constant, or has fewer than 100 distinct values fails the recipe instead of being swapped."
+missing_value_policy = "Parquet nulls (definition level 0, NREL's NaN gaps: 10-5,763 per selected day, mostly 1-5-sample dropouts) and any NaN doubles are dropped; remaining values keep stored time order, so a sample is the day's valid readings, not a uniformly spaced grid. Infinite values are fatal. verify.sh recomputes the same policy and checks kept = rows - null_count - NaN."
+conversion = "Footer and column-chunk byte ranges -> thrift-compact FileMetaData -> snappy-decompressed dictionary page (PLAIN float64) and data pages (RLE/bit-packed definition levels and dictionary indices) -> per-row float64 or null -> drop null/NaN -> raw little-endian IEEE-754 binary64, one file per UTC day."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 time series"
+sample_geometry = "sensor_time_series"
+sample_rank = 1
+sample_axes = ["time_20hz_valid_readings"]
+natural_record_kind = "complete_utc_day_loads_20hz_parquet_file_column"
+sample_count = 45
+total_size_bytes = 620948096
+output_path = "samples/nrel_oedi_nso_trough_drive_torque_f64/r1_do_torque_knm_f64/"

@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "cvm_inf_diario_fund_daily_net_assets_centavos_i64"
+name = "CVM Informe Diario de Fundos: Daily Fund Net Assets (VL_PATRIM_LIQ, Exact BRL Centavos) Int64"
+description = "VL_PATRIM_LIQ (patrimonio liquido, daily net asset value in BRL, numeric(17,2)) of every row of the Brazilian Securities and Exchange Commission (CVM) Informe Diario de Fundos de Investimento monthly files for all 60 frozen months 2021-01..2025-12, stored as exact signed int64 centavos, one sample per monthly file, rows in published order (per fund/class, consecutive business days)."
+homepage = "https://dados.cvm.gov.br/dataset/fi-doc-inf_diario"
+
+[license]
+name = "Open Data Commons Open Database License v1.0"
+spdx = "ODbL-1.0"
+url = "https://opendatacommons.org/licenses/odbl/1-0/"
+citation = "Comissao de Valores Mobiliarios (CVM), Portal Dados Abertos CVM, 'Fundos de Investimento: Documentos: Informe Diario' (fi-doc-inf_diario), https://dados.cvm.gov.br/dataset/fi-doc-inf_diario"
+notes = "The CKAN package record https://dados.cvm.gov.br/api/3/action/package_show?id=fi-doc-inf_diario (fetched and checked by download.sh, fatal unless license_id = 'odc-odbl') declares license_id 'odc-odbl', license_title 'Licenca Aberta para Bases de Dados (ODbL) do Open Data Commons', license_url http://www.opendefinition.org/licenses/odc-odbl. ODbL requires attribution to CVM and share-alike for publicly used adapted databases; derived databases built from these samples must remain under ODbL and credit CVM. ODbL precedent in the corpus: geofabrik_osm_densenode_latlon_e7_i32 and the adsblol families."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official CVM open-data portal (dados.cvm.gov.br, behind Cloudflare); no mirrors. Fund CNPJ (corporate fund registration numbers), fund-type codes, subclass ids, dates and the other money/count columns are read only to locate fields and are never written; the output is the VL_PATRIM_LIQ column alone. Funds are legal entities, not natural persons."
+usage_notes = "Credit CVM (Comissao de Valores Mobiliarios) and keep the ODbL share-alike obligation for any publicly used derived database."
+
+[[origins]]
+id = "cvm_dados_abertos"
+name = "Portal Dados Abertos CVM, FI/DOC/INF_DIARIO"
+url = "https://dados.cvm.gov.br/dados/FI/DOC/INF_DIARIO/DADOS/"
+type = "data_portal"
+notes = "Monthly zips inf_diario_fi_YYYYMM.zip since 2021-01 (annual HIST/ zips 2000-2020 are not used). Per the CKAN dataset notes, months M and M-1 are re-published daily and M-2..M-11 weekly; older months are not subject to the update policy. At authoring (2026-12-24) M-11 = 2026-01, so 2021-01..2025-12 are frozen."
+
+[[resources]]
+id = "inf_diario_monthly_zips"
+origin = "cvm_dados_abertos"
+url = "https://dados.cvm.gov.br/dados/FI/DOC/INF_DIARIO/DADOS/"
+type = "archive"
+version = "60 monthly zips 2021-01..2025-12, pinned in resources.tsv by Content-Length, ETag, Last-Modified (2022-05-01 .. 2026-11-28) and central-directory member name, CRC-32, compressed and uncompressed sizes (probed by discover.sh on 2026-12-24)."
+access = "Direct public HTTPS download, no credentials."
+size_bytes = 632334749
+sha256 = ""
+local_path = "downloads/cvm_inf_diario_fund_daily_net_assets_centavos_i64/"
+notes = "Per-file sha256 is not published upstream; download.sh records it per month in downloads/<id>/provenance/<YYYYMM>.json after validating size and member CRC-32, and build.sh refuses a zip whose sha256 differs from its provenance record. Members total 2,769,649,369 bytes uncompressed and are streamed, never extracted to disk."
+
+[[resources]]
+id = "cvm_package_and_dictionary"
+origin = "cvm_dados_abertos"
+url = "https://dados.cvm.gov.br/dados/FI/DOC/INF_DIARIO/META/meta_inf_diario_fi.txt"
+type = "file"
+version = "fetched at download time"
+access = "Direct public download (data dictionary) and CKAN API package_show (license)."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/cvm_inf_diario_fund_daily_net_assets_centavos_i64/meta/"
+notes = "License and schema evidence only: package_show must report license_id 'odc-odbl'; the data dictionary must declare VL_PATRIM_LIQ numeric precision 17, scale 2."
+
+[local_paths]
+downloads = "downloads/cvm_inf_diario_fund_daily_net_assets_centavos_i64/"
+filtered = "filtered/cvm_inf_diario_fund_daily_net_assets_centavos_i64/"
+index = "index/cvm_inf_diario_fund_daily_net_assets_centavos_i64/"
+samples = "samples/cvm_inf_diario_fund_daily_net_assets_centavos_i64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/cvm_inf_diario_fund_daily_net_assets_centavos_i64/samples.jsonl"
+summary = "Download the 60 frozen CVM Informe Diario monthly zips, stream the single CSV member of each (latin-1, ';', CRLF), locate VL_PATRIM_LIQ by header name, convert every row exactly to signed centavos with Decimal, and emit one little-endian int64 sample per month in published row order."
+deterministic_notes = "download.sh fails if a frozen month's served size differs from the pin (warns on ETag change), resumes with curl -C -, then validates each zip: one member with the pinned name, method, CRC-32 and sizes; full inflate with CRC check; header equal to the pre-Res.175 layout (2021-01..2023-11) or the Res.175 layout (2023-12..2025-12); every line CRLF-terminated with the header's field count; every VL_PATRIM_LIQ token matches -?digits(.d{1,2})?, has Decimal exponent >= -2 and |centavos| <= 10^17-1 (numeric(17,2)). It writes a provenance record with the sha256. build.sh repeats the same checks from local files and requires a matching sha256. verify.sh re-derives every sample with an independent ZIP/inflate/split/integer-cents path, compares bytes, and rejects samples with < 100,000 values, distinct values < 50% of rows, one value filling > 10%, or < 10% of values with |v| >= 2^32; it also checks manifest totals."
+
+[[series]]
+id = "vl_patrim_liq_centavos_i64"
+description = "Daily net asset value (patrimonio liquido) of one Brazilian investment fund, fund class or subclass on one business day, exact signed BRL centavos."
+semantic_meaning = "For each row of the CVM Informe Diario (the mandatory daily report every registered Brazilian investment fund / class sends within one business day, ICVM 555 art. 59 and CVM Res. 175), VL_PATRIM_LIQ (numeric(17,2) BRL) times 100: the fund's net assets in centavos on DT_COMPTC. Rows are grouped by fund CNPJ (and subclass) with ~20-23 consecutive business days per fund per month, so the stream is piecewise smooth (daily mark-to-market drift) with jumps at fund boundaries and at subscription/redemption days, across a heavy-tailed cross-section from zero to ~2.6e13 centavos (BRL 264 billion). About half of values exceed 2^32 centavos; rare zeros (~0.3%) and negatives (~0.02-0.1%, funds with negative equity) are kept as published."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Published as fixed-point decimal text with exactly 2 fractional digits (numeric(17,2) in the CVM data dictionary); converted exactly to integer centavos and stored as signed int64. Negatives occur (unsigned impossible) and ~50% of values exceed 2^32 (int32 impossible), so int64 is the narrowest native integer width. Storing centavos rather than float reais keeps the source lattice exact."
+source_resources = ["inf_diario_monthly_zips"]
+source_format = "ZIP-compressed CVM Informe Diario monthly CSV inf_diario_fi_YYYYMM.csv: latin-1, ';'-separated, CRLF, one header line (9 columns until 2023-11, 10 columns with ID_SUBCLASSE from 2023-12)"
+source_field = "VL_PATRIM_LIQ"
+filtered_input_path = "filtered/cvm_inf_diario_fund_daily_net_assets_centavos_i64/ingest_stats.json"
+filtering = "All 60 monthly files 2021-01..2025-12, every published row, VL_PATRIM_LIQ only. Subclass rows (Res.175 ID_SUBCLASSE, ~2% of rows in 2025-12) and rare repeated (fund, subclass, date) keys (36 of 556,401 rows probed in 2025-12, re-filings as published) are kept; nothing is deduplicated, reordered or filtered by value. The sibling money columns VL_TOTAL, CAPTC_DIA, RESG_DIA, the quota price VL_QUOTA and the count NR_COTST are not emitted."
+missing_value_policy = "No missing values are tolerated: an empty VL_PATRIM_LIQ cell, a blank line, a line whose field count differs from the header, a non-CRLF line, or any token that is not a plain signed decimal with at most 2 fractional digits within numeric(17,2) is fatal in download validation, build and verify alike (probe of 2021-01 and 2025-12: 0 empty cells, 0 malformed rows, all 946,026 tokens with exactly 2 decimals). Zeros and negatives are kept."
+conversion = "Python zipfile streams the member; each CRLF line is split on b';'; the VL_PATRIM_LIQ token (column located by header name) is regex-checked, parsed with decimal.Decimal, its exponent asserted >= -2, quantized to 0.01 (exactness asserted), scaled by 10^2 to an exact int and packed as array('q') in explicit little-endian order. One sample per monthly file (samples/<id>/vl_patrim_liq_centavos_i64/inf_diario_fi_YYYYMM.bin), rows in published order; months are neither concatenated nor split. Index min/max are computed from the stored int64 values."
+numeric_kind = "int"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous little-endian int64 vector"
+sample_geometry = "monthly_fund_by_business_day_report_rows"
+sample_rank = 1
+sample_axes = ["informe_diario_row"]
+natural_record_kind = "cvm_inf_diario_monthly_report_file"
+sample_count = 60
+total_size_bytes = 243401464
+output_path = "samples/cvm_inf_diario_fund_daily_net_assets_centavos_i64/vl_patrim_liq_centavos_i64/"

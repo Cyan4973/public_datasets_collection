@@ -1,0 +1,26 @@
+# NOAA RTMA (Real-Time Mesoscale Analysis, 2.5 km CONUS NDFD Grid, NODD s3://noaa-rtma-pds): Surface Horizontal Visibility Analysis (VIS:surface:anl), Native GRIB2 Template-5.0 Simple-Packing 14-Bit Integer Codes (value = 1 + X metres, capped at 16,000 m), One Complete 2345x1597 Field per Sample, UInt16
+
+- Candidate id: `noaa_rtma2p5_conus_surface_visibility_anl_codes_u16`
+- Width: uint16
+- Quantity: 2-D variational analysis of surface horizontal visibility in metres (fog, haze, precipitation and smoke reductions below a 16 km cap), as stored GRIB2 simple-packing codes X (R=1, E=0, D=0, nbits 14; X in 0..15999). Emitted unchanged as UInt16.
+- Source: https://registry.opendata.aws/noaa-rtma/
+- Resources: https://noaa-rtma-pds.s3.amazonaws.com/rtma2p5.20241215/rtma2p5.t12z.2dvaranl_ndfd.grb2_wexp, https://noaa-rtma-pds.s3.amazonaws.com/rtma2p5.20241215/rtma2p5.t12z.2dvaranl_ndfd.grb2_wexp.idx, https://noaa-rtma-pds.s3.amazonaws.com/?list-type=2&prefix=rtma2p5.20240101/rtma2p5.t12z.2dvaranl
+- License: NOAA open data (NODD), public, no restrictions; attribution requested (LicenseRef-NOAA-NODD-Open-Data)
+- License evidence: https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/noaa-rtma.yaml
+- License quote: License: NOAA data disseminated through NODD are open to the public and can be used as desired. ... NOAA requests attribution for the use or dissemination of unaltered NOAA data.
+- Natural record: One complete VIS analysis field (one GRIB2 message, 2345x1597 = 3,744,965 codes) of one hourly RTMA 2dvaranl_ndfd file, fetched by HTTP byte range using the published .idx offsets. Suggested selection: 12z (morning fog regime) on the 1st and 15th of every month, 2024-01 to 2025-12, giving 48 fields.
+- Estimated samples: 48
+- Estimated primary values: 179,758,320
+- Estimated download bytes: 315,000,000
+- Estimated primary bytes: 359,516,640
+- Decode path: curl the .idx and find the VIS:surface:anl line (message 11 in the 13-message file) and the next offset. curl -r that byte range (about 6.55 MB). Parse the GRIB2 sections: check sec3 is 2345x1597, sec5 is template 5.0 with R=1.0, E=0, D=0, nbits=14, and sec6 has bitmap indicator 255 (no bitmap). Unpack sec7 as a big-endian 14-bit stream (4 codes per 7 bytes) into exactly 3,744,965 codes. Emit as little-endian uint16 in GRIB scan order. Pure stdlib; validated locally on the 2024-12-15 12z message.
+- Novelty kind: new_quantity
+- Measurement type: surface_visibility_analysis_grid
+- Instrument line: NOAA/NCEP RTMA 2DVar mesoscale analysis (METAR/ASOS visibility plus HRRR first guess)
+- Archive collection: noaa_rtma_pds
+- Novelty evidence: novelty.py --terms rtma visibility: no RTMA/URMA recipe or candidate. The only visibility families are station time series (cloudnet_lindenberg_fd12p_visibility_mor_u16, a forward-scatter MOR sensor; knmi_uurgeg_hourly_visibility_vv_code_u8), not a gridded analysis field. novelty.py --type surface_visibility_analysis_grid / --archive noaa_rtma_pds: 0 matches. noaa-rtma-pds is not used by any accepted recipe (grep of manifests and pipeline/candidates.tsv for rtma/urma).
+- Homogeneity: One product (rtma2p5 tHHz 2dvaranl_ndfd.grb2_wexp), one field (VIS surface anl), one hour (12z), one grid (2.5 km NDFD Lambert 2345x1597, no bitmap), and one packing (template 5.0, R=1, D=0, nbits 14). The builder should pin and assert R/E/D/nbits for every selected file and drop any date whose packing differs. Files exist with the same name pattern from 2024-01-01 through 2026-06-01. One single-component series; other RTMA fields such as TCDC, WIND and GUST are deliberately excluded.
+- Risks: (1) The field covers ocean as well as land, since the NDFD grid has no bitmap; that is fine but worth noting. (2) On the probe field, 37% of values sit at the 15,999 cap, with a soft shoulder (15998, 15997...). That is under the 80% single-value fill warning, but clear-sky summer days could push the cap share higher. Prefer 12z, the fog/radiation hour, and keep winter months. (3) The analysis is a smooth background-plus-observation blend, so zlib is about 2.1x with mean run length 1.8. That is structured, not generic noise, but it is gridded meteorology, a crowded area, even though gridded NWP code fields (NAM REFC, ICON, gridMET th) recently scored STRONG. (4) The message index in the file can shift; always locate VIS through the .idx. (5) RTMA is the real-time analysis; URMA would be the delayed equivalent. Do not mix them.
+- Probe evidence: The .idx of rtma2p5.20241215/rtma2p5.t12z.2dvaranl_ndfd.grb2_wexp (662 bytes) lists 13 messages; VIS:surface:anl is at offset 62,261,928 with the next message at 68,815,805 (6.55 MB). Header range GETs on all 13 messages gave VIS template 0, R=1.0, E=0, D=0, nbits 14, 2345x1597, bitmap 255. A full decode of that one VIS message gave 3,744,965 codes, 16,000 distinct values, min 0, max 15999, 15999 at 37.1%, 98.8% of codes above 255, zlib 2.14x, mean run 1.79, and |delta| p50/p90/p99 of 2/396/4456. Listings confirm the same 12z object (83.3-84.7 MB) on 20240101, 20240615, 20250301, 20251215 and 20260601.
+
+Proposed by the autocollect scout on 2026-12-24 (transcript `.data/pipeline/logs/scout_16bit/scout.20261224_002831_679582.jsonl`).

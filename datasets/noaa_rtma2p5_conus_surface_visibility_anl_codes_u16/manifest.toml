@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "noaa_rtma2p5_conus_surface_visibility_anl_codes_u16"
+name = "NOAA RTMA 2.5 km CONUS Surface Visibility Analyses, 12 UTC, 1st and 15th of Each Month 2024-2026, GRIB2 Simple-Packing Codes UInt16"
+description = "Seventy-two complete NOAA/NCEP Real-Time Mesoscale Analysis (RTMA, 2DVar) surface horizontal visibility analysis fields on the 2.5 km NDFD Lambert-conformal CONUS grid (2345 x 1597 points): 12 UTC on the 1st and 15th of every month from 2024-01-01 to 2026-12-15. Each field is range-fetched as its single GRIB2 message (VIS:surface:anl of rtma2p5.t12z.2dvaranl_ndfd.grb2_wexp) and unpacked from template-5.0 simple packing (R = 1, E = 0, D = 0, 14 bits) into the stored integer codes X (visibility = 1 + X metres, capped at 16,000 m), one field per sample."
+homepage = "https://registry.opendata.aws/noaa-rtma/"
+
+[license]
+name = "NOAA open data (NODD), public, no restrictions; attribution requested"
+spdx = "LicenseRef-NOAA-NODD-Open-Data"
+url = "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/noaa-rtma.yaml"
+citation = "NOAA / NCEP Environmental Modeling Center, Real-Time Mesoscale Analysis (RTMA), via the NOAA Open Data Dissemination program (s3://noaa-rtma-pds)."
+notes = "AWS Open Data Registry entry noaa-rtma.yaml, License field (checked 2026-12-24): 'NOAA data disseminated through NODD are open to the public and can be used as desired. NOAA makes data openly available to ensure maximum use of our data, and to spur and encourage exploration and innovation throughout the industry. NOAA requests attribution for the use or dissemination of unaltered NOAA data. However, it is not permissible to state or imply endorsement by or affiliation with NOAA. If you modify NOAA data, you may not state or imply that it is original, unaltered NOAA data.' The URMA bucket named in the same entry is not used."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA NODD bucket s3://noaa-rtma-pds (us-east-1, not requester-pays), anonymous HTTPS; operational objective analysis output, no personal data."
+usage_notes = "Only the VIS:surface:anl message (one of 13, 6.55 MB of a ~84 MB file) of 72 t12z 2dvaranl_ndfd files is fetched by HTTP range request; no other fields, hours, first-guess (2dvarges) or error (2dvarerr) files, and nothing from URMA."
+
+[[origins]]
+id = "noaa_rtma_pds"
+name = "NOAA RTMA on AWS Open Data (NODD)"
+url = "https://noaa-rtma-pds.s3.amazonaws.com/"
+type = "bucket"
+notes = "Layout rtma2p5.<yyyymmdd>/rtma2p5.t<HH>z.2dvaranl_ndfd.grb2_wexp with a wgrib2-style .idx sidecar (message number : byte offset : d=<yyyymmddHH> : variable : level : anl :). S3 list-type=2 listings and HTTP range requests (206) work anonymously. Daily prefixes exist continuously from 2019 to the present (rtma2p5.20261224/ at pinning time)."
+
+[[resources]]
+id = "rtma_vis_messages"
+origin = "noaa_rtma_pds"
+url = "https://noaa-rtma-pds.s3.amazonaws.com/rtma2p5.<yyyymmdd>/rtma2p5.t12z.2dvaranl_ndfd.grb2_wexp"
+type = "file"
+version = "RTMA 2.5 km CONUS operational, t12z 2dvaranl_ndfd, 1st and 15th of every month 2024-01-01 .. 2026-12-15 (72 dates, no substitution needed); byte ranges (offset, length, message number) of the VIS:surface:anl message pinned per date in scripts/plan.tsv, resolved 2026-12-24 by discover.sh from S3 listings and the .idx files; the sha256 of all 72 messages pinned in scripts/plan.tsv column 6 from the first checked download (2026-12-24)"
+access = "Anonymous HTTPS range GET (curl -r offset-(offset+length-1), resumed by appending a range from offset+partial_size, --retry, stall-based abort, no hard --max-time). Each message must be exactly 6,553,877 bytes, start with GRIB, end with 7777, match its pinned sha256, and decode with the pinned layout."
+size_bytes = 471879144
+sha256 = ""
+local_path = "downloads/noaa_rtma2p5_conus_surface_visibility_anl_codes_u16/grib/"
+notes = "Message 11 of 13 on every pinned date (between GUST and CEIL), but always located by name in the .idx. All messages have identical length 6,553,877 bytes (simple packing of a fixed grid). The sha256 of every one of the 72 messages is pinned in scripts/plan.tsv (column 6); download.sh, build and verify reject a plan row without a pinned sha256 ('-') and any message whose sha256 differs. The 3 authoring-time pins (20240115, 20240715, 20251015) were kept and matched the first download, which supplied the other 69 (also recorded in downloads/<id>/messages.tsv). The whole-file S3 ETag is multipart and does not cover byte ranges."
+
+[[resources]]
+id = "rtma_idx_sidecars"
+origin = "noaa_rtma_pds"
+url = "https://noaa-rtma-pds.s3.amazonaws.com/rtma2p5.<yyyymmdd>/rtma2p5.t12z.2dvaranl_ndfd.grb2_wexp.idx"
+type = "file"
+version = "same 72 dates"
+access = "Anonymous HTTPS GET, re-fetched on every download run; must parse, carry d=<yyyymmdd>12 on every line, contain exactly one VIS:surface:anl line, and reproduce the pinned offset, length and message number."
+size_bytes = 47664
+sha256 = ""
+local_path = "downloads/noaa_rtma2p5_conus_surface_visibility_anl_codes_u16/idx/"
+notes = "13 lines each, ~662 bytes (size_bytes approximate: 72 x 662)."
+
+[local_paths]
+downloads = "downloads/noaa_rtma2p5_conus_surface_visibility_anl_codes_u16/"
+filtered = "filtered/noaa_rtma2p5_conus_surface_visibility_anl_codes_u16/"
+index = "index/noaa_rtma2p5_conus_surface_visibility_anl_codes_u16/"
+samples = "samples/noaa_rtma2p5_conus_surface_visibility_anl_codes_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/noaa_rtma2p5_conus_surface_visibility_anl_codes_u16/samples.jsonl"
+summary = "Range-GET the 72 pinned VIS:surface:anl GRIB2 messages, walk sections 0-8 with a pure-stdlib reader, assert the pinned grid/product/packing, unpack the MSB-first 14-bit simple-packing stream into exactly 3,744,965 integer codes, and emit them as little-endian uint16 in GRIB scan order, one sample per field."
+deterministic_notes = "Dates fixed: the 1st and 15th of every month 2024-01..2026-12 (72), 12 UTC, RTMA 2dvaranl_ndfd only; discover.sh would substitute the nearest day (within 3) for a missing or deviating date and record it in plan.tsv's 'requested' column, but none was needed. Every message must have edition 2, discipline 0, centre 7, reference time <yyyymmdd>12:00:00, grid template 3.30 with 3,744,965 points, Nx 2345, Ny 1597, La1 19.228976, Lo1 233.723448, LaD/Latin1/Latin2 25.0, LoV 265.0, Dx = Dy = 2539.703 m, scan mode 0x40, product template 4.0 parameter 19/0 (visibility) on surface type 1 at forecast time 0, data template 5.0 with R = 1.0, E = 0, D = 0, 14 bits per value, original type 0, bitmap indicator 255, a section 7 of exactly 5 + 6,553,689 bytes with its 2 trailing pad bits zero, and every code <= 15999. Any deviation is fatal in download, build and verify; nothing is rescaled. verify.sh re-derives each field with an independent section walker and a streaming bit-accumulator unpacker and requires byte equality; it rejects constant fields, < 100 distinct codes, max code < 256, any single code >= 80% of a field, duplicate samples, index/manifest mismatches and any missing date."
+
+[[series]]
+id = "vis_surface_anl_codes_u16"
+description = "GRIB2 template-5.0 integer codes of the RTMA 2DVar surface visibility analysis, one full 2345 x 1597 CONUS field per date at 12 UTC, 1st and 15th of each month 2024-2026."
+semantic_meaning = "Unsigned integer code X per 2.5 km NDFD Lambert-conformal grid point of the RTMA analysis of surface horizontal visibility: the distance at which objects can be seen, reduced by fog, mist, haze, smoke and precipitation. Physical value = (R + X * 2^E) / 10^D = 1 + X metres. X = 15999 is the 16 km reporting cap (unrestricted visibility; 25-45% of points, median 36%, over the 72 built fields, always the most frequent single code); low codes mark fog and precipitation (0.5-7.1% of points, median 3.1%, below 1 km at 12 UTC). The grid covers ocean and parts of Canada and Mexico too, with no bitmap. Over the Pacific, Atlantic and Gulf of Mexico/Mexico parts of the grid the non-cap codes sit almost entirely on a 200 m lattice (X = 200k - 1, i.e. visibility = 200k m: 199, 799, 12199 ...), while land points use the full 1 m lattice; these lattice codes are 3.9-15.4% of points per field (median 8.6%, cap excluded, measured on a 1-in-11 subsample of every field). This is native to the NOAA analysis and is kept. Fields use 15,994-16,000 distinct codes (67 of 72 use all 16,000)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The codes are the exact integers NOAA stores in the disseminated GRIB2 message: data template 5.0 scales the analysis to integers with fixed R = 1, E = 0, D = 0 (1 m lattice) and bit-packs them at 14 bits. Unpacking recovers the integers exactly; they are not converted to metres or floats and not requantized. R, E, D and nbits are asserted identical for every message, so all samples share one code lattice. uint16 is the smallest standard integer width that holds the 14-bit codes."
+source_resources = ["rtma_vis_messages", "rtma_idx_sidecars"]
+source_format = "WMO GRIB edition 2 message, data representation template 5.0 (simple packing), NOAA NCEP RTMA 2.5 km CONUS 2dvaranl_ndfd file"
+source_field = "VIS:surface:anl GRIB2 section 7 template-5.0 packed integer X (visibility = 1 + X m); discipline 0, category 19, number 0, surface type 1, NDFD CONUS grid 3.30"
+filtered_input_path = "filtered/noaa_rtma2p5_conus_surface_visibility_anl_codes_u16/field_stats.tsv"
+filtering = "Only the VIS:surface:anl message of the t12z 2dvaranl_ndfd file (the analysis, not the first guess 2dvarges or the error estimate 2dvarerr) on the 1st and 15th of every month 2024-01..2026-12. 12 UTC is the morning radiation-fog hour over CONUS. No other hours, no URMA, no other RTMA fields (TMP, DPT, WIND, GUST, CEIL, TCDC ... are excluded)."
+missing_value_policy = "The message has no bitmap (indicator 255): every grid point carries a code, and X = 15999 (the 16 km cap) is a physical value, kept as stored. A missing date is substituted by discover.sh with the nearest valid day within 3 days (none needed at pinning); an invalid or changed message at download/build time is fatal; nothing is imputed."
+conversion = "Walk GRIB2 sections 0-8 and assert the pinned layout; read section 7's 6,553,689 data bytes as an MSB-first 14-bit stream (4 codes per 7 bytes; the final code ends 2 bits before the last byte boundary, pad bits must be zero) into exactly 3,744,965 codes. Write them in GRIB scan order (scan mode 0x40: 1597 rows south to north, each of 2345 columns west to east; recorded per sample as grib_scanning_mode) as little-endian uint16, one raw file per date named <yyyymmdd>.bin."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array, row-major 1597 x 2345"
+sample_geometry = "conus_lambert_conformal_grid_2d"
+sample_rank = 2
+sample_axes = ["lambert_y_south_to_north", "lambert_x_west_to_east"]
+natural_record_kind = "grib2_message_rtma_conus_visibility_analysis_field_one_hour"
+sample_count = 72
+total_size_bytes = 539274960
+output_path = "samples/noaa_rtma2p5_conus_surface_visibility_anl_codes_u16/vis_surface_anl_codes_u16/"

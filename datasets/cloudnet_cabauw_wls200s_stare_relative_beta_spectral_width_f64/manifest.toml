@@ -1,0 +1,135 @@
+manifest_version = 1
+dataset_id = "cloudnet_cabauw_wls200s_stare_relative_beta_spectral_width_f64"
+name = "ACTRIS Cloudnet Cabauw (KNMI CESAR) Vaisala WindCube WLS200S Doppler Lidar 218 Raw Vertical-Stare Files: Per-Gate Relative Backscatter (relative_beta) and Doppler Spectrum Width as Native Float64"
+description = "Raw 10-minute vertical-stare NetCDF4/HDF5 files (WLS200s-218_<date>_<time>_fixed_<seq>_75m_200s.nc) of the single KNMI Vaisala WindCube WLS200S 1.54 um pulsed coherent Doppler lidar (serial 218) at Cabauw, the Netherlands, as archived by ACTRIS Cloudnet. One file per day (the first full stare file at or after 12:00 UTC, every day from 2026-07-03 to 2026-12-20 except 2026-12-18, whose 12:00 file has an all-NaN ray; 170 files, all inside the single current relative_beta calibration epoch, enforced per file by a K = relative_beta / CNR_linear check) yields two separate homogeneous float64 samples in native ray-major order (about 600 rays of 1 s x 194 range gates): the instrument's relative attenuated backscatter coefficient relative_beta (m-1 sr-1, absolute 1e-9 decimal rounding, exact 0 where beta < 5e-10, realized range 0 to 5.99057e-4 over the 170 files) and the Doppler spectrum width (m/s, 0.01 lattice, clipped at 0.16 and 2.92). The raw <f8 bytes are copied verbatim. CNR, radial wind speed, its confidence index/status and all derived products are not emitted."
+homepage = "https://cloudnet.fmi.fi/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "ACTRIS Cloudnet raw instrument data from Cabauw (CESAR, Royal Netherlands Meteorological Institute KNMI), Vaisala WindCube WLS200S Doppler lidar 'KNMI WLS200S', serial 218, instrument PID https://hdl.handle.net/21.12132/3.dca88604798e4647, retrieved from the ACTRIS Cloud remote sensing data centre unit (CLU), https://cloudnet.fmi.fi/."
+notes = "docs.cloudnet.fmi.fi, section 'License': 'Cloudnet data is licensed under a Creative Commons Attribution 4.0 international licence.' (re-checked 2026-12-23). The statement is portal-wide; no separate terms are published for the raw-files API, whose files are served anonymously next to the products. Same licence basis as the accepted cloudnet_warsaw_halo_stare_doppler_velocity_intensity_f64, cloudnet_lindenberg_ld40_spf_backscatter_u16 and cloudnet_lindenberg_chm15k_beta_raw_f32 raw-file recipes. Changes made: only two variables of the sweep group are kept, as two separate series; their bytes are unchanged."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ACTRIS Cloudnet data portal (cloudnet.fmi.fi, operated by FMI) raw-files API and download endpoint; anonymous HTTPS. Vertically pointing atmospheric Doppler lidar returns; no personal content."
+usage_notes = "Public CC BY 4.0 geophysical measurements suitable for training with attribution retained."
+
+[[origins]]
+id = "cloudnet_portal"
+name = "ACTRIS Cloudnet data portal (FMI)"
+url = "https://cloudnet.fmi.fi/"
+type = "api"
+notes = "Raw-files API https://cloudnet.fmi.fi/api/raw-files (documented at https://docs.cloudnet.fmi.fi/api/data-portal.html): uuid, filename, measurementDate, size, MD5 checksum, status, site, instrument and downloadUrl for every uploaded instrument file. The API ignores HTTP Range and the 'limit' parameter, so listings are always filtered by instrument, site and single date."
+
+[[resources]]
+id = "raw_files_daily_listings"
+origin = "cloudnet_portal"
+url = "https://cloudnet.fmi.fi/api/raw-files?instrument=wls200s&site=cabauw&date={YYYY-MM-DD}"
+type = "api_query_result"
+version = "171 per-date listings fetched 2026-12-23 (every slot date 2026-07-03..2026-12-20; about 230 KB of JSON each, 39 MB total)"
+access = "Authoring-time only (discover.sh). Not fetched by download.sh."
+size_bytes = 0
+sha256 = ""
+local_path = ""
+notes = "Selection documented in discover.sh and scripts/wls.py select; its output sources.tsv (sha256 aff20038...) is pinned in scripts/wls.py."
+
+[[resources]]
+id = "raw_file_records"
+origin = "cloudnet_portal"
+url = "https://cloudnet.fmi.fi/api/raw-files/{uuid}"
+type = "api_query_result"
+version = "Per-file records, re-fetched on every download.sh run"
+access = "170 anonymous GETs of a few KB each."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/cloudnet_cabauw_wls200s_stare_relative_beta_spectral_width_f64/meta/"
+notes = "Each record must match the sources.tsv pin (uuid, filename, measurementDate, size, md5) and show site cabauw, instrument uuid dca88604-798e-4647-a44d-ec61ea412301, pid https://hdl.handle.net/21.12132/3.dca88604798e4647, serialNumber 218, instrumentId wls200s. Serves as the liveness check because the download endpoint ignores HTTP Range."
+
+[[resources]]
+id = "wls200s_stare_nc_files"
+origin = "cloudnet_portal"
+url = "https://cloudnet.fmi.fi/api/download/raw/{uuid}/WLS200s-218_{YYYY-MM-DD}_{HH-MM-SS}_fixed_{seq}_75m_200s.nc"
+type = "file"
+version = "Raw WindCube NetCDF4 (CF/Radial 2.0) vertical-stare files as uploaded to Cloudnet; scan ids 99 (5 files), 114 (145), 120 (20)"
+access = "170 anonymous HTTPS GETs fetched whole (the endpoint ignores Range); each validated by size, MD5, a full structural decode and the calibration-epoch check."
+size_bytes = 995814780
+sha256 = ""
+local_path = "downloads/cloudnet_cabauw_wls200s_stare_relative_beta_spectral_width_f64/nc/"
+notes = "Per-file uuid, filename, size (5,857,734 bytes for every one of the 170 files) and MD5 pinned in sources.tsv. Excluded by design: DBS/PPI/RHI scans, environmental CSVs, the 2024 '_75m'/'_100m' configurations (DBS only), the Payerne WLS200S-197, stare files smaller than 5,000,000 bytes (stub or interrupted files; on the slot days 3 such files at or after 12:00 UTC were passed over by this rule, all on 2026-11-30: 434,296 B at 12:00:02, 1,679,196 B at 12:13:36, 2,055,586 B at 12:16:35), and every file before 2026-07-03 (other relative_beta calibration epochs, see README)."
+
+[local_paths]
+downloads = "downloads/cloudnet_cabauw_wls200s_stare_relative_beta_spectral_width_f64/"
+filtered = "filtered/cloudnet_cabauw_wls200s_stare_relative_beta_spectral_width_f64/"
+index = "index/cloudnet_cabauw_wls200s_stare_relative_beta_spectral_width_f64/"
+samples = "samples/cloudnet_cabauw_wls200s_stare_relative_beta_spectral_width_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/cloudnet_cabauw_wls200s_stare_relative_beta_spectral_width_f64/samples.jsonl"
+summary = "Check 170 pinned Cloudnet raw-file records, fetch the 170 WLS200S vertical-stare NetCDF4 files whole, validate size + MD5 + full HDF5 decode + calibration epoch (K = relative_beta / 10**(cnr/10) at gates 180 and 100), then copy per file the contiguous little-endian float64 bytes of relative_beta and doppler_spectrum_width (rays x 194 gates, ray-major) into two separate raw samples."
+deterministic_notes = "sources.tsv (slot, uuid, filename, size, md5, seq) is produced by discover.sh from 171 per-date raw-files listings fetched 2026-12-23 and pinned by SHA-256 in scripts/wls.py. Selection per slot date (every day 2026-07-03..2026-12-20, the current relative_beta calibration epoch): filename WLS200s-218_<date>_<HH-MM-SS>_fixed_<seq>_75m_200s.nc, instrument uuid dca88604-798e-4647-a44d-ec61ea412301 / serial 218, site cabauw, measurementDate == filename date, unique filename, size >= 5,000,000 bytes, earliest time-of-day >= 12:00:00 UTC; one slot is skipped: 2026-12-18, whose first eligible file (WLS200s-218_2026-12-18_12-00-05_fixed_120_75m_200s.nc, md5-correct) has ray index 300 NaN at all 194 gates in both variables; it is listed in EXCLUDED_FILES in scripts/wls.py and the slot is skipped rather than falling through to a later file (169 files start 12:00-12:10, one, 2026-11-30, at 12:30:02). Per-file checks (download, build): HDF5 superblock v2 and every checksummed metadata block (lookup3), exactly one Sweep_* group, root attributes instrument_name 'WLS200s-218', scan_id == filename seq, scan_file_name starting 'STARE_75m'; group attribute res_file_name '75m_200s'; range int32[194] strictly increasing; range_gate_length 75.0; ray_accumulation_time 1000 ms; every ray elevation 89.5-90.5 deg; relative_beta and doppler_spectrum_width: datatype little-endian IEEE float64, dataspace [rays, 194] with rays == len(elevation) >= 100, data layout v3 class 1 (contiguous), no filter pipeline message, storage size == rays*194*8. Calibration-epoch check on every file: Sweep_*/cnr (read only for this check, never emitted) must be contiguous, unfiltered, little-endian float64 of the same [rays, 194] shape; at gate index 180 and 100 the median over rays with beta > 0 and finite cnr of relative_beta / 10**(cnr/10) must lie in [6.60e-5, 6.86e-5] and [5.58e-5, 5.80e-5] respectively (at least 50 such rays), otherwise the file is rejected; the per-file K180/K100 are recorded in ingest_stats.json and in every index row (calibration_k180, calibration_k100) and verify recomputes them independently (statistics.median, math.pow). Value checks on every file: no NaN/inf (the declared _FillValue is NaN); relative_beta >= 0 with sign bit clear (exact +0.0 is the source's rounding of beta < 5e-10 and is kept; zero share < 5%) and float('%.9f' % x) == x; doppler_spectrum_width in (0, 10] and float('%.2f' % x) == x; degeneracy rules below. Build resolves links via the name index and copies the bytes; verify resolves via the creation-order index, re-reads layout from the message list, unpacks with struct, uses the integer-quantum lattice test and compares bytes. A synthetic HDF5 self-test (1 positive, 28 negative cases, including out-of-band K on build and verify side and a missing cnr dataset) runs before download validation and build. Samples are sorted by slot date."
+
+[[series]]
+id = "wls200s_stare_relative_beta_f64"
+description = "Per-gate relative attenuated backscatter coefficient (relative_beta) of 10-minute vertical-stare files of the KNMI Vaisala WindCube WLS200S Doppler lidar 218 at Cabauw, as written by the instrument."
+semantic_meaning = "Attenuated relative backscatter coefficient (m-1 sr-1; CF standard name volume_attenuated_backwards_scattering_function_in_air; 'processed from the CNR' by the WindCube server) of each range gate (194 gates, centres 150 m, 200 m, then 225-14,550 m in 75 m steps) of each 1 s ray of a vertically pointing 1.54 um pulsed coherent Doppler lidar at Cabauw, Netherlands (51.968 N, 4.927 E). The firmware writes it rounded to an absolute 1e-9 decimal quantum: clear-air/noise gates carry 1-2 significant digits (around 1e-8 to 1e-7), aerosol and cloud returns up to 6 significant digits (realized range over the 170 files: 0 to 5.99057e-4; nonzero values from 1e-9 upward)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source dataset is IEEE-754 binary64 (<f8) and its stored bytes are copied verbatim: no parsing, no rescaling, no conversion to log or dB. Width note: 64 bits is the source's native storage. The values are decimals rounded to 1e-9, so none of the nonzero values is exactly representable in float32 (0 of 5,500 distinct values on the 2026-06-15 probe file); a float32 cast would change every value."
+source_resources = ["raw_file_records", "wls200s_stare_nc_files"]
+source_format = "Vaisala WindCube NetCDF4/HDF5 raw file (CF/Radial 2.0), one sweep group Sweep_<n>-1"
+source_field = "Sweep_<n>-1/relative_beta, float64 [time=rays, range=194]"
+filtered_input_path = "filtered/cloudnet_cabauw_wls200s_stare_relative_beta_spectral_width_f64/ingest_stats.json"
+filtering = "All rays and all 194 gates of each pinned file are kept. Only relative_beta is emitted in this series; doppler_spectrum_width is the other series. cnr (a 0.01 dB decimal sibling from which relative_beta is processed), radial_wind_speed and its confidence index/status, doppler_spectrum_mean_error and all ray/gate coordinates are not emitted."
+missing_value_policy = "The declared _FillValue is NaN. Any NaN or inf, any negative value or -0.0, or any value off the 1e-9 decimal lattice is fatal (no repair, no clipping). Exact +0.0 values are kept as data: they are the source's rounding of beta < 5e-10 to the 1e-9 lattice and are rare (realized: 14 of 170 samples contain any, at most 2 of 116,400 values, max share 1.7e-5); a zero share of 5% or more is fatal. A file whose calibration factor K (median relative_beta / 10**(cnr/10) at gate 180, and at gate 100) is outside the current-epoch band is rejected, never mixed in. Each sample must be non-constant, have at least 40 distinct values (realized 204-8,622, median 2,655) and a most-frequent-value share below 0.50 (realized 0.012-0.035), and no two samples may be identical. Build and verify apply the same rules."
+conversion = "The contiguous storage of the dataset (address and size from its data layout message, rays*194*8 bytes) is copied byte for byte; it is already little-endian IEEE-754 float64 in ray-major order (row = ray in file order, column = range gate 0..193). Index min/max are taken from the stored float64 values."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous float64 ray x range-gate matrix"
+sample_geometry = "rays_1s_x_194_range_gates_75m"
+sample_rank = 2
+sample_axes = ["ray", "range_gate"]
+natural_record_kind = "windcube_10min_vertical_stare_nc_file_relative_beta_matrix"
+sample_count = 170
+total_size_bytes = 158304000
+output_path = "samples/cloudnet_cabauw_wls200s_stare_relative_beta_spectral_width_f64/wls200s_stare_relative_beta_f64/"
+measurement_type = "atmospheric_lidar_backscatter"
+instrument_line = "vaisala_windcube_wls200s_doppler_lidar"
+archive_collection = "cloudnet.fmi.fi"
+
+[[series]]
+id = "wls200s_stare_doppler_spectrum_width_f64"
+description = "Per-gate Doppler spectrum width of 10-minute vertical-stare files of the KNMI Vaisala WindCube WLS200S Doppler lidar 218 at Cabauw, as written by the instrument."
+semantic_meaning = "Full width at half maximum of the Doppler spectrum (m/s) of each 75 m range gate of each 1 s ray of the same vertically pointing Doppler lidar, written on a 0.01 m/s decimal lattice. The firmware clips it to [0.16, 2.92] m/s: narrow-spectrum aerosol/cloud gates pile up at the lower clip, noise-only gates (broad, flat spectra) at the upper clip, 276 levels in all (realized over the 170 files: min 0.16, max 2.92, 276 distinct values in the union, 275-276 per sample, mode share 0.13-0.22)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source dataset is IEEE-754 binary64 (<f8) and its stored bytes are copied verbatim. Width note: 64 bits is the source's native storage; the values are 0.01-lattice decimals (276 distinct on each probe file), of which only 11 are exactly representable in float32. Low cardinality, but the Strict v2 gate found it distinct from existing families. It comes from the same calibration-checked files as relative_beta."
+source_resources = ["raw_file_records", "wls200s_stare_nc_files"]
+source_format = "Vaisala WindCube NetCDF4/HDF5 raw file (CF/Radial 2.0), one sweep group Sweep_<n>-1"
+source_field = "Sweep_<n>-1/doppler_spectrum_width, float64 [time=rays, range=194]"
+filtered_input_path = "filtered/cloudnet_cabauw_wls200s_stare_relative_beta_spectral_width_f64/ingest_stats.json"
+filtering = "All rays and all 194 gates of each pinned file are kept; only doppler_spectrum_width is emitted in this series."
+missing_value_policy = "The declared _FillValue is NaN. Any NaN or inf, any value outside (0, 10] m/s, or any value off the 0.01 lattice is fatal (none observed). Files are the same calibration-epoch-checked files as relative_beta (an out-of-band K rejects the whole file). Each sample must be non-constant, have at least 50 distinct values and a most-frequent-value share below 0.80, and no two samples may be identical. Build and verify apply the same rules."
+conversion = "The contiguous storage of the dataset (rays*194*8 bytes) is copied byte for byte: little-endian IEEE-754 float64, ray-major (rays x 194). Index min/max are taken from the stored float64 values."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous float64 ray x range-gate matrix"
+sample_geometry = "rays_1s_x_194_range_gates_75m"
+sample_rank = 2
+sample_axes = ["ray", "range_gate"]
+natural_record_kind = "windcube_10min_vertical_stare_nc_file_spectrum_width_matrix"
+sample_count = 170
+total_size_bytes = 158304000
+output_path = "samples/cloudnet_cabauw_wls200s_stare_relative_beta_spectral_width_f64/wls200s_stare_doppler_spectrum_width_f64/"
+measurement_type = "doppler_lidar_spectral_width"
+instrument_line = "vaisala_windcube_wls200s_doppler_lidar"
+archive_collection = "cloudnet.fmi.fi"

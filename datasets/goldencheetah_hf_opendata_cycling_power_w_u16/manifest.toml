@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "goldencheetah_hf_opendata_cycling_power_w_u16"
+name = "GoldenCheetah OpenData Per-Second Outdoor Cycling Power-Meter Power UInt16"
+description = "Native integer mechanical power (watts) from bike power meters on a 1 s time lattice, one uint16 sample per outdoor cycling activity (sport Bike, power and GPS recorded), range-fetched from 284 pinned row groups of the CC0 GoldenCheetah OpenData Parquet mirror on Hugging Face (OSF 6hfpz). Athletes are disjoint from the accepted cadence recipe."
+homepage = "https://huggingface.co/datasets/GoldenCheetah/opendata-test"
+
+[license]
+name = "CC0 1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "GoldenCheetah OpenData Project (Liversedge, M., 2018), Open Science Framework, DOI 10.17605/OSF.IO/6HFPZ; Parquet conversion GoldenCheetah/opendata-test on Hugging Face."
+notes = "The Hugging Face dataset card at the pinned revision has YAML 'license: cc0-1.0' and a License section reading 'CC0 1.0, same as the original release.' It says the files are 'a Parquet conversion of the original release on the Open Science Framework, osf.io/6hfpz ... No records were removed and no information was lost'. The OSF node 6hfpz carries node_license 563c1cf88c5e4a3877f9e96c, named 'CC0 1.0 Universal' by api.osf.io/v2/licenses/563c1cf88c5e4a3877f9e96c/ (recorded in the accepted goldencheetah_opendata_cycling_cadence_u8 manifest). The repository is public and not gated."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official GoldenCheetah organisation repository on Hugging Face (converter scripts at github.com/GoldenCheetah/OpenData/tree/master/huggingface), pinned to commit 351f8bcbc501db27c3b9b81a91752d6da4d4a3fc. Athletes are identified only by random UUIDs. The fetched columns hold no GPS coordinates and no demographics."
+usage_notes = "Only power_w of kept activities is emitted. athlete_id, activity_id and time_s are decoded for record boundaries and the lattice check; start_time_utc, sport and data_flags are decoded for the join and the filters. The athletes table (gender, year of birth) is never fetched."
+
+[[origins]]
+id = "hf_goldencheetah_opendata"
+name = "Hugging Face dataset GoldenCheetah/opendata-test (Parquet conversion of OSF 6hfpz)"
+url = "https://huggingface.co/datasets/GoldenCheetah/opendata-test"
+type = "repository"
+notes = "Revision 351f8bcbc501db27c3b9b81a91752d6da4d4a3fc (lastModified 2026-11-26). data/timeseries holds 92 part files (46,950,388,626 bytes, 13,341 row groups of up to 1,000,000 rows, sorted by athlete_id, each athlete in one file). data/activities holds 9 part files (2,473,457,311 bytes). Writer: parquet-cpp-arrow 26.0.1, ZSTD, FLOAT columns BYTE_STREAM_SPLIT, strings RLE_DICTIONARY."
+
+[[resources]]
+id = "parquet_footers"
+origin = "hf_goldencheetah_opendata"
+url = "https://huggingface.co/datasets/GoldenCheetah/opendata-test/resolve/351f8bcbc501db27c3b9b81a91752d6da4d4a3fc/data/<subdir>/<part>.parquet"
+type = "file"
+version = "351f8bcbc501db27c3b9b81a91752d6da4d4a3fc"
+access = "Public anonymous HTTPS byte-range GET (the resolve URL redirects to the Xet CDN, which serves ranges)."
+size_bytes = 18266928
+sha256 = ""
+local_path = "downloads/goldencheetah_hf_opendata_cycling_power_w_u16/footers/"
+notes = "footers.tsv pins, for all 101 part files, the file size, LFS SHA-256, footer length and a SHA-256 of the footer bytes. download.sh fetches the 92 footers referenced by sources.tsv (83 timeseries and 9 activities)."
+
+[[resources]]
+id = "parquet_column_chunks"
+origin = "hf_goldencheetah_opendata"
+url = "https://huggingface.co/datasets/GoldenCheetah/opendata-test/resolve/351f8bcbc501db27c3b9b81a91752d6da4d4a3fc/data/<subdir>/<part>.parquet"
+type = "shard"
+version = "351f8bcbc501db27c3b9b81a91752d6da4d4a3fc"
+access = "Public anonymous HTTPS byte-range GET."
+size_bytes = 231761608
+sha256 = ""
+local_path = "downloads/goldencheetah_hf_opendata_cycling_power_w_u16/chunks/"
+notes = "sources.tsv pins 601 byte ranges (offset, length, row count): for 284 timeseries row groups in 83 part files, the contiguous athlete_id+activity_id+time_s column chunks (`ids_time`) and the power_w column chunk (`power`). It also pins 33 activities row-group ranges (`act_meta`: athlete_id, activity_id, start_time_utc, utc_offset_minutes, sport, data_flags). Every offset and length is re-checked against the SHA-256-pinned footer. Every range has a pinned SHA-256 in sources.tsv, which download.sh enforces, and check-download decodes every page of every range. scripts/select_chunks.py implements the selection and discover.sh re-derives it."
+
+[local_paths]
+downloads = "downloads/goldencheetah_hf_opendata_cycling_power_w_u16/"
+filtered = "filtered/goldencheetah_hf_opendata_cycling_power_w_u16/"
+index = "index/goldencheetah_hf_opendata_cycling_power_w_u16/"
+samples = "samples/goldencheetah_hf_opendata_cycling_power_w_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/goldencheetah_hf_opendata_cycling_power_w_u16/samples.jsonl"
+summary = "Range-fetch pinned Parquet footers and column chunks and decode them with a pure-stdlib reader (ZSTD, BYTE_STREAM_SPLIT FLOAT, dictionary strings). Join each activity to the activities table and keep sport=='Bike' with the power and GPS flags. Keep activities on a strictly increasing integer 1 s lattice whose power values are all integers in 0..65535. Drop overlapping same-athlete recordings and byte-identical duplicates, then emit each activity's complete power_w column as uint16."
+deterministic_notes = "Selection (scripts/select_chunks.py): candidate timeseries row groups hold the start of at least one athlete (by footer athlete_id statistics), so each athlete contributes at most the row group with its first rows. Candidates whose min athlete_id sorts at or below 1aeefbc8-3c6f-4b93-adca-0646880c3607, the largest athlete of the accepted cadence recipe, are dropped. Of the remaining 3,973 candidates every 14th is taken: 284 row groups in 83 of the 92 part files. Disjointness from goldencheetah_opendata_cycling_cadence_u8 is also enforced by athlete_id: excluded_athletes.txt lists that recipe's 460 pinned athlete UUIDs, build drops any activity of those athletes, and verify checks that no emitted sample comes from one and that the list equals the cadence recipe's sources.tsv. Record boundaries: rows of one (athlete_id, activity_id) are contiguous in the timeseries table. Selected row groups that are adjacent are concatenated. The first activity of a fetched block is dropped as row_group_boundary unless the previous row group's statistics prove it does not continue there: that row group's max athlete differs, or it is a single-athlete row group whose max activity_id sorts below it. The last activity is handled the same way against the next row group. Per-activity skip order: cadence-recipe athlete, unmatched activities row, null start time, sport != 'Bike', no 'P' at data_flags[3], no 'G' at data_flags[8]. Then power: any null, NaN/inf, negative, non-integer or >65535 value. Then time_s: null, non-integer, not strictly increasing, or fewer than 95% of steps exactly 1 s. Then degeneracy: fewer than 1,000 values, more than 90% zeros, fewer than 10 distinct values, or a nonzero value repeated for 300 or more consecutive rows. Same-athlete overlap rule: kept candidates of an athlete are ordered by start_time_utc (ties by activity_id). One is kept only if it starts at or after the latest end (start + last time_s) of the athlete's already-kept activities. Global byte-identical dedup follows in emission order: part files in name order, athletes in row order, chronological within an athlete. verify.sh re-derives everything with a separate implementation (itertools.groupby runs, its own boundary, filter and overlap code, sharing only the Parquet decoder). It compares bytes and index fields, checks the decoded power max of every chunk against the footer statistics, and checks the manifest totals and the floors. A synthetic self-test of the decoder runs before build and verify."
+
+[[series]]
+id = "gc_bike_power_w_u16"
+description = "Mechanical power output (watts) of one outdoor cycling activity, recorded by a crank, pedal or hub power meter through a bike computer, on a 1 s time lattice."
+semantic_meaning = "Power at each row of a GoldenCheetah activity on a 1 s lattice, in source row order (rows are consecutive seconds apart from recording pauses). 0 means coasting or stopped. Steady riding sits at about 100-350 W and sprints reach about 1,000-2,000 W. Meter spikes are kept as recorded."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "GoldenCheetah exported power as decimal numbers with 6 significant digits. The mirror stores them in Float32, which holds every such value exactly. Only activities whose every value is an integer in 0..65535 are kept, and those integers are copied into uint16 without scaling or rounding."
+source_resources = ["parquet_footers", "parquet_column_chunks"]
+source_format = "Apache Parquet (GoldenCheetah/opendata-test data/timeseries part files; ZSTD, BYTE_STREAM_SPLIT FLOAT), joined to data/activities"
+source_field = "power_w column (FLOAT, W), originally the CSV power column"
+filtered_input_path = "filtered/goldencheetah_hf_opendata_cycling_power_w_u16/ingest_stats.json"
+filtering = "Keep activities whose activities row has sport == 'Bike' (case-exact), 'P' (power) at data_flags[3] and 'G' (GPS) at data_flags[8]. The activities table has no trainer or indoor field. Requiring the GPS flag is the recipe's proxy for outdoor rides: it drops 'Bike' rides recorded without GPS, which include most turbo-trainer and ERG-mode sessions. VirtualRide, Run (running power), empty and free-text sports are excluded. Indoor rides labelled Bike whose head unit still logged GPS cannot be identified and may remain. Only activities on a strictly increasing integer 1 s lattice (at least 95% of steps exactly 1 s) are kept. Recording pauses (steps over 1 s) are kept as published. Same-athlete overlapping recordings and byte-identical duplicates are removed (processing.deterministic_notes). Skip counts per reason and kept samples per athlete are written to ingest_stats.json."
+missing_value_policy = "No value is dropped, imputed, rounded or resampled within an activity. An activity is dropped whole if any power_w row is null (missing sensor), NaN/inf, negative, non-integer (GoldenCheetah interpolation or sub-second devices) or above 65535. It is also dropped if any time_s row is null or non-integer, or if it fails the lattice, degeneracy, overlap or dedup rules. Float32 -0.0 equals 0 and is stored as 0."
+conversion = "Decode the power_w column chunk (ZSTD pages, RLE definition levels, BYTE_STREAM_SPLIT FLOAT re-interleaved and read as little-endian IEEE float32). Take each kept activity's rows in table order, convert each integral value to an integer and write the values as raw little-endian uint16. One file per activity: samples/<id>/gc_bike_power_w_u16/<athlete_id>__<activity_id>.bin."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 power array"
+sample_geometry = "activity_time_series_1d"
+sample_rank = 1
+sample_axes = ["activity_second"]
+natural_record_kind = "goldencheetah_cycling_activity_power_series"
+sample_count = 11482
+total_size_bytes = 133335472
+output_path = "samples/goldencheetah_hf_opendata_cycling_power_w_u16/gc_bike_power_w_u16/"

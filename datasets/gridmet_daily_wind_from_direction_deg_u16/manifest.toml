@@ -1,0 +1,98 @@
+manifest_version = 1
+dataset_id = "gridmet_daily_wind_from_direction_deg_u16"
+name = "gridMET (METDATA) daily mean 10 m wind-from direction over CONUS, 1/24 degree, native UInt16 integer degrees (1st and 15th of every month, 1980/1990/2000/2010/2021/2024)"
+description = "144 complete daily CONUS fields of gridMET daily mean 10 m wind direction (direction the wind blows from, integer degrees clockwise from north) from the Abatzoglou METDATA/gridMET product, as distributed by the Northwest Knowledge Network in annual NetCDF4 files. Each sample is one day: the 585 x 1386 UInt16 'wind_from_direction' field decoded with a pure-stdlib HDF5 reader, stored values unchanged including the 32767 fill outside CONUS."
+homepage = "https://www.climatologylab.org/gridmet.html"
+
+[license]
+name = "Creative Commons CC0 1.0 Universal (public-domain dedication)"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "Abatzoglou, J.T., 2013, Development of gridded surface meteorological data for ecological applications and modeling, International Journal of Climatology, DOI: 10.1002/joc.3413 (also the 'note2' global attribute of every file)."
+notes = "The Climatology Lab gridMET page (https://www.climatologylab.org/gridmet.html, fetched and checked by download.sh) carries a CC0 badge linking http://creativecommons.org/publicdomain/zero/1.0/ and states: 'This work ( METDATA , by John Abatzoglou ) is free of known copyright restrictions.' The same page lists https://www.northwestknowledge.net/metdata/data/ as the 'Direct download of NetCDF files' option. Citation is requested, not required."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official gridMET distribution host (Northwest Knowledge Network, University of Idaho), linked from the producer's page. Gridded meteorological analysis; no personal content. The author's e-mail appears only in the file's global 'author' attribute, which is not emitted."
+usage_notes = "CC0; keep the Abatzoglou (2013) citation as a courtesy."
+
+[[origins]]
+id = "nkn_metdata"
+name = "Northwest Knowledge Network METDATA directory"
+url = "https://www.northwestknowledge.net/metdata/data/"
+type = "data_portal"
+notes = "Apache directory listing of annual gridMET NetCDF files per variable; th_1979.nc .. th_2026.nc for wind direction. Current-year files are provisional; only closed years are used."
+
+[[origins]]
+id = "climatologylab_gridmet"
+name = "Climatology Lab gridMET page"
+url = "https://www.climatologylab.org/gridmet.html"
+type = "website"
+notes = "Producer page with the product description, download options and the CC0 dedication."
+
+[[resources]]
+id = "gridmet_th_annual_files"
+origin = "nkn_metdata"
+url = "https://www.northwestknowledge.net/metdata/data/th_{YYYY}.nc"
+type = "file"
+version = "gridMET th annual files for 1980, 1990, 2000, 2010 (written 2019-07/08, hdf5 1.8.12, netcdf 4.6.1), 2021 (written 2022-03-03) and 2024 (written 2025-03-03); 2020 excluded because th_2020.nc still carries last_permanent_slice=306 (Nov-Dec provisional); pinned 2026-12-23"
+access = "Six anonymous HTTPS GETs (27.8-28.2 MB each), resumable, each preceded by a HEAD check of Content-Length, ETag and Last-Modified."
+size_bytes = 168176625
+sha256 = ""
+local_path = "downloads/gridmet_daily_wind_from_direction_deg_u16/"
+notes = "Per-file pins in scripts/gridmet_th.py (PINS): 1980 28,044,279 B ETag \"1abebf7-58f10b4cad05a\" (Thu, 01 Aug 2019 16:26:38 GMT); 1990 27,760,726 \"1a79856-58f10b54e5879\"; 2000 28,138,071 \"1ad5a57-58f10b5d2711f\"; 2010 27,969,452 \"1aac7ac-58f10b674d7a2\"; 2021 28,062,942 \"1ac34de-5d955bfbd67df\" (Thu, 03 Mar 2022); 2024 28,201,155 \"1ae50c3-62f757d2e4fd0\" (Mon, 03 Mar 2025). NKN publishes no checksums; the per-file sha256 observed on the first complete download is written to downloads/<id>/sha256.observed.tsv and then pinned in PINS (drift fatal); all six sha256 are pinned (2021: b8913d0e...3540b). Excluded: every other gridMET variable (notably wind speed vs, which is a different quantity/regime), the other 42 th years, and the provisional current-year file."
+
+[[resources]]
+id = "gridmet_license_page"
+origin = "climatologylab_gridmet"
+url = "https://www.climatologylab.org/gridmet.html"
+type = "file"
+version = "fetched on every download run"
+access = "Anonymous HTTPS GET."
+size_bytes = 68234
+sha256 = ""
+local_path = "downloads/gridmet_daily_wind_from_direction_deg_u16/gridmet.html"
+notes = "Must contain 'creativecommons.org/publicdomain/zero/1.0' and 'free of known copyright restrictions'; size informational (HTML page, not hash-pinned)."
+
+[local_paths]
+downloads = "downloads/gridmet_daily_wind_from_direction_deg_u16/"
+filtered = "filtered/gridmet_daily_wind_from_direction_deg_u16/"
+index = "index/gridmet_daily_wind_from_direction_deg_u16/"
+samples = "samples/gridmet_daily_wind_from_direction_deg_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/gridmet_daily_wind_from_direction_deg_u16/samples.jsonl"
+summary = "Download the six pinned annual th_YYYY.nc files. Decode wind_from_direction with a pure-stdlib HDF5 reader (version-1 chunk B-tree, deflate chunks of 61 days x 98 lat x 231 lon, edge chunks cropped). Emit one raw little-endian UInt16 585x1386 sample per selected day (1st and 15th of each month), stored values unchanged (fill kept)."
+deterministic_notes = "Per-file Content-Length/ETag/Last-Modified pinned and HEAD-checked before transfer; size, HDF5 signature and (once pinned) sha256 checked after. The HDF5 reader (scripts/h5lite.py, byte-identical copy of datasets/noaa_goes16_glm_lcfa_event_energy_u16/scripts/h5lite.py) verifies lookup3 checksums of every v2 metadata block it touches. Per-file checks: root links exactly {lon, lat, day, crs, wind_from_direction}; Conventions CF-1.6, author contains Abatzoglou, no last_permanent/provisional/early_slice attributes; wind_from_direction dataspace (365|366, 585, 1386) per the calendar (the 'dimensions' attribute 'lon lat time' is ignored; HDF5 dataspace order day,lat,lon is authoritative), LE unsigned 16-bit, layout chunked (61,98,231), filter pipeline exactly deflate(9); attributes _FillValue = missing_value = 32767, scale_factor 1.0, add_offset 0.0, _Unsigned 'true', units 'Degrees Clockwise from north', long_name/standard_name 'th', description 'Daily mean wind direction' or 'Daily mean wind direction (10m)' (2021 and 2024 rewrites); lat[i] = 49.4 - i/24 (descending), lon[j] = -124.7666666333 + j/24, day[i] = consecutive days since 1900-01-01 from Jan 1 (all within 1e-6 / exact); chunk set exactly the 6x6x6 lattice with filter mask 0, each chunk inflating to exactly 2,761,836 bytes. Day selection: 1st and 15th of every month, 0-based slice index = (date - Jan 1) in days (leap years 1980, 2000, 2024 give Mar 1 = index 60). Build resolves links through the name index and copies cropped chunk rows by slice assignment; verify resolves links through the creation-order index and gathers each output row from typed chunk arrays, byte-compares every sample, recomputes every index row with a 65,536-bin histogram (build uses a Counter). scripts/selftest_gridmet.py (synthetic edge-chunk cube, leap calendar, both stats routes, HEAD parser) runs in download, build and verify. Samples are sorted by date. Fatal per sample: any non-fill value > 360; fewer than 100,000 non-fill cells or 90 distinct non-fill values; one value (fill included) holding >= 80% of the grid; fill share outside [0.30, 0.50]; duplicate sample content."
+
+[[series]]
+id = "gridmet_th_daily_wind_from_direction_deg_u16"
+description = "gridMET daily mean 10 m wind-from direction over CONUS, one complete 585x1386 1/24-degree field per selected day (1st and 15th of each month in 1980, 1990, 2000, 2010, 2021, 2024)."
+semantic_meaning = "Per-cell daily mean 10 m wind direction (the direction the wind blows from), integer degrees clockwise from north, from the gridMET/METDATA surface meteorology analysis (NLDAS-2 winds downscaled to the 1/24-degree grid, Abatzoglou 2013). Circular quantity stored on 0..360 (both 0 and 360 can occur and mean north; kept as stored). Cells outside CONUS (ocean, Canada, Mexico) carry the fill 32767 (about 40% of the grid, a static land mask)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "wind_from_direction is stored as HDF5 unsigned 16-bit little-endian integers (_Unsigned 'true', scale_factor 1.0, add_offset 0.0), so the stored integers are the physical degrees. The recipe inflates the deflate chunks, crops the padded edge chunks and writes the 810,810 UInt16 values bit-for-bit unchanged in stored C order; no remap of fill or of 360."
+source_resources = ["gridmet_th_annual_files"]
+source_format = "NetCDF4/HDF5 annual file (superblock v0, v2 object headers, netcdf 4.6.1 / hdf5 1.8.12 writer for 1980-2010); wind_from_direction chunked (61, 98, 231) with deflate level 9, indexed by a version-1 B-tree."
+source_field = "wind_from_direction (uint16, dataspace day x lat=585 x lon=1386, units 'Degrees Clockwise from north', long_name 'th', _FillValue/missing_value 32767)"
+filtered_input_path = "filtered/gridmet_daily_wind_from_direction_deg_u16/ingest_stats.json"
+filtering = "Keep the six annual files 1980, 1990, 2000, 2010, 2021, 2024 and only their wind_from_direction variable; from each file the 24 days that are the 1st or the 15th of a month (144 days), every grid cell."
+missing_value_policy = "Cells outside CONUS carry the variable's _FillValue/missing_value 32767. They are preserved unchanged as an explicit sentinel, not removed or remapped, so samples remain full rectangular grids; the fill share (about 0.40, measured 0.4032 on 2010 probe days) is below the 80% single-value limit and is recorded per sample (fill_count) in the index, with the number of distinct fill masks in ingest_stats.json. Index nonfill_min/nonfill_max exclude fill; stored_min/stored_max include it; both computed from the stored UInt16 values, identically in build (Counter) and verify (histogram). Both 0 and 360 are kept as stored (360 = north, a source quirk; counts recorded as count_0/count_360). Fatal in both routes: any value in 361..32766 or above 32767; fill share outside [0.30, 0.50]; fewer than 100,000 non-fill cells or 90 distinct non-fill values; one value holding >= 80% of the grid; any missing chunk."
+conversion = "Resolve root link wind_from_direction. Read Dataspace (ndays,585,1386), Datatype uint16 LE, Filter Pipeline deflate(9), Layout v3 chunked (61,98,231,2). Collect the 216 chunks from the version-1 B-tree, zlib-inflate each needed chunk to exactly 1,380,918 uint16 values (61x98x231 uint16, edge chunks padded), and for selected day d copy chunk rows [d-t0][r][0:cols] (rows/cols cropped at lat 585 and lon 1386) into the output grid. Write the 810,810 UInt16 values little-endian, row-major (lat north-to-south from 49.4 N, lon eastward from -124.7667 E), one raw file per day: samples/<id>/<series>/<YYYY>/gridmet_th_<YYYYMMDD>.bin."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 585x1386 grid"
+sample_geometry = "regular_1_24_degree_conus_latlon_grid_585x1386_row_major"
+sample_rank = 2
+sample_axes = ["lat_north_to_south", "lon_west_to_east"]
+natural_record_kind = "gridmet_daily_conus_4km_wind_from_direction_field"
+# 144 days x 810,810 uint16 = 116,756,640 values; build and verify require
+# these two fields to match the realized output exactly.
+sample_count = 144
+total_size_bytes = 233513280
+output_path = "samples/gridmet_daily_wind_from_direction_deg_u16/gridmet_th_daily_wind_from_direction_deg_u16/"

@@ -1,0 +1,26 @@
+# ACTRIS Cloudnet Raw Vaisala WindCube WLS200S Doppler Lidar Files (KNMI Cabauw/CESAR, serial 218; CC BY 4.0): Vertical-Stare (fixed_*_75m_200s) Per-Gate Relative Backscatter Coefficient relative_beta (absolute 1e-9 decimal rounding, about 5e-9 to 2e-3, 1 to 6 significant digits) and Doppler Spectrum Width (m/s, 0.01 lattice, 276 levels with 0.16/2.92 clip modes) as Two Single-Quantity Series, Ray-Major 600 x 194 Gate Order, One 12:00 UTC Stare File Every 5th Day 2025-04..2026-12 per Sample, Native HDF5 Float64
+
+- Candidate id: `cloudnet_cabauw_wls200s_stare_relative_beta_spectral_width_f64`
+- Width: float64
+- Quantity: Primary: relative_beta, the instrument's relative attenuated backscatter coefficient per range gate (absolute 1e-9 decimal rounding, so clear-air noise values carry 1-2 significant digits and cloud/aerosol returns up to 6). Second series: doppler_spectrum_width (m/s, 0.01 lattice, clipped at 0.16 and 2.92). Both are 2-D [ray, gate] float64 arrays of one vertical-stare scan.
+- Source: https://cloudnet.fmi.fi/api/raw-files?instrument=wls200s&site=cabauw&date=2026-06-15
+- Resources: https://cloudnet.fmi.fi/api/raw-files?instrument=wls200s&site=cabauw&date=2026-06-15, https://cloudnet.fmi.fi/api/download/raw/90a60745-fe0a-4b2d-a3c5-29fb81da54ea/WLS200s-218_2026-06-15_12-00-05_fixed_99_75m_200s.nc, https://cloudnet.fmi.fi/api/raw-files?instrument=wls200s&site=cabauw&date=2025-04-20
+- License: CC-BY-4.0
+- License evidence: https://docs.cloudnet.fmi.fi/
+- License quote: Cloudnet data is licensed under a Creative Commons Attribution 4.0 international licence.
+- Natural record: One complete WLS200S vertical-stare scan file (fixed_<seq>_75m_200s.nc, one sweep group Sweep_<n>-1, 600 rays x 194 gates of 75 m). One file per sample: the first file at or after 12:00 UTC, every 5th day.
+- Estimated samples: 126
+- Estimated primary values: 29,332,800
+- Estimated download bytes: 740,000,000
+- Estimated primary bytes: 234,662,400
+- Decode path: Pure-stdlib HDF5. The file has a v2/v3 superblock (netCDF4); the repo's datasets/cloudnet_juelich_target_classification_u8/scripts/h5lite.py parses it unchanged. Open the root group and follow the link to the single group 'Sweep_*'. Its datasets relative_beta and doppler_spectrum_width are <f8 with shape (600,194), contiguous layout (class 1) and no filters: read address and size from the layout message and copy n*8 bytes verbatim. Verified on the probe file: no NaN or fill values, 116,400 values per series.
+- Novelty kind: new_source
+- Measurement type: atmospheric_lidar_backscatter
+- Instrument line: vaisala_windcube_wls200s_doppler_lidar
+- Archive collection: cloudnet.fmi.fi
+- Novelty evidence: novelty.py --terms wls200s windcube relative_beta finds no recipe, registry or ledger entry and nothing downstream. The only term hit is 'spectral width', inside the accepted HALO Doppler lidar recipe, a different vendor whose file has no such variable. --type atmospheric_lidar_backscatter has 4 members, all at 16 or 32 bits (CL51, CHM15k, LD40, miniMPL), none at 64. No instrument_line for a Vaisala/Leosphere WindCube exists. The value regime is new: absolute-rounded 1e-9 decimals over 5.5 decades (0% float32-exact) and a 276-level clipped spectral width.
+- Homogeneity: One instrument (KNMI WLS200S serial 218), one site (Cabauw), one scan mode (vertical 'fixed' stare, 75 m gates, 200 s accumulation config family '_75m_200s', in place from about 2025-04 to 2026-12, sequence ids 79/83/91/99/120). Exclude DBS/PPI/RHI files, the 2024 '_75m'/'_100m' configs and the Payerne WLS200S-197. relative_beta and spectral width are separate single-quantity series; skip derived wind and CNR (CNR is a 0.01 dB decimal sibling of relative_beta).
+- Risks: (1) The Cloudnet API ignores HTTP Range and the 'limit' listing parameter: an unfiltered listing returned ~314 MB, and a ranged GET returned a whole 445 MB file. download.sh must list per date+site and fetch exact downloadUrl values, verifying the md5 'checksum' field. (2) Sequence ids change between eras. The builder must check that every selected file has 194 gates; ray count may differ in the 2025 fixed_79 era (121 files/day), so take whatever the file holds. (3) Strict v2: spectral width is low-cardinality on a decimal lattice and might be flagged redundant; relative_beta is the main series. (4) The licence statement is portal-wide; the same basis was used by the accepted Cloudnet raw-file recipes (LD40, CHM15k, HALO, WIBS-5).
+- Probe evidence: The Cabauw listing for 2026-06-15 shows 96 fixed_99_75m_200s files (~5.86 MB) and 48 dbs files. Listings for 2025-04-01, 2025-04-20, 2025-05-10, 2025-05-25, 2025-06-15, 2025-10-15, 2026-03-15 and 2026-12-01 all contain fixed_*_75m_200s files; 2024-04/10 and 2025-01/03 have DBS only. I downloaded WLS200s-218_2026-06-15_12-00-05_fixed_99_75m_200s.nc (5,857,039 B, HTTP 200) and parsed it with h5lite. relative_beta: (600,194) f8, contiguous, 0 NaN, 5,500 distinct, 0% f32-exact, min 5e-09, max 0.00165161, top values 8.6e-08/8.8e-08 (~1,000 each), zlib 3.47x, xz 5.49x. doppler_spectrum_width: 276 distinct, 0.16 (24,151) and 2.92 (17,665) clip modes, zlib 5.80x. A 2024-06-15 DBS file showed the same variables and rounding.
+
+Proposed by the autocollect scout on 2026-12-23 (transcript `.data/pipeline/logs/scout_64bit/scout.20261223_195628_189569.jsonl`).

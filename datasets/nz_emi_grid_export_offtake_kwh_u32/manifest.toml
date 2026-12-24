@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "nz_emi_grid_export_offtake_kwh_u32"
+name = "NZ Electricity Authority EMI Half-Hourly Grid Exit Point Offtake Energy (kWh) UInt32"
+description = "Whole-number active energy (kWh) taken from the New Zealand transmission grid at every grid exit point per half-hour trading period, from the Electricity Authority's EMI Metered_data/Grid_export monthly CSVs, one uint32 sample per calendar month on a fixed Jan/Apr/Jul/Oct lattice, 2009-01 to 2026-10."
+homepage = "https://www.emi.ea.govt.nz/Wholesale/Datasets/Metered_data/Grid_export"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Electricity Authority (Te Mana Hiko), New Zealand. Electricity Market Information (EMI) wholesale datasets, Metered_data/Grid_export, https://www.emi.ea.govt.nz/Wholesale/Datasets/Metered_data/Grid_export . Licensed under CC BY 4.0."
+notes = "The Electricity Authority copyright statement (https://www.ea.govt.nz/copyright-disclaimer-transparency/) reads: 'Copyright material on this website is protected by copyright owned by the Electricity Authority on behalf of the Crown. Unless indicated otherwise for specific items or collections of content (either below or within specific items or collections), this copyright material is licensed for re-use under the Creative Commons Attribution (CC-BY) 4.0 international licence.' The EMI site footer links to that statement. The listed exclusions cover logos, design, imagery, third-party works and MOSP agreements, not market data. No dataset-specific licence page exists for Grid_export; the statement is a site-wide licence on the Authority's domain, the same grant relied on by the accepted nz_emi_* recipes. Credit the Electricity Authority when redistributing derived samples."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Electricity Authority public data container (emidatasets.blob.core.windows.net/publicdata), anonymous HTTPS. Rows identify grid exit points, network codes and market trader codes (companies), not people."
+usage_notes = "Only the TP1..TP50 kWh measurement cells of Status F rows are emitted. POC, network, generation type, trader, status and date columns are used for validation and ordering only and are not emitted."
+
+[[origins]]
+id = "ea_emi_blob"
+name = "Electricity Authority EMI public datasets container"
+url = "https://emidatasets.blob.core.windows.net/publicdata?restype=container&comp=list&prefix=Datasets/Wholesale/Metered_data/Grid_export/"
+type = "bucket"
+notes = "Anonymous Azure blob container behind https://www.emi.ea.govt.nz/Wholesale/Datasets. The listing gives Content-Length, ETag, Last-Modified and (for 42 of the 72 kept files) Content-MD5. Listed 2026-12-23: 362 monthly files 199610..202611, 793,969,049 bytes."
+
+[[resources]]
+id = "grid_export_monthly_csv_200901_202610_quarterly"
+origin = "ea_emi_blob"
+url = "https://emidatasets.blob.core.windows.net/publicdata/Datasets/Wholesale/Metered_data/Grid_export/"
+type = "file"
+version = "container listing 2026-12-23; per-file ETag/Last-Modified pinned in sources.tsv"
+access = "Direct anonymous HTTPS GET of the 72 files YYYYMM_Grid_export.csv for YYYY in 2009..2026 and MM in {01,04,07,10} listed in sources.tsv."
+size_bytes = 183429434
+sha256 = ""
+local_path = "downloads/nz_emi_grid_export_offtake_kwh_u32/csv/"
+notes = "Per-file Content-Length and ETag are pinned for all 72 files, base64 Content-MD5 for the 42 files whose listing carries one (200901..201807); the 30 files without a listing MD5 (201810..202610) are pinned by size and ETag, and download.sh records their SHA-256 in download_plan.tsv; build/verify record and cross-check source_sha256 in samples.jsonl."
+
+[local_paths]
+downloads = "downloads/nz_emi_grid_export_offtake_kwh_u32/"
+filtered = "filtered/nz_emi_grid_export_offtake_kwh_u32/"
+index = "index/nz_emi_grid_export_offtake_kwh_u32/"
+samples = "samples/nz_emi_grid_export_offtake_kwh_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nz_emi_grid_export_offtake_kwh_u32/samples.jsonl"
+summary = "Download the 72 pinned quarterly-lattice monthly Grid_export CSVs 200901..202610, validate schema and values, and emit each month's final-status TP cells in published row order as one raw little-endian uint32 sample."
+deterministic_notes = "Months are the fixed lattice Jan/Apr/Jul/Oct from 200901 to 202610 (72 files). 200901 is the first lattice month after the 199710..200810 era in which GLN0332/NZST carries negative net-injection kWh cells (uint32 cannot hold them); build, verify and download fail on any negative cell. Header columns are matched case-insensitively (pre-2020 files use upper case); Unit_Measure must be kWh case-insensitively (200907 has 31 'KWH' rows); Flow_Direction must be 'X'. Only Status F rows are kept; Status I and W rows (double publications of an F key, e.g. OTA1102/CTCT 'W' rows in 2009) are dropped and counted; any other status is fatal; a duplicate F key (POC, network, generation type, trader, date) is fatal. TP cells must be whole non-negative numbers (pre-2020 plain integers, 2020+ 'NNN.0000'). The trading-day period count is 46 on the last Sunday of September, 50 on the first Sunday of April, 48 otherwise (build: statutory rule; verify: zoneinfo Pacific/Auckland day length); TP1..TPn must all be non-blank and TPn+1..TP50 blank, else fatal. Values are written in published row order and TP order. Sample index rows carry per-month source/kept row counts, status mix, unit spellings, generation-type mix, DST row counts, min/max, and the count and share of values above 65535."
+
+[[series]]
+id = "grid_export_offtake_kwh_u32"
+description = "Half-hourly active energy (kWh) taken from the NZ transmission grid at grid exit points, one lattice month per sample."
+semantic_meaning = "Active energy in whole kWh delivered from the national transmission grid to a distribution network or direct-connect customer during each 30-minute trading period, as measured by revenue (reconciliation) meters at New Zealand grid exit points (GXPs); every final-status POC x network x generation type x trader x trading-date row of one month, TP1..TPn per row."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Upstream publishes whole-number kWh (plain integers before 2020, fixed '.0000' decimals in the 2020+ re-publication). Values are cast losslessly to uint32. Every probed month exceeds uint16 (max about 209k..317k kWh per half hour at the largest bulk supply points), with 0.65-1.4 % of cells above 65535; the bulk of the values (median about 2.4k..3.4k kWh) would fit 16 bits."
+source_resources = ["grid_export_monthly_csv_200901_202610_quarterly"]
+source_format = "EMI Metered_data/Grid_export monthly CSV (POC,Nwk_Code,Generation_Type,Trader,Unit_Measure,Flow_Direction,Status,Trading_Date,TP1..TP50)"
+source_field = "TP1..TP50 half-hourly kWh trading-period cells (Unit_Measure=kWh, Flow_Direction=X, Status=F)"
+filtered_input_path = "filtered/nz_emi_grid_export_offtake_kwh_u32/build_stats.json"
+filtering = "All Status F rows of the 72 lattice files are kept in published order, across all generation types (GN, GG, GD and EN) and traders; these are distinct metered quantities, not duplicates. Status I and W rows are dropped. Only the trading-period cells that exist on that day are kept: TP1..TP48 normally, TP1..TP46 on DST-start days, TP1..TP50 on DST-end days. Months before 200901 and the eight non-lattice months of each year are not downloaded."
+missing_value_policy = "Blank TP cells beyond the day's period count (TP49/TP50 on normal days, TP47..TP50 on DST-start days) are structural and skipped. A blank inside TP1..TPn, a non-blank cell beyond TPn, a non-numeric, negative or fractional cell, a unit other than kWh, a flow direction other than X, an unknown status, a duplicate final key, a date outside the file's month, or a column-count error is fatal. No imputation or sentinels."
+conversion = "Decode UTF-8 CSV, match the 58-column header case-insensitively, keep Status F rows, parse each kept TP cell as an unsigned decimal integer (requiring an all-zero fractional part when present), and write the month's values as little-endian uint32 in file row order then TP order. One sample = one monthly CSV."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "row_major_poc_date_by_trading_period_flattened_ragged"
+sample_rank = 1
+sample_axes = ["row_then_trading_period"]
+natural_record_kind = "emi_monthly_grid_export_metering_file"
+sample_count = 72
+total_size_bytes = 101828632
+output_path = "samples/nz_emi_grid_export_offtake_kwh_u32/grid_export_offtake_kwh_u32/"

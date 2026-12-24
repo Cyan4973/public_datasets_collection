@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "sec_form13f_2014_2022_infotable_position_shares_u32"
+name = "SEC Form 13F Information Table Per-Position Share Count (SH rows), 2014q1-2022q4, UInt32"
+description = "INFOTABLE.SSHPRNAMT of every SSHPRNAMTTYPE = 'SH' row in the 36 thousands-era SEC DERA Form 13F quarterly data sets 2014q1 .. 2022q4: the number of shares of one Section 13(f) security held in one reported institutional position, one uint32 sample per published quarterly data set in file order."
+homepage = "https://www.sec.gov/data-research/sec-markets-data/form-13f-data-sets"
+
+[license]
+name = "US federal government work; SEC website public information"
+spdx = "LicenseRef-US-Government-Public-Information"
+url = "https://www.sec.gov/privacy"
+citation = "U.S. Securities and Exchange Commission, Form 13F Data Sets, https://www.sec.gov/data-research/sec-markets-data/form-13f-data-sets"
+notes = "sec.gov policy (Website Dissemination): 'Information presented on sec.gov is considered public information and may be copied or further distributed by users of the web site without the SEC's permission. Please consider appropriate citation to the SEC as the source.' download.sh re-fetches the policy page and fails if the statement disappears. Data sets compiled by SEC staff (DERA) from public EDGAR filings. Same licence basis as the accepted sec_form13f_infotable_holding_value_usd_i64."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official SEC download links from the Form 13F Data Sets page; no mirrors. Holdings of institutional investment managers (organisations) as publicly filed on EDGAR. Only the SSHPRNAMT column of SH rows is emitted; issuer names, signatory names/phones (SIGNATURE.tsv) and other text are not."
+usage_notes = "Cite the SEC as the source. Data are as filed and may contain filer errors; 13F-HR/A amendments repeat positions and are kept as published (quantified per sample in samples.jsonl)."
+
+[[origins]]
+id = "sec_form13f"
+name = "SEC Form 13F Data Sets (DERA structured data)"
+url = "https://www.sec.gov/data-research/sec-markets-data/form-13f-data-sets"
+type = "data_portal"
+notes = "Listing page links 55 zips (2013q2 onward). This recipe pins only the 36 calendar-quarter data sets 2014q1..2022q4 (filing-date windows). 2013q2 (start-up, 1.9 MB), 2013q3/2013q4 (outside the id's 2014-2022 scope) and every 2023q1+ dollar-era zip (used by sec_form13f_infotable_holding_value_usd_i64) are not fetched."
+
+[[resources]]
+id = "form13f_2014_2022_zips"
+origin = "sec_form13f"
+url = "https://www.sec.gov/files/structureddata/data/form-13f-data-sets/"
+type = "archive"
+version = "36 quarterly data sets 2014q1 .. 2022q4, all Last-Modified 2024-03-12 (SEC regeneration), as listed 2026-12-24"
+access = "Direct public HTTPS download with a declared User-Agent (SEC fair-access policy), sequential, about 1 request/s. Exact URL, Content-Length, Last-Modified, INFOTABLE member path, member CRC-32 and uncompressed size are pinned in resources.tsv (no ETags served); the sha256 column is filled from the first download, after which download.sh enforces it; download.sh also writes SHA256SUMS."
+size_bytes = 1738805156
+sha256 = ""
+local_path = "downloads/sec_form13f_2014_2022_infotable_position_shares_u32/"
+notes = "Each zip holds INFOTABLE.tsv, SUBMISSION.tsv, COVERPAGE.tsv, OTHERMANAGER.tsv, OTHERMANAGER2.tsv, SIGNATURE.tsv, SUMMARYPAGE.tsv, FORM13F_metadata.json and FORM13F_readme.htm. Only INFOTABLE.tsv (SSHPRNAMT, SSHPRNAMTTYPE, plus ACCESSION_NUMBER/INFOTABLE_SK for diagnostics), SUBMISSION.tsv (filing dates/types) and the metadata/readme (field definitions) are read. INFOTABLE.tsv is 7.18 GB uncompressed in total; it is streamed from the zip, never extracted."
+
+[[resources]]
+id = "sec_policy_page"
+origin = "sec_form13f"
+url = "https://www.sec.gov/privacy"
+type = "file"
+version = "fetched at download time"
+access = "Direct public download; checked for the Website Dissemination statement."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/sec_form13f_2014_2022_infotable_position_shares_u32/meta/sec_privacy.html"
+notes = "License evidence only; not a numeric source."
+
+[local_paths]
+downloads = "downloads/sec_form13f_2014_2022_infotable_position_shares_u32/"
+filtered = "filtered/sec_form13f_2014_2022_infotable_position_shares_u32/"
+index = "index/sec_form13f_2014_2022_infotable_position_shares_u32/"
+samples = "samples/sec_form13f_2014_2022_infotable_position_shares_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/sec_form13f_2014_2022_infotable_position_shares_u32/samples.jsonl"
+summary = "Download the 36 pinned 2014q1..2022q4 Form 13F data set zips, stream each INFOTABLE.tsv, keep rows with SSHPRNAMTTYPE == 'SH', parse SSHPRNAMT strictly as an unsigned decimal integer, and emit one little-endian uint32 sample per data set in file order."
+deterministic_notes = "resources.tsv pins exactly the 36 calendar-quarter data sets 2014q1..2022q4 with contiguous filing windows; the parser refuses any label/window after 2022-12-31 and download.sh refuses any URL outside 2014q1..2022q4. Per zip: size (and sha256 once pinned), INFOTABLE CRC-32/uncompressed size (re-inflated), member layout, the exact 15-column INFOTABLE header (columns still looked up by name), metadata/readme SSHPRNAMT = 'Number of shares or principal amount' and SSHPRNAMTTYPE SH/PRN definitions, and every SUBMISSION.tsv FILING_DATE <= 2022-12-31 with <= 1% outside the quarter. build.sh splits on tab only; field-count rejects > 0.05% of rows is fatal; SH rows whose SSHPRNAMT is blank, negative, decimal, scientific, otherwise non-integer or >= 2^32 are dropped, counted per class with up to 200 listed examples, and > 0.01% of a file's SH rows is fatal (swap the file out). verify.sh re-derives every sample with a second (text-mode, str-method) parser, runs zip testzip, compares bytes, all counts, sha256, stored-dtype min/max/median/distinct/zeros/>65535, manifest sample_count/total_size_bytes, and rejects constant, low-diversity (<1000 distinct), >50%-single-value or hollow (<1% above 65535) samples."
+
+[[series]]
+id = "form13f_infotable_sh_position_shares_u32"
+description = "Number of shares held in one 13F information-table equity position (SSHPRNAMTTYPE = SH)."
+semantic_meaning = "For one row of a Form 13F-HR / 13F-HR/A information table (one Section 13(f) security position: issuer + class + CUSIP + put/call + investment discretion + other-manager combination of one institutional investment manager at a quarter end) whose amount type is SH, the number of shares reported by the filer. SEC readme: 'SSHPRNAMT Number of shares or principal amount. NUMBER(16)'; 'SSHPRNAMTTYPE Shares (SH) or principal amount (PRN) type.' Unit: shares (count). PRN rows (bond principal in currency units) are a different unit and are excluded."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Published as decimal integer text (NUMBER(16)); parsed exactly and stored unchanged as uint32. A share count is non-negative by definition; values >= 2^32 (filer errors at this scale) are dropped and counted, never clamped. The market-value column (VALUE, in thousands of USD before 2023) is not used."
+source_resources = ["form13f_2014_2022_zips"]
+source_format = "ZIP-compressed UTF-8 tab-separated table (SEC DERA Form 13F data set INFOTABLE.tsv; 15-column header ACCESSION_NUMBER, INFOTABLE_SK, NAMEOFISSUER, TITLEOFCLASS, CUSIP, FIGI, VALUE, SSHPRNAMT, SSHPRNAMTTYPE, PUTCALL, INVESTMENTDISCRETION, OTHERMANAGER, VOTING_AUTH_SOLE, VOTING_AUTH_SHARED, VOTING_AUTH_NONE)"
+source_field = "SSHPRNAMT"
+filtered_input_path = "filtered/sec_form13f_2014_2022_infotable_position_shares_u32/ingest_stats.json"
+filtering = "All 36 quarterly data sets 2014q1..2022q4; INFOTABLE rows with SSHPRNAMTTYPE exactly 'SH' (13F-HR and 13F-HR/A amendments as published); SSHPRNAMT column only. PRN rows and rows with any other type token are excluded and counted. VALUE, voting-authority columns and all text columns are not emitted."
+missing_value_policy = "A row whose tab-split field count differs from the header is rejected and counted (> 0.05% of a file is fatal). On SH rows, a blank SSHPRNAMT (missing), a negative, decimal, scientific-notation or otherwise non-[0-9]+ token, or an integer >= 2^32 is dropped and counted per class (sh_reject_* in samples.jsonl, examples in ingest_stats.json); no rounding, no clamping, no imputation. If those rejects exceed 0.01% of a file's SH rows the build fails. Zero share counts are kept as published and counted. verify.sh applies the same policy with an independent parser and checks every count matches."
+conversion = "Python zipfile streams INFOTABLE.tsv as bytes, split on b'\\n' (trailing \\r stripped) and b'\\t' only; SSHPRNAMT/SSHPRNAMTTYPE located by header name; int() of tokens matching ^[0-9]+$; packed with array('I') in explicit little-endian order. One sample per quarterly data set, rows kept in published file order (grouped by accession, positions in filing order); data sets are neither re-sorted nor concatenated."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 vector"
+sample_geometry = "data_set_information_table_sh_rows"
+sample_rank = 1
+sample_axes = ["information_table_sh_row"]
+natural_record_kind = "sec_form13f_published_quarterly_data_set_infotable"
+sample_count = 36
+total_size_bytes = 289136776
+output_path = "samples/sec_form13f_2014_2022_infotable_position_shares_u32/form13f_infotable_sh_position_shares_u32/"

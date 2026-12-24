@@ -1,0 +1,127 @@
+manifest_version = 1
+dataset_id = "austin_wavetronix_radar_15min_lane_volume_occupancy_u8"
+name = "City of Austin Wavetronix Radar Traffic Counts: Per-Detector 15-Minute Vehicle Volume and Percent Occupancy, One Detector's Complete Series per Sample, UInt8"
+description = "City of Austin (Texas) 'Radar Traffic Counts' (data.austintexas.gov view i626-g7ub, Public Domain, historical 2017-2021): Wavetronix SmartSensor radar detectors on approaches of signalised arterial intersections report, per detector and 15-minute bin, a vehicle volume (count) and a percent occupancy. Two primary uint8 series: volume_u8 and occupancy_u8. One sample per detector per series: all of the detector's rows in stored time order (year, month, day, hour, minute, row_id tie-break), as stored, no padding or resampling. Detector/series samples where a single value covers >= 80% of rows (dead or near-dead detectors) are dropped by a fixed rule."
+homepage = "https://data.austintexas.gov/d/i626-g7ub"
+
+[license]
+name = "Public Domain"
+spdx = "LicenseRef-Public-Domain"
+url = "https://data.austintexas.gov/api/views/i626-g7ub.json"
+citation = "City of Austin, Texas - data.austintexas.gov. Radar Traffic Counts (dataset i626-g7ub)."
+notes = "Socrata view metadata https://data.austintexas.gov/api/views/i626-g7ub.json (fetched 2026-12-23; re-fetched and checked by download.sh) declares \"licenseId\": \"PUBLIC_DOMAIN\", \"license\": {\"name\": \"Public Domain\"}, \"attribution\": \"City of Austin, Texas - data.austintexas.gov\". Description: \"Traffic count and speed data collected from the several Wavetronix radar sensors deployed by the City of Austin. ... Disclaimer: This is a historical dataset (12/16/2017-9/9/2021) that is no longer being updated after September 9, 2021.\" The description also links the City of Austin Open Data Terms of Use (https://data.austintexas.gov/stories/s/ranj-cccq)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official City of Austin open data portal (Socrata SODA API), anonymous HTTPS. Aggregate per-detector vehicle counts and occupancy per 15 minutes; no vehicle, plate or personal information."
+usage_notes = "Public-domain municipal open data."
+
+[[origins]]
+id = "data_austintexas_gov"
+name = "City of Austin Open Data Portal (Socrata), view i626-g7ub 'Radar Traffic Counts'"
+url = "https://data.austintexas.gov/d/i626-g7ub"
+type = "api"
+notes = "rowsUpdatedAt 1631190607 (2021-09-09T12:30Z; X-SODA2-Truth-Last-Modified Thu, 09 Sep 2021 12:30:04 GMT). 6,834,237 rows, 86 detectors (detid 1..102). Columns used: detid (filter), row_id (order tie-break and integrity), year/month/day/hour/minute (order), volume, occupancy. Not used: speed (excluded on purpose), curdatetime (broken, parses to 1970/156489), timebin, day_of_week, intname, detname, direction, int_id."
+
+[[resources]]
+id = "view_metadata"
+origin = "data_austintexas_gov"
+url = "https://data.austintexas.gov/api/views/i626-g7ub.json"
+type = "file"
+version = "rowsUpdatedAt 1631190607"
+access = "Anonymous HTTPS GET."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/austin_wavetronix_radar_15min_lane_volume_occupancy_u8/view_metadata.json"
+notes = "Licence evidence and version pin; download.sh requires licenseId PUBLIC_DOMAIN, rowsUpdatedAt == 1631190607 and the column types. Not hash-pinned because Socrata rewrites view statistics."
+
+[[resources]]
+id = "detector_groups"
+origin = "data_austintexas_gov"
+url = "https://data.austintexas.gov/resource/i626-g7ub.json?$select=detid,count(*) as n,sum(volume) as sv,sum(occupancy) as so,max(volume) as mv,max(occupancy) as mo&$group=detid&$order=detid&$limit=1000"
+type = "api_query_result"
+version = "rowsUpdatedAt 1631190607"
+access = "Anonymous SODA 2 JSON endpoint."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/austin_wavetronix_radar_15min_lane_volume_occupancy_u8/detector_groups.json"
+notes = "Taken at download time; must equal scripts/pinned_detectors.tsv (86 detectors, 6,834,237 rows, per-detector row count, sum and max of volume and occupancy, pinned 2026-12-23)."
+
+[[resources]]
+id = "detector_csv"
+origin = "data_austintexas_gov"
+url = "https://data.austintexas.gov/resource/i626-g7ub.csv?$select=row_id,year,month,day,hour,minute,volume,occupancy&$where=detid=<N>&$order=year,month,day,hour,minute,row_id&$limit=200000"
+type = "api_query_result"
+version = "rowsUpdatedAt 1631190607; one request per pinned detid (86)"
+access = "Anonymous SODA 2 CSV endpoint, gzip transfer encoding kept on disk; 4 requests in parallel, ~15 s each."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/austin_wavetronix_radar_15min_lane_volume_occupancy_u8/detectors/"
+notes = "Files detectors/det_NNN.csv.gz, about 190 MB total (probe: detid 78, 110,931 rows, 2,979,526 bytes gzip). Per-file sizes and SHA-256 recorded in download_summary.json. Each file is validated (header, 32-hex row_id, integer-valued fields, 0..255 values, strict (year,month,day,hour,minute,row_id) order, row count below $limit, rows/sums/maxima equal to the pins) before it is moved into place."
+
+[local_paths]
+downloads = "downloads/austin_wavetronix_radar_15min_lane_volume_occupancy_u8/"
+filtered = "filtered/austin_wavetronix_radar_15min_lane_volume_occupancy_u8/"
+index = "index/austin_wavetronix_radar_15min_lane_volume_occupancy_u8/"
+samples = "samples/austin_wavetronix_radar_15min_lane_volume_occupancy_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/austin_wavetronix_radar_15min_lane_volume_occupancy_u8/samples.jsonl"
+summary = "Fetch one SoQL CSV per Wavetronix detector (86) ordered by (year, month, day, hour, minute, row_id); per detector write its volume column and its occupancy column, as stored, as two uint8 samples."
+deterministic_notes = "Detector set and per-detector totals pinned in scripts/pinned_detectors.tsv (from the GROUP BY query in discover.sh, 2026-12-23). Server-side order (year, month, day, hour, minute, row_id) is checked strictly at download, build and verify. Samples named det_<detid:03d>.bin under samples/<id>/<series_id>/, index sorted by path. Fixed drop rule: a (detector, series) sample is dropped when one value covers >= 80% of that detector's rows, or the detector has < 1,000 rows; drops listed in filtered/<id>/build_stats.json. Expected drops from the probe zero shares: volume for detids 63-67, 73; occupancy for detids 63-67, 73, 76, 77, 97. verify.sh re-derives every sample with a separate decoder (zlib streaming, byte-level split, re-sort check) and requires identical SHA-256, the pinned totals, manifest counts, and no constant, near-degenerate or duplicate samples."
+
+[[series]]
+id = "volume_u8"
+description = "One Austin Wavetronix radar detector: its vehicle volume per 15-minute bin for its whole reporting life, in stored time order."
+semantic_meaning = "volume: number of vehicles counted by the Wavetronix SmartSensor radar detector (one approach/direction at one signalised arterial intersection) in the 15-minute bin. As published, the column holds the 15-minute vehicle count modulo 256 (an upstream 8-bit wraparound): counts above 255 reappear as small values, so for high-flow detectors the series is count mod 256. Evidence: no pile-up at 255 (pooled histogram of kept volume samples 250:2676, 251:2577, 252:2599, 253:2533, 254:2456, 255:2464), and isolated high-low-high dips while occupancy stays flat, e.g. detid 49 at 2017-08-18T17:00 has volume 2.0 between 217 and 240 with occupancy 13. build_stats.json counts volume_wrap_dips (indices i with vol[i-1] >= 200, vol[i] <= 30, vol[i+1] >= 200): 10,420 over the table, all in kept samples, in 39 detectors, most in detid 18 (1,349) and detid 93 (1,174). Values are kept exactly as published: no unwrapping, clipping or dropping of affected detectors. Strong diurnal and weekly cycle."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Published integer-valued number column (served as '26.0' or '26'), which is the 15-minute count modulo 256 upstream, written unchanged as uint8. No unwrapping, clipping, rescaling, smoothing, gap filling, de-duplication or resampling."
+source_resources = ["detector_csv"]
+source_format = "Socrata SODA 2 CSV (data.austintexas.gov view i626-g7ub), columns row_id, year, month, day, hour, minute, volume, occupancy"
+source_field = "volume"
+filtered_input_path = "filtered/austin_wavetronix_radar_15min_lane_volume_occupancy_u8/build_stats.json"
+filtering = "All rows of each pinned detector. Detector samples with one value covering >= 80% of rows are dropped (fixed rule; expected: detids 63-67 and 73, which report ~99-100% zeros)."
+missing_value_policy = "The source has one row per detector per reported bin and no rows for unreported bins; absent bins produce no values (no padding, no sentinels). volume is never null (column stats: 0 nulls). Rows are kept as stored: 56,899 of 6,834,237 rows (0.83%) have minutes off the 0/15/30/45 lattice (e.g. 9, 29, 31) and 8,155 rows repeat a timestamp (realized build; source rows span 2017-06-18T23:15..2021-09-08T12:00); both are kept in stored order and counted per detector in build_stats.json. A non-integer, negative or >255 value, a malformed row, an order violation, or a per-detector total that differs from the pins is fatal in download, build and verify."
+conversion = "Per detector file, parse with csv; append int(volume) as one byte per row in file order; write det_<detid:03d>.bin (uint8; endianness irrelevant, recorded as little). Sample length = the detector's row count (13,608..110,931). Index min/max from stored bytes."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw uint8 array"
+sample_geometry = "detector_15min_bin_sequence"
+sample_rank = 1
+sample_axes = ["bin"]
+natural_record_kind = "wavetronix_detector_complete_series"
+sample_count = 80
+total_size_bytes = 6695031
+output_path = "samples/austin_wavetronix_radar_15min_lane_volume_occupancy_u8/volume_u8/"
+
+[[series]]
+id = "occupancy_u8"
+description = "One Austin Wavetronix radar detector: its percent occupancy per 15-minute bin for its whole reporting life, in stored time order."
+semantic_meaning = "occupancy: percent of the 15-minute bin during which the detector zone was occupied by a vehicle, as reported by the sensor. Integer, mostly 0..100 and zero-inflated (about 31% zeros over the table); 69 rows are above 100 (up to 255), and 36 of them are exactly 255 (likely an error or sentinel code); all are kept as stored (counted in build_stats.json as occupancy_rows_above_100 / occupancy_rows_at_255). A different quantity and distribution from volume (time-fraction vs count)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Published integer-valued number column written unchanged as uint8. No clipping of the >100 rows, no rescaling, smoothing, gap filling or resampling."
+source_resources = ["detector_csv"]
+source_format = "Socrata SODA 2 CSV (data.austintexas.gov view i626-g7ub), columns row_id, year, month, day, hour, minute, volume, occupancy"
+source_field = "occupancy"
+filtered_input_path = "filtered/austin_wavetronix_radar_15min_lane_volume_occupancy_u8/build_stats.json"
+filtering = "All rows of each pinned detector. Detector samples with one value covering >= 80% of rows are dropped (fixed rule; expected: detids 63-67, 73, 76, 77, 97, whose occupancy is >= 85% zeros)."
+missing_value_policy = "Same as volume_u8: one value per stored row, no padding or sentinels, off-lattice minutes and repeated timestamps kept as stored; non-integer, negative or >255 values, malformed rows, order violations or pin mismatches are fatal."
+conversion = "Per detector file, parse with csv; append int(occupancy) as one byte per row in file order; write det_<detid:03d>.bin (uint8). Index min/max from stored bytes."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw uint8 array"
+sample_geometry = "detector_15min_bin_sequence"
+sample_rank = 1
+sample_axes = ["bin"]
+natural_record_kind = "wavetronix_detector_complete_series"
+sample_count = 77
+total_size_bytes = 6559258
+output_path = "samples/austin_wavetronix_radar_15min_lane_volume_occupancy_u8/occupancy_u8/"

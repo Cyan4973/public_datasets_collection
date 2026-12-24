@@ -1,0 +1,80 @@
+manifest_version = 1
+dataset_id = "nsidc_g02180_sheba_declassified_recon_seaice_pan_u8"
+name = "NOAA@NSIDC G02180 SHEBA Reconnaissance Imagery v1: Declassified ~1 m Panchromatic Sea-Ice Image Subsets, UInt8 Grey Levels"
+description = "All 37 published 5 km x 5 km subset GeoTIFFs of the SHEBA Reconnaissance Imagery (declassified U.S. national reconnaissance optical imagery of the drifting SHEBA ice camp in the Beaufort/Chukchi pack ice, 1997-08-25..1998-09-24, released by NIMA at NSF's request under the Medea programme), each emitted whole as its native 8-bit grey-level raster (3870x3870..5002x5002 pixels at the native ~1.0-1.29 m pixel size), decoded from big-endian uncompressed tiled/stripped TIFF with a pure-stdlib reader."
+homepage = "https://nsidc.org/data/g02180/versions/1"
+
+[license]
+name = "U.S. Government Public Domain (declassified U.S. Government imagery; NOAA@NSIDC citation condition)"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://nsidc.org/data/g02180/versions/1"
+citation = "Fetterer, F. and N. Untersteiner. 2000. SHEBA Reconnaissance Imagery, Version 1 (G02180) [subset/<date>/<date>_subset.tif, all 37 image subsets, 1997-08-25..1998-09-24]. Boulder, Colorado USA. NSIDC: National Snow and Ice Data Center. https://doi.org/10.7265/N50V89RX"
+notes = "The imagery was acquired by U.S. national reconnaissance systems for the Medea Environmental Intelligence and Applications Program and approved for public release by the National Imagery and Mapping Agency at the request of the National Science Foundation (user guide sections 1.1-1.2, https://nsidc.org/sites/default/files/g02180-v001-userguide_0.pdf); it is U.S. Government work (17 U.S.C. 105) distributed openly and anonymously by the NOAA program at NSIDC on noaadata.apps.nsidc.org. The landing page and the user guide state: 'As a condition of using these data, you must cite the use of this data set.' / 'you must include a citation' and name no other restriction. Neither page carries an explicit licence statement and the TIFFs carry no per-file licence attribute (unlike G10022's 'No constraints on data access or use.'); the public-domain basis is the U.S. Government origin plus the declassified public release. Subset description (user guide 1.3.2): 'Subsets were created using the Version 1.0 reconnaissance images. The subsets cover 5 km by 5 km and are 5000 by 5000 pixels, or about 20 MB. The area of the original image covered by each subset was selected to avoid clouds, unless the Des Groseillers was obvious in the image, in which case the subset was selected to include the ship.' Keep the citation above with any use."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA@NSIDC HTTPS distribution of G02180; declassified, publicly released ~1 m panchromatic images of Arctic pack ice around a research icebreaker. No personal content; the only man-made object is the publicly documented SHEBA camp/CCGS Des Groseilliers."
+usage_notes = "Public U.S. Government environmental imagery suitable for model training with the G02180 citation retained."
+
+[[origins]]
+id = "noaadata_nsidc_g02180"
+name = "NOAA@NSIDC HTTPS file system, G02180"
+url = "https://noaadata.apps.nsidc.org/NOAA/G02180/"
+type = "data_portal"
+notes = "Anonymous nginx directory listing: hires/ (57 full images, ~345 MB gz each, not used), subset/ (37 date directories holding <date>_subset.tif plus an 87-89 byte .tfw world file), thumbnail/. No credentials. Listing timestamps: files 31-Mar-2004, directories 16-Sep-2020."
+
+[[resources]]
+id = "g02180_subset_geotiffs"
+origin = "noaadata_nsidc_g02180"
+url = "https://noaadata.apps.nsidc.org/NOAA/G02180/subset/{date}/{date}_subset.tif"
+type = "file"
+version = "G02180 Version 1 (user guide 2000; subset files dated 31-Mar-2004 in the listing)"
+access = "37 anonymous HTTPS GETs, resumable; file name, byte size, raster size, TIFF layout and IFD offset of each are pinned in selection.tsv."
+size_bytes = 858428478
+sha256 = ""
+local_path = "downloads/nsidc_g02180_sheba_declassified_recon_seaice_pan_u8/files/"
+notes = "The archive publishes no checksums; sizes come from the directory listing and raster size / layout / IFD offset from range-GET probes of every file (2026-12-24). download.sh writes a sha256 ledger (downloads/<id>/sha256.tsv) on first download and build/verify refuse files that disagree with it; the sha256 column of selection.tsv can be filled from that ledger. Scope: every subset the archive offers; the other 20 of the 57 image dates (e.g. 98may16, 98jun27, 98jul08..98aug23 except 98jul21/98aug27/98aug30, 98sep08/12/15/23/28, 98oct03) have no subset (user guide Table A-1) and their hires/ full images are a different, much larger product (200-700 MB each, embedded north arrow and scale bar) that is not used."
+
+[local_paths]
+downloads = "downloads/nsidc_g02180_sheba_declassified_recon_seaice_pan_u8/"
+filtered = "filtered/nsidc_g02180_sheba_declassified_recon_seaice_pan_u8/"
+index = "index/nsidc_g02180_sheba_declassified_recon_seaice_pan_u8/"
+samples = "samples/nsidc_g02180_sheba_declassified_recon_seaice_pan_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nsidc_g02180_sheba_declassified_recon_seaice_pan_u8/samples.jsonl"
+summary = "Download the 37 pinned G02180 subset GeoTIFFs, parse each file's single big-endian IFD, assemble the uncompressed 8-bit raster from its 64x64 tiles (34 files) or row strips (3 files), cropping edge-tile and last-strip padding, and emit the image unchanged as one raw uint8 sample per acquisition date."
+deterministic_notes = "File list, sizes, raster sizes, layouts and IFD offsets are pinned in selection.tsv (sorted by acquisition date). TIFF checks (download, build and verify): header 'MM\\x00\\x2a'; one IFD (next offset 0); tags ascending and limited to the 27 observed tags (any predictor, colormap, extra-samples or sub-IFD tag is fatal); ImageWidth/ImageLength 3000..6000 and equal to the pin; BitsPerSample=8, Compression=1, Photometric=1 (MinIsBlack), SamplesPerPixel=1, PlanarConfiguration=1, Orientation=1 and SampleFormat=1 where present; exactly one of strip or tile organisation; tiles must number ceil(W/64)*ceil(H/64) with every byte count = 4096; strips must number ceil(H/RowsPerStrip) with byte count rows*W (the last strip may be padded to a full strip, as in 98jun24); no data block may overlap another, the header, the IFD or the end of file. Build assembles tile-by-tile in storage order; verify independently assembles row-by-row and compares sha256 of every sample. A synthetic big-endian TIFF self-test (tiled with padded edge tiles, stripped with and without a padded last strip, plus rejected little-endian / compressed / 16-bit / predictor / truncated variants) runs before download, build and verify. Value policy: any file whose most frequent code covers >= 80% of pixels is dropped (logged in filtered/<id>/ingest_stats.json); a kept image with fewer than 32 distinct codes or two byte-identical images are fatal. Floors: 37 samples, 14,976,900..25,020,004 values each, 844,074,183 values in total (< 1 GB)."
+
+[[series]]
+id = "sheba_recon_pan_grey_u8"
+description = "Declassified ~1 m panchromatic reconnaissance images of the drifting SHEBA ice camp area, one 5 km x 5 km subset per acquisition date, as stored 8-bit grey levels."
+semantic_meaning = "Per-pixel relative visible-band brightness (0-255, larger = brighter) of the Arctic pack-ice surface around the SHEBA camp: snow-covered and bare ice, ridges, melt ponds, leads/open water and, on some dates, the CCGS Des Groseilliers; one 5 km x 5 km subset of one declassified U.S. national reconnaissance optical image per date, at its native pixel size (1.0000-1.2925 m, ModelPixelScale tag, equal to the user guide Table A-1 pixel size). Each image carries the single linear contrast stretch applied by the image processor before release, so the occupied code lattice differs from date to date (MinSampleValue/MaxSampleValue tags range from 1..255 to 2..133). Pixels outside the rotated image swath inside the subset square are stored as 0 (see user guide Figure 2)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The TIFF stores unsigned 8-bit samples (BitsPerSample 8, SampleFormat 1 where present, MinIsBlack). Pixel codes are written exactly as stored; tile/strip padding outside the image is cropped. No rescaling, no stretch inversion, no reprojection, no masking, no tiling of the output: one whole image per sample. The per-date contrast stretch is part of the released product (comparable to per-frame AGC in the accepted camera families) and is not a separate regime: all dates share one sensor class, one release process, one subsetting procedure and one 0-255 relative-brightness semantics, so dates are deliberately kept in one family."
+source_resources = ["g02180_subset_geotiffs"]
+source_format = "GeoTIFF (classic TIFF 6.0, big-endian 'MM', IFD after the pixel data, ERDAS IMAGINE writer), uncompressed 8-bit single-band raster in 64x64 tiles or 13/14-row strips"
+source_field = "the single image band (grey level, BitsPerSample 8, PhotometricInterpretation MinIsBlack) of <date>_subset.tif"
+filtered_input_path = "filtered/nsidc_g02180_sheba_declassified_recon_seaice_pan_u8/ingest_stats.json"
+filtering = "All 37 subset GeoTIFFs in subset/ (every acquisition date the archive offers a subset for: 13 dates 1997-08-25..1997-10-12 and 24 dates 1998-05-07..1998-09-24). hires/ full images, .tfw world files and thumbnails are not used. Files are dropped only by the shared fill rule (most frequent code >= 80% of pixels); dropped files are listed in ingest_stats.json."
+missing_value_policy = "The TIFFs declare no nodata value. Off-swath pixels inside the subset square are stored as 0 and kept as stored (they are part of the released raster and 0 also occurs as genuine dark water/shadow, so they cannot be separated losslessly); saturated codes (254/255 on bright snow) are kept as stored. Per-file fractions at 0, 254 and 255, the most frequent code and its share, distinct-code count and order-0 entropy are recorded in the index and ingest_stats.json. Files whose most frequent code covers >= 80% are dropped (logged); a kept image with fewer than 32 distinct codes, any structural/pin/ledger mismatch, or a missing/overlapping data block is fatal in build and verify."
+conversion = "For each pinned file in acquisition-date order: read the IFD offset at byte 4 (big-endian), parse the IFD, check the tags above, then copy the first min(64, W - x0) bytes of each of the first min(64, H - y0) rows of every 64x64 tile into its (y0, x0) position (tiled files) or the first rows*W bytes of every strip (stripped files), giving W*H bytes in row-major (row, col) top-left-origin order, written unchanged as samples/<id>/sheba_recon_pan_grey_u8/<YYYY-MM-DD>_<date>_<W>x<H>.u8."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 panchromatic grey-level image"
+sample_geometry = "native_subset_raster_variable_size"
+sample_rank = 2
+sample_axes = ["row", "col"]
+natural_record_kind = "g02180_sheba_reconnaissance_image_subset_per_acquisition_date"
+measurement_type = "declassified_reconnaissance_satellite_image"
+instrument_line = "Declassified U.S. national reconnaissance optical imaging system (Medea programme literal imagery, ~1 m panchromatic), released by NIMA for SHEBA"
+archive_collection = "NOAA@NSIDC G02180"
+sample_count = 37
+total_size_bytes = 844074183
+output_path = "samples/nsidc_g02180_sheba_declassified_recon_seaice_pan_u8/sheba_recon_pan_grey_u8/"

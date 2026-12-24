@@ -1,0 +1,81 @@
+manifest_version = 1
+dataset_id = "xatu_mempool_tx_gas_price_wei_u64"
+name = "ethPandaOps Xatu Mempool Transactions: Per-Observation gas_price Bids Seen by the Amsterdam Sentry, Pre-Dencun (wei, uint64)"
+description = "Ethereum mainnet public-mempool observations from the ethPandaOps Xatu mempool_transaction table (CC BY 4.0). One sample per UTC day: the gas_price (wei per gas) of every pending-transaction observation recorded by the single Amsterdam (ams3) Xatu sentry that day, in stored (event time) order, as little-endian uint64. gas_price is go-ethereum's tx.GasPrice(): the legacy gas price for type-0/1 transactions and the EIP-1559 max-fee cap (gas_fee_cap) for type-2 transactions. These are wallet and bot bids, including replacements, re-broadcasts and never-included transactions, not on-chain inclusions. 49 pinned days (1st, 8th, 15th and 22nd of each month, 2023-03-08 .. 2024-03-08), all before the Dencun upgrade, fetched by footer-driven HTTP range projection of two column chunks."
+homepage = "https://github.com/ethpandaops/xatu-data"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://github.com/ethpandaops/xatu-data/blob/master/README.md"
+citation = "ethPandaOps, Xatu data (mainnet mempool_transaction), https://github.com/ethpandaops/xatu-data, CC BY 4.0."
+notes = "The xatu-data README states 'This work is licensed under CC BY 4.0' and, in its License section, 'Code: MIT; Data: CC BY (https://creativecommons.org/licenses/by/4.0/deed.en)'. The public parquet exports at data.ethpandaops.io are the data this README documents; schema/mempool_.md lists mempool_transaction with mainnet availability 2023-03-03 .. present and links the exact data.ethpandaops.io/xatu/mainnet/databases/default/mempool_transaction/YYYY/M/D.parquet path. CC BY 4.0 permits redistribution and derivative use with attribution."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ethPandaOps public parquet bucket (Cloudflare, anonymous, Range-capable). Only the parquet footer and the gas_price and meta_client_name column chunks are fetched. meta_client_name holds the names of ethPandaOps' own sentry nodes (e.g. xatu-sentry-ams3-xatu-mimicry) and is used only to select rows; it is not emitted."
+usage_notes = "Public blockchain fee bids in wei per gas. No personal or sensitive content in the emitted values; sender/recipient addresses, transaction hashes and the (redacted) client IP/geo columns are never fetched."
+
+[[origins]]
+id = "ethpandaops_xatu"
+name = "ethPandaOps Xatu public parquet exports"
+url = "https://github.com/ethpandaops/xatu-data/blob/master/schema/mempool_.md"
+type = "bucket"
+notes = "Daily parquet exports of the Xatu ClickHouse table default.mempool_transaction for mainnet, starting 2023-03-03. Written by parquet-cpp 1.5.1-SNAPSHOT, ZSTD codec, about 1,046,544 rows per row group, rows sorted by event_date_time. The schema doc lists gas_price as UInt128 ('The gas price of the transaction in wei'), exported as REQUIRED FIXED_LEN_BYTE_ARRAY(16), little-endian."
+
+[[resources]]
+id = "mempool_transaction_daily_projection"
+origin = "ethpandaops_xatu"
+url = "https://data.ethpandaops.io/xatu/mainnet/databases/default/mempool_transaction/YYYY/M/D.parquet"
+type = "other"
+version = "49 days pinned in dates.tsv by content-length, ETag, footer length and footer SHA-256 (2023-03-08 .. 2024-03-08, 1st/8th/15th/22nd of each month); the pinned objects were last re-exported 2024-08-07 (2023-07 .. 2024-03) and 2025-04-29 (2023-03 .. 2023-06)"
+access = "Public anonymous HTTPS with Range support. download.sh range-GETs the footer and the gas_price and meta_client_name column chunks of every row group of each pinned day; full files are never fetched."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/xatu_mempool_tx_gas_price_wei_u64/<YYYY-MM-DD>/{footer,rg<k>.gas_price,rg<k>.meta_client_name}.bin"
+notes = "size_bytes/sha256 are per-object in dates.tsv (content-length, multipart-MD5 ETag, footer SHA-256, planned chunk bytes) rather than for the projection. Example pinned objects: 2023/3/8.parquet 83,661,080 B (2 row groups, 1,396,378 rows); 2023/4/15.parquet 150,045,811 B ETag f1326706ceed8a3378574354c7f1d9f4-18 (3 row groups, 2,390,132 rows, footer sha256 c3d719da...0677); 2024/1/8.parquet 399,096,739 B (13 row groups, 12,689,414 rows)."
+
+[local_paths]
+downloads = "downloads/xatu_mempool_tx_gas_price_wei_u64/"
+extracted = "extracted/xatu_mempool_tx_gas_price_wei_u64/"
+filtered = "filtered/xatu_mempool_tx_gas_price_wei_u64/"
+index = "index/xatu_mempool_tx_gas_price_wei_u64/"
+samples = "samples/xatu_mempool_tx_gas_price_wei_u64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/xatu_mempool_tx_gas_price_wei_u64/samples.jsonl"
+summary = "Check each pinned day's size, ETag and footer SHA-256, range-fetch the gas_price and meta_client_name chunks of every row group, decode them with a pure-stdlib parquet reader (Thrift compact, ZSTD via compression.zstd, PLAIN dictionary pages, RLE_DICTIONARY and PLAIN-fallback data pages), keep the rows of the single sentry whose name contains 'ams3', and write their gas_price as little-endian uint64 in stored order, one file per day."
+deterministic_notes = "Pinned: dates.tsv (49 days: content-length, ETag, Last-Modified, footer bytes and SHA-256, rows, row groups, planned chunk bytes, Amsterdam sentry name), produced by discover.sh. Row order: file order (row group 0..N-1, page order), which is event_date_time order; ams3 rows are a subsequence. Sentry: exactly one distinct meta_client_name containing 'ams3' per day, equal to the pinned name (xatu-sentry-ams3-mainnet-mimicry-001 up to 2023-07-15, xatu-sentry-ams3-xatu-mimicry from 2023-07-22), else fatal. Rows are not deduplicated: each row is one observation event; about 5% of ams3 rows in the 2023-04-15 probe are later re-sightings of an already-seen tx hash (hours apart), with 0 exact duplicate rows. Values >= 2^64 (nonzero upper 8 bytes of the UInt128) are dropped and counted (> 0.1% is fatal; realized: 303, all on 2023-04-08, 0.039% of that day). verify.sh re-derives every sample through a different selection path (index-based sentry mask and '<QQ' upper/lower split instead of zip + int.from_bytes), compares bytes, every index field (incl. sha256) and ingest stats, checks manifest totals and the 1 GB cap, and rejects a day with < 100,000 values, < 1,000 distinct values, or one value filling >= 80% of it."
+measurement_type = "blockchain_mempool_gas_price_bid"
+instrument_line = "Xatu mempool sentry (ethPandaOps mimicry execution-layer peer), Amsterdam, Ethereum mainnet"
+archive_collection = "data.ethpandaops.io/xatu"
+
+[[series]]
+id = "gas_price_wei_u64"
+description = "gas_price (wei per gas) of every pending-transaction observation by the Amsterdam Xatu sentry on one UTC day, in event-time order."
+semantic_meaning = "mempool_transaction.gas_price as reported by the sentry's go-ethereum-derived transaction decoding (tx.GasPrice()): for legacy and EIP-2930 (type 0/1) transactions the gas price, for EIP-1559 (type 2) transactions the max-fee cap (gas_fee_cap), i.e. the most the sender will pay per gas, not the effective price. Pre-Dencun base fees were about 10-100 gwei, so most values lie between 1e9 and 2e11 wei (about 68-73% above 2^32), with heavy round-gwei quantization (1, 5, 12 gwei ...) and spam bursts that repeat one value. gas_tip_cap and gas_fee_cap are null in every pinned export, and the type column is null before about mid-September 2023 (all 6,910,750 rows null on 2023-08-15, 67,351 nulls on 2023-09-22, 0-3 from 2023-10-15). Legacy and type-2 rows therefore cannot be separated over the whole window, and the recipe does not split them anywhere: the series is the single bid quantity gas_price as the mempool exposes it."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The UInt128 source value is stored as a 16-byte little-endian FIXED_LEN_BYTE_ARRAY (verified on known values: bytes 0b45c5a005000000... = 24,172,119,307 wei, about 24 gwei, on 2023-04-15). The upper 8 bytes were zero on every probed row, so the lower 8 bytes are emitted unchanged as uint64; any value >= 2^64 is dropped and counted, never truncated."
+source_resources = ["mempool_transaction_daily_projection"]
+source_format = "Apache Parquet (parquet-cpp, ZSTD), Xatu table default.mempool_transaction"
+source_field = "gas_price"
+filtered_input_path = "filtered/xatu_mempool_tx_gas_price_wei_u64/"
+filtering = "All row groups of each pinned day; rows whose meta_client_name is the day's single 'ams3' sentry (the other 1-5 sentries, sfo3/syd1/jnb/scl/tlv etc., observe largely the same transactions and are excluded rather than mixed in). Only pre-Dencun days (< 2024-03-13) are pinned; post-Dencun fee caps are an order of magnitude lower and are a different regime."
+missing_value_policy = "Both columns are REQUIRED (repetition 0, null_count 0); a null, short value or malformed page is fatal. Zero and 1-wei gas prices are real (spam/invalid) mempool observations and are kept as recorded. Values >= 2^64 are dropped and counted in filtered/<id>/ingest_stats.json and the index (dropped_ge_2_64). A pinned day with fewer than 100,000 ams3 rows is fatal (realized minimum 432,320 on 2023-03-22)."
+conversion = "Thrift compact footer and page headers decoded; ZSTD pages decompressed with Python's compression.zstd; dictionary (PLAIN) pages plus RLE_DICTIONARY and PLAIN fallback data pages (v1/v2) decoded. value = int.from_bytes(16 bytes, 'little'), kept if < 2^64, packed as '<Q' in file row order. One file per day: samples/<id>/gas_price_wei_u64/<YYYY-MM-DD>.bin."
+numeric_kind = "uint"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous numeric array"
+sample_geometry = "per_day_mempool_observation_sequence"
+sample_rank = 1
+sample_axes = ["mempool observation (event time order)"]
+natural_record_kind = "utc_day_sentry_mempool_observations"
+sample_count = 49
+total_size_bytes = 605849664
+output_path = "samples/xatu_mempool_tx_gas_price_wei_u64/gas_price_wei_u64/"

@@ -1,0 +1,84 @@
+manifest_version = 1
+dataset_id = "encode_histone_h3k4me3_macs2_narrowpeak_fold_enrichment_f64"
+name = "ENCODE4 H3K4me3 histone ChIP-seq MACS2 narrowPeak summit fold enrichment (GRCh38, float64)"
+description = "Per-peak MACS2 fold enrichment at the peak summit (narrowPeak signalValue, column 7, printed by MACS2 with 5 decimals) from the preferred-default pseudoreplicated H3K4me3 peak file of every ENCODE4-pipeline histone ChIP-seq experiment (522 experiments, one file each), in stored row order, stored as little-endian float64."
+homepage = "https://www.encodeproject.org/"
+
+[license]
+name = "ENCODE Data Use Policy for External Users (no restrictions)"
+spdx = "LicenseRef-ENCODE-Data-Use-Policy"
+url = "https://www.encodeproject.org/help/citing-encode/"
+citation = "ENCODE Project Consortium. Expanded encyclopaedias of DNA elements in the human and mouse genomes. Nature 583, 699-710 (2020); Luo et al., New developments on the Encyclopedia of DNA Elements (ENCODE) data portal, Nucleic Acids Res 48, D882-D889 (2020). Cite the file accessions in sources.tsv."
+notes = "The citing-encode page states: 'External data users may freely download, analyze and publish results based on any ENCODE data without restrictions. This applies to all datasets, regardless of type or size'. download.sh re-fetches the page JSON and fails if this sentence is absent. This is a policy statement, not a CC licence; the same ENCODE policy backs the accepted encode_atac_fold_change_signal_f32, encode_rsem_total_rnaseq_transcript_expected_count_f64, encode_methylation_pct_u8 and other encode_* recipes."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Processed, released, open-access ENCODE peak calls from the official ENCODE public S3 bucket (cloud_metadata.url of each ENCODE file object), each pinned by ENCODE accession, file_size and md5sum."
+usage_notes = "Only the per-peak fold-enrichment column is emitted: an aggregate ChIP/control pileup ratio per called H3K4me3 peak, no reads, sequences or genotypes. Biosamples include donor tissues, primary cells and cell lines; peak files carry no individual-level identifying information."
+
+[[origins]]
+id = "encode_portal"
+name = "ENCODE Portal search API"
+url = "https://www.encodeproject.org/search/?type=File&file_format=bed&file_format_type=narrowPeak&assay_title=Histone+ChIP-seq&output_type=pseudoreplicated+peaks&assembly=GRCh38&status=released&lab.title=ENCODE+Processing+Pipeline&target.label=H3K4me3&preferred_default=true"
+type = "api"
+notes = "Used once by discover.sh (2026-12-24) to resolve and freeze sources.tsv: 718 matching files over 522 experiments -> 522 ENCODE4 MACS2 pseudoreplicate-overlap files (196 ENCODE3-pipeline partition-concordance files dropped; every experiment keeps exactly one ENCODE4 file)."
+
+[[origins]]
+id = "encode_public_s3"
+name = "ENCODE public S3 bucket (AWS Open Data)"
+url = "https://encode-public.s3.amazonaws.com/"
+type = "bucket"
+notes = "Anonymous HTTPS; the same object the portal's /files/<acc>/@@download/ redirects to."
+
+[[resources]]
+id = "h3k4me3_pseudoreplicated_narrowpeak_files"
+origin = "encode_public_s3"
+url = "https://encode-public.s3.amazonaws.com/"
+type = "file"
+version = "522 ENCFF accessions pinned in sources.tsv (file_size + md5sum frozen 2026-12-24); analyses ENCODE4 v1.5.0-v1.9.0 GRCh38"
+access = "Direct public GET of each pinned cloud_metadata.url, resumable (curl -C -, stall-based abort)."
+size_bytes = 435831658
+sha256 = ""
+local_path = "downloads/encode_histone_h3k4me3_macs2_narrowpeak_fold_enrichment_f64/files/"
+notes = "75 KB - 2.0 MB gzip per file (median 802 KB). Each file must match the ENCODE md5sum and file_size and fully parse (10 tab-separated narrowPeak columns per row, chrN interval with start < end, column 7 a non-negative decimal with exactly 5 fraction digits, >= 1,000 peaks, >= 100 distinct values)."
+
+[local_paths]
+downloads = "downloads/encode_histone_h3k4me3_macs2_narrowpeak_fold_enrichment_f64/"
+index = "index/encode_histone_h3k4me3_macs2_narrowpeak_fold_enrichment_f64/"
+samples = "samples/encode_histone_h3k4me3_macs2_narrowpeak_fold_enrichment_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/encode_histone_h3k4me3_macs2_narrowpeak_fold_enrichment_f64/samples.jsonl"
+summary = "Download 522 pinned ENCODE4 H3K4me3 pseudoreplicated narrowPeak files, validate each by md5 and full parse, and emit one little-endian float64 vector of per-peak summit fold enrichment per file, in stored row order."
+deterministic_notes = "Selection (scripts/select_files.py, frozen in sources.tsv): released GRCh38 H3K4me3 Histone ChIP-seq bed narrowPeak 'pseudoreplicated peaks' of the ENCODE Processing Pipeline with preferred_default=true, single analysis titled 'ENCODE4 vX.Y.Z GRCh38', analysis step histone-chip-seq-pseudoreplicated-overlap-step-v-1-0 (unreplicated experiments) or histone-chip-seq-pooled-pseudoreplicated-overlap-step-v-1-0 (replicated experiments); one file per experiment (largest biological_replicates set, then lowest file accession; unique after the ENCODE4 filter); sorted by experiment accession. No value-based selection. Rows are kept in the stored order (the pipeline's lexicographic chrom/start sort), including multiple summits of the same region. Byte-identical samples are fatal. verify.sh re-derives every vector with an independent zlib/byte parser (integer 1e-5 fixed point / 100000.0, which equals float(token)), and checks md5, bytes, sha256, the 1e-5 lattice, non-negativity, index min/max (from stored float64) and distinct counts, degeneracy (<1,000 peaks, <100 distinct values, or one value >80%), and manifest totals."
+
+[[series]]
+id = "h3k4me3_narrowpeak_summit_fold_enrichment_f64"
+description = "MACS2 fold enrichment at the summit of each called H3K4me3 peak for one ENCODE4 histone ChIP-seq experiment, in the stored narrowPeak row order."
+semantic_meaning = "Ratio of the ChIP pileup to the local control lambda at each peak summit (MACS2 callpeak, ENCODE4 histone ChIP-seq pipeline, peaks overlapping both pseudoreplicates). Values ranged 1.25-293 over the full build (1.25-97 in probes), with 2k-16k distinct values per file and a strong repeat dictionary (top value ~0.5-2% of peaks)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "MACS2 2.2.x holds the summit fold change as a C float (PeakContent.fc) and writes it with '%.5f'; the published 5-decimal text is the archival representation (MACS2's float32 bits are not distributed). Each token is parsed with float() (correctly rounded) and stored unchanged as IEEE float64, i.e. the exact numeric value of the published decimal; only 5,503 of 16,714,275 stored values are float32-exact. Width caveat, disclosed: a float32 copy would also reproduce every token textually ('%.5f' round-trip held for all 16,714,275 built values, including 17,876 at or above 128); 64 bits follow the accepted decimal-text-to-f64 precedent (wwpdb_nmr_nef_cyana_noe_distance_upper_limit_f64). No rescaling. pValue/qValue (columns 8-9) are deterministic functions of the same pileup/lambda pair and the summit offset (column 10) is a position offset; none are emitted."
+source_resources = ["h3k4me3_pseudoreplicated_narrowpeak_files"]
+source_format = "ENCODE bed narrowPeak (BED6+4, gzip), MACS2 callpeak output after ENCODE4 pseudoreplicate overlap"
+source_field = "signalValue (column 7, fold enrichment at summit)"
+filtered_input_path = "downloads/encode_histone_h3k4me3_macs2_narrowpeak_fold_enrichment_f64/files/"
+filtering = "All rows of every selected file are emitted in source row order. Other columns are only validated (field count, interval), not emitted."
+missing_value_policy = "No missing values are expected or tolerated: a row with a field count other than 10, a bad interval, or a column-7 token that is blank, signed, non-decimal, not exactly 5 fraction digits or non-finite, or an md5/size mismatch is fatal in download validation, build and verify alike. build and verify reject files with fewer than 1,000 peaks or 100 distinct values, constant samples, and any byte-identical pair; verify also rejects one value filling more than 80%."
+conversion = "float(signalValue token) -> struct '<d' (little-endian IEEE 754 binary64); one .bin of n_peaks x 8 bytes per narrowPeak file, named <experiment>.<file accession>.bin."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous float64 per-peak fold-enrichment vector"
+sample_geometry = "variable_length_peak_vector_in_stored_order"
+sample_rank = 1
+sample_axes = ["narrowpeak_row_stored_order"]
+natural_record_kind = "one_encode4_h3k4me3_pseudoreplicated_narrowpeak_file_per_histone_chipseq_experiment"
+sample_count = 522
+total_size_bytes = 133714200
+output_path = "samples/encode_histone_h3k4me3_macs2_narrowpeak_fold_enrichment_f64/h3k4me3_narrowpeak_summit_fold_enrichment_f64/"

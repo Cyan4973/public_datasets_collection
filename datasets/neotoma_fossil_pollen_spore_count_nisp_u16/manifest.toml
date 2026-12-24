@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "neotoma_fossil_pollen_spore_count_nisp_u16"
+name = "Neotoma Fossil Pollen and Spore Counts (NISP) uint16"
+description = "Raw palynological grain tallies (NISP) per taxon per sediment-core level from Neotoma 'pollen' datasets, one little-endian uint16 sample per dataset count table, in the API's served order."
+homepage = "https://www.neotomadb.org/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Williams, J.W., et al. (2018). The Neotoma Paleoecology Database, a multiproxy, international, community-curated data resource. Quaternary Research 89(1):156-177. doi:10.1017/qua.2017.105. Plus the constituent database and dataset DOI/PI of each dataset, listed in filtered/neotoma_fossil_pollen_spore_count_nisp_u16/attribution.tsv."
+notes = "Neotoma Data Use and Embargo Policy (https://www.neotomadb.org/data/data-use-and-embargo-policy, fetched 2026-12-24): 'All data available through the Neotoma Paleoecology Database are free to use with attribution under a CC BY 4.0 license.' The policy is the default for Neotoma and all Constituent Databases, which may not violate the CC license. Complete attribution has three levels: Neotoma, the Constituent Database, and the dataset (primary publication, DOI). build.sh writes a per-dataset attribution sidecar (constituent database, dataset PI, dataset DOIs, site name, collection unit handle) to meet this."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Neotoma API v2.0 (api.neotomadb.org), public and anonymous with no key. Values are counts of fossil pollen grains in lake and peat sediments. The only personal fields are dataset PI names in the attribution sidecar, kept because the license requires attribution. Embargoed or geofuzzed sensitive datasets are handled server-side and are not served."
+usage_notes = "Only integer NISP tallies of pollen, spore and pollen/spore elements are emitted. Laboratory rows (exotic marker spikes, sample quantities), concentrations, percentages and other units are excluded."
+
+[[origins]]
+id = "neotoma_api"
+name = "Neotoma Paleoecology Database API v2.0"
+url = "https://api.neotomadb.org/v2.0/"
+type = "api"
+notes = "Public REST API that returns JSON. Responses are gzip-encoded when Accept-Encoding: gzip is sent."
+
+[[resources]]
+id = "pollen_dataset_list"
+origin = "neotoma_api"
+url = "https://api.neotomadb.org/v2.0/data/datasets?datasettype=pollen&limit=10000"
+type = "api_query_result"
+version = "live list of 2026-12-24: 6,912 sites, 6,973 unique pollen datasetids (7..75,912); 909,929 B on the wire, 7,055,367 B decoded, decoded sha256 85e1caf9f70344107ae7d04176685345cd85dba1f790ff63b435bdef6581a163"
+access = "Anonymous GET. Fetched once for drift reporting only. The recipe always uses the pinned id list pollen_dataset_ids.tsv in the recipe directory (sha256 7943dc4f590a39306861042df39431079b0231b2aa872ffff3650d12e9d21b95)."
+size_bytes = 909929
+sha256 = ""
+local_path = "downloads/neotoma_fossil_pollen_spore_count_nisp_u16/pollen_datasets_list.json.gz"
+notes = "Live, curated database: the list can change. download.sh writes list_drift.tsv (ids added or removed upstream relative to the pin) and does not fail on drift."
+
+[[resources]]
+id = "pollen_dataset_downloads"
+origin = "neotoma_api"
+url = "https://api.neotomadb.org/v2.0/data/downloads/{datasetid}"
+type = "api_query_result"
+version = "one JSON per pinned datasetid (6,973 ids), fetched gzip-encoded; per-dataset sha256 of the decoded JSON recorded in downloads/neotoma_fossil_pollen_spore_count_nisp_u16/download_manifest.tsv"
+access = "Anonymous GET with 2 parallel workers and a 0.3 s delay after each request. curl --fail --retry 10 --retry-delay 5, with a per-request time limit but none on the whole loop. Resumable: ids already stored with a matching sha256 sidecar are skipped."
+size_bytes = 74034836
+sha256 = ""
+local_path = "downloads/neotoma_fossil_pollen_spore_count_nisp_u16/json/"
+notes = "A payload is rejected (not stored, logged in gaps.tsv) when status != 'success', data is empty, datasetid differs, datasettype != 'pollen', or samples[] is empty. Embargo or drift gaps are tolerated, but download.sh fails if fewer than 90% of pinned ids are stored. Probe: ~7.6 KB gzip per payload on average (2-23 KB)."
+
+[local_paths]
+downloads = "downloads/neotoma_fossil_pollen_spore_count_nisp_u16/"
+filtered = "filtered/neotoma_fossil_pollen_spore_count_nisp_u16/"
+index = "index/neotoma_fossil_pollen_spore_count_nisp_u16/"
+samples = "samples/neotoma_fossil_pollen_spore_count_nisp_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/neotoma_fossil_pollen_spore_count_nisp_u16/samples.jsonl"
+summary = "Fetch the pinned Neotoma pollen dataset payloads. For each dataset, walk samples[] (levels) and datum[] in served order, keep integer NISP pollen/spore tallies (laboratory spikes excluded), and emit one little-endian uint16 array per dataset with at least 1,000 kept values."
+deterministic_notes = "Pinned id list (6,973 'pollen' datasetids, 2026-12-24) in pollen_dataset_ids.tsv, processed in ascending datasetid order. The served order is kept exactly: levels in served order (by depth in probes), and taxa within a level as served. The API serves each level's taxa ascending by value (all 201,433 emitted levels with at least two values are non-decreasing), so each level reads as a short rising ramp (a per-level sawtooth down-core). Values are never re-sorted by taxon. Index rows carry neotoma_datasetid, constituent database, levels_with_values, stored min/max (computed from the uint16 values), sample sha256 and source JSON sha256. verify.sh re-derives every sample from the local JSON with a separately written filter, checks that the qualifying set matches the emitted set exactly, and applies the same lowest-datasetid rule to identical tables, rejects duplicate, constant or all-zero samples, below-floor output, or output with no value above 255."
+
+[[series]]
+id = "pollen_spore_nisp_u16"
+description = "Fossil pollen and spore grain tallies (NISP) per taxon per sediment level, one sample per Neotoma pollen dataset."
+semantic_meaning = "Number of identified specimens: how many fossil pollen grains or spores of one taxon a palynologist counted under the light microscope in one sediment sample (level) of a lake, bog or marsh core. These are raw integer counts, not percentages or concentrations."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source values are JSON integers. They are stored unchanged as uint16, with no scaling, offset or rounding."
+source_resources = ["pollen_dataset_downloads"]
+source_format = "Neotoma API v2.0 /data/downloads JSON (data[0].site.collectionunit.dataset.samples[].datum[])"
+source_field = "datum.value where datum.units == 'NISP'"
+filtered_input_path = "filtered/neotoma_fossil_pollen_spore_count_nisp_u16/"
+filtering = "Only datasets of datasettype 'pollen' ('pollen surface sample' and every other type are excluded, both by the list query and by the payload check). Within a dataset, a datum is kept when units == 'NISP', element is one of 'pollen', 'spore' or 'pollen/spore', ecologicalgroup != 'LABO', and value is not null. Unidentified-grain (UNID) tallies are kept; LABO rows (Lycopodium/Eucalyptus exotic-marker spikes, sample quantity) are excluded, as are dinoflagellate cysts and other elements. A dataset is skipped and counted in skipped.tsv when any kept value is non-integer (e.g. the 0.5 half-bisaccate grain convention), negative or above 65535, or when fewer than 1,000 values are kept. A dataset whose emitted value sequence is identical to that of a lower datasetid (re-upload of the same count table) is skipped as duplicate_content_of_<id> (16 in the 2026-12-24 build). Realized: 2,491 of 6,973 datasets emitted; skipped 3,924 below 1,000 values, 535 non-integer, 7 above 65535, 16 duplicate tables."
+missing_value_policy = "Null values are dropped (no imputation, no sentinels). Only recorded nonzero taxa are served, so there is no zero padding; a recorded 0 would be kept as-is. Datasets with any non-integer or out-of-range kept value are dropped whole rather than rounded or clipped. 22 of the 2,491 emitted datasets were uploaded as dense tables with explicit zero counts (70-81% zeros); those recorded zeros are kept as served. Pinned ids that are not served (embargo, removal, type drift) are logged gaps."
+conversion = "Python stdlib json parse of the gzip-decoded payload. Values are taken in samples[] order, then datum[] order, and written with struct.pack('<%dH') to samples/neotoma_fossil_pollen_spore_count_nisp_u16/pollen_spore_nisp_u16/neotoma_dataset_<datasetid>.u16le.bin."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 array"
+sample_geometry = "core_level_by_taxon_count_table_flattened_in_served_order"
+sample_rank = 1
+sample_axes = ["served_level_then_taxon_order"]
+natural_record_kind = "neotoma_pollen_dataset_count_table"
+sample_count = 2491
+total_size_bytes = 12030676
+output_path = "samples/neotoma_fossil_pollen_spore_count_nisp_u16/pollen_spore_nisp_u16/"

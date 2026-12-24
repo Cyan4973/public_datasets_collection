@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "datos_gov_co_secop2_contract_value_centavos_i64"
+name = "Colombia SECOP II Electronic Contracts: Per-Contract Awarded Value (valor_del_contrato, Exact COP Centavos) Int64"
+description = "valor_del_contrato (total awarded value of each public contract, Colombian pesos with at most 2 decimals) of every contract signed on Colombia's SECOP II e-procurement platform (datos.gov.co Socrata view jbjy-vk9h, Colombia Compra Eficiente) in 117 signing months 2017-01..2026-11, stored as exact signed int64 centavos, one sample per signing month, rows ordered by (fecha_de_firma, id_contrato)."
+homepage = "https://www.datos.gov.co/Gastos-Gubernamentales/SECOP-II-Contratos-Electr-nicos/jbjy-vk9h"
+
+[license]
+name = "Creative Commons Attribution-ShareAlike 4.0 International"
+spdx = "CC-BY-SA-4.0"
+url = "https://creativecommons.org/licenses/by-sa/4.0/legalcode"
+citation = "Agencia Nacional de Contratación Pública - Colombia Compra Eficiente, Bogotá D.C., 'SECOP II - Contratos Electrónicos' (datos.gov.co dataset jbjy-vk9h), https://www.datos.gov.co/Gastos-Gubernamentales/SECOP-II-Contratos-Electr-nicos/jbjy-vk9h"
+notes = "The Socrata view metadata https://www.datos.gov.co/api/views/jbjy-vk9h.json (fetched and checked by download.sh, fatal unless licenseId = 'CC_40_BY_SA' and termsLink contains by-sa/4.0) declares \"license\": {\"name\": \"Creative Commons Attribution | Share Alike 4.0 International\", \"termsLink\": \"http://creativecommons.org/licenses/by-sa/4.0/legalcode\"}, \"licenseId\": \"CC_40_BY_SA\", \"attribution\": \"Agencia Nacional de Contratación Pública - Colombia Compra Eficiente, Bogotá D.C.\". Attribute Colombia Compra Eficiente; adaptations shared publicly must remain under CC BY-SA 4.0."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Colombian national open-data portal (datos.gov.co, Socrata), SODA /resource/ endpoint with source-side projection to id_contrato, fecha_de_firma and valor_del_contrato only. Contractor and entity identity fields (documento_proveedor, proveedor_adjudicado, nombre_entidad, representante legal, bank data, etc.) are never requested or stored. id_contrato (an opaque platform contract id, e.g. CO1.PCCNTR.639932) and the signing timestamp are kept in the downloaded CSV only for ordering, uniqueness and month checks and are not emitted."
+usage_notes = "Credit Colombia Compra Eficiente and keep CC BY-SA 4.0 share-alike for publicly distributed adaptations."
+
+[[origins]]
+id = "datos_gov_co"
+name = "datos.gov.co (Socrata) view jbjy-vk9h, SECOP II - Contratos Electrónicos"
+url = "https://www.datos.gov.co/resource/jbjy-vk9h.csv"
+type = "api"
+notes = "Live table, updated daily (rowsUpdatedAt 1798108405 = 2026-12-24 at authoring; 5,780,459 rows, of which 65,435 have no fecha_de_firma). The bulk export rows.csv?accessType=DOWNLOAD returns 410 Gone, so only SODA paging is used; no app token."
+
+[[resources]]
+id = "secop2_monthly_csv"
+origin = "datos_gov_co"
+url = "https://www.datos.gov.co/resource/jbjy-vk9h.csv?$select=id_contrato,fecha_de_firma,valor_del_contrato&$where=fecha_de_firma >= '<YYYY-MM>-01T00:00:00' AND fecha_de_firma < '<next>-01T00:00:00'&$order=fecha_de_firma,id_contrato&$limit=50000&$offset=k*50000"
+type = "api_query_result"
+version = "snapshot at download time of the 117 closed signing months listed in resources.tsv (2017-01..2026-11 minus 2017-04 and 2017-06, which had < 1,000 contracts at authoring); authoring server counts pinned in resources.tsv (5,678,135 rows on 2026-12-24)"
+access = "Public anonymous HTTPS SODA API."
+size_bytes = 340000000
+sha256 = ""
+local_path = "downloads/datos_gov_co_secop2_contract_value_centavos_i64/months/"
+notes = "The table is live, so no upstream checksum can be pinned. download.sh records per month in downloads/<id>/provenance/<YYYY-MM>.json the server count(*) before and after the pull, the fetched row count (all three must agree, no duplicate id_contrato), sha256 and size of the assembled CSV, x-soda2-truth-last-modified and the exact query; build.sh and verify.sh refuse a month CSV whose sha256 differs. size_bytes is an estimate (~57-60 bytes/row measured on 2017-01..02 and 2025-10)."
+
+[[resources]]
+id = "secop2_view_metadata"
+origin = "datos_gov_co"
+url = "https://www.datos.gov.co/api/views/jbjy-vk9h.json"
+type = "file"
+version = "fetched at download time"
+access = "Public anonymous HTTPS."
+size_bytes = 37000
+sha256 = ""
+local_path = "downloads/datos_gov_co_secop2_contract_value_centavos_i64/meta/view.json"
+notes = "License and schema evidence: licenseId CC_40_BY_SA; id_contrato text, fecha_de_firma calendar_date, valor_del_contrato number. download.sh also stores the global count, the null-fecha_de_firma count and the per-month counts (meta/count_*.json) and logs the excluded months."
+
+[local_paths]
+downloads = "downloads/datos_gov_co_secop2_contract_value_centavos_i64/"
+filtered = "filtered/datos_gov_co_secop2_contract_value_centavos_i64/"
+index = "index/datos_gov_co_secop2_contract_value_centavos_i64/"
+samples = "samples/datos_gov_co_secop2_contract_value_centavos_i64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/datos_gov_co_secop2_contract_value_centavos_i64/samples.jsonl"
+summary = "Page the SECOP II SODA endpoint month by month (projected to three columns), validate each month as a consistent snapshot against server counts, then convert valor_del_contrato exactly to int64 centavos and emit one little-endian sample per signing month."
+deterministic_notes = "Month list pinned in resources.tsv (117 months; months outside 2017-01..2026-11 and the two 2017 months under 1,000 contracts are excluded; rows with null fecha_de_firma never match a month filter and are counted in the download log). Order within a month is (fecha_de_firma, id_contrato); id_contrato is globally unique (count = count distinct = 5,780,459 at authoring), so the order is total and offset paging is deterministic for a fixed table state. Because the view is live, the realized output is a dated snapshot: counts may differ slightly from the authoring pins (logged as drift), and sample_count/total_size_bytes are fixed at build time from the downloaded snapshot. download.sh rejects: license/schema change, HTTP errors, wrong CSV header, rows not having 3 fields, malformed id/timestamp/value tokens, timestamps outside the month or out of order, duplicate ids, and fetched/count mismatches (retried 3 times, then fatal). verify.sh re-derives every sample with an independent parser, compares bytes, checks provenance sha256 and counts, rejects samples with < 1,000 values, distinct values < 5% of rows or one value filling > 50%, requires >= 10% of all values with |v| >= 2^32 and drops <= 0.1%, and checks manifest totals."
+
+[[series]]
+id = "valor_del_contrato_centavos_i64"
+description = "Total awarded value of one SECOP II electronic public contract, exact Colombian peso centavos."
+semantic_meaning = "For each contract signed in the month on SECOP II (one record per contract entered by the contracting public entity), valor_del_contrato in COP times 100. Heavy-tailed over ~10 decades (0 to ~4e18 centavos after drops); dominated by round sums typed by procurement officers (12,000,000 / 15,000,000 / 10,000,000 COP are the most frequent values), with ~2% carrying centavo fractions (instalment-derived amounts such as 6,462,933.33). ~46% of values exceed 2^31 and ~23% exceed 2^32 centavos. Exact zeros (~0.73%, zero-value framework agreements) are kept as published."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Published as a Socrata number rendered as plain decimal text with at most 2 fractional digits for all but 18 of 5.78M rows. Stored as exact integer centavos so the ~110k fractional values (109,826 kept) survive without float rounding (the CVM VL_PATRIM_LIQ centavos precedent); storing whole pesos would have to drop or round them. ~98% of values are whole pesos, so most stored values are multiples of 100: that x100 lattice is a real property of the exact representation, not padding. Values exceed 2^32 routinely and reach 4.0e18 centavos, so int64 is the narrowest native integer width."
+source_resources = ["secop2_monthly_csv"]
+source_format = "Socrata SODA CSV export (UTF-8, LF, all fields double-quoted) of view jbjy-vk9h projected to id_contrato, fecha_de_firma, valor_del_contrato"
+source_field = "valor_del_contrato"
+filtered_input_path = "filtered/datos_gov_co_secop2_contract_value_centavos_i64/ingest_stats.json"
+filtering = "Every contract whose fecha_de_firma falls in one of the 117 pinned months. Dropped and counted per month: values with non-zero sub-centavo digits (18 rows in the whole table at authoring, e.g. 9899999.982 and 38499999.99978; 17 inside the pinned months) and values whose centavos overflow int64 (2 rows, 440,120,345,894,223,556 and 104,249,364,104,249,364 COP, in 2021-05 and 2020-01). Large data-entry outliers that fit int64 are kept. Sibling money columns (valor_pagado, valor_facturado, valor_pendiente_de_pago, etc.) are not emitted."
+missing_value_policy = "valor_del_contrato had 0 nulls at authoring; an empty or malformed value token is fatal in download validation, build and verify alike. Rows with null fecha_de_firma (65,435 at authoring) cannot be assigned to a signing month and are excluded by the month filters (count logged by download.sh). Zeros are kept."
+conversion = "csv module parse; valor token regex-checked (-?digits(.digits)?), decimal.Decimal(token) * 100, integrality asserted (else dropped as sub-centavo), int64 range checked (else dropped as overflow), packed as array('q') in explicit little-endian order. One sample per signing month (samples/<id>/valor_del_contrato_centavos_i64/secop2_YYYYMM.bin), rows in (fecha_de_firma, id_contrato) order; months are neither concatenated nor split. Index min/max are computed from the stored int64 values."
+numeric_kind = "int"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous little-endian int64 vector"
+sample_geometry = "monthly_contract_signings"
+sample_rank = 1
+sample_axes = ["contract_in_signing_order"]
+natural_record_kind = "secop2_signing_month_contract_set"
+sample_count = 117
+total_size_bytes = 45424928
+output_path = "samples/datos_gov_co_secop2_contract_value_centavos_i64/valor_del_contrato_centavos_i64/"

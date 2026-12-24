@@ -1,0 +1,92 @@
+manifest_version = 1
+dataset_id = "alphacephei_vosk_kaldi_hclr_fst_arc_nextstate_u32"
+name = "Vosk Kaldi HCLr Decoding-Graph Arc Destination States UInt32"
+description = "Per-arc destination state index (ConstFst arc.nextstate) of the graph/HCLr.fst lookahead decoding graph of every Apache-2.0/MIT Vosk speech-recognition model that ships one (33 models, 76.4 M arcs), one uint32 sample per model."
+homepage = "https://alphacephei.com/vosk/models"
+
+[license]
+name = "Apache License 2.0 (32 models) / MIT (vosk-model-small-cs-0.4-rhasspy); per-model licence column of the Vosk models page"
+spdx = "Apache-2.0 AND MIT"
+url = "https://alphacephei.com/vosk/models"
+citation = "Alpha Cephei Inc., Vosk speech recognition toolkit models, https://alphacephei.com/vosk/models"
+notes = "Licences are per model. Only rows whose License cell reads 'Apache 2.0' or 'MIT' are pinned in sources.tsv (32 Apache 2.0, 1 MIT). AGPL, LGPL, GPL and CC-BY-NC-SA rows (daanzu, zamia, pguyot, linto-AGPL, spraakherkenning, tl-ph, pt-fb) are excluded. download.sh re-fetches the models page and fails if any pinned model's licence cell or URL changed. Each zip's README member (when present) is fetched as provenance."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Alpha Cephei model host (alphacephei.com/vosk/models). Only the HCLr.fst member and README member of each zip are fetched by HTTP byte range; members are CRC32/size-checked against the zip central directory."
+usage_notes = "Graph topology of trained ASR decoding graphs; contains no audio, transcripts, or personal data."
+
+[[origins]]
+id = "vosk_models"
+name = "Alpha Cephei Vosk model downloads"
+url = "https://alphacephei.com/vosk/models"
+type = "website"
+notes = "Models table lists each zip with a License column. Host honours HTTP range requests (verified 206 + Content-Range)."
+
+[[resources]]
+id = "vosk_models_page"
+origin = "vosk_models"
+url = "https://alphacephei.com/vosk/models"
+type = "file"
+version = "fetched at download time; 2026-12-24 copy sha256 54ea4c1e367e18a67e8f4fce6232de62e5a467f8ec094266be7650efa1d7e77a (43,888 bytes)"
+access = "Direct public download; parsed, not hash-pinned (page is edited as models are added)."
+size_bytes = 43888
+sha256 = ""
+local_path = "downloads/alphacephei_vosk_kaldi_hclr_fst_arc_nextstate_u32/models.html"
+notes = "Licence evidence. Every pinned model must still be listed with the same URL and the same Apache 2.0/MIT licence cell."
+
+[[resources]]
+id = "vosk_hclr_members"
+origin = "vosk_models"
+url = "https://alphacephei.com/vosk/models/<model>.zip (33 zips, see sources.tsv)"
+type = "archive"
+version = "zip central-directory entries pinned 2026-12-24 in sources.tsv (local header offset, compressed size, uncompressed size, CRC32, FST state/arc counts)"
+access = "HTTP byte ranges: last 256 KiB of each zip (central directory re-check), the member local header, then exactly the compressed HCLr.fst bytes (resumable)."
+size_bytes = 460111925
+sha256 = ""
+local_path = "downloads/alphacephei_vosk_kaldi_hclr_fst_arc_nextstate_u32/members/"
+notes = "size_bytes is the sum of the 33 compressed HCLr.fst members (2,364,348,210 bytes inflated). Integrity is pinned by the zip CRC32 + uncompressed size of each member rather than a sha256. Total download incl. 33 x 256 KiB central-directory tails and READMEs is about 469 MB."
+
+[local_paths]
+downloads = "downloads/alphacephei_vosk_kaldi_hclr_fst_arc_nextstate_u32/"
+filtered = "filtered/alphacephei_vosk_kaldi_hclr_fst_arc_nextstate_u32/"
+index = "index/alphacephei_vosk_kaldi_hclr_fst_arc_nextstate_u32/"
+samples = "samples/alphacephei_vosk_kaldi_hclr_fst_arc_nextstate_u32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/alphacephei_vosk_kaldi_hclr_fst_arc_nextstate_u32/samples.jsonl"
+summary = "Range-fetch the graph/HCLr.fst member of each pinned permissive Vosk model zip, stream-inflate it, parse the OpenFST olabel_lookahead wrapper and inner ConstFst (const v2, standard arcs), and emit the 16-byte arc records' nextstate field as uint32 little-endian, one sample per model in stored state/arc order."
+deterministic_notes = "sources.tsv pins the 33 models (selection rule in discover.sh), each member's zip central-directory entry and the FST header counts. download.sh re-checks licence cells, the central directory entry and the member CRC32/size. build.sh validates magic, fst/arc types, version, flags (no symbol tables), add-on magic, sum(narcs)==numarcs, the pos prefix sum, epsilon counts <= narcs, nextstate < numstates, non-empty lookahead add-on data, CRC32 and size. verify.sh re-derives each sample with an independent streaming parser, compares byte-for-byte and against index sha256/min/max, and rejects tiny, constant, low-coverage or neighbour-repeating samples."
+
+[[series]]
+id = "hclr_arc_nextstate_u32"
+description = "Destination state id of every arc of a Vosk/Kaldi HCLr lookahead decoding graph."
+semantic_meaning = "For one ASR model, the ConstFst arc array of graph/HCLr.fst (the H o C o L transducer: HMM topology, context dependency and lexicon, built by Vosk's mkgraph_lookahead) lists, state by state, each outgoing arc's destination state. Values are dense state ordinals 0..numstates-1 assigned by OpenFST during graph construction (not hashes). Typical pattern per state: an HMM self-loop (nextstate == source state) and forward arcs mostly to nearby states, with long jumps back to word-loop states."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Stored natively in the source as int32 (OpenFST StateId) in the arc record; all values are >= 0 and < numstates (checked), so the uint32 reinterpretation is bit-identical."
+source_resources = ["vosk_hclr_members"]
+source_format = "OpenFST binary FST: olabel_lookahead MatcherFst wrapping ConstFst<StdArc> (const version 2, unaligned), raw-deflate zip member"
+source_field = "ConstFst arc.nextstate (4th int32 of each 16-byte <ilabel, olabel, weight, nextstate> arc record)"
+filtered_input_path = "filtered/alphacephei_vosk_kaldi_hclr_fst_arc_nextstate_u32/ingest_stats.json"
+filtering = "All arcs of all 33 pinned models, in stored order. ilabel, olabel, weight (3 distinct values), state records, and the LabelReachable add-on are not emitted. Models without HCLr.fst (big server models with HCLG.fst, vosk-model-vn-0.4, ar-mgb2, ar-tn-0.1-linto, uk-v3, small-sv-rhasspy, br-0.8, ...) are not in scope."
+missing_value_policy = "No missing values exist in an FST arc array. Any structural inconsistency (bad header, symbol tables, aligned/version mismatch, prefix-sum or arc-count mismatch, nextstate outside [0, numstates), CRC32/size mismatch, missing add-on) is fatal; nothing is dropped or imputed."
+conversion = "Stream-inflate the raw-deflate member (zlib wbits=-15), skip the two FST headers and the add-on magic, read numstates x 20-byte state records, then take every 4th 32-bit word of the numarcs x 16-byte arc records and write it unchanged as uint32 little-endian. One file per model: samples/<id>/hclr_arc_nextstate_u32/<model>.u32."
+numeric_kind = "uint"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint32 array"
+sample_geometry = "variable_length_fst_arc_sequence"
+sample_rank = 1
+sample_axes = ["arc_in_stored_state_order"]
+natural_record_kind = "one_asr_model_hclr_decoding_graph_arc_array"
+sample_count = 33
+total_size_bytes = 305699536
+output_path = "samples/alphacephei_vosk_kaldi_hclr_fst_arc_nextstate_u32/hclr_arc_nextstate_u32/"
+measurement_type = "graph_topology_ids"
+instrument_line = "Kaldi chain-model ASR lookahead decoding graphs (OpenFST ConstFst HCLr built by Vosk mkgraph_lookahead)"
+archive_collection = "alphacephei.com/vosk/models"

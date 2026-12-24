@@ -1,0 +1,97 @@
+manifest_version = 1
+dataset_id = "tenx_xenium_v1_cells_segmented_cell_area_um2_f64"
+name = "10x Genomics Xenium V1 (Onboard Analysis 1.0.2) Per-Cell Segmented Cell Area (um^2), Float64"
+description = "Native float64 segmented cell area in square micrometres of every cell in cells.csv.gz for ten public Xenium V1 runs processed with Xenium Onboard Analysis 1.0.2 (six FFPE human breast sections, four fresh-frozen mouse brain sections): one sample per run, cells in stored cell_id order."
+homepage = "https://www.10xgenomics.com/datasets"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "10x Genomics public Xenium datasets (Xenium Onboard Analysis 1.0.2), https://www.10xgenomics.com/datasets; follow the 10x Genomics citation guidelines."
+notes = "Each of the five 10x Genomics dataset pages covering the ten runs states 'This dataset is licensed under the Creative Commons Attribution 4.0 International (CC BY 4.0) license.' The live pages sit behind a browser checkpoint, so the statement is verified on pinned raw Wayback snapshots (scripts/pages.tsv, shared with the accepted tenx_xenium_v1_transcript_qv_f32), which download.sh re-fetches and checks for the license sentence, the CC BY 4.0 link, each run directory, and 'Onboard Analysis 1.0.2'."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official 10x Genomics CloudFront distribution (cf.10xgenomics.com/samples/xenium/1.0.2/). Human tissue is de-identified FFPE breast cancer material published by the vendor as demonstration data; only the per-cell segmented area is emitted (no coordinates, counts, or gene data)."
+usage_notes = "Keep attribution to 10x Genomics. cell_area is the nucleus-expansion segmentation mask area, not a measured physical cell boundary."
+
+[[origins]]
+id = "tenx_xenium_cdn"
+name = "10x Genomics public datasets (Xenium, Onboard Analysis 1.0.2)"
+url = "https://cf.10xgenomics.com/samples/xenium/1.0.2/"
+type = "bucket"
+notes = "Per-run directories holding <run>_cells.csv.gz next to <run>_outs.zip and <run>_transcripts.csv.gz."
+
+[[origins]]
+id = "wayback_license_pages"
+name = "Internet Archive snapshots of the 10x Genomics dataset pages"
+url = "https://web.archive.org/web/20260722203012/https://www.10xgenomics.com/datasets/ffpe-human-breast-using-the-entire-sample-area-1-standard"
+type = "website"
+notes = "Five pinned id_ snapshots (scripts/pages.tsv) carrying the CC BY 4.0 statement for every included run."
+
+[[resources]]
+id = "xenium_cells_csv"
+origin = "tenx_xenium_cdn"
+url = "https://cf.10xgenomics.com/samples/xenium/1.0.2/<run>/<run>_cells.csv.gz"
+type = "file"
+version = "Xenium Onboard Analysis 1.0.2 (objects last-modified 2023-01-22)"
+access = "Anonymous HTTPS GET of the ten complete pinned objects (scripts/runs.tsv). download.sh checks each object's size and ETag first, fetches with resumable curl -C - (stall-bounded), then fully decodes each file: gzip integrity, exact 9-column header, strictly increasing cell_id, every cell_area on the k*0.04515625 binary64 lattice, and the pinned SHA-256 when present."
+size_bytes = 187596585
+sha256 = ""
+local_path = "downloads/tenx_xenium_v1_cells_segmented_cell_area_um2_f64/cells/"
+notes = "Ten objects of 6,094,872 to 38,980,532 bytes. Per-object size, ETag and SHA-256 are pinned in scripts/runs.tsv."
+
+[[resources]]
+id = "license_page_snapshots"
+origin = "wayback_license_pages"
+url = "http://web.archive.org/web/<timestamp>id_/https://www.10xgenomics.com/datasets/<slug>"
+type = "file"
+version = "Wayback snapshots 2026-05-21 to 2026-08-13"
+access = "Anonymous HTTP GET of the raw archived HTML."
+size_bytes = 1232493
+sha256 = ""
+local_path = "downloads/tenx_xenium_v1_cells_segmented_cell_area_um2_f64/pages/"
+notes = "Per-snapshot SHA-256 pinned in scripts/pages.tsv (mismatch is a warning; the license-content check is fatal)."
+
+[local_paths]
+downloads = "downloads/tenx_xenium_v1_cells_segmented_cell_area_um2_f64/"
+filtered = "filtered/tenx_xenium_v1_cells_segmented_cell_area_um2_f64/"
+index = "index/tenx_xenium_v1_cells_segmented_cell_area_um2_f64/"
+samples = "samples/tenx_xenium_v1_cells_segmented_cell_area_um2_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/tenx_xenium_v1_cells_segmented_cell_area_um2_f64/samples.jsonl"
+summary = "Decode each complete cells.csv.gz, locate cell_area by header name in the exact XOA 1.0.2 header, validate every token as the binary64 product k*0.04515625, and write one little-endian float64 stream per run in stored cell_id order."
+deterministic_notes = "Pinned run list, object sizes, ETags and SHA-256; gzip + csv.reader decode with exact header match; every cell_area must parse, be finite, > 0, lie within 1e-6 of an integer multiple of 0.04515625, and equal the binary64 product k*0.04515625 exactly (fatal otherwise; an off-lattice value means a different Onboard version); cell_id must be strictly increasing. verify.sh re-derives every sample with an independent zlib(wbits=47)/byte-split path and checks byte equality, per-sample and source SHA-256, index fields, stored-dtype min/max/median, at least 1,000 distinct values and 10,000 values per run, mode fraction < 0.80, no duplicate leading content between runs, and manifest totals."
+
+[[series]]
+id = "xenium_cell_area_um2_f64"
+description = "Per-cell segmented cell area in um^2 from Xenium cells.csv.gz, one stream per run."
+semantic_meaning = "Area of the Xenium Onboard Analysis 1.0.2 cell segmentation mask (DAPI nucleus segmentation expanded by up to 15 um or until touching a neighbour) of each detected cell, in square micrometres; equal to the mask pixel count times the pixel area (0.2125 um)^2 = 0.04515625 um^2."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source publishes each area as the shortest round-trip decimal of a binary64 value that is exactly the IEEE-754 product k*0.04515625 (k = mask pixel count). Probes: 100% of values match that product bit-exactly, about 28% of them are NOT the nearest double to the exact decimal k*0.04515625 (e.g. 400.85203125000004), and about 96% do not round-trip through float32. The stored float64 is therefore the value Onboard Analysis computed and wrote; the integer count is not what the file carries, and no integer variant is emitted."
+source_resources = ["xenium_cells_csv"]
+source_format = "gzip-compressed CSV (Xenium Onboard Analysis 1.0.2 cells.csv.gz, 9 columns)"
+source_field = "cell_area column (located by header name)"
+filtered_input_path = "filtered/tenx_xenium_v1_cells_segmented_cell_area_um2_f64/ingest_stats.json"
+filtering = "Every cell row of every pinned file is kept, in stored cell_id order. cell_id, x/y_centroid, transcript_counts, control_probe_counts, control_codeword_counts, total_counts and nucleus_area are not emitted."
+missing_value_policy = "Source has no missing cell_area. Empty, unparseable, NaN, infinite, non-positive, off-lattice, or non-product tokens are fatal in build and verify; malformed rows and non-increasing cell_id are fatal."
+conversion = "cell_area string -> float() -> struct.pack('<d'); concatenated in file (cell_id) order into one raw little-endian float64 array per run."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw little-endian float64 per-cell area stream"
+sample_geometry = "1d_sequence"
+sample_rank = 1
+sample_axes = ["cell"]
+natural_record_kind = "xenium_run_cells_table"
+sample_count = 10
+total_size_bytes = 34046576
+output_path = "samples/tenx_xenium_v1_cells_segmented_cell_area_um2_f64/xenium_cell_area_um2_f64/"

@@ -1,0 +1,80 @@
+manifest_version = 1
+dataset_id = "dwd_icon_global_nwp_snow_density_rho_snow_codes_u16"
+name = "DWD ICON Global NWP Snow Density (RHO_SNOW, TERRA snowpack), Native GRIB2 CCSDS Packed Codes, Icosahedral Cell Order, UInt16"
+description = "Complete global fields of the DWD ICON snow density RHO_SNOW (kg/m3, density of the TERRA land-surface snowpack) on the 2,949,120-cell R03B07 (~13 km) icosahedral grid. Every 12 h forecast step (0..+180 h for the 00/12 UTC runs, 0..+120 h for the 06/18 UTC runs) of the up to four consecutive runs retained on the DWD open data server at download time (northern-hemisphere winter window, December 2026). Each sample is the native 16-bit packed integer code X of one GRIB2 template-5.42 (CCSDS) message (value = X * 2^-7 kg/m3, R = 0, E = -7, D = 0 fixed for every message), one field per sample. Code 0 is the no-snow value (ocean and snow-free land, ~88% of cells); snow cells hold densities 50..400 kg/m3 (codes 6400..51200)."
+homepage = "https://opendata.dwd.de/weather/nwp/v1/m/icon/p/RHO_SNOW/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International (DWD open data)"
+spdx = "CC-BY-4.0"
+url = "https://www.dwd.de/EN/service/legal_notice/legal_notice_node.html"
+citation = "Source: Deutscher Wetterdienst (DWD), ICON global model output, parameter RHO_SNOW, via opendata.dwd.de."
+notes = "opendata.dwd.de/README.txt: 'Access is granted without registration. The following terms of use apply: https://www.dwd.de/EN/service/legal_notice/legal_notice_node.html'. DWD legal notice: 'All open spatial data and spatial data services of the DWD as well as all DWD services that are defined as high-value datasets (HVD) may be re-used under the Creative Commons licence conditions CC BY 4.0 providing the source is acknowledged.' Same server path and terms as the accepted recipes dwd_icon_global_nwp_significant_weather_ww_codes_u8 and dwd_icon_global_nwp_convection_level_heights_codes_u16. Attribution: Deutscher Wetterdienst."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official DWD open data server, anonymous HTTPS; operational numerical weather prediction output, no personal data."
+usage_notes = "Only the RHO_SNOW parameter of the ICON global model, 12-hourly steps of the retained runs, is fetched (about 34 MB). The server keeps only about 24 h of runs: the exact objects cannot be re-fetched later; they are pinned by sha256 in downloads/<id>/sources.tsv at download time."
+
+[[origins]]
+id = "dwd_opendata"
+name = "DWD Open Data Server, weather/nwp/v1 (ICON global, parameter RHO_SNOW)"
+url = "https://opendata.dwd.de/weather/nwp/v1/m/icon/p/RHO_SNOW/"
+type = "data_portal"
+notes = "nginx autoindex. Layout p/RHO_SNOW/r/<run ISO time, ':' URL-encoded as %3A>/s/PT<hhh>H00M.grib2, one GRIB2 message per file. Probed 2026-12-24: runs 2026-12-23T12/18 and 2026-12-24T00/06 listed; 00/12 runs list 113 steps (to +180 h), 06/18 runs 93 steps (to +120 h). Files are 0.63-0.64 MB."
+
+[[resources]]
+id = "icon_global_rho_snow_grib2"
+origin = "dwd_opendata"
+url = "https://opendata.dwd.de/weather/nwp/v1/m/icon/p/RHO_SNOW/r/<run>/s/PT<hhh>H00M.grib2"
+type = "file"
+version = "rolling: the up to four most recent complete consecutive ICON runs listed at download time (at least three); steps 0..+180 h (00/12 UTC) or 0..+120 h (06/18 UTC) every 12 h; exact URL, size and sha256 of every fetched file pinned in downloads/<id>/sources.tsv"
+access = "Anonymous HTTPS GET with curl -fL -C - (resumable, stall-based abort). Size must equal the listed size; each file is fully decoded and checked against the pinned layout before it is pinned."
+size_bytes = 34384322
+sha256 = ""
+local_path = "downloads/dwd_icon_global_nwp_snow_density_rho_snow_codes_u16/grib/"
+notes = "Realized window (driver download 2026-12-24): runs 2026-12-23T12, 2026-12-23T18, 2026-12-24T00, 2026-12-24T06; 54 files, 34,384,322 bytes (size_bytes is this realized total). Per-file URL, size and sha256 are in sources.tsv and the sample index (source_sha256)."
+
+[local_paths]
+downloads = "downloads/dwd_icon_global_nwp_snow_density_rho_snow_codes_u16/"
+filtered = "filtered/dwd_icon_global_nwp_snow_density_rho_snow_codes_u16/"
+index = "index/dwd_icon_global_nwp_snow_density_rho_snow_codes_u16/"
+samples = "samples/dwd_icon_global_nwp_snow_density_rho_snow_codes_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/dwd_icon_global_nwp_snow_density_rho_snow_codes_u16/samples.jsonl"
+summary = "Discover the retained ICON global runs from the DWD RHO_SNOW listing, fetch the 12-hourly GRIB2 files, check every message against the pinned layout and pin it by sha256, walk the GRIB2 sections with a pure-stdlib reader, decode the section 7 CCSDS 121.0-B (libaec-compatible) adaptive Rice stream with the pure-Python decoder of the accepted WW recipe (imported, not copied), and write the 2,949,120 native 16-bit packed codes of each message as little-endian uint16 in native ICON cell order."
+deterministic_notes = "Run selection: runs whose s/ listing contains every target step; the most recent four complete runs are kept (at least three, consecutive 6-hourly); a newer run still being published is waited for up to 2 h; a run that disappears mid-download is dropped and the plan recomputed. Targets: 0..+180 h every 12 h for 00/12 UTC (16 fields), 0..+120 h every 12 h for 06/18 UTC (11 fields). Every message must be GRIB2, discipline 0, centre 78, one message per file, grid template 3.101 with 2,949,120 points, numberOfGridUsed 26 and grid UUID a27b8de618c411e4820ab5b098c6a5c0 (ICON R03B07), product template 4.0, category 1, parameter 61, first surface type 1, second surface 255, generating process 2, reference time = run directory, forecast time = step, data template 5.42 with R bit pattern 0x00000000 (+0.0), E = -7, D = 0, 16 bits, original type 0, ccsds flags 0x0e, block size 32, RSI 128, bitmap indicator 255, '7777' trailer. The decoded stream must yield exactly 2,949,120 values and end with < 8 zero padding bits. Field rejections: < 1000 distinct codes, modal code != 0, zero (no-snow) share >= 0.95, duplicate fields; any violation is fatal. verify.sh re-derives every sample with an independent section walker and the second AEC decoder of the WW recipe and requires byte equality; it also checks index fields, R/E/D per row, consecutive runs, complete step lists, sha256 values and manifest/realized totals."
+
+[[series]]
+id = "rho_snow_codes_u16"
+description = "DWD ICON global snow density (RHO_SNOW), native GRIB2 16-bit packed code per model cell, one complete field per (run, forecast step)."
+semantic_meaning = "Density (kg/m3) of the snowpack of the TERRA land-surface scheme for each of the 2,949,120 cells of the global R03B07 icosahedral grid at one lead time. Physical value rho = X * 2^-7 kg/m3 (R = 0, E = -7, D = 0 fixed for every message), i.e. X is the density in 1/128 kg/m3. Code 0 is DWD's value where the cell holds no snow (ocean, lakes and snow-free land; about 88% of cells in the December probe fields). Snow cells take codes 6400..51200 (50..400 kg/m3, the minimum and maximum densities seen in every probe field, apparently the scheme's limits), with fresh snow near the lower end and compacted/old snow higher; a fixed plateau at code 25600 (200 kg/m3, ~2.15% of cells, unchanged between steps) is presumably the ice-sheet/glacier points (inferred from its stability and areal share, not documented by DWD)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The codes are the exact integers DWD stores in the disseminated GRIB2 message: template 5.42 packs rho as X = round(rho * 2^7) in 16 bits (R = 0) and compresses X losslessly with CCSDS adaptive Rice coding; undoing the CCSDS coding recovers X exactly. Not converted to kg/m3, not requantized, no remap of the no-snow code. R, E and D are asserted identical for every message, so all samples share one code lattice. uint16 is the native packed width; the high byte is used (snow codes 6400..51200)."
+source_resources = ["icon_global_rho_snow_grib2"]
+source_format = "WMO GRIB edition 2 message, data representation template 5.42 (CCSDS 121.0-B adaptive Rice, libaec), grid template 3.101 (ICON unstructured)"
+source_field = "Section 7 packed 16-bit integer codes X of DWD ICON global parameter RHO_SNOW (discipline 0, category 1, parameter 61, surface type 1 / 255), template 5.42 R = 0, E = -7, D = 0"
+filtered_input_path = "filtered/dwd_icon_global_nwp_snow_density_rho_snow_codes_u16/field_stats.tsv"
+filtering = "Only ICON global (no ICON-EU/ICON-D2 nests), only parameter RHO_SNOW, only the 12-hourly steps of the retained runs. Every cell of every field is kept."
+missing_value_policy = "No bitmap (indicator 255): every cell carries a code, nothing is dropped or imputed. Code 0 = no snow is a value of the native field and is kept (fill share ~0.88, above the 0.80 advisory threshold; justified in README: it is the model's no-snow state over ocean and snow-free land, and cropping or dropping it would be preparation). R != 0, E != -7, D != 0, nbits != 16, a bitmap, a wrong value count, a layout deviation, < 1000 distinct codes, a modal code other than 0, or a no-snow share >= 0.95 are fatal."
+conversion = "Walk GRIB2 sections (big-endian), assert the pinned layout, decode section 7 as a CCSDS AEC bitstream (4-bit option ids; zero-block runs with ROS, second extension, split-sample k = 0..13, uncompressed; one 16-bit reference sample per 128-block RSI, no RSI padding), invert the CCSDS mapping and unit-delay predictor per RSI to recover X, write the 2,949,120 codes as little-endian uint16 in GRIB/ICON cell order to <YYYYMMDDHH>_PT<hhh>.bin."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous uint16 array, 2,949,120 values in native ICON R03B07 cell order"
+sample_geometry = "icon_icosahedral_unstructured_grid_cells"
+sample_rank = 1
+sample_axes = ["icon_cell_index"]
+natural_record_kind = "grib2_message_global_icon_rho_snow_field_one_forecast_step"
+sample_count = 54
+total_size_bytes = 318504960
+output_path = "samples/dwd_icon_global_nwp_snow_density_rho_snow_codes_u16/rho_snow_codes_u16/"
+measurement_type = "sim_snowpack_field"
+instrument_line = "dwd_icon_global_r03b07_nwp_grib2_ccsds"
+archive_collection = "opendata.dwd.de/weather/nwp/v1"

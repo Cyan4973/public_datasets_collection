@@ -1,0 +1,102 @@
+manifest_version = 1
+dataset_id = "cms_physician_provider_service_avg_submitted_charge_f64"
+name = "CMS Medicare Physician & Other Practitioners by Provider and Service, Avg_Sbmtd_Chrg Float64 (DY2013-DY2024, leading 1M rows per year)"
+description = "Average submitted charge in USD (Avg_Sbmtd_Chrg) of each rendering-provider x HCPCS x place-of-service row of the CMS Medicare Physician & Other Practitioners - by Provider and Service table. One sample per data year (DY2013-DY2024, 12 samples); each is the leading 1,000,000 rows of that year's ~9.3-10.1M-row table in published (NPI-ascending) order, stored as little-endian IEEE-754 float64."
+homepage = "https://data.cms.gov/provider-summary-by-type-of-service/medicare-physician-other-practitioners/medicare-physician-other-practitioners-by-provider-and-service"
+
+[license]
+name = "U.S. Government Works (public domain, 17 U.S.C. 105)"
+spdx = "LicenseRef-US-Government-Work"
+url = "https://www.usa.gov/government-works"
+citation = "Centers for Medicare & Medicaid Services, Office of Enterprise Data and Analytics. Medicare Physician & Other Practitioners - by Provider and Service, data years 2013-2024. data.cms.gov."
+notes = "In the data.cms.gov DCAT-US catalog (https://data.cms.gov/data.json, catalog accessRights 'public'), every distribution (CSV and API) of each of the 12 pinned 'Medicare Physician & Other Practitioners - by Provider and Service : <year>' datasets declares \"license\": \"https://www.usa.gov/government-works\"; each dataset declares accessLevel 'public' and publisher 'Office of Enterprise Data and Analytics (OEDA)', part of CMS. Works of the US federal government carry no copyright (17 U.S.C. 105). download.sh re-fetches the catalog on every run, fails if any pinned year lacks that license or the public access level, and writes the extracted records to downloads/<id>/catalog_evidence.json. The accepted cms_partd_prescriber_total_day_supply_u32 relies on the same evidence chain."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official CMS host data.cms.gov only: the DCAT catalog, the data-api v1 JSON endpoint of each pinned data-year dataset, and byte ranges of the pinned official CSVs (a 128 KB head, ~12 bisection probes of 16 KB, and one window of <= ~7 MB per year), used only to prove the row order. No mirrors."
+usage_notes = "The source table identifies rendering providers by NPI with their public NPPES name and practice address (provider identities, not patients); CMS drops rows with fewer than 11 beneficiaries. The API request projects only Rndrng_NPI, HCPCS_Cd, Place_Of_Srvc and Avg_Sbmtd_Chrg, so no names or addresses are requested. The CSV byte ranges do contain names and addresses: download.sh reduces each range to those same four fields as soon as it arrives and deletes the raw bytes, and verify.sh fails if a raw range file is left behind. NPI, HCPCS and place of service stay in the local download cache only for the order and uniqueness checks and are never emitted. The emitted samples hold only anonymous dollar amounts. Hence contains_sensitive_data = false and contains_personal_data = false."
+
+[[origins]]
+id = "data_cms_gov"
+name = "data.cms.gov (CMS Office of Enterprise Data and Analytics)"
+url = "https://data.cms.gov/data.json"
+type = "data_portal"
+notes = "DCAT-US catalog of every data.cms.gov dataset, with titles, identifiers, temporal coverage, accessLevel, per-distribution license, API accessURL and CSV downloadURL. The 'by Provider' and 'by Geography and Service' tables of the same program are excluded on purpose (different aggregation levels)."
+
+[[resources]]
+id = "dcat_catalog"
+origin = "data_cms_gov"
+url = "https://data.cms.gov/data.json"
+type = "api_query_result"
+version = "fetched at download time"
+access = "Public JSON. It is mutable and not checksum-pinned; it is used only for identity and license validation."
+size_bytes = 18476133
+sha256 = ""
+local_path = "downloads/cms_physician_provider_service_avg_submitted_charge_f64/data.json"
+notes = "Size as probed on 2026-12-24."
+
+[[resources]]
+id = "phys_prov_svc_api_pages"
+origin = "data_cms_gov"
+url = "https://data.cms.gov/data-api/v1/dataset/<uuid>/data?size=5000&offset=<k*5000>&column=Rndrng_NPI,HCPCS_Cd,Place_Of_Srvc,Avg_Sbmtd_Chrg"
+type = "api_query_result"
+version = "12 pinned data-year datasets; UUIDs and pinned full-table found_rows are in scripts/years.tsv: DY2013 ad5e7548-98ab-4325-af4b-b2a7099b9351 (9,286,633 rows), DY2014 f63b48ae-946e-48f7-9f56-327a68da4e0b (9,316,209), DY2015 f8cdb11a-d5f7-4fbe-aac4-05abc8ee2c83 (9,496,848), DY2016 7918e22a-fbfb-4a07-9f59-f8aab2b757d4 (9,714,896), DY2017 85bf3c9c-2244-490d-ad7d-c34e4c28f8ea (9,847,443), DY2018 fb6d9fe8-38c1-4d24-83d4-0b7b291000b2 (9,961,865), DY2019 867b8ac7-ccb7-4cc9-873d-b24340d89e32 (10,140,228), DY2020 c957b49e-1323-49e7-8678-c09da387551d (9,449,361), DY2021 31dc2c47-f297-4948-bfb4-075e1bec3a02 (9,886,177), DY2022 e650987d-01b7-4f09-b75e-b0b075afbf98 (9,755,427), DY2023 0e9f2f2b-7bf9-451a-912c-e02e654dd725 (9,660,647), DY2024 92396110-2aed-4d63-a6a2-5d6207d46a29 (9,781,673)."
+access = "Public anonymous JSON API with offset paging. Per year, offsets 0..995000 (200 pages of exactly 5,000 rows) are fetched; /data/stats must return the pinned found_rows."
+size_bytes = 1120000000
+sha256 = ""
+local_path = "downloads/cms_physician_provider_service_avg_submitted_charge_f64/api/dy<YYYY>/p<offset:07d>.json"
+notes = "About 93 bytes per row on disk (curl --compressed shrinks the transfer). HCPCS_Cd and Place_Of_Srvc are projected with Rndrng_NPI because (NPI, HCPCS, POS) is the table's unique row key: per-year key uniqueness detects duplicated rows from unstable offset paging, which NPI alone cannot within a provider's run of rows. DY2024 has a second API distribution (335e5f35-eca6-482d-87b3-f99883e213e3) with the same found_rows and a byte-identical page at offset 995000; the recipe pins the dataset identifier 92396110-..."
+
+[[resources]]
+id = "phys_prov_svc_csv_ranges"
+origin = "data_cms_gov"
+url = "https://data.cms.gov/sites/default/files/<release>/<file-uuid>/<MUP_PHY_R25_P0x_V20_D<YY>|PHY_R26_P05_V10_D24>_Prov_Svc.csv"
+type = "file"
+version = "Pinned CSV URLs and total sizes are in scripts/years.tsv (2,905,565,005 to 3,250,282,192 bytes each, ~36.7 GB for all 12 years)"
+access = "Byte ranges only: bytes 0-131071, ~12 bisection probes of 16 KB, and one window of <= ~7 MB around the last kept row. The Content-Range total must equal the pinned size and each range must have its exact length."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/cms_physician_provider_service_avg_submitted_charge_f64/api/dy<YYYY>/csv_{head,anchor}.tsv"
+notes = "Transferred ~85 MB in total, but only 4-field extracts (a few hundred KB per year) are kept; the raw ranges are deleted immediately, so size_bytes is 0. Evidence that the API order equals the published file order at both ends of the kept subset. The full CSVs are not downloaded: ~37 GB, mostly names, addresses and 24 other columns."
+
+[local_paths]
+downloads = "downloads/cms_physician_provider_service_avg_submitted_charge_f64/"
+filtered = "filtered/cms_physician_provider_service_avg_submitted_charge_f64/"
+index = "index/cms_physician_provider_service_avg_submitted_charge_f64/"
+samples = "samples/cms_physician_provider_service_avg_submitted_charge_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/cms_physician_provider_service_avg_submitted_charge_f64/samples.jsonl"
+summary = "Validate the 12 pinned data-year datasets against the data.cms.gov DCAT catalog, page each year's data-api endpoint with the projection Rndrng_NPI,HCPCS_Cd,Place_Of_Srvc,Avg_Sbmtd_Chrg for the leading 1,000,000 rows in published order, prove that order against the official CSV head and an NPI-bisected CSV window at the cut, and emit each year's Avg_Sbmtd_Chrg column as one little-endian float64 sample."
+deterministic_notes = "UUIDs, full-table found_rows, CSV URLs and CSV sizes are pinned in scripts/years.tsv. The kept subset is rows [0, 1,000,000) of each year, i.e. offsets 0..995000 in steps of 5,000, concatenated in offset order without re-sorting. It is the leading block of the published NPI-ascending order (NPIs 1003000126 to ~1104xxxxxx), not a random draw. download.sh keeps a page only after it validates: a JSON array of exactly 5,000 records with exactly the four fields, a 10-digit NPI, a 5-character [0-9A-Z] HCPCS code, Place_Of_Srvc in {F, O}, Avg_Sbmtd_Chrg a plain decimal that parses to a positive finite float, NPI non-decreasing. After all pages of a year it requires stats found_rows == pinned, NPI non-decreasing across page boundaries, unique (NPI, HCPCS, POS) keys, an exact 4-field string match of the CSV head rows (~390-420 rows) against the first API rows, and that a CSV window located by NPI bisection contains the last kept API row preceded by >= 2,000 identical contiguous rows. build and verify re-check the counts and the value rules. verify uses a separate regex parser that must reproduce each page byte-for-byte, converts values through decimal.Decimal, compares the sample bytes exactly, re-checks the CSV evidence extracts, and rejects series with fewer than 1,000 distinct values, one value filling >= 5%, a non-positive minimum, or fewer than 10% of values that are not exactly representable in float32. Index min/max come from the stored float64 values."
+
+[[series]]
+id = "avg_sbmtd_chrg_f64"
+description = "Average submitted charge in USD per service for one rendering provider NPI, HCPCS code and place of service in one data year, for the leading 1,000,000 rows of the by-Provider-and-Service table."
+semantic_meaning = "Avg_Sbmtd_Chrg: the provider's total submitted (billed) charges for the HCPCS service at that place of service (facility F or office O) divided by the number of services (Tot_Srvcs), over Medicare Part B fee-for-service claims in the data year. Published to 11 significant digits. About 60% of values are whole-dollar chargemaster prices (125, 150, 233) and the rest are rational averages (147.06306306, 1086.9230769). Realized range: $0.00005 to $99,999.99."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The API serves the column as base-10 decimal strings with up to 11 significant digits. Each is parsed with float() (correctly rounded) and stored as IEEE-754 float64. In the realized output 35.7-39.0% of values per year are not exactly representable in float32 (the rational averages), so float64 is the native width. verify.sh fails a year if fewer than 10% of its values need float64."
+source_resources = ["phys_prov_svc_api_pages"]
+source_format = "CMS MUP Physician & Other Practitioners by Provider and Service table (28 columns), served as data.cms.gov data-api v1 JSON pages"
+source_field = "Avg_Sbmtd_Chrg"
+filtered_input_path = "filtered/cms_physician_provider_service_avg_submitted_charge_f64/build_stats.json"
+filtering = "Rows [0, 1,000,000) of each pinned data year, in published order. Only Avg_Sbmtd_Chrg is emitted. Excluded on purpose: Avg_Mdcr_Alowd_Amt (fee-schedule-driven, probed at zlib 1.32x), Avg_Mdcr_Pymt_Amt and Avg_Mdcr_Stdzd_Amt (deterministic transforms of the allowed amount), and the integer counts Tot_Benes, Tot_Srvcs, Tot_Bene_Day_Srvcs (different quantities)."
+missing_value_policy = "None tolerated. At the row level Avg_Sbmtd_Chrg is never suppressed (CMS drops rows with < 11 beneficiaries instead of blanking cells). A blank, non-decimal, non-finite or non-positive value, a short or empty page, a duplicate key or an NPI order break is fatal in download.sh (after 3 page attempts) and again in build.sh and verify.sh. No rows are dropped, so value_count is 1,000,000 for every year."
+conversion = "Parse each page with json.loads in offset order, float() each Avg_Sbmtd_Chrg string, and write struct.pack('<%dd') of the year's values to samples/<id>/avg_sbmtd_chrg_f64/dy<YYYY>_avg_sbmtd_chrg.bin. There is one sample per data year (natural record = one annual by-Provider-and-Service release, bounded to its leading 1M rows)."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "leading 1,000,000 provider x HCPCS x place-of-service rows of one data-year release, in published order"
+sample_rank = 1
+sample_axes = ["provider_service_row"]
+natural_record_kind = "annual_physician_provider_service_release_data_year"
+sample_count = 12
+total_size_bytes = 96000000
+output_path = "samples/cms_physician_provider_service_avg_submitted_charge_f64/avg_sbmtd_chrg_f64/"

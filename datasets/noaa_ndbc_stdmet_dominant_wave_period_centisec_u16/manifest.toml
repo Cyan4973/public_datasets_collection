@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "noaa_ndbc_stdmet_dominant_wave_period_centisec_u16"
+name = "NOAA NDBC Historical Standard Meteorological Buoy Files 2010-2018: Dominant Wave Period (DPD) on the NDBC 47-Band Reciprocal Lattice as UInt16 Centiseconds"
+description = "Dominant wave period DPD (seconds, the reciprocal of the peak band of the onboard 47-band nondirectional wave spectrum) from NOAA NDBC historical stdmet station-year files of NDBC-numbered buoys for 2010-2018, stored as the published 2-decimal text value in integer centiseconds (little-endian uint16; lattice 206..5000, realized 206..2353), one sample per station-year in native file row order. Only files whose every DPD value lies on the reciprocal lattice of the 47 NDBC band centres are kept; CDIP / partner wave systems on other band sets are excluded whole."
+homepage = "https://www.ndbc.noaa.gov/data/historical/stdmet/"
+
+[license]
+name = "U.S. Government Public Domain"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.weather.gov/disclaimer"
+citation = "NOAA National Data Buoy Center, historical standard meteorological data, https://www.ndbc.noaa.gov/data/historical/stdmet/"
+notes = "NOAA/NDBC data are U.S. federal works (17 U.S.C. 105). NWS disclaimer: 'The information on National Weather Service (NWS) Web pages are in the public domain, unless specifically noted otherwise, and may be used without charge for any lawful purpose so long as you do not: 1) claim it is your own ... 2) use it in a manner that implies an endorsement or affiliation with NOAA/NWS'. Same basis as the accepted noaa_ndbc_stdmet_historical, noaa_ndbc_swdir_wave_direction_alpha1_u16 and noaa_ndbc_adcp_current_speed_tenth_cms_u16 recipes. Do not imply NOAA endorsement."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA NDBC historical archive (quality-controlled, archive-bound data); no mirrors."
+usage_notes = "Public-domain ocean wave measurements from moored buoys; no personal data."
+
+[[origins]]
+id = "noaa_ndbc_stdmet"
+name = "NOAA NDBC Historical Standard Meteorological Data"
+url = "https://www.ndbc.noaa.gov/data/historical/stdmet/"
+type = "archive"
+notes = "Apache directory listing of gzip-compressed station-year text files <station>h<year>.txt.gz. Since 2007 each file starts with '#YY MM DD hh mm WDIR WSPD GST WVHT DPD APD MWD PRES ATMP WTMP DEWP VIS TIDE' and a '#yr mo dy hr mn ...' units line. Format reference: https://www.ndbc.noaa.gov/faq/measdes.shtml (DPD: dominant wave period, the period with maximum wave energy). Band centres from the swden header (https://www.ndbc.noaa.gov/data/historical/swden/41001w2012.txt.gz)."
+
+[[resources]]
+id = "ndbc_stdmet_2010_2018_ndbc_numbered"
+origin = "noaa_ndbc_stdmet"
+url = "https://www.ndbc.noaa.gov/data/historical/stdmet/"
+type = "archive_subset"
+version = "all 1,487 files matching ^[0-9]{2}0[0-9]{2}h201[0-8].txt.gz on the listing of 2026-12-23 (5-digit ids whose third digit is 0, NDBC WMO-block numbering), out of 2,236 5-digit station-years for 2010-2018 on that listing"
+access = "Direct public HTTPS download of each pinned file; names, exact byte sizes (HTTP HEAD Content-Length) and Last-Modified are pinned in scripts/pinned_files_stdmet.tsv (resolved by discover.sh); sha256 pinned for the 10 files fetched while probing and recorded for all in downloads/<id>/SHA256SUMS. Size, file-count, total-byte or pinned-sha256 mismatches are fatal."
+size_bytes = 286562875
+sha256 = ""
+local_path = "downloads/noaa_ndbc_stdmet_dominant_wave_period_centisec_u16/"
+notes = "Years 2019 and later are never fetched (the accepted noaa_ndbc_stdmet_historical uses 2019-2023 and the staging noaa_ndbc_stdmet_wind_f64 uses 2022-2023), so no source file is shared with any local recipe. The 749 omitted 5-digit station-years are the xx1nn..xx8nn blocks (CDIP, IOOS and other partner wave systems: 41110, 44100, 46114, 46224, 51201, 52200, 45161 were probed and all use other period lattices), plus the NDBC 51100/51101 buoys, which share that numbering block. download.sh rejects gzip failures, size/sha256 mismatches and payloads whose first line is not an NDBC '#YY' header (e.g. HTML error pages); a header without DPD, a non-units line 2 or a non-data line 3 is logged as WARN and decided by build.sh (header/row_shape exclusions)."
+
+[local_paths]
+downloads = "downloads/noaa_ndbc_stdmet_dominant_wave_period_centisec_u16/"
+filtered = "filtered/noaa_ndbc_stdmet_dominant_wave_period_centisec_u16/"
+index = "index/noaa_ndbc_stdmet_dominant_wave_period_centisec_u16/"
+samples = "samples/noaa_ndbc_stdmet_dominant_wave_period_centisec_u16/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/noaa_ndbc_stdmet_dominant_wave_period_centisec_u16/samples.jsonl"
+summary = "Download the pinned 2010-2018 NDBC stdmet station-year files, locate the DPD column by name from the '#YY' header, drop the 99.00 missing code by exact token match, require every remaining DPD token to equal the 2-decimal round-half-up reciprocal of one of the 47 NDBC band centres (else exclude the whole file), and emit the DPD values of each kept file in row order as uint16 centiseconds."
+deterministic_notes = "Pinned file list with exact sizes and total bytes; files processed in sorted name order. Header line 1 must begin '#YY MM DD hh mm' and contain exactly one DPD (else header); line 2 must start '#yr' (else header); later '#' lines, rows with a token count different from the header, or non-digit time tokens exclude the file (row_shape). Allowed DPD tokens (47): str(Decimal(1)/Decimal(band)).quantize(0.01, ROUND_HALF_UP) for the swden band strings .0200 .0325 ... .4850, i.e. 2.06 2.15 2.25 2.35 2.47 2.60 2.74 2.86 2.94 3.03 3.13 3.23 3.33 3.45 3.57 3.70 3.85 4.00 4.17 4.35 4.55 4.76 5.00 5.26 5.56 5.88 6.25 6.67 7.14 7.69 8.33 9.09 10.00 10.81 11.43 12.12 12.90 13.79 14.81 16.00 17.39 19.05 21.05 23.53 26.67 30.77 50.00 (1/0.32 = 3.125 is written 3.13 by NDBC, hence half-up). One non-member token excludes the file (off_lattice); < 1000 kept values (short_record) or < 8 distinct values (degenerate) exclude it. verify.sh re-derives the lattice with integer arithmetic ((2e6 + f4) // (2 f4) for band centres f4 in 1e-4 Hz), re-parses every file with a different tokenizer, and checks every decision, sample byte, index field, the ingest stats and the manifest totals. Cadence: row step is 60 min for most files and 10 min for some 2016-2018 files (wind rows every 10 min, DPD still hourly, other rows carry 99.00); some files have 30-min wave records. The value lattice and generation process are the same; per-sample row_step_minutes_median and dpd_step_minutes_median are recorded in the index and their tallies in filtered/<id>/ingest_stats.json."
+
+[[series]]
+id = "dpd_dominant_wave_period_centisec_u16"
+description = "NDBC dominant wave period DPD, one sample per station-year, integer centiseconds on the 47-band reciprocal lattice."
+semantic_meaning = "Dominant wave period: the period (s) of the frequency band with maximum wave energy in the NDBC onboard 47-band nondirectional wave spectrum (20- or 40-minute acquisition), i.e. 1/f_c of the peak band centre f_c in 0.02-0.485 Hz, written by NDBC with two decimals. Values are in native file row order (time order, the first row may be Dec 31 of the previous year); rows with the 99.00 missing code are skipped."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The stored integer is the published DPD text token with the decimal point removed (equal to round(float(token) * 100)); no remapping to band indices. It takes at most 47 levels; the realized build uses 44 (206..2353; the 26.67, 30.77 and 50.00 s bands never occur in kept files) and 17-43 distinct values per station-year, so every word uses the high byte above 2.55 s and uint8 cannot hold it."
+source_resources = ["ndbc_stdmet_2010_2018_ndbc_numbered"]
+source_format = "NDBC historical stdmet text (gzip-compressed whitespace-delimited rows, '#YY' header + '#yr' units line)"
+source_field = "DPD (dominant wave period, sec), column located by name in the '#YY' header"
+filtered_input_path = "filtered/noaa_ndbc_stdmet_dominant_wave_period_centisec_u16/ingest_stats.json"
+filtering = "All pinned files are parsed. Whole-file exclusions: header, row_shape, off_lattice (any DPD token other than 99.00 outside the 47-token set; CDIP / partner processing), short_record (< 1000 kept values), degenerate (< 8 distinct values). No row-level filtering besides the 99.00 missing code. Realized on the 1,487 pinned files: 910 samples (116 stations; 92-107 per year 2010-2018), 6,330,626 values, 4,075,462 rows dropped as 99.00; excluded 304 off_lattice (66 stations, mostly CDIP / partner waveriders inside the NDBC numbering block such as 4409x, 41052/41053, 42099, 4502x, plus 17 near-miss files with <5% off-lattice tokens from mid-year system changes or rare NDBC 3.12 writes, e.g. 42001h2015, 42020h2010, 45001/45006/45007h2010) and 273 short_record (< 1000 values; 254 of them have no DPD at all, i.e. met-only or wave-less station-years). Row-step tally of kept samples: 60 min 766, 10 min 109, 30 min 35; DPD-step median 60 min for 889 and 30 min for 21."
+missing_value_policy = "DPD token exactly '99.00' is the NDBC missing code and the row is dropped for this series (not imputed, not stored). No other token is treated as missing; any other non-lattice token excludes the whole file. build.sh and verify.sh apply the identical policy."
+conversion = "gzip-decompress as ASCII, split rows on whitespace, take the DPD token, drop '99.00', map the token to int(token without '.') (= round(float * 100)), pack the station-year sequence as little-endian uint16. Index min/max are from the stored values."
+numeric_kind = "uint"
+bit_width = 16
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint16 sequence"
+sample_geometry = "station_year_time_series"
+sample_rank = 1
+sample_axes = ["time"]
+natural_record_kind = "station_year_stdmet_file"
+sample_count = 910
+total_size_bytes = 12661252
+output_path = "samples/noaa_ndbc_stdmet_dominant_wave_period_centisec_u16/dpd_dominant_wave_period_centisec_u16/"

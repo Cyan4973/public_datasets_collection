@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "r2r_sikuliaq_dgs_at1m_raw_gravity_counts_i32"
+name = "R2R R/V Sikuliaq DgS AT1-M Marine Gravimeter Raw dgravity Counts (int32)"
+description = "Native 1 Hz raw 'dgravity' sensor counts of the R/V Sikuliaq Dynamic Gravity Systems AT1-M marine gravimeter (S/N 33), one int32 sample per daily raw log (245 logs, 19,971,942 values; non-operating clamped-sensor records excluded by the status word), from 14 public-domain R2R cruise filesets (2024-02 to 2026-04)."
+homepage = "https://www.rvdata.us/"
+
+[license]
+name = "Creative Commons Public Domain Mark 1.0 (6 bags) / CC0 1.0 Universal (8 bags)"
+spdx = "LicenseRef-PDM-1.0 OR CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "Rolling Deck to Repository (R2R) Program. Gravimeter (DgS AT1M [raw]) data as collected during R/V Sikuliaq cruises SKQ202402T-SKQ2603T, doi:10.7284/<fileset_id> (one DOI per fileset; see sources.tsv)."
+notes = "The license is declared per fileset in each BagIt bag's bag-info.txt ('R2R-License: Creative Commons - Public Domain Mark 1.0' or 'R2R-License: Creative Commons - Public Domain Dedication CC0 1.0 Universal. https://creativecommons.org/publicdomain/zero/1.0/'). All 27 bagged Sikuliaq AT1M raw filesets declared one of these two at discovery (2026-12-24). The pinned license per bag is in sources.tsv; download.sh re-reads bag-info.txt before each fetch and again after download, and fails if it differs or is not PDM/CC0. R2R asks users to cite the fileset DOI."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official R2R BagIt fileset tarballs served from service.rvdata.us (HTTP 303 to the R2R Globus HTTPS endpoint). Instrument telemetry only; bag-info.txt contact names are not emitted."
+usage_notes = "Only the dgravity field of the AT1-M daily raw logs is emitted; record counter, lat/lon/speed/course, timestamps and the other sensor channels are not."
+
+[[origins]]
+id = "r2r"
+name = "Rolling Deck to Repository (R2R)"
+url = "https://service.rvdata.us/api/fileset/?device_type=gravimeter"
+type = "data_portal"
+notes = "R2R fileset API listing (1,803 gravimeter filesets; 37 Sikuliaq 'DgS AT1M [raw]' format 100558, of which 27 bagged and downloadable) used to resolve the selection; see discover.sh."
+
+[[resources]]
+id = "sikuliaq_at1m_bags"
+origin = "r2r"
+url = "https://service.rvdata.us/data/cruise/<cruise_id>/fileset/<fileset_id>"
+type = "archive"
+version = "14 bags pinned 2026-12-24 (sources.tsv: Content-Length; files.tsv: 264 payload members with size and md5 from each bag's file-info.txt / manifest-md5.txt)"
+access = "Anonymous HTTPS; each URL 303-redirects to https://g-1e773d.99817a.0ec8.data.globus.org/<cruise>/<cruise>_<fileset>_gravimeter.tar.gz"
+size_bytes = 967258914
+sha256 = ""
+local_path = "downloads/r2r_sikuliaq_dgs_at1m_raw_gravity_counts_i32/bags/"
+notes = "Selection: of the 27 bagged Sikuliaq DgS AT1M raw filesets (all PDM 1.0 or CC0 1.0), ordered by cruise id, every second bag (indices 0, 2, ..., 26): 14 bags, 264 daily logs, 4,040,780,089 bytes of text. The 10 unbagged filesets (no download_url) and all 'DgS AT1M [processed]' filesets (format 100569) are excluded. Tarball sha256 is not published; integrity is enforced by exact Content-Length plus the md5 of every payload member and of every tag file (BagIt manifests)."
+
+[local_paths]
+downloads = "downloads/r2r_sikuliaq_dgs_at1m_raw_gravity_counts_i32/"
+filtered = "filtered/r2r_sikuliaq_dgs_at1m_raw_gravity_counts_i32/"
+index = "index/r2r_sikuliaq_dgs_at1m_raw_gravity_counts_i32/"
+samples = "samples/r2r_sikuliaq_dgs_at1m_raw_gravity_counts_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/r2r_sikuliaq_dgs_at1m_raw_gravity_counts_i32/samples.jsonl"
+summary = "Fetch 14 pinned public-domain R2R BagIt bags, stream each tar.gz (no extraction), parse every daily grav_dgs_33_raw log, and emit its dgravity field (second comma token of the '$AT1M_3.64_' serial string, after the head+record-counter token) as one little-endian int32 array."
+deterministic_notes = "Bags are processed in sources.tsv order and members in tar order; values stay in file (time) order with no resampling, gap filling, or de-duplication of records. A data line is kept only if it has exactly 19 comma tokens, integer tokens 1-13 and 18, decimal tokens 14-17, and the instrument checksum (token 13) equals the sum of tokens 1-11; failing lines are dropped and counted. A checksum-valid record is emitted only if its status word (token 12) has bits 1 and 3 set ((status & 0x0A) == 0x0A); non-operating records (codes 321/257/385/449: rvcc 0, dgravity frozen near -12,800, a clamped/idle sensor) are skipped and counted. An '$AT1M_<version>_' head with a version other than 3.64, a 'Serial Number' other than 33, a 'Model' other than AT1-M, or an unexpected parameter header aborts the build. Whole files are dropped (filtered/.../dropped_files.tsv) for more than 1% malformed lines, more than 1% non-operating records among checksum-valid ones, fewer than 1,000 valid operating records, constant dgravity, or byte-identical duplication; values are never clipped. A series rising by exactly +1 per record (the record counter) aborts the build. verify.sh re-derives every sample with an independent regex-free parser and re-applies the status rule from token 12, and checks bytes, index, manifest totals, floors, degeneracy (>= 500 distinct values and population stdev >= 50 counts per sample), duplicates and int16 overflow presence."
+
+[[series]]
+id = "at1m_dgravity_counts_i32"
+description = "DgS AT1-M raw 1 Hz dgravity sensor counts, one daily log per sample."
+semantic_meaning = "Raw gravity-sensor output ('dgravity') of the R/V Sikuliaq Dynamic Gravity Systems AT1-M marine gravimeter (S/N 33), logged once per second before the DGS filtering/cross-coupling/calibration chain. It is dominated by ship vertical acceleration: in port it varies by thousands to ~100,000 counts, underway it swings by up to about +/-2,000,000 counts at swell periods (probe: SKQ202402T 2024-02-14 range -2,161,960..1,996,397, 81% of values outside int16)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The logger writes dgravity as a signed decimal integer inside the instrument's '$AT1M' serial sentence; int32 holds it exactly and is its native width (values routinely exceed the int16 range). Values outside int32 would abort the build, never clip."
+source_resources = ["sikuliaq_at1m_bags"]
+source_format = "R2R format 100558 'Dynamic Gravity Systems AT1' raw tab-separated daily log (data/grav_dgs_33_raw.YYYYMMDDThhmmZ inside the BagIt tar.gz); field 3 is the instrument serial string '$head2, dgravity, dlong, dcross, dbeam, dtemp, dpressure, detemp, rvcc, rve, ral, rax, status, check, latitude, longitude, speed, course, datestamp'"
+source_field = "dgravity (comma token 1 of the serial string; token 0 is '$AT1M_3.64_<record counter>')"
+filtered_input_path = "filtered/r2r_sikuliaq_dgs_at1m_raw_gravity_counts_i32/"
+filtering = "All 264 pinned daily logs are parsed; only the dgravity token of checksum-valid 19-token records whose status word marks the sensor operating ((status & 0x0A) == 0x0A, e.g. 330/266) is kept. Non-operating records (321/257/385/449, a clamped or idle sensor with dgravity frozen near -12,800 counts) are skipped. Whole files are dropped for more than 1% non-operating records (18 logs: SKQ2603T 2026-03-28..04-07 and 04-18..04-22, SKQ202510S 2025-05-05, SKQ202519S 2025-10-24T2324Z), fewer than 1,000 valid records (SKQ202508S 2025-03-24T2346Z), more than 1% malformed lines, constant dgravity, or byte-identical duplication. '#' header lines are asserted (Model AT1-M, Serial Number 33, exact parameter line). In-port and underway days are both kept."
+missing_value_policy = "No imputation or resampling: time gaps stay as gaps; lines with a wrong token count, non-numeric tokens or a checksum mismatch are dropped individually (counted in filtered/.../file_decisions.tsv), and a file with more than 1% such lines is dropped whole. Records with a non-operating status word are skipped (187 sporadic records in 2 kept logs leave time gaps, unfilled); a file with more than 1% of them is dropped whole. Recorded values are kept as logged."
+conversion = "int(signed decimal token) -> int32, little-endian, in file order; one sample file per daily log named <cruise>_<YYYYMMDDThhmmZ>.i32."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous little-endian int32 array"
+sample_geometry = "time_series_1d"
+sample_rank = 1
+sample_axes = ["log_record_time_1hz"]
+natural_record_kind = "daily_at1m_raw_log_file"
+sample_count = 245
+total_size_bytes = 79887768
+output_path = "samples/r2r_sikuliaq_dgs_at1m_raw_gravity_counts_i32/at1m_dgravity_counts_i32/"

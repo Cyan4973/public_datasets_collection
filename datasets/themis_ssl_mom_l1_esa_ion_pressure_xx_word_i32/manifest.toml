@@ -1,0 +1,101 @@
+manifest_version = 1
+dataset_id = "themis_ssl_mom_l1_esa_ion_pressure_xx_word_i32"
+name = "THEMIS-A/D/E Level-1 Onboard Partial Moments: Raw ESA-Ion Momentum-Flux Tensor Diagonal Word pres1 (thX_mom[ESA-ions][pres1], ADC units, one value per ~3 s spin), One Sample per Probe-Day (139 days, 2008-2026), Native Int32"
+description = "Native CDF_INT4 onboard-computed partial-moment words of the THEMIS (NASA MIDEX, UC Berkeley SSL) inner probes A, D and E, as published in the Level-1 daily moments CDFs thX_l1_mom_YYYYMMDD_v01.cdf on the THEMIS SSL server. Each thX_mom record is the 4 x 13 block of 32-bit moment accumulators the spacecraft's IDPU computed for one ~3 s spin; only element [type 01 = ESA-ions][component 'pres1'] (the first diagonal momentum-flux / pressure-tensor component of the ESA ion distribution, raw ADC units) is kept. One sample per probe-day for 139 days chosen by a fixed rule (every 50 days from 2008-01-01 to 2026-11-22, probes rotating A, D, E), records passing the quality-flag policy, stored time order, little-endian int32. Only the needed CDF records are fetched with HTTP range requests."
+homepage = "https://themis.ssl.berkeley.edu/data/themis/"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/legalcode"
+citation = "Angelopoulos, V., McFadden, J. P., Larson, D., Carlson, C. W. et al. THEMIS-A/D/E On Board moments (MOM), NASA THEMIS mission (contract NAS5-02099): https://doi.org/10.48322/pfsr-hk98 (THEMIS-A), https://doi.org/10.48322/ryqr-m277 (THEMIS-D), https://doi.org/10.48322/x7y9-hx44 (THEMIS-E). Mission: Angelopoulos, V. (2008), The THEMIS Mission, Space Sci. Rev. 141, 5-34. ESA: McFadden, J. P. et al. (2008), The THEMIS ESA Plasma Instrument and In-flight Calibration, Space Sci. Rev. 141, 277-302. THEMIS acknowledgement requested by the team: 'We acknowledge NASA contract NAS5-02099 and V. Angelopoulos for use of data from the THEMIS Mission; C. W. Carlson and J. P. McFadden for use of ESA data.'"
+notes = "THEMIS is a NASA-led mission (MIDEX). The NASA Science Data license page (https://science.data.nasa.gov/about/license) states: 'Unless the data file is marked with a restrictive notice or license, data that is provided from a NASA-led mission including observations, engineering, calibration, and auxiliary data are licensed as Creative Commons Zero. There are no restrictions on the usage of these data.' The SPASE records of the THEMIS-A, -D and -E onboard-moments products (https://spase-metadata.org/NASA/NumericalData/THEMIS/{A,D,E}/MOM/PT3S, titles 'THEMIS-X: On Board moments: ESA and SST Electron/Ion moments, density, flux, velocity, pressure and temperature', DOIs 10.48322/pfsr-hk98, ryqr-m277, x7y9-hx44) declare RightsIdentifier CC0-1.0 and state 'CC0 1.0 Universal is the Creative Commons license applicable to all publicly available NASA Heliophysics data products'. Those records describe the calibrated L2 moments product derived from exactly these onboard moments; the L1 files used here carry no DOI of their own and fall under the NASA default. In-file notice: the global attribute Rules_of_use reads 'Open Data for Scientific Use' (not a restrictive license). download.sh re-fetches the NASA page and the three SPASE records and checks the CC0 statements and DOIs. Same rights basis as the accepted themis_ssl_sst_l1_electron_fdf_compressed_counts_u8 recipe (same server, L1 tree)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official THEMIS mission data (THEMIS SOC Level-1 moments files) read anonymously over HTTPS from the UC Berkeley Space Sciences Laboratory THEMIS data server, the mission's primary archive. Space-plasma measurements, no human subjects."
+usage_notes = "Only the ESA-ion pres1 word of thX_mom is emitted. The other 51 words (ESA-ion density/flux/other pressure/heat-flux components, ESA-electron words, SST words), spacecraft potential, sweep/configuration variables and packet headers are not written. ARTEMIS probes B and C (lunar orbit since 2010) are excluded."
+
+[[origins]]
+id = "themis_ssl"
+name = "UC Berkeley SSL THEMIS data server, Level-1 moments directories of probes A, D and E"
+url = "https://themis.ssl.berkeley.edu/data/themis/"
+type = "data_portal"
+notes = "Apache directory trees {tha,thd,the}/l1/mom/YYYY/thX_l1_mom_YYYYMMDD_v01.cdf, 2007-2026, ~4.9-9 MB per daily file. HTTP range requests return 206 with an Apache ETag (hex size - hex mtime) and exact Content-Range (probed 2026-12-24). Files are uncompressed single-file CDF v3, NETWORK (big-endian) encoding, row-major; thX_mom sits in one VXR with one used entry pointing to one plain VVR."
+
+[[resources]]
+id = "themis_ade_l1_mom_pinned_days"
+origin = "themis_ssl"
+url = "https://themis.ssl.berkeley.edu/data/themis/"
+type = "file"
+version = "139 daily files pinned 2026-12-24 in sources.tsv (probe, target date, chosen date, size, Apache ETag, Last-Modified, thX_mom record count); sources.tsv SHA-256 enforced by scripts/themis_mom.py"
+access = "Anonymous HTTPS range requests (64 KiB blocks coalesced into runs of at most 4 MiB, 6 in parallel). Each response must be HTTP 206 with Content-Range exactly 'bytes START-END/<pinned size>' and the pinned ETag. One complete control file (the smallest pinned day) is fetched whole with resumable curl."
+size_bytes = 1083702510
+sha256 = ""
+local_path = "downloads/themis_ssl_mom_l1_esa_ion_pressure_xx_word_i32/days/"
+notes = "Selection by discover.sh (see README). Only the CDF descriptor records (first two 64 KiB blocks), the label/qf/time variables and the thX_mom VVR are fetched, about 0.82 GB (~76% of the files); size_bytes here is the sum of the 139 whole-file sizes for reference. Record counts are pinned per day; the ETag pins the file version."
+
+[[resources]]
+id = "nasa_science_data_license"
+origin = "themis_ssl"
+url = "https://science.data.nasa.gov/about/license"
+type = "file"
+version = "live page at download time"
+access = "Fetched by download.sh; must still contain the CC0 sentence for NASA-led mission data."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/themis_ssl_mom_l1_esa_ion_pressure_xx_word_i32/license/nasa_science_data_license.html"
+notes = "License evidence only; not decoded into samples."
+
+[[resources]]
+id = "spase_themis_mom_records"
+origin = "themis_ssl"
+url = "https://spase-metadata.org/NASA/NumericalData/THEMIS/A/MOM/PT3S"
+type = "file"
+version = "live pages at download time (A, D and E: .../THEMIS/{A,D,E}/MOM/PT3S)"
+access = "Fetched by download.sh; each must contain its 'THEMIS-X: On Board moments' title, its DOI, CC0-1.0 and the sentence on CC0 for all public NASA Heliophysics data products."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/themis_ssl_mom_l1_esa_ion_pressure_xx_word_i32/license/"
+notes = "License evidence only; not decoded into samples."
+
+[local_paths]
+downloads = "downloads/themis_ssl_mom_l1_esa_ion_pressure_xx_word_i32/"
+filtered = "filtered/themis_ssl_mom_l1_esa_ion_pressure_xx_word_i32/"
+index = "index/themis_ssl_mom_l1_esa_ion_pressure_xx_word_i32/"
+samples = "samples/themis_ssl_mom_l1_esa_ion_pressure_xx_word_i32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/themis_ssl_mom_l1_esa_ion_pressure_xx_word_i32/samples.jsonl"
+summary = "Check the CC0 evidence, range-fetch from 139 pinned THEMIS-A/D/E L1 moments daily CDFs only the descriptor records, the thX_mom VVR and its qf/time/label variables (plus one whole control file), decode them with a pure-stdlib CDF v3 reader, keep records whose quality flag marks ESA data valid with no undefined low bits set and whose pres1 word is positive, and emit each probe-day's ESA-ion pres1 words as one raw little-endian int32 sample."
+deterministic_notes = "Targets are fixed by rule before reading any data value: target k = 2008-01-01 + 50*k days (k = 0..138, last 2026-11-22), probe (tha, thd, the)[k % 3]; discover.sh takes the first of offsets 0, +1, -1, ... +/-10 days whose file exists, passes the identity/layout checks and has >= 10,000 thX_mom records (6 targets shifted by 1-2 days). sources.tsv pins per day: probe, target and chosen date, size, Apache ETag, Last-Modified and thX_mom record count; its SHA-256 is enforced. Every ranged GET must return the pinned ETag and exact Content-Range. Each file must be an uncompressed single-file CDF v3 (NETWORK encoding, row-major) with Project 'themis', Source_name 'thX>THEMIS Probe X', Descriptor 'mom> ESA, SST ion and electron moments', Data_type 'l1>Level 1 raw data', Logical_source 'thX_l1_mom', Logical_file_id equal to the file stem (or the placeholder thX_l1_mom_00000000_v01 used by older files), Generated_by 'THEMIS SOC'; thX_mom must be CDF_INT4 [4,13] (both varying), uncompressed, non-sparse, held in exactly one VXR entry / one plain VVR covering records 0..MaxRec, >= 10,000 records, CATDESC '[ADC UNITS ONLY] Partial moments of ESA and SST electrons and ions', UNITS 'ADC', FILLVAL -2147483648, LABL_PTR_1/2 thX_mom_labl_type/comp; the label strings must read esa_ions, esa_electrons, sst_ions, sst_electrons and dens, flux1..3, pres1..6, hflx1..3 (blank or NUL padded); thX_mom_qf (CDF_UINT2) and thX_mom_time (CDF_DOUBLE) must be scalar with the same MaxRec; kept times must fall inside the UTC day. Samples are written in sources.tsv order to samples/<id>/<series>/<year>/thX_l1_mom_<date>_esa_ion_pres1.bin. build.sh and verify.sh run a synthetic self-test first; verify.sh re-derives every sample with an independent CDF walk (VXR offsets read at 28 + 8*Nentries), byte-compares, recomputes all index fields and policy counts, re-derives skipped days, rejects samples with < 1,000 distinct values, mode share > 5%, constant or duplicate samples, requires all three probes and every year 2008-2026, checks the manifest totals and that the control file's whole-file decode equals its range decode."
+
+[[series]]
+id = "esa_ion_pres1_word_i32"
+description = "THEMIS-A/D/E onboard partial moment word: ESA-ion momentum-flux tensor first diagonal component (pres1, ~Pxx), raw ADC units, one value per ~3 s spin, all kept records of one probe-day in stored time order."
+semantic_meaning = "The THEMIS IDPU accumulates, onboard and every spin, partial moments of the ESA electrostatic analyzer ion distribution (a few eV to ~25 keV): density, three flux components, six momentum-flux (pressure) tensor components and three heat-flux components, telemetered as 32-bit integers in ADC moment units (L1 CATDESC '[ADC UNITS ONLY] Partial moments of ESA and SST electrons and ions'; thX_mom_labl_type '01=ESA-ions, 02=ESA-electrons, 03=SST-ions, 04=SST-electrons'; thX_mom_labl_comp 'dens flux1 flux2 flux3 pres1 ... hflx3'). This series is type 01 (ESA-ions), component pres1: element [0][4] of each [4][13] record, i.e. int32 index 4 of the 52-int32 record. It is proportional to the ion momentum flux along the first tensor axis (spacecraft frame) before ground calibration; it is positive and spans roughly 1e5 to 2e8 within and across days (magnetosphere, plasma sheet, magnetosheath, solar wind), with essentially every value distinct (no lattice, geometric trailing-zero distribution). Bulk values exceed 2^16 (not a widened 16-bit code); 4-36% of values per probed day exceed 2^24."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "thX_mom is CDF_INT4 stored uncompressed, big-endian, in one plain VVR; the pres1 word of each kept record is copied unchanged and re-encoded little-endian. No calibration, scaling, decompression or widening is applied. The onboard moment shift field (packet header CDI bits 14-12, iESA shift) read 0 in every probed file and the ESA-ion solar-wind flag 0, sweep mode 1."
+source_resources = ["themis_ade_l1_mom_pinned_days"]
+source_format = "NASA CDF v3 (single file, NETWORK encoding, row-major, uncompressed) THEMIS SOC Level-1 moments daily file thX_l1_mom_YYYYMMDD_v01.cdf"
+source_field = "thX_mom[record][0][4] (zVariable thX_mom, CDF_INT4 [record][4 type][13 component]; type index 0 = '01=ESA-ions', component index 4 = 'pres1'; UNITS ADC, FILLVAL -2147483648)"
+filtered_input_path = "filtered/themis_ssl_mom_l1_esa_ion_pressure_xx_word_i32/ingest_stats.json"
+filtering = "139 pinned probe-days (46-47 per probe), 2008-01..2026-11, probes A/D/E only (B/C excluded: ARTEMIS lunar orbit). Per record, in this order, dropped and counted: thX_mom_qf bit0 (ESA data valid) clear; any of qf bits 2-7 set (undefined bits; in the probes they are set only on corrupted spins whose words jump to near +/-2^31, e.g. thd 2009-03-15 six records and thd 2019-04-15 five records, some of which still have bit0 set); pres1 == FILLVAL; pres1 <= 0. qf bits 8-15 (which track the SST attenuator/cover state, 0x5 or 0xA nibble) and bit1 (SST valid) are not used: they do not concern the ESA-ion words. Per day: skipped (recorded in ingest_stats.json, re-derived by verify.sh) if fewer than 1,000 values remain. Excluded: the other 51 thX_mom words (ESA-electron words sit on a decompressed pseudo-float lattice and the flux words are signed, a different regime)."
+missing_value_policy = "No substitution. Records failing the qf policy, holding FILLVAL -2147483648 or a non-positive pres1 word are dropped whole and counted per sample (dropped_esa_invalid_records, dropped_qf_undefined_bits_records, dropped_fill_records, dropped_nonpositive_records in samples.jsonl and ingest_stats.json). Time gaps (e.g. ~60 s or ~124 s packet gaps a few times per day) are not filled; time_backsteps counts any non-monotonic kept times."
+conversion = "Walk CDR -> GDR -> zVDR chain to thX_mom, thX_mom_qf, thX_mom_time and the label variables; read the single VXR entry of thX_mom and its plain VVR (12-byte header, then MaxRec+1 records of 52 big-endian int32, row-major [type][component]); take int32 4 of each record, apply the record policy and write the kept words in record order as little-endian int32, one file per probe-day."
+numeric_kind = "int"
+bit_width = 32
+endianness = "little"
+sample_format = "raw homogeneous int32 little-endian array, one value per kept spin record"
+sample_geometry = "probe_day_spin_series"
+sample_rank = 1
+sample_axes = ["spin_record"]
+natural_record_kind = "esa_ion_pres1_word_of_one_themis_probe_day_l1_mom_cdf"
+sample_count = 139
+total_size_bytes = 14296408
+output_path = "samples/themis_ssl_mom_l1_esa_ion_pressure_xx_word_i32/esa_ion_pres1_word_i32/"

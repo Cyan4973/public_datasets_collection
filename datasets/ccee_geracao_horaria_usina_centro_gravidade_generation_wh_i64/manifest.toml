@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "ccee_geracao_horaria_usina_centro_gravidade_generation_wh_i64"
+name = "CCEE Geracao Horaria por Usina: Hourly Plant-Parcel Generation at the Settlement Centre of Gravity (Exact Wh) Int64"
+description = "GERACAO_CENTRO_GRAVIDADE (MWh with up to 6 decimals, i.e. an exact 1 Wh lattice) of every row of the CCEE (Camara de Comercializacao de Energia Eletrica, Brazil) open-data geracao_horaria_usina monthly files for all 32 published months 202403..202610, stored as exact signed int64 watt-hours, one sample per monthly file, rows in published order (settlement hour, then plant parcel)."
+homepage = "https://dadosabertos.ccee.org.br/dataset/geracao_horaria_usina"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Camara de Comercializacao de Energia Eletrica (CCEE), Portal de Dados Abertos, 'GERACAO_HORARIA_USINA' (geracao_horaria_usina), https://dadosabertos.ccee.org.br/dataset/geracao_horaria_usina, monthly resources geracao_horaria_usina_202403..202610, extracted 2026-12 (see downloads/<id>/meta/package_show.json for the exact retrieval)."
+notes = "The CKAN package record https://dadosabertos.ccee.org.br/api/3/action/package_show?id=geracao_horaria_usina (fetched by download.sh, fatal unless license_id = 'CC-BY-4.0' and license_url = https://creativecommons.org/licenses/by/4.0/) declares license_id 'CC-BY-4.0', license_title 'Creative Commons Attribution 4.0', license_url https://creativecommons.org/licenses/by/4.0/ for this dataset and its resources. The general terms of the ccee.org.br website (non-profit reproduction with attribution) cover site content; the dataset-level CC BY 4.0 grant on the CKAN record is the one that covers these data objects. Attribution: credit CCEE as the source and keep the dataset name and extraction date."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official CCEE open-data portal (CKAN at dadosabertos.ccee.org.br; files served by pda-download.ccee.org.br behind Akamai); no mirrors. Plant names (SIGLA_USINA), parcel codes, submarket, source type, dates and the other 35 columns are read only to locate fields and check the month; the output is the GERACAO_CENTRO_GRAVIDADE column alone. Rows describe power plants (legal entities/assets), not natural persons."
+usage_notes = "Credit CCEE (Camara de Comercializacao de Energia Eletrica) under CC BY 4.0."
+
+[[origins]]
+id = "ccee_dados_abertos"
+name = "CCEE Portal de Dados Abertos, dataset geracao_horaria_usina (organization Infomercado)"
+url = "https://dadosabertos.ccee.org.br/dataset/geracao_horaria_usina"
+type = "data_portal"
+notes = "CKAN dataset with one GZIP resource per reference month (geracao_horaria_usina_YYYYMM). At authoring (2026-12-25) it lists exactly 32 months, 202403..202610; earlier months are not published in this dataset. Resource URLs are opaque pda-download tokens that download.sh resolves by resource name from package_show at run time."
+
+[[resources]]
+id = "geracao_horaria_usina_monthly_gz"
+origin = "ccee_dados_abertos"
+url = "https://dadosabertos.ccee.org.br/api/3/action/package_show?id=geracao_horaria_usina"
+type = "file"
+version = "32 monthly gzip CSVs 202403..202610, pinned in resources.tsv by CKAN resource name, CKAN resource id, authoring-time URL and exact byte size (probed by one-byte range GETs on 2026-12-25)."
+access = "Direct public HTTPS download, no credentials; Range requests supported (206)."
+size_bytes = 1754505106
+sha256 = ""
+local_path = "downloads/ccee_geracao_horaria_usina_centro_gravidade_generation_wh_i64/"
+notes = "Per-file checksums are not published upstream (CKAN 'hash' and 'size' are empty); download.sh pins the exact size, validates gzip CRC/ISIZE and the header, and records each file's sha256 in downloads/<id>/provenance/<YYYYMM>.json; build.sh refuses a file whose sha256 differs from its provenance record. Files total ~11 GB uncompressed and are streamed, never extracted to disk."
+
+[[resources]]
+id = "ccee_package_show"
+origin = "ccee_dados_abertos"
+url = "https://dadosabertos.ccee.org.br/api/3/action/package_show?id=geracao_horaria_usina"
+type = "api_query_result"
+version = "fetched at download time"
+access = "Public CKAN API, no credentials."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/ccee_geracao_horaria_usina_centro_gravidade_generation_wh_i64/meta/package_show.json"
+notes = "License evidence and URL resolution only."
+
+[local_paths]
+downloads = "downloads/ccee_geracao_horaria_usina_centro_gravidade_generation_wh_i64/"
+filtered = "filtered/ccee_geracao_horaria_usina_centro_gravidade_generation_wh_i64/"
+index = "index/ccee_geracao_horaria_usina_centro_gravidade_generation_wh_i64/"
+samples = "samples/ccee_geracao_horaria_usina_centro_gravidade_generation_wh_i64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ccee_geracao_horaria_usina_centro_gravidade_generation_wh_i64/samples.jsonl"
+summary = "Resolve the 32 monthly CCEE geracao_horaria_usina gzip CSVs from CKAN, download them, stream-parse each (';'-separated, double-quoted fields, 36 columns), locate GERACAO_CENTRO_GRAVIDADE by header name, convert every value exactly from MWh text to integer Wh, and emit one little-endian int64 sample per month in published row order."
+deterministic_notes = "download.sh requires package_show to declare CC-BY-4.0, resolves each pinned resource name to exactly one pda-download URL, fails if the served size (one-byte range GET Content-Range) or downloaded size differs from the pin, resumes with curl -C -, then validates each file: full multi-member gunzip with CRC/ISIZE, header contains GERACAO_CENTRO_GRAVIDADE, first data row starts with the month; it writes a provenance record with the sha256. build.sh requires matching sha256, parses with the csv module (every row must have 36 fields and MES_REFERENCIA = the month), checks every token against -?digits(.d{1,6})?, converts with Decimal*10^6 asserting integrality and |Wh| < 2^40, and writes array('q') little-endian. verify.sh re-derives every sample with an independent inflate/record-scanner/integer-string path, compares bytes, and rejects samples with < 1,000,000 values, < 50,000 distinct values, one value filling > 80%, or no |v| >= 2^31; it also checks index fields and manifest totals."
+
+[[series]]
+id = "geracao_centro_gravidade_wh_i64"
+description = "Hourly energy generated by one Brazilian power-plant parcel in one settlement period, referred to the CCEE centre of gravity, exact signed integer watt-hours."
+semantic_meaning = "For each row of CCEE geracao_horaria_usina (one row per plant parcel CODIGO_PARCELA_USINA per hourly settlement period PERIODO_COMERCIALIZACAO of the reference month), GERACAO_CENTRO_GRAVIDADE (MWh) times 10^6: the parcel's SCDE-metered generation in that hour adjusted by the internal-loss factor and the network loss-sharing factor to the settlement centre of gravity, i.e. the energy credited to the plant in the CCEE settlement. Within each hour the rows run through ~3,000-4,100 parcels of every technology (large MRE hydro, small hydro CGH/PCH, wind, solar, biomass, gas, oil, coal, nuclear), so the stream is a cross-section of plant sizes from 0 to ~1.06e10 Wh repeated hourly: 24.0-34.7% exact zeros per month (solar at night, idle thermal/biomass/wind), heavy-tailed positives, rare small negatives (net auxiliary consumption; 1-36 rows per month, 433 in total, minimum -7,675 Wh), and the largest hydro parcels above 2^32 Wh (181-1,560 rows per month, maximum 10,607,552,463 Wh). Realized: 84,502,944 values, 1.34-1.83 M distinct values per month, no blank cells."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Published as decimal text in MWh with at most 6 fractional digits (trailing zeros stripped, e.g. '320.33756'), i.e. the source lattice is exactly 1 Wh. Converted exactly to integer Wh (integrality asserted) and stored as signed int64. Negatives occur (unsigned impossible) and the largest hydro parcels exceed 2^32 Wh (0.007-0.07% of rows per month; int32 impossible), so int64 is the narrowest native integer width that holds the exact lattice."
+source_resources = ["geracao_horaria_usina_monthly_gz"]
+source_format = "gzip-compressed CCEE geracao_horaria_usina_YYYYMM.csv: UTF-8 text, ';'-separated, LF line ends, double-quoted fields allowed (SIGLA_USINA may contain an embedded newline), 36 columns, one header line"
+source_field = "GERACAO_CENTRO_GRAVIDADE"
+filtered_input_path = "filtered/ccee_geracao_horaria_usina_centro_gravidade_generation_wh_i64/ingest_stats.json"
+filtering = "All 32 published monthly files 202403..202610, every row, GERACAO_CENTRO_GRAVIDADE only. Nothing is deduplicated, reordered or filtered by value or plant type. The loss factors (FATOR_PERDA_INTERNA, FATOR_RATEIO_PERDA_GERACAO), the sparse dispatch/restriction columns, ONS verified generation and physical-guarantee columns are not emitted."
+missing_value_policy = "An empty GERACAO_CENTRO_GRAVIDADE cell is dropped and counted per month (ingest_stats.json, build log); more than 1% blank cells in a month is fatal (prefix probes of 202403 and 202610: 0 blanks in ~296k rows). Any non-empty token that is not a plain signed decimal with at most 6 fractional digits, a row whose field count differs from 36, or a row whose MES_REFERENCIA differs from the file month is fatal in build and verify alike. Zeros and negatives are kept as published."
+conversion = "Python gzip streams the file; csv.reader (delimiter ';', quotechar '\"', strict) yields records; the GERACAO_CENTRO_GRAVIDADE cell (column located by header name) is regex-checked, parsed with decimal.Decimal, multiplied by 10^6, asserted integral, converted to int and appended to array('q'), written in explicit little-endian order. One sample per monthly file (samples/<id>/geracao_centro_gravidade_wh_i64/geracao_horaria_usina_YYYYMM.bin), rows in published order (period 001..last, parcels within each period as published); months are neither concatenated nor split. Index min/max are computed from the stored int64 values."
+numeric_kind = "int"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous little-endian int64 vector"
+sample_geometry = "monthly_settlement_hour_by_plant_parcel_rows"
+sample_rank = 1
+sample_axes = ["geracao_horaria_usina_row"]
+natural_record_kind = "ccee_geracao_horaria_usina_monthly_file"
+sample_count = 32
+total_size_bytes = 676023552
+output_path = "samples/ccee_geracao_horaria_usina_centro_gravidade_generation_wh_i64/geracao_centro_gravidade_wh_i64/"

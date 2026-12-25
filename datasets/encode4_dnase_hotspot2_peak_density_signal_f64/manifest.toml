@@ -1,0 +1,77 @@
+manifest_version = 1
+dataset_id = "encode4_dnase_hotspot2_peak_density_signal_f64"
+name = "ENCODE4 DNase-seq hotspot2 narrowPeak per-peak normalized cleavage density (GRCh38, float64)"
+description = "Per-peak hotspot2 DNase I cleavage density (narrowPeak column 7: integer cut count in the peak window times 1e6/total tags, printed by awk with %.6g) from the preferred-default ENCODE4 'peaks' file of every 8th ENCODE4-pipeline DNase-seq experiment (183 of 1,458 by file accession, one file each), in stored (chrom, start) order, stored as little-endian float64."
+homepage = "https://www.encodeproject.org/"
+
+[license]
+name = "ENCODE Data Use Policy for External Users (no restrictions)"
+spdx = "LicenseRef-ENCODE-Data-Use-Policy"
+url = "https://www.encodeproject.org/help/citing-encode/"
+citation = "ENCODE Project Consortium. Expanded encyclopaedias of DNA elements in the human and mouse genomes. Nature 583, 699-710 (2020); Luo et al., New developments on the Encyclopedia of DNA Elements (ENCODE) data portal, Nucleic Acids Res 48, D882-D889 (2020). Cite the file accessions in sources.tsv."
+notes = "The citing-encode page states: 'External data users may freely download, analyze and publish results based on any ENCODE data without restrictions. This applies to all datasets, regardless of type or size'. download.sh re-fetches the page JSON and fails if this sentence is absent. This is a policy statement, not a CC licence; the same ENCODE policy backs the accepted encode_histone_h3k4me3_macs2_narrowpeak_fold_enrichment_f64, encode_atac_fold_change_signal_f32 and other encode_* recipes."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Processed, released, open-access ENCODE peak calls fetched through the portal's /files/<acc>/@@download/ endpoint (redirects to the public encode-public S3 bucket), each pinned by ENCODE accession, file_size and md5sum."
+usage_notes = "Only the per-peak density column is emitted: a normalized aggregate cleavage count per DNase hypersensitive peak, no reads, sequences or genotypes. Biosamples include donor tissues, primary cells and cell lines; peak files carry no individual-level identifying information."
+
+[[origins]]
+id = "encode_portal"
+name = "ENCODE Portal (search API and file download endpoint)"
+url = "https://www.encodeproject.org/search/?type=File&file_format=bed&file_format_type=narrowPeak&assay_title=DNase-seq&assembly=GRCh38&status=released&output_type=peaks&lab.title=ENCODE+Processing+Pipeline"
+type = "api"
+notes = "The search was used once by discover.sh (2026-12-25) to resolve and freeze sources.tsv: 4,380 records -> 1,458 preferred-default dnase-peak-calling-step-v-1-0 files (one per experiment) -> every 8th by accession = 183 files. download.sh only uses /files/<acc>/@@download/<acc>.bed.gz, which 307-redirects to a short-lived signed encode-public S3 URL."
+
+[[resources]]
+id = "dnase_hotspot2_narrowpeak_files"
+origin = "encode_portal"
+url = "https://www.encodeproject.org/files/"
+type = "file"
+version = "183 ENCFF accessions pinned in sources.tsv (file_size + md5sum frozen 2026-12-25); analyses ENCODE4 v3.0.0-alpha.2 GRCh38 (147) and ENCODE4 v3.0.0 GRCh38 (36), step dnase-peak-calling-step-v-1-0"
+access = "Public GET of https://www.encodeproject.org/files/<acc>/@@download/<acc>.bed.gz with -L, resumable (curl -C -, stall-based abort); each attempt restarts from @@download because the signed S3 redirect expires."
+size_bytes = 212906484
+sha256 = ""
+local_path = "downloads/encode4_dnase_hotspot2_peak_density_signal_f64/files/"
+notes = "228 KB - 3.2 MB gzip per file. Each file must match the ENCODE md5sum and file_size and fully parse (10 tab-separated narrowPeak columns, chrN interval with start < end, columns 4/5/6/8/9 = ./0/./-1/-1, column 7 a plain positive decimal of <= 6 significant digits equal to its own %.6g rendering, no zeros, <= 1% integer-valued, >= 1,000 peaks, >= 50 distinct values)."
+
+[local_paths]
+downloads = "downloads/encode4_dnase_hotspot2_peak_density_signal_f64/"
+index = "index/encode4_dnase_hotspot2_peak_density_signal_f64/"
+samples = "samples/encode4_dnase_hotspot2_peak_density_signal_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/encode4_dnase_hotspot2_peak_density_signal_f64/samples.jsonl"
+summary = "Download 183 pinned ENCODE4 hotspot2 DNase-seq narrowPeak files, validate each by md5 and full parse, and emit one little-endian float64 vector of per-peak normalized cleavage density per file, in stored row order."
+deterministic_notes = "Selection (scripts/select_files.py, frozen in sources.tsv): released GRCh38 DNase-seq bed narrowPeak 'peaks' of the ENCODE Processing Pipeline with preferred_default=true and analysis step dnase-peak-calling-step-v-1-0 (single analysis 'ENCODE4 v3.0.0[-alpha.2] GRCh38'); exactly one such file per experiment (asserted); sorted by file accession; every 8th kept (indices 0, 8, 16, ...). ENCODE3 dnase-call-hotspots-{se,pe}-step-v-2-1 files (raw integer counts in column 7, a different regime) are excluded. No value-based selection. Rows are kept in stored order (sort-bed lexicographic chrom, then start). Byte-identical samples are fatal. verify.sh re-derives every vector with an independent zlib/byte parser (exact digits / 10**fraction_digits, equal to float(token)) and checks md5, bytes, sha256, the %.6g round trip of every stored value, <= 6 significant digits, no zeros, <= 1% integer-valued, fixed columns, index min/max (from stored float64) and distinct counts, degeneracy (<1,000 peaks, <50 distinct values, or one value >80%), and manifest totals."
+
+[[series]]
+id = "dnase_hotspot2_peak_density_f64"
+description = "hotspot2 normalized DNase I cleavage density of each called peak for one ENCODE4 DNase-seq experiment, in the stored narrowPeak row order."
+semantic_meaning = "Per-peak DNase I cleavage density from hotspot2 (density-peaks.bash): the integer number of cut sites in the peak's density window multiplied by c = 1,000,000 / total_tags (tags per million), so every value in a file lies on a k * c lattice with one per-file constant. Probes: 21k-205k peaks per file, 159-5,383 distinct values, about 0.1-50, no zeros."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "hotspot2's density-peaks.bash computes c*x[5] with c=1000000./totalTags in awk (IEEE double) and writes it with awk's default output format %.6g; the published 6-significant-digit decimal is the archival representation. Each token is parsed with float() (correctly rounded) and stored unchanged as IEEE float64, the exact numeric value of the published decimal; every stored value prints back to its token with %.6g. Width caveat, disclosed: 6 significant digits is within float32's round-trip guarantee (FLT_DIG = 6), so a float32 copy would also reproduce every token textually; 64 bits follow the producer's double arithmetic and the accepted decimal-text-to-f64 precedent (encode_histone_h3k4me3_macs2_narrowpeak_fold_enrichment_f64). No rescaling and no reconstruction of the integer counts or of c (that would be a local remap). Columns 5/8/9 are constants (0/-1/-1) and column 10 is a constant half-bin; none are emitted."
+source_resources = ["dnase_hotspot2_narrowpeak_files"]
+source_format = "ENCODE bed narrowPeak (BED6+4, gzip), hotspot2 density-peaks output of the ENCODE4 DNase-seq pipeline"
+source_field = "signalValue (column 7, hotspot2 normalized cleavage density)"
+filtered_input_path = "downloads/encode4_dnase_hotspot2_peak_density_signal_f64/files/"
+filtering = "All rows of every selected file are emitted in source row order. Other columns are only validated (field count, interval, fixed constants), not emitted."
+missing_value_policy = "No missing values are expected or tolerated: a row with a field count other than 10, a bad interval, a non-constant column 4/5/6/8/9, a column-7 token that is blank, signed, in exponent form, zero, has more than 6 significant digits or is not its own %.6g rendering, or an md5/size mismatch is fatal in download validation, build and verify alike. Files with more than 1% integer-valued densities (the ENCODE3 raw-count regime), fewer than 1,000 peaks or fewer than 50 distinct values are rejected; constant samples and byte-identical pairs are fatal; verify also rejects one value filling more than 80%."
+conversion = "float(column-7 token) -> struct '<d' (little-endian IEEE 754 binary64); one .bin of n_peaks x 8 bytes per narrowPeak file, named <experiment>.<file accession>.bin."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous float64 per-peak density vector"
+sample_geometry = "variable_length_peak_vector_in_stored_order"
+sample_rank = 1
+sample_axes = ["narrowpeak_row_stored_order"]
+natural_record_kind = "one_encode4_hotspot2_preferred_default_dnase_narrowpeak_file_per_experiment"
+sample_count = 183
+total_size_bytes = 153793032
+output_path = "samples/encode4_dnase_hotspot2_peak_density_signal_f64/dnase_hotspot2_peak_density_f64/"

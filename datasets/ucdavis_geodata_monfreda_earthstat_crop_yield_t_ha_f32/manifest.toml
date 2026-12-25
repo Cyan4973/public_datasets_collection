@@ -1,0 +1,85 @@
+manifest_version = 1
+dataset_id = "ucdavis_geodata_monfreda_earthstat_crop_yield_t_ha_f32"
+name = "EarthStat / Monfreda et al. 2008 Per-Crop Census Yield Rasters (t/ha, ca. 2000), Harvested Cells of the 5-arc-minute Global Grid, Native Float32"
+description = "Crop yield in tonnes per hectare (1997-2003 average of agricultural census/survey statistics, disaggregated to a 4320x2160 5-arc-minute global grid) from the EarthStat 'Harvested Area and Yield for 175 Crops' product (Monfreda, Ramankutty & Foley 2008), as re-zipped by the UC Davis geodata mirror. One sample per crop (80 crops selected by a content-blind compressed-member-size rule): the harvested cells (value > 0, finite) of that crop's YieldPerHectare GeoTIFF in raster row-major order, written as the original little-endian float32 values."
+homepage = "http://www.earthstat.org/harvested-area-yield-175-crops/"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Monfreda, C., N. Ramankutty, and J. A. Foley (2008), Farming the planet: 2. Geographic distribution of crop areas, yields, physiological types, and net primary production in the year 2000, Global Biogeochem. Cycles, 22, GB1022, doi:10.1029/2007GB002947. Data: EarthStat (www.earthstat.org), Harvested Area and Yield for 175 Crops."
+notes = "The EarthStat dataset page (http://www.earthstat.org/harvested-area-yield-175-crops/, fetched 2026-12-24) states 'License: Creative Commons Attribution 4.0 International' and links https://creativecommons.org/licenses/by/4.0/. The original EarthStat per-crop downloads (s3.us-east-2.amazonaws.com/earthstatdata) now answer NoSuchBucket; the recipe uses the UC Davis geodata mirror (R. Hijmans), whose prep.R in the same directory shows only a 'zip -jX' repack of the original EarthStat GeoTIFFs plus the EarthStat METADATA pdf; the TIFFs still carry the original 'MATLAB 8.0, Mapping Toolbox 3.6' Software tag. Attribution: cite Monfreda et al. 2008 and EarthStat."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Unmodified EarthStat GeoTIFFs re-zipped by the UC Davis geodata server (geodata.ucdavis.edu/geodata/crops/monfreda/, last-modified 2022-11-01). Aggregate agricultural statistics per political unit on a 10 km grid; no people, farms or parcels."
+usage_notes = "CC BY 4.0; attribute Monfreda et al. 2008 / EarthStat."
+
+[[origins]]
+id = "earthstat"
+name = "EarthStat (University of Minnesota Global Landscapes Initiative / Ramankutty Lab, UBC)"
+url = "http://www.earthstat.org/harvested-area-yield-175-crops/"
+type = "website"
+notes = "Producer's dataset page: description, units (yield: tons per hectare, 1997-2003 era), citation and CC BY 4.0 license. Its download links point to a dead S3 bucket."
+
+[[origins]]
+id = "ucdavis_geodata"
+name = "UC Davis geodata server, crops/monfreda"
+url = "https://geodata.ucdavis.edu/geodata/crops/monfreda/"
+type = "repository"
+notes = "Apache directory listing with six per-product zips (YieldPerHectare 19M; HarvestedAreaFraction/HarvestedAreaHectares/Production ~225M each; DataQuality_* 16M), the METADATA pdf and prep.R (repack script)."
+
+[[resources]]
+id = "yield_zip"
+origin = "ucdavis_geodata"
+url = "https://geodata.ucdavis.edu/geodata/crops/monfreda/Monfreda_YieldPerHectare.zip"
+type = "archive"
+version = "last-modified 2022-11-01T23:18:42Z, etag 1345f02-5ec70f1e05529"
+access = "Direct public anonymous HTTPS (range requests supported)."
+size_bytes = 20209410
+sha256 = "195b750384050b2bdd8579f9e3f86ca0ed341f357ff786c9650fcc92ba54a3e8"
+local_path = "downloads/ucdavis_geodata_monfreda_earthstat_crop_yield_t_ha_f32/Monfreda_YieldPerHectare.zip"
+notes = "173 deflate members: 172 <crop>_YieldPerHectare.tif + METADATA_HarvestedAreaYield175Crops_June2018.pdf. Pinned before download (from a ranged GET of the zip tail): central directory at offset 20,196,698, 12,690 bytes, sha256 9524145a47985cb4d413d2963a28e464dd5a081e92bb288e8c3e1e8caa609549, and for the 80 selected members their compressed/uncompressed size, CRC-32 and local offset (crops.tsv). download.sh checks size, central directory, crop table, every selected member's CRC-32 and TIFF header. Full-file sha256 pinned from the first validated download (2026-12-24)."
+
+[local_paths]
+downloads = "downloads/ucdavis_geodata_monfreda_earthstat_crop_yield_t_ha_f32/"
+filtered = "filtered/ucdavis_geodata_monfreda_earthstat_crop_yield_t_ha_f32/"
+index = "index/ucdavis_geodata_monfreda_earthstat_crop_yield_t_ha_f32/"
+samples = "samples/ucdavis_geodata_monfreda_earthstat_crop_yield_t_ha_f32/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ucdavis_geodata_monfreda_earthstat_crop_yield_t_ha_f32/samples.jsonl"
+summary = "Download the single pinned 20.2 MB zip; for each selected crop inflate its YieldPerHectare GeoTIFF, PackBits-decode the 100 432x224 float32 tiles, untile to the 4320x2160 raster (dropping the 80 padded rows of the last tile row), keep cells with value > 0 and finite in row-major order, and write the original float32 bytes little-endian, one sample per crop."
+deterministic_notes = "Crop rule (content-blind, applied to the zip central directory; scripts/monfreda.py select_crops): members named *_YieldPerHectare.tif whose compressed size is >= 100,000 bytes, in central-directory (alphabetical) order. This gives 80 of 172 crops (14,831,210 compressed bytes); the excluded minor crops are tiny, near-constant rasters (e.g. carrotfor 7,264 cells / 2 distinct values / 97% modal share). The rule-derived list must equal the pinned crops.tsv in download, build and verify. Valid-cell rule: keep value > 0 and finite (0 = not harvested, yield undefined); non-finite, zero, -0.0 and negative cells would be dropped and counted (none expected; the source has no NaN). Tiny positive artifacts (~1e-22..1e-19) are kept as published: 236,110 of 37,824,382 kept cells (0.62%) are < 1e-3, in legumenes (159,115 of 210,155), rubber, buckwheat, walnut, coconut, sugarbeet and tea. Degeneracy bounds shared by build and verify: >= 1,000 kept cells, >= 16 distinct values, modal share < 0.80, min > 0. verify.sh re-derives every sample with an independent reader (stdlib zipfile, separate TIFF and PackBits code, whole-raster array filter) and byte-compares; index min/max are the stored float32 values."
+
+[[series]]
+id = "yield_t_ha_f32"
+description = "Census-derived crop yield (t/ha, ca. 2000) of one crop on its harvested 5-arc-minute cells, row-major."
+semantic_meaning = "Average crop yield in metric tonnes per hectare during the 1997-2003 era from the smallest political unit with agricultural census/survey statistics (FAO national data, Agro-MAPS and national censuses at state/county level), applied to every harvested 5-arc-minute cell of that unit with gap-filling from neighbouring units (Monfreda et al. 2008). Values are piecewise constant along administrative boundaries; national FAO figures often sit on a 0.01 t/ha lattice while subnational and gap-filled values are unrounded floats. Magnitudes range from ~0.03 t/ha (low-yield grains) to ~225 t/ha (fodder/melon crops)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The GeoTIFFs store yield as IEEE float32 (BitsPerSample 32, SampleFormat 3, PackBits). The recipe removes the zip/TIFF/PackBits containers and the unharvested zero background; kept values are the original 4-byte float32 words, not rescaled, rounded or reprojected."
+source_resources = ["yield_zip"]
+source_format = "earthstat_monfreda2008_geotiff_float32_packbits_tiled_4320x2160"
+source_field = "<crop>_YieldPerHectare.tif band 1 (yield, tonnes per hectare)"
+filtered_input_path = "filtered/ucdavis_geodata_monfreda_earthstat_crop_yield_t_ha_f32/build_stats.json"
+filtering = "80 crops by the compressed-member-size rule (see deterministic_notes and crops.tsv); per crop only harvested cells (value > 0 and finite) are kept. HarvestedArea, Production and DataQuality products are not used."
+missing_value_policy = "0.0 marks cells where the crop is not harvested (yield undefined) and is dropped, as are (not expected) -0.0, negative and non-finite values; drop counts per crop go to build_stats.json. No sentinel is kept in the output. A crop with < 1,000 kept cells, < 16 distinct values or modal share >= 0.80 is fatal in build and verify."
+conversion = "Raw-inflate the zip member (CRC-32 and size checked); parse the little-endian TIFF IFD and require 4320x2160, BitsPerSample 32, SampleFormat 3, SamplesPerPixel 1, PlanarConfiguration 1, no predictor, Compression 32773, 432x224 tiles (10x10). PackBits-decode each tile to exactly 432*224*4 bytes, assemble raster rows north to south (row 0 = 90N) with columns west to east (col 0 = 180W), skip the padded rows 2160..2239 of the last tile row, keep cells with value > 0 and finite in that order, and write their original bytes as little-endian float32. One sample per crop; sample_path samples/<id>/yield_t_ha_f32/<crop>.bin."
+numeric_kind = "float"
+bit_width = 32
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous float32 array"
+sample_geometry = "harvested_cells_of_global_5arcmin_grid_row_major"
+sample_rank = 1
+sample_axes = ["harvested_cell_row_major"]
+natural_record_kind = "earthstat_per_crop_yield_geotiff_raster"
+sample_count = 80
+total_size_bytes = 151297528
+output_path = "samples/ucdavis_geodata_monfreda_earthstat_crop_yield_t_ha_f32/yield_t_ha_f32/"

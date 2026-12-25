@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "encode4_tf_chipseq_spp_idr_peak_signal_value_f64"
+name = "ENCODE4 TF ChIP-seq SPP + IDR thresholded peaks: per-peak signalValue (GRCh38, float64)"
+description = "Per-peak SPP signal score (narrowPeak signalValue, column 7, printed by IDR with '%.5f') of every IDR-reproducible transcription-factor binding peak in the preferred-default pooled-pseudoreplicated 'IDR thresholded peaks' file of every 3rd ENCODE4 TF ChIP-seq experiment (927 pinned files by accession; files with < 1,000 peaks excluded), kept in the stored, pipeline-sorted (descending signal) row order, stored as little-endian float64."
+homepage = "https://www.encodeproject.org/"
+
+[license]
+name = "ENCODE Data Use Policy for External Users (no restrictions)"
+spdx = "LicenseRef-ENCODE-Data-Use-Policy"
+url = "https://www.encodeproject.org/help/citing-encode/"
+citation = "ENCODE Project Consortium. Expanded encyclopaedias of DNA elements in the human and mouse genomes. Nature 583, 699-710 (2020); Luo et al., New developments on the Encyclopedia of DNA Elements (ENCODE) data portal, Nucleic Acids Res 48, D882-D889 (2020). Cite the file accessions in sources.tsv."
+notes = "The citing-encode page states: 'External data users may freely download, analyze and publish results based on any ENCODE data without restrictions. This applies to all datasets, regardless of type or size'. download.sh re-fetches the page JSON and fails if this sentence is absent. This is a policy statement, not a CC licence; the same ENCODE policy backs the accepted encode_histone_h3k4me3_macs2_narrowpeak_fold_enrichment_f64, encode_atac_fold_change_signal_f32, encode_rsem_total_rnaseq_transcript_expected_count_f64 and other encode_* recipes."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Processed, released, open-access ENCODE TF ChIP-seq peak calls, fetched through the portal's /files/<accession>/@@download/ endpoint (307 to the public encode-public S3 bucket), each pinned by ENCODE accession, file_size and md5sum."
+usage_notes = "Only the per-peak signal score is emitted: an aggregate ChIP enrichment score per IDR-reproducible peak, no reads, sequences or genotypes. Biosamples are mostly cell lines (HepG2, K562, HEK293, ...), plus some tissues and primary cells; peak files carry no individual-level identifying information."
+
+[[origins]]
+id = "encode_portal"
+name = "ENCODE Portal (search API and @@download endpoint)"
+url = "https://www.encodeproject.org/search/?type=File&file_format=bed&output_type=IDR+thresholded+peaks&assay_title=TF+ChIP-seq&assembly=GRCh38&status=released&preferred_default=true"
+type = "api"
+notes = "Search used once by discover.sh (2026-12-25) to resolve and freeze sources.tsv: 3,212 records -> 2,780 tf-chip-seq-pooled-pseudoreplicated-idr-step-v-1-0 files (2,778 experiments) -> every 3rd by accession = 927 files from 927 distinct experiments. The 432 tf-chip-seq-pseudoreplicated-idr-step-v-1-0 files are dropped. download.sh only calls /files/<acc>/@@download/<acc>.bed.gz, whose signed S3 redirect is never pinned."
+
+[[resources]]
+id = "tf_chipseq_idr_thresholded_peak_files"
+origin = "encode_portal"
+url = "https://www.encodeproject.org/files/"
+type = "file"
+version = "927 ENCFF accessions pinned in sources.tsv (file_size + md5sum frozen 2026-12-25); analyses ENCODE4 v1.4.0-v2.1.2 GRCh38 (3 untitled-version 'ENCODE4 GRCh38')"
+access = "GET https://www.encodeproject.org/files/<acc>/@@download/<acc>.bed.gz -> 307 to a signed encode-public S3 URL; resumable (curl -fL -C -, stall-based abort), 0.2 s pause between files."
+size_bytes = 282513778
+sha256 = ""
+local_path = "downloads/encode4_tf_chipseq_spp_idr_peak_signal_value_f64/files/"
+notes = "793 B - 1.85 MB gzip per file (median 239 KB). Each file must match the ENCODE md5sum and file_size and fully parse (10 tab-separated narrowPeak columns per row, chrN interval with start < end, column 7 a non-negative decimal with exactly 5 fraction digits, column 8 exactly -1.00000)."
+
+[local_paths]
+downloads = "downloads/encode4_tf_chipseq_spp_idr_peak_signal_value_f64/"
+index = "index/encode4_tf_chipseq_spp_idr_peak_signal_value_f64/"
+samples = "samples/encode4_tf_chipseq_spp_idr_peak_signal_value_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/encode4_tf_chipseq_spp_idr_peak_signal_value_f64/samples.jsonl"
+summary = "Download 927 pinned ENCODE4 TF ChIP-seq IDR thresholded peak files, validate each by md5 and full parse, exclude files with < 1,000 peaks or a column 7 that is not non-increasing (listed in index/<id>/excluded.tsv), and emit one little-endian float64 vector of per-peak SPP signalValue per admitted file, in stored row order."
+deterministic_notes = "Selection (scripts/select_files.py, frozen in sources.tsv): released GRCh38 TF ChIP-seq bed narrowPeak 'IDR thresholded peaks' of the ENCODE Processing Pipeline with preferred_default=true, a single 'ENCODE4 ... GRCh38' analysis and analysis step tf-chip-seq-pooled-pseudoreplicated-idr-step-v-1-0; sorted by file accession; every 3rd (indices 0, 3, 6, ...); distinct experiments asserted. No value-based selection. Admission in build: >= 1,000 peaks and non-increasing column 7 in stored order; failing files are excluded (never re-sorted) and recorded with their peak count and reason. Rows are kept in stored order (the pipeline's `sort -grk7`, descending signal), with no sort or dedupe. Byte-identical samples are fatal. verify.sh re-derives every vector and every exclusion decision with an independent zlib/byte parser (integer 1e-5 fixed point / 100000.0, which equals float(token)), and checks md5, bytes, sha256, the 1e-5 lattice, column 8, stored non-increasing order, index min/max (from stored float64) and distinct counts, degeneracy (<1,000 peaks, <100 distinct values, or one value >80%), and manifest totals."
+
+[[series]]
+id = "tf_chipseq_idr_spp_signal_value_f64"
+description = "SPP signal score of each IDR-thresholded transcription-factor ChIP-seq peak for one ENCODE4 TF ChIP-seq experiment, in the stored narrowPeak row order (descending signal)."
+semantic_meaning = "SPP (phantompeakqualtools run_spp.R) signal value of the pooled-replicate peak that IDR used as the oracle peak, i.e. the ChIP tag-enrichment strength of a TF binding site, for every peak passing the IDR 0.05 threshold on the two pseudoreplicates. One sample is the complete IDR-thresholded peak set of one experiment, not a top-N cut. Probe range 3.36-7,780 with essentially every value distinct within a file."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "IDR 2.0.x parses the SPP regionPeak signalValue with Python float() (binary64) and writes it with '%.5f' (idr/idr.py build_idr_output_line_with_bed6); the ENCODE chip-seq-pipeline2 IDR task then thresholds, `sort | uniq | sort -grk7` and cuts to 10 columns. The producer's value type is binary64, and the 5-decimal text is the archival representation. Each token is parsed with float() (correctly rounded) and stored unchanged as IEEE float64; only ~0.03% of probed values are float32-exact. Width caveat, disclosed: the values sit on an exact 1e-5 lattice that would also fit 1e-5-scaled int32. No rescaling. Column 5 (IDR-derived integer score), column 8 (always -1), column 9 (qValue) and column 10 (summit offset) are not emitted."
+source_resources = ["tf_chipseq_idr_thresholded_peak_files"]
+source_format = "ENCODE bed narrowPeak (BED6+4, gzip), ENCODE4 chip-seq-pipeline2 SPP + IDR 'IDR thresholded peaks'"
+source_field = "signalValue (column 7, SPP signal of the pooled oracle peak)"
+filtered_input_path = "downloads/encode4_tf_chipseq_spp_idr_peak_signal_value_f64/files/"
+filtering = "All rows of every admitted file are emitted in source row order. Files with < 1,000 peaks or a column 7 that is not non-increasing are excluded whole and listed in index/<id>/excluded.tsv. Other columns are only validated (field count, interval, column 8), not emitted."
+missing_value_policy = "No missing values are expected or tolerated: a row with a field count other than 10, a bad interval, a column-7 token that is blank, signed, non-decimal, not exactly 5 fraction digits or non-finite, a column 8 other than -1.00000, or an md5/size mismatch is fatal in download validation, build and verify alike. Peak-count and order admission is applied identically by build and verify. Constant samples, < 100 distinct values and byte-identical pairs are fatal; verify also rejects one value filling more than 80%."
+conversion = "float(signalValue token) -> struct '<d' (little-endian IEEE 754 binary64); one .bin of n_peaks x 8 bytes per admitted peak file, named <experiment>.<file accession>.bin."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous float64 per-peak signal vector"
+sample_geometry = "variable_length_peak_vector_in_stored_order"
+sample_rank = 1
+sample_axes = ["narrowpeak_row_stored_order"]
+natural_record_kind = "one_encode4_tf_chipseq_idr_thresholded_peak_file_per_experiment"
+# Realized build 2026-12-25: 927 files -> 873 samples (54 excluded with < 1,000 peaks, 0 excluded for order); 16,070,281 values.
+sample_count = 873
+total_size_bytes = 128562248
+output_path = "samples/encode4_tf_chipseq_spp_idr_peak_signal_value_f64/tf_chipseq_idr_spp_signal_value_f64/"

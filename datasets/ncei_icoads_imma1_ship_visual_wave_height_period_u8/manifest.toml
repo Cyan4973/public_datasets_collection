@@ -1,0 +1,129 @@
+manifest_version = 1
+dataset_id = "ncei_icoads_imma1_ship_visual_wave_height_period_u8"
+name = "ICOADS Release 3.0 IMMA1 (NCEI final-untrim) Ship-Observer Sea-State Reports 1968-1999: Wind-Wave Height, Swell Height and Wind-Wave Period Codes as UInt8"
+description = "Visually estimated wind-wave height (WH, 0.5 m units), swell height (SH, 0.5 m units) and wind-wave period (WP, whole seconds) from the IMMA core of ICOADS R3.0 monthly IMMA1 files, ship platforms only (attachment-1 PT 0-5), 55 monthly files from 1968-01 to 1999-07 (every 7th month, rotating through all calendar months). One sample per series per monthly file, values kept exactly as stored (2-digit codes 0-99), stored record order, blanks dropped."
+homepage = "https://www.ncei.noaa.gov/products/international-comprehensive-ocean-atmosphere-data-set"
+
+[license]
+name = "U.S. Government Public Domain (NOAA NCEI distribution; freely distributed worldwide)"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://www.ncei.noaa.gov/products/international-comprehensive-ocean-atmosphere-data-set"
+citation = "Freeman, E., S.D. Woodruff, S.J. Worley, S.J. Lubker, E.C. Kent, W.E. Angel, D.I. Berry, P. Brohan, R. Eastman, L. Gates, W. Gloeden, Z. Ji, J. Lawrimore, N.A. Rayner, G. Rosenhagen, and S.R. Smith, 2017: ICOADS Release 3.0: a major update to the historical marine climate record. Int. J. Climatol., 37, 2211-2232, doi:10.1002/joc.4775. Data: NOAA NCEI, https://www.ncei.noaa.gov/data/international-comprehensive-ocean-atmosphere/v3/archive/final-untrim/"
+notes = "The NCEI ICOADS product page (icoads.noaa.gov now redirects to it; fetched 2026-12-25) states: 'It also provides gridded monthly summary products on 2x2 (back to 1800) and 1x1 boxes (since 1960). These products are freely distributed worldwide.' NCEI ISO metadata for ICOADS-derived products (e.g. gov.noaa.ncdc:C00606) lists only 'Use liability: NOAA and NCEI cannot provide any warranty as to the accuracy, reliability, or completeness of furnished data...' and a distribution-liability disclaimer, no use restriction. ICOADS is compiled and distributed by NOAA (a U.S. federal work, 17 U.S.C. 105) in partnership with NCAR and others; NOAA's open data policy applies to the NCEI archive copy fetched here. Same basis as the accepted NOAA/NCEI recipes. Do not imply NOAA endorsement; cite Freeman et al. (2017)."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA NCEI archive (ICOADS R3.0 final-untrim monthly IMMA1 files); no mirrors. Records carry ship call signs (public WMO VOS identifiers) in the IMMA core, but no identifier is emitted: only the three sea-state code fields are written."
+usage_notes = "Public marine meteorological observations; no personal data in the emitted series."
+
+[[origins]]
+id = "ncei_icoads_final_untrim"
+name = "NOAA NCEI ICOADS R3.0 archive, final-untrim monthly IMMA1 files"
+url = "https://www.ncei.noaa.gov/data/international-comprehensive-ocean-atmosphere/v3/archive/final-untrim/"
+type = "archive"
+notes = "Apache directory listing of 3,232 files IMMA1_R3.1.0_YYYY-MM.gz (1662-12..2014-12) plus ICOADS_r3.0.0_README_FinalUntrim_c20170810.pdf and R3.0-imma1_short.pdf (IMMA1 format, 2017-04-05). Field positions used here were checked against R3.0-imma1_short.pdf Supp. C tables C0/C1/C5 and against real records (see README)."
+
+[[resources]]
+id = "imma1_monthly_1968_1999_every7"
+origin = "ncei_icoads_final_untrim"
+url = "https://www.ncei.noaa.gov/data/international-comprehensive-ocean-atmosphere/v3/archive/final-untrim/"
+type = "archive_subset"
+version = "ICOADS R3.0 final-untrim, file names IMMA1_R3.1.0_YYYY-MM.gz, listing mtimes 2019-09-18; 55 files = months 1968-01 + 7k (k = 0..54) through 1999-07"
+access = "Direct public HTTPS download of each pinned file; names, exact byte sizes (listing size column, equal to HTTP Content-Length, e.g. 1968-01 = 32,417,246) and listing mtimes are pinned in scripts/pinned_files.tsv (resolved by discover.sh). Per-file size mismatch, gzip integrity failure or a first decompressed line that is not an IMMA record of the file's YYYY MM is fatal; sha256 of every file is recorded in downloads/<id>/SHA256SUMS."
+size_bytes = 2410281889
+sha256 = ""
+local_path = "downloads/ncei_icoads_imma1_ship_visual_wave_height_period_u8/"
+notes = "sha256 is not pinned up front (2.4 GB would have to be fetched to pin it); size pinning + gzip CRC + record-prefix checks are the payload validation, and SHA256SUMS is written on download."
+
+[local_paths]
+downloads = "downloads/ncei_icoads_imma1_ship_visual_wave_height_period_u8/"
+filtered = "filtered/ncei_icoads_imma1_ship_visual_wave_height_period_u8/"
+index = "index/ncei_icoads_imma1_ship_visual_wave_height_period_u8/"
+samples = "samples/ncei_icoads_imma1_ship_visual_wave_height_period_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ncei_icoads_imma1_ship_visual_wave_height_period_u8/samples.jsonl"
+summary = "Download 55 pinned ICOADS R3.0 monthly IMMA1 files (1968-1999, every 7th month), stream-decompress, keep record lines (prefix = file's YYYY MM), skip Uida continuation lines ('9815...'), keep ship platforms (attachment-1 PT 0-5), drop records whose Immt attachment flags measured waves (WMI 1-9), and write the WH, SH and WP core fields of the kept records as uint8 in stored order, one sample per series per monthly file."
+deterministic_notes = "Files are processed in pinned (chronological) order; records in stored order. Line classes: record (starts with f'{YYYY}{MM:>2}'), continuation (starts with '9815': the Uida attm followed by Rean-qc attm 95 or Ivad attm 96 blocks that the R3.0 final files write on separate lines; the 68-char lines are Uida+Ivad), other (counted; > 100 in one file is fatal). Record drops (counted in filtered/<id>/ingest_stats.json): short_core (< 112 chars), no_attm1 (cols 109-112 are not ' 165'; never defaulted to ship), pt_blank, non_ship_pt (PT > 5), attm_walk_error, wmi_measured (attm 5 present with WMI 1-9). Per-series drops: blank field (missing), non-digit field, WH/SH = 67 from deck 732 (attm-1 DCK cols 119-121; deck-specific placeholder), and for WP only WX = '1' (period converted from a pre-1968-style code; R3.0 doc Table D5a lattice 0,5,7,...,22). Whole samples with < 1000 values or < 4 distinct values are excluded (listed in ingest_stats). verify.sh re-derives everything with a separate decoder (raw zlib, fixed attm-length table, str fields) and checks every byte, index field, ingest counter and the manifest totals, and prints early (1968-1983) vs late (1984-1999) code histograms per series."
+
+[[series]]
+id = "wh_wind_wave_height_half_metre_u8"
+description = "IMMA core WH: height of wind waves in units of 0.5 m, ship visual reports, one sample per monthly file."
+semantic_meaning = "Height of wind waves (local wind sea) estimated by the ship observer, in units of 0.5 m (1 = 0.5 m, 2 = 1 m, ...), FM 13/FM 24 HwHw group as stored by ICOADS. Stored record order of the monthly file (roughly time/deck/source order, many ships interleaved)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The stored 2-digit IMMA integer, unchanged. Rare out-of-climatology values (e.g. 83, 92, 99, and 67 from decks other than 732) occur in the source and are kept as stored; the code range is 0-99 by format definition."
+source_resources = ["imma1_monthly_1968_1999_every7"]
+source_format = "ICOADS IMMA1 fixed-width ASCII record (gzip), R3.0 / R3.1.0 final-untrim"
+source_field = "IMMA core field 45 WH (wave height), columns 101-102"
+filtered_input_path = "filtered/ncei_icoads_imma1_ship_visual_wave_height_period_u8/ingest_stats.json"
+filtering = "Records of the file's month with attachment 1 first after the core, PT in 0-5 (US Navy/deck log/unknown, merchant ship, ocean station vessels, lightship, ship), not flagged as measured waves by Immt WMI 1-9. Moored/drifting buoys (PT 6/7), C-MAN and other platforms are excluded."
+missing_value_policy = "A blank WH field is missing and the value is skipped (not imputed). One deck-specific placeholder is treated as missing: WH = 67 from deck 732 (Russian MORMET, SID 57), a constant that deck writes thousands of times per month in 1974-1981 (7,066 of 33,943 deck-732 WH values in 1975-01, no other deck contributes it) while its other WH values follow the normal climatology; 53,140 values dropped, counted as deck732_placeholder_67. All other digit values 0-99 (including rare 99 and large codes from other decks) are kept as stored. Records without attachment 1 are dropped, never defaulted to ship."
+conversion = "Bytes 100:102 of the record line, strip blanks, int(), one uint8 per kept record, packed in stored order. Index min/max from the stored bytes."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 sequence"
+sample_geometry = "monthly_report_sequence"
+sample_rank = 1
+sample_axes = ["report"]
+natural_record_kind = "icoads_monthly_imma1_file"
+sample_count = 55
+total_size_bytes = 7687015
+output_path = "samples/ncei_icoads_imma1_ship_visual_wave_height_period_u8/wh_wind_wave_height_half_metre_u8/"
+
+[[series]]
+id = "sh_swell_height_half_metre_u8"
+description = "IMMA core SH: height of (first) swell in units of 0.5 m, ship visual reports, one sample per monthly file."
+semantic_meaning = "Height of the predominant swell (waves generated remotely) estimated by the ship observer, in units of 0.5 m, FM 13/FM 24 Hw1Hw1 group as stored by ICOADS. Different phenomenon from WH (remote swell vs local wind sea), heavier tail. Stored record order."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The stored 2-digit IMMA integer, unchanged; rare large codes kept as stored."
+source_resources = ["imma1_monthly_1968_1999_every7"]
+source_format = "ICOADS IMMA1 fixed-width ASCII record (gzip), R3.0 / R3.1.0 final-untrim"
+source_field = "IMMA core field 48 SH (swell height), columns 107-108"
+filtered_input_path = "filtered/ncei_icoads_imma1_ship_visual_wave_height_period_u8/ingest_stats.json"
+filtering = "Same record selection as WH (PT 0-5, attachment 1 present, not WMI-measured)."
+missing_value_policy = "A blank SH field is missing and skipped. SH = 67 from deck 732 (same deck-specific placeholder as WH) is treated as missing: 40,483 values dropped, counted as deck732_placeholder_67. All other digit values 0-99 kept as stored."
+conversion = "Bytes 106:108 of the record line, strip blanks, int(), uint8, stored order."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 sequence"
+sample_geometry = "monthly_report_sequence"
+sample_rank = 1
+sample_axes = ["report"]
+natural_record_kind = "icoads_monthly_imma1_file"
+sample_count = 55
+total_size_bytes = 5588119
+output_path = "samples/ncei_icoads_imma1_ship_visual_wave_height_period_u8/sh_swell_height_half_metre_u8/"
+
+[[series]]
+id = "wp_wind_wave_period_seconds_u8"
+description = "IMMA core WP: period of wind waves in whole seconds as reported (not code-converted), ship visual reports, one sample per monthly file."
+semantic_meaning = "Period of wind waves estimated by the ship observer, in whole seconds (FM 13 PwPw), as stored by ICOADS. Code 99 (confused sea, defined in IMMA) and other rare large values occur and are kept as stored. Stored record order."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The stored 2-digit IMMA integer, unchanged. Values that ICOADS converted from the older period code (attachment-1 WX = 1; lattice 0,5,7,9,...,22 per R3.0 Table D5a) are dropped so the series stays on the reported-seconds lattice."
+source_resources = ["imma1_monthly_1968_1999_every7"]
+source_format = "ICOADS IMMA1 fixed-width ASCII record (gzip), R3.0 / R3.1.0 final-untrim"
+source_field = "IMMA core field 44 WP (wave period), columns 99-100"
+filtered_input_path = "filtered/ncei_icoads_imma1_ship_visual_wave_height_period_u8/ingest_stats.json"
+filtering = "Same record selection as WH, plus attachment-1 WX (column 132) must be blank (WX = 1 marks a period converted from code)."
+missing_value_policy = "A blank WP field is missing and skipped; WX = 1 values are dropped (counted as wx_code_converted); digit values 0-99 including 99 kept as stored."
+conversion = "Bytes 98:100 of the record line, strip blanks, int(), uint8, stored order."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 sequence"
+sample_geometry = "monthly_report_sequence"
+sample_rank = 1
+sample_axes = ["report"]
+natural_record_kind = "icoads_monthly_imma1_file"
+sample_count = 55
+total_size_bytes = 5492045
+output_path = "samples/ncei_icoads_imma1_ship_visual_wave_height_period_u8/wp_wind_wave_period_seconds_u8/"

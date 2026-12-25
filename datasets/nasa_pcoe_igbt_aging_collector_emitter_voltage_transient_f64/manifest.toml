@@ -1,0 +1,79 @@
+manifest_version = 1
+dataset_id = "nasa_pcoe_igbt_aging_collector_emitter_voltage_transient_f64"
+name = "NASA PCoE IGBT Accelerated Aging: Collector-Emitter Voltage Switching Transients, Float64"
+description = "High-speed oscilloscope captures (125,000 points at 16 ns, 2 ms) of IRG4BC30K IGBT collector-emitter voltage during square-wave-gated thermal-overstress accelerated aging (Devices 2-5), copied bit-exactly from the native MATLAB miDOUBLE arrays, one capture per sample."
+homepage = "https://data.nasa.gov/dataset/insulated-gate-bipolar-transistor-igbt-accelerated-aging"
+
+[license]
+name = "U.S. Government Works (public domain in the United States)"
+spdx = "LicenseRef-US-Government-Works"
+url = "https://www.usa.gov/government-works"
+citation = "J. Celaya, P. Wysocki, and K. Goebel, \"IGBT Accelerated Aging Data Set\", NASA Prognostics Data Repository, NASA Ames Research Center, Moffett Field, CA."
+notes = "The data.nasa.gov record (identifier https://data.nasa.gov/api/views/7wwx-fk77, publisher PCoE, accessLevel public) declares license https://www.usa.gov/government-works in its DCAT metadata and schema:license; CKAN's dc:rights shows 'other-license-specified', which refers to that field. download.sh re-checks the landing page for the license URL before fetching. Acknowledge the NASA PCoE as requested by the repository."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NASA data.nasa.gov legacy document URL (302 to the data.nasa.gov S3 bucket); no mirrors. Laboratory measurements of power transistors; no people involved."
+usage_notes = "Public-domain U.S. Government laboratory data, appropriate for reproducible numeric dataset collection."
+
+[[origins]]
+id = "data_nasa_gov"
+name = "data.nasa.gov (NASA Open Data Portal), DNG Legacy Data, NASA Ames Prognostics Center of Excellence"
+url = "https://data.nasa.gov/dataset/insulated-gate-bipolar-transistor-igbt-accelerated-aging"
+type = "data_portal"
+notes = "Dataset 'Insulated-Gate Bipolar Transistor (IGBT) Accelerated Aging', issued 2022-11-22 on data.nasa.gov (original PCoE release 2009-04-02)."
+
+[[resources]]
+id = "igbt_aging_zip"
+origin = "data_nasa_gov"
+url = "https://data.nasa.gov/docs/legacy/IGBTAgingData_04022009.zip"
+type = "archive"
+version = "IGBTAgingData_04022009 (S3 Last-Modified 2025-03-26, ETag 15738d57066f22be0e511a8aebafd15e)"
+access = "Direct public download; 302 to a presigned S3 URL valid about one hour, so every resume restarts from the data.nasa.gov URL."
+size_bytes = 240501751
+md5 = "15738d57066f22be0e511a8aebafd15e"
+sha256 = "77cc930c68d7674e694b4aa4f33b94e854bb66b147deb170d0131662f176c2e0"
+local_path = "downloads/nasa_pcoe_igbt_aging_collector_emitter_voltage_transient_f64/IGBTAgingData_04022009.zip"
+notes = "258 zip entries. The ten MAT v5 members under 'Thermal Overstress Aging with Square Signal at gate and SMU data/Aging Data/Device 2..5/' are pinned by compressed size, inflated size and CRC32 in scripts/igbt_transients.py. The DC-gate file (20080429T135531.mat), the April 22-23 A17 square-gate file (different device lot, 100k-point captures) and the SMU CSV characterization files are downloaded with the archive but not used. MD5 equals the single-part S3 ETag; SHA-256 (logged by download.sh on the first full download) is pinned here."
+
+[local_paths]
+downloads = "downloads/nasa_pcoe_igbt_aging_collector_emitter_voltage_transient_f64/"
+filtered = "filtered/nasa_pcoe_igbt_aging_collector_emitter_voltage_transient_f64/"
+index = "index/nasa_pcoe_igbt_aging_collector_emitter_voltage_transient_f64/"
+samples = "samples/nasa_pcoe_igbt_aging_collector_emitter_voltage_transient_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nasa_pcoe_igbt_aging_collector_emitter_voltage_transient_f64/samples.jsonl"
+summary = "Validate the pinned archive (size, MD5, member CRC32, MAT v5 headers), stream each of the ten square-gate aging MAT files from the zip, inflate the miCOMPRESSED 'measurement' variable incrementally, walk measurement.transient(1xN).timeDomain, and write every qualifying collectorEmitterVoltage 1x125000 miDOUBLE array bit-exactly as one little-endian float64 sample."
+deterministic_notes = "Members are processed in the fixed order of scripts/igbt_transients.py MEMBERS and transients in struct-array order; sample names are <member slug>_transient<NNN>.bin. Selection: shape 1x125000, real miDOUBLE storage, timeDomain.dt == 1.6e-08 exactly (the time base of 677 of the 694 captures), all values finite, at least 8 distinct values and most-common value share <= 0.90, and not byte-identical to an earlier kept capture (the source repeats the same scope buffer 1-4 times near the end of some runs; the first copy is kept). Exclusions are counted per member and reason in filtered/<id>/ingest_stats.json. verify.sh re-derives the selection (including the duplicate rule) from the archive, byte-compares every sample, re-checks finiteness and non-degeneracy on the stored bytes, rejects byte-identical duplicates, checks floors and the 1 GB cap, and matches manifest sample_count and total_size_bytes. The MAT v5 reader and the selection rules are self-tested on synthetic files by scripts/selftest_matv5.py."
+
+[[series]]
+id = "igbt_collector_emitter_voltage_f64"
+description = "IGBT collector-emitter voltage oscilloscope captures during square-wave-gated thermal-overstress aging."
+semantic_meaning = "Collector-emitter voltage (V) of an IRG4BC30K IGBT switched by a 1 kHz, 40% duty square gate signal while thermally overstressed; one 2 ms oscilloscope capture (125,000 points at 16 ns) per sample, covering two PWM switching periods, recorded repeatedly as the supply ramps from 2.5 to 6 V and the device ages toward latch-up."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "MATLAB stores each channel as a real miDOUBLE array; the values are the scope's ADC affine lattice (per-capture step of roughly 0.0156-0.156 V depending on the vertical range, 9-95 distinct levels per capture) as computed in double precision, with ~10-decimal rounding artifacts, so none of the sampled values are float32-exact. Bytes are copied unchanged (MAT v5 little-endian)."
+source_resources = ["igbt_aging_zip"]
+source_format = "MATLAB Level-5 MAT-file (miCOMPRESSED struct variable) inside a ZIP archive"
+source_field = "measurement.transient(k).timeDomain.collectorEmitterVoltage (1x125000 miDOUBLE)"
+filtered_input_path = "filtered/nasa_pcoe_igbt_aging_collector_emitter_voltage_transient_f64/ingest_stats.json"
+filtering = "Only the ten MAT files of Devices 2-5 (main, 'b' and 'check' runs) under the square-signal aging folder; only timeDomain.collectorEmitterVoltage. Captures with dt other than 1.6e-08 (15 captures at 8 ns, mostly the first capture of a run, and 2 at 4 ns), other lengths, non-double storage, non-finite values, fewer than 8 distinct values or a single value covering more than 90% of points (14 constant captures), and byte-identical repeats of an earlier kept capture (16) are excluded and counted. Gate-signal, gate-emitter and collector-current channels, steady-state records and controller state are not emitted."
+missing_value_policy = "No missing values are imputed or dropped inside a capture: a capture with any NaN/Inf is excluded whole and counted; verify re-applies the same rule to the source and to the stored bytes."
+conversion = "Bit-exact copy of the 1,000,000-byte little-endian IEEE-754 float64 payload of each selected miDOUBLE array; one file per transient struct element."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 oscilloscope capture"
+sample_geometry = "time_series_1d"
+sample_rank = 1
+sample_axes = ["time_16ns"]
+natural_record_kind = "oscilloscope_switching_transient_capture"
+sample_count = 647
+total_size_bytes = 647000000
+output_path = "samples/nasa_pcoe_igbt_aging_collector_emitter_voltage_transient_f64/igbt_collector_emitter_voltage_f64/"

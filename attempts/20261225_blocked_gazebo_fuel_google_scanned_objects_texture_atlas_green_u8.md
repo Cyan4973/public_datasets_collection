@@ -1,0 +1,26 @@
+# gazebo_fuel_google_scanned_objects_texture_atlas_green_u8
+
+- **Date:** 2026-12-25
+- **Status:** blocked
+- **Candidate dataset:** green channel (u8) of 40 Google Scanned Objects texture atlases. Each atlas is 4096x4096, so 40 x 16,777,216 = 671 MB.
+- **Source:** Gazebo Fuel. Texture URL pattern: `https://fuel.gazebosim.org/1.0/GoogleResearch/models/<name>/<version>/files/materials/textures/texture.png`. License: CC BY 4.0 (Downs et al. 2022).
+- **Why it looked promising:**
+  - real photogrammetry texture atlases, an 8-bit image-texture modality not in the corpus;
+  - deterministic stride selection over the 1,033 models;
+  - clean license.
+- **Failure class:** source unreachable from the pipeline's download identity (proxy or route).
+- **What happened:**
+  - Runs: four driver runs of `download.sh` (started 08:28, 08:30, 10:09 and 10:44 on 2026-12-25).
+  - Failures: every Fuel request returned HTTP 502, roughly 140 metadata requests over about 6.5 hours, with zero successes.
+  - Last run: it made 18 passes with 10-minute waits and exited with "Fuel unreachable: 40 models still pending after 18 passes".
+  - Builder sessions: at 10:43 and 14:45, the same metadata, models-list and texture URLs returned 200 or 206. The proxy header was `x-fb-ip-type: fuel.gazebosim.org:fwdproxy-mitm_allow`.
+  - Other driver downloads: in the same window, other downloads through the same proxy finished (RADARSAT-1, OMI OMTO3d, MOSAiC ozone, Sentinel-3 FRP, ENA).
+- **Evidence:**
+  - Fuel serves `texture.png` directly from nginx 1.30.3, with no redirect, so there is no alternate CDN or S3 host.
+  - The old hostname fuel.ignitionrobotics.org also points at the same Fuel service.
+  - Only 63 KB of logs landed. The `meta/` directory is empty and no texture was ever fetched.
+- **Logs:**
+  - `.data/pipeline/logs/gazebo_fuel_google_scanned_objects_texture_atlas_green_u8/download.20261225_{082820,083050,100939,104434}.log`
+  - `.data/logs/gazebo_fuel_google_scanned_objects_texture_atlas_green_u8/`
+- **Decision:** abandon as blocked. The recipe itself is complete: pinned versions and sizes, a PNG decoder that passes its self-test, and G-only extraction. Further retry passes only use up the download time limit.
+- **Retry conditions:** one curl from the driver's download context (`child_env`, same proxy identity) to `https://fuel.gazebosim.org/1.0/GoogleResearch/models/11pro_SL_TRX_FG` returns HTTP 200. Alternatively, a user runs `staging/.../download.sh` from an identity that can reach Fuel. Then restore the staging recipe and run build, verify and the gate.

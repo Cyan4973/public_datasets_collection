@@ -1,0 +1,102 @@
+manifest_version = 1
+dataset_id = "noaa_stofs3d_atl_schism_hotstart_vertical_eddy_viscosity_f64"
+name = "NOAA STOFS-3D-Atlantic (SCHISM) Daily Hotstart Vertical Eddy Viscosity dfv, Offshore Node-Profile Slabs, Native Float64"
+description = "Native little-endian IEEE float64 vertical eddy viscosity (dfv, m^2/s, SCHISM generic-length-scale turbulence closure) from 48 operational STOFS-3D-Atlantic daily t12z hotstart files spaced 17 days apart (2024-06-01 .. 2026-08-09, one homogeneous 2,926,236-node / 49-level mesh era). Each sample is one contiguous slab of 20,000 whole node profiles (20,000 x 49 values) of the restart's dfv array, taken by HTTP byte range from the always-wet offshore block of the node ordering; slab positions rotate over 24 fixed non-overlapping slots."
+homepage = "https://registry.opendata.aws/noaa-nos-stofs3d/"
+
+[license]
+name = "NOAA open data (NODD; open to the public, attribution requested)"
+spdx = "LicenseRef-NOAA-NODD-Open-Data"
+url = "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/noaa-nos-stofs3d.yaml"
+citation = "NOAA National Ocean Service / NCEP. Surge and Tide Operational Forecast System 3-D Atlantic (STOFS-3D-Atlantic), SCHISM-based. NOAA Open Data Dissemination, s3://noaa-nos-stofs3d-pds (https://registry.opendata.aws/noaa-nos-stofs3d/)."
+notes = "AWS Registry of Open Data entry noaa-nos-stofs3d.yaml, License field: 'NOAA data disseminated through NODD are open to the public and can be used as desired. ... NOAA requests attribution for the use or dissemination of unaltered NOAA data. However, it is not permissible to state or imply endorsement by or affiliation with NOAA.' Samples are byte-exact copies of the decoded NOAA dfv values (no modification); keep attribution, do not imply endorsement."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NOAA operational ocean-model restart files from the NODD bucket noaa-nos-stofs3d-pds (us-east-1, anonymous HTTPS, not requester-pays). Hydrodynamic simulation state; no personal content."
+usage_notes = "Public U.S. Government environmental model output, suitable for model training with NOAA attribution retained."
+
+[[origins]]
+id = "noaa_nodd_stofs3d_s3"
+name = "NOAA NODD bucket noaa-nos-stofs3d-pds (STOFS-3D-Atlantic)"
+url = "https://noaa-nos-stofs3d-pds.s3.amazonaws.com/"
+type = "bucket"
+notes = "Listed on the AWS Registry of Open Data as noaa-nos-stofs3d."
+
+[[resources]]
+id = "s3_object_listings"
+origin = "noaa_nodd_stofs3d_s3"
+url = "https://noaa-nos-stofs3d-pds.s3.amazonaws.com/?list-type=2&prefix=STOFS-3D-Atl/stofs_3d_atl.{YYYYMMDD}/rerun/stofs_3d_atl.t12z.restart.nc"
+type = "api_query_result"
+version = "ListObjectsV2 responses checked against sources.tsv (SHA-256 fe03bfb0f86bc3b152bdaed5a6cac0fb562a09b9e2a250cbb388990c74a050ee)"
+access = "48 anonymous ListObjectsV2 requests (about 1 KB each), one per pinned object."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/noaa_stofs3d_atl_schism_hotstart_vertical_eddy_viscosity_f64/listings/"
+notes = "Each listing must contain exactly one object whose key, size (24,962,763,195) and multipart ETag (-2976 parts) equal the row pinned in sources.tsv; the download fails if NOAA removes or replaces any pinned object. discover.sh documents how sources.tsv was produced."
+
+[[resources]]
+id = "restart_header_prefixes"
+origin = "noaa_nodd_stofs3d_s3"
+url = "https://noaa-nos-stofs3d-pds.s3.amazonaws.com/STOFS-3D-Atl/stofs_3d_atl.{YYYYMMDD}/rerun/stofs_3d_atl.t12z.restart.nc"
+type = "other"
+version = "bytes 0-65535 of each of the 48 pinned restart objects"
+access = "Anonymous HTTPS Range GET with If-Match: <pinned ETag> (HTTP 206 required); 48 x 65,536 bytes."
+size_bytes = 3145728
+sha256 = ""
+local_path = "downloads/noaa_stofs3d_atl_schism_hotstart_vertical_eddy_viscosity_f64/headers/"
+notes = "HDF5 superblock v0 plus every object header, the root group's fractal heap and both v2 B-tree link indexes (all metadata ends near byte 22,575). Parsed to locate dfv; not emitted."
+
+[[resources]]
+id = "restart_dfv_node_slabs"
+origin = "noaa_nodd_stofs3d_s3"
+url = "https://noaa-nos-stofs3d-pds.s3.amazonaws.com/STOFS-3D-Atl/stofs_3d_atl.{YYYYMMDD}/rerun/stofs_3d_atl.t12z.restart.nc"
+type = "other"
+version = "STOFS-3D-Atlantic operational t12z rerun hotstart (NCO 4.9.7 / netCDF 4.7.4 / HDF5 1.10.6), 48 dates 2024-06-01 + 17k days (2025-11-10 -> 2025-11-12, no restart that day)"
+access = "Anonymous HTTPS Range GET with If-Match: <pinned ETag>, one 7,840,000-byte range per object: dfv_address + 392*node_start .. dfv_address + 392*(node_start + 20000) - 1, dfv_address parsed from the file's own header (20,374,425,147 on every probed file). Resumable by re-requesting the missing tail of the .part file."
+size_bytes = 376320000
+sha256 = ""
+local_path = "downloads/noaa_stofs3d_atl_schism_hotstart_vertical_eddy_viscosity_f64/slabs/"
+notes = "Only 0.031% of each 24.96 GB restart is read. Whole-object checksums cannot be recomputed from a range; integrity rests on the pinned ETag enforced by If-Match on every range request, the exact byte length, and the value policy."
+
+[local_paths]
+downloads = "downloads/noaa_stofs3d_atl_schism_hotstart_vertical_eddy_viscosity_f64/"
+filtered = "filtered/noaa_stofs3d_atl_schism_hotstart_vertical_eddy_viscosity_f64/"
+index = "index/noaa_stofs3d_atl_schism_hotstart_vertical_eddy_viscosity_f64/"
+samples = "samples/noaa_stofs3d_atl_schism_hotstart_vertical_eddy_viscosity_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/noaa_stofs3d_atl_schism_hotstart_vertical_eddy_viscosity_f64/samples.jsonl"
+summary = "Check 48 pinned restart objects against fresh listings, fetch each file's 64 KiB HDF5 header and one 20,000-node byte range of its dfv array (If-Match on the pinned ETag), re-parse the header to confirm the contiguous little-endian float64 (2926236, 49) layout, and emit each slab unchanged as one raw little-endian float64 sample in native node-major order."
+deterministic_notes = "sources.tsv (k, date, key, size, ETag, slot, node_start, node_count) is pinned by SHA-256 in scripts/stofs3d_dfv.py and must follow the rules: date = 2024-06-01 + 17k (slip <= 3 days, used once: 2025-11-12), size 24,962,763,195, slot = 5k mod 24 (each of the 24 slots used exactly twice, about 408 days apart), node_start = 24,000 + 20,000*slot, 20,000 nodes, inside the offshore block [20,084, 520,000). Each header must have superblock v0 with end-of-file equal to the object size, exactly the 27 pinned root links (build resolves via the fractal-heap name index, verify via the creation-order index and checks their order), dfv dataspace (2926236, 49), datatype exactly IEEE binary64 little-endian, version-3 contiguous layout of 1,147,084,512 bytes with no filter pipeline, lying between xl and dfh; node/nVert dimension sizes 2926236/49; every object-header chunk, fractal-heap block and B-tree node checksum (lookup3) verified. Slabs must be exactly 7,840,000 bytes. A synthetic dense-link HDF5 self-test (scripts/selftest.py) runs before download, build and verify. Samples sorted by date. Floors: 48 samples of 980,000 values (median 980,000); 47,040,000 values total."
+
+[[series]]
+id = "stofs3d_atl_hotstart_dfv_offshore_f64"
+description = "STOFS-3D-Atlantic SCHISM hotstart vertical eddy viscosity dfv: 20,000 whole 49-level node profiles from the offshore node block of one daily t12z restart per sample."
+semantic_meaning = "Vertical eddy viscosity (momentum diffusivity, m^2/s) from SCHISM's generic-length-scale (k-kl) turbulence closure, stored in the model restart at every node and each of the 49 LSC2 vertical levels (level index 1 = bottom), as written by NOAA's operational STOFS-3D-Atlantic run at the t12z hotstart of each date. SCHISM clamps the field to [diffmin, diffmax] = [1e-6, 1.0]; levels below the local bottom repeat the bottom value, so shallow profiles carry long runs. Values are full-mantissa doubles (0% float32-exact in probes)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The NetCDF4/HDF5 variable dfv is stored contiguous, unfiltered, little-endian IEEE float64; the recipe copies the byte range of whole node profiles unchanged (no scaling, rounding, masking or reordering)."
+source_resources = ["s3_object_listings", "restart_header_prefixes", "restart_dfv_node_slabs"]
+source_format = "NetCDF4/HDF5 SCHISM hotstart (stofs_3d_atl.t12z.restart.nc), variable stored with a version-3 contiguous data layout, located through dense root-group links (fractal heap + v2 B-tree)"
+source_field = "dfv (float64, dims node=2926236 x nVert=49)"
+filtered_input_path = "filtered/noaa_stofs3d_atl_schism_hotstart_vertical_eddy_viscosity_f64/ingest_stats.json"
+filtering = "Dates: 48 daily t12z rerun restarts on the 17-day lattice from 2024-06-01 within the single 24,962,763,195-byte mesh era (2024-05-14 .. 2026-08-16). Nodes: one contiguous 20,000-node slab per date from the leading always-wet block of the node ordering, [20,084, 520,000) (on 2024-06-01 and 2026-08-16 the idry flag is 0 at 99.9% of these nodes, versus 37% dry over the whole mesh, whose remaining 2.4 M nodes are coastal, estuarine and overland floodplain where dfv sits at the 1e-6 floor for 60-100% of values). Slabs occupy 24 fixed non-overlapping slots node_start = 24,000 + 20,000*slot (slot = 5k mod 24). The rule is fixed in advance from the mesh structure; slabs are not chosen by their own content. All 49 levels of every node in the slab are kept; profiles are never split. Variables q2, xl, dfh, dfq1, dfq2 (same geometry, statistically sibling turbulence quantities) are deliberately not emitted."
+missing_value_policy = "dfv has no fill value or NaN; the 1e-6 floor (SCHISM diffmin) and 1.0 cap (diffmax) are genuine clamped model values and are kept, counted per sample (floor_count, cap_count). Build and verify require every value to be finite and inside [1e-6, 1.0] (no clipping; anything else is fatal), each sample to be non-constant with floor share <= 0.5, single-value share <= 0.5 and at least 10,000 distinct values, and no two samples to be identical."
+conversion = "Parse the header prefix, take dfv's contiguous data address A from its layout message, and read bytes A + 392*node_start .. A + 392*(node_start + 20000) - 1 (392 = 49 levels x 8 bytes). The slab is written unchanged: one raw little-endian float64 file of 20,000 x 49 values (node-major, level fastest), 7,840,000 bytes."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous float64 node x level matrix"
+sample_geometry = "20000_nodes_x_49_levels"
+sample_rank = 2
+sample_axes = ["node", "level"]
+natural_record_kind = "stofs3d_atl_daily_t12z_hotstart_dfv_field_offshore_node_profile_aligned_subset"
+sample_count = 48
+total_size_bytes = 376320000
+output_path = "samples/noaa_stofs3d_atl_schism_hotstart_vertical_eddy_viscosity_f64/stofs3d_atl_hotstart_dfv_offshore_f64/"

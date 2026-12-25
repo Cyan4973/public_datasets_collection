@@ -1,0 +1,78 @@
+manifest_version = 1
+dataset_id = "epa_tri_basic_stack_air_release_lbs_f64"
+name = "US EPA Toxics Release Inventory (TRI) Basic Data Files 1987-2024: Form R Stack (Point-Source) Air Release in Pounds, Float64"
+description = "Per facility-chemical TRI Form R '5.2 - STACK AIR' release estimates in pounds (dioxin gram rows and Form A certification rows excluded), one little-endian IEEE-754 float64 sample per national reporting-year Basic Data File, 1987-2024 (38 samples), in published row order."
+homepage = "https://www.epa.gov/toxics-release-inventory-tri-program/tri-basic-data-files-calendar-years-1987-present"
+
+[license]
+name = "Public domain (U.S. Government work / EPA data)"
+spdx = "LicenseRef-US-Government-Public-Domain"
+url = "https://edg.epa.gov/EPA_Data_License.html"
+citation = "U.S. Environmental Protection Agency, Toxics Release Inventory (TRI) Program, TRI Basic Data Files: Calendar Years 1987-Present (national U.S. files, reporting forms processed as of 2026-10-21). https://www.epa.gov/toxics-release-inventory-tri-program/tri-basic-data-files-calendar-years-1987-present"
+notes = "EPA Data License page (fetched 2026-12-24): 'Unless otherwise specified, all data produced by the U.S EPA is by default in the public domain and is not subject to domestic copyright protection under 17 U.S.C. § 105.' No TRI-specific license overriding this default was found on the Basic Data Files page. TRI data are public by statute (EPCRA section 313(j)/324). EPA disclaims warranty. The accepted epa_campd_hourly_unit_gross_load_mw_u16 relies on the same license page."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official EPA host data.epa.gov (efservice bulk downloads) linked from the TRI Basic Data Files page; no mirrors."
+usage_notes = "The source rows identify industrial facilities (name, address, parent company): public regulatory disclosures about businesses, not people. Only the anonymous STACK AIR pound values are emitted; facility identifiers stay in the local download cache."
+
+[[origins]]
+id = "epa_tri"
+name = "US EPA TRI Program, Basic Data Files"
+url = "https://www.epa.gov/toxics-release-inventory-tri-program/tri-basic-data-files-calendar-years-1987-present"
+type = "data_portal"
+notes = "The page offers one CSV per reporting year (1987-2025) and geography (U.S., Fed, Tribal, states). Only the national 'U.S.' files are used; the Fed, Tribal and state files are subsets of them."
+
+[[resources]]
+id = "tri_basic_us_year_csv"
+origin = "epa_tri"
+url = "https://data.epa.gov/efservice/downloads/tri/mv_tri_basic_download/<YEAR>_US/csv"
+type = "file"
+version = "Reporting years 1987-2024, forms processed as of 2026-10-21 (page 'Update Status' on 2026-12-24). The 2025 file, the newest reporting year and the one most likely to be revised, is listed but deliberately excluded to keep the screened 1987-2024 scope; it shares the same header and could be added in a later revision."
+access = "Anonymous HTTPS GET. HEAD returns 500 and Range is ignored, so each year is fetched whole; no Content-Length is sent."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/epa_tri_basic_stack_air_release_lbs_f64/tri_basic_<YEAR>_US.csv"
+notes = "38 files, tens of MB each (2022: 64,052,807 bytes, 80,390 records, sha256 8bc3b2b628d032cc1e4593e511f64e804f8afeb3dfb9b2a7caafef01f082fc2d as observed 2026-12-24). Per-file sizes and sha256 are recorded at download time in downloads/<id>/observed_files.tsv but are not fatal, because EPA republishes past years when facilities revise their submissions. The payload is validated instead: exact pinned 127-column header (scripts/header.txt, identical in the 1987, 1988, 1990, 1991, 1995, 2000, 2022, 2024 and 2025 files probed), 127 fields per record, YEAR equal to the requested year, FORM TYPE in {R, A}, UNIT in {Pounds, Grams}, >= 40,000 records, trailing newline, not JSON/HTML."
+
+[local_paths]
+downloads = "downloads/epa_tri_basic_stack_air_release_lbs_f64/"
+filtered = "filtered/epa_tri_basic_stack_air_release_lbs_f64/"
+index = "index/epa_tri_basic_stack_air_release_lbs_f64/"
+samples = "samples/epa_tri_basic_stack_air_release_lbs_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/epa_tri_basic_stack_air_release_lbs_f64/samples.jsonl"
+summary = "Fetch the 38 national TRI Basic Data File CSVs (1987-2024), validate their structure, and emit each year's '53. 5.2 - STACK AIR' column for FORM TYPE 'R' rows with UNIT OF MEASURE 'Pounds' as one little-endian float64 sample, in published row order."
+deterministic_notes = "Columns are located by header name, never by index, and the whole header must equal the pinned scripts/header.txt. Files are read as latin-1 with csv.reader. Kept rows: FORM TYPE == 'R' and UNIT OF MEASURE == 'Pounds', in file order (no re-sorting). Every kept non-blank value must match ^(0|[1-9][0-9]*)\\.[0-9]{3}$ (non-negative, exactly 3 decimals); any other text fails the build for that year. verify.sh re-derives with csv.DictReader and decimal.Decimal (exponent must be -3, milli-pound integer round trip, float64 must print back to the source text), compares sample bytes exactly, checks index counts and min/max from the stored float64, and rejects a year with < 25,000 values, < 1,000 distinct values or one value filling >= 80%, and the series if < 5% of values need float64. Realized (2026-12-25): 2,887,758 values, 38 samples of 64,626-88,635 values, 23,102,064 bytes; all 38 headers validated, no blanks on kept rows."
+
+[[series]]
+id = "stack_air_lbs_f64"
+description = "Annual stack (point-source) air release of one TRI-listed chemical from one facility, in pounds, as reported on TRI Form R; one sample per national reporting-year file."
+semantic_meaning = "TRI Form R Part II section 5.2, 'Stack or point air emissions': the facility's estimate of the chemical released to air through stacks, vents, ducts or pipes during the calendar year, in pounds. Estimates come from monitoring, mass balance, emission factors or engineering calculation; small releases may be reported with Form R range codes, which the Basic files print as fixed values. In 1987-1989 the codes are 1-499 lb printed as 250 and 500-999 lb printed as 750; from 1990 they are 1-10, 11-499 and 500-999 lb, printed as 5, 250 and 750. Both conventions are kept as published. EPA prints every value with exactly 3 decimals. Exact zeros (no stack release reported) are 49% of kept values in 1987 and about 36-37% from 2000 on. Yearly maxima run from 110,000,000 lb (1989) down to 6,663,826 lb (2024)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The source column is a decimal text value on a 0.001-lb lattice. float() gives the correctly rounded IEEE-754 float64, and verify.sh checks that it prints back to the exact source text. Values are whole pounds in 1987-1999 (all exact in float32). Fractional values appear from reporting year 2000 (2.4% not float32-exact), rising to 22.3% in 2022 and 24.4% in 2024; 9.8% over the whole series. So float64 is the faithful width for the series, though the 13 samples from 1987-1999 are integer-valued. A milli-pound integer form would be a local remap."
+source_resources = ["tri_basic_us_year_csv"]
+source_format = "EPA TRI Basic Data File CSV (127 columns, one record per facility-chemical reporting form)"
+source_field = "53. 5.2 - STACK AIR"
+filtered_input_path = "filtered/epa_tri_basic_stack_air_release_lbs_f64/build_stats.json"
+filtering = "All 38 national reporting-year files 1987-2024 (2025 excluded, see the resource notes). Kept: records with '50. FORM TYPE' == 'R' and '51. UNIT OF MEASURE' == 'Pounds'. Excluded: Form A certification rows (from 1995 on; Form A reports no quantities and the Basic file fills every release column with 0.000, which would be placeholder zeros, e.g. 9,151 rows in 2022) and Form R rows in 'Grams' (dioxin and dioxin-like compounds, a different unit, e.g. 814 rows in 2022). '52. 5.1 - FUGITIVE AIR' and the other release columns are not emitted (fugitive air comes from the same forms and estimation process and would probably be a sibling clone)."
+missing_value_policy = "A blank STACK AIR cell on a kept row is counted (form_r_pounds_blank_skipped in the index) and skipped, never written as 0. No blanks were seen in the 2022 file. Exact 0.000 values are kept as reported zeros. Any non-blank value off the non-negative 3-decimal lattice, a malformed record, a wrong year, or an unknown form type or unit is fatal for the build."
+conversion = "csv.reader (latin-1) over each year file; for each kept row, float(text) packed with struct '<d'; values written in file order to samples/<id>/stack_air_lbs_f64/tri_<YEAR>_us_stack_air_lbs.bin. One sample per reporting year (natural record = one national annual TRI Basic Data File)."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "all Form R pound-unit facility-chemical records of one national reporting-year file, in published order"
+sample_rank = 1
+sample_axes = ["facility_chemical_form"]
+natural_record_kind = "tri_basic_national_reporting_year_file"
+sample_count = 38
+total_size_bytes = 23102064
+output_path = "samples/epa_tri_basic_stack_air_release_lbs_f64/stack_air_lbs_f64/"

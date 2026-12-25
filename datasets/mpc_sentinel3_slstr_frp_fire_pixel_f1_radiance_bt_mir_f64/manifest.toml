@@ -1,0 +1,88 @@
+manifest_version = 1
+dataset_id = "mpc_sentinel3_slstr_frp_fire_pixel_f1_radiance_bt_mir_f64"
+name = "Sentinel-3A/3B SLSTR Level-2 FRP Per-Fire-Pixel F1 Fire-Channel Radiance (native float64), One Fire-Rich 3-Minute Granule (>= 1,000 detected fires) per Sample, IPF-SL-2-FRP 01.09"
+description = "495 Sentinel-3A/3B SLSTR SL_2_FRP (Level-2 Fire Radiative Power, NTC, product baseline 004, ESA processor IPF-SL-2-FRP 01.09 / processing_baseline FRP_NTC.004.08.02) granules from 2023-07-22 to 2024-10-04, spread over 13 fire-region x fire-season slots (southern Africa 2023 and 2024, Sudanian savanna, Madagascar, Amazon/Cerrado 2023 and 2024, Chaco/Pantanal, northern Australia, mainland Southeast Asia, South Asia, Canadian boreal 2023, Siberia/Far East 2024, Mexico/Central America). Each sample is the complete per-fire vector F1_Fire_pixel_radiance of one 3-minute granule's FRP_in.nc: the top-of-atmosphere radiance of every detected active-fire pixel in the SLSTR F1 3.7 um fire channel (W m-2 sr-1 um-1), computed by the processor from the F1 brightness temperature, emitted verbatim as native little-endian IEEE float64 in stored fire order (1,001 to 12,625 fires per granule, median 1,894)."
+homepage = "https://planetarycomputer.microsoft.com/dataset/sentinel-3-slstr-frp-l2-netcdf"
+
+[license]
+name = "Copernicus Sentinel Data legal notice (free, full and open access; Regulation (EU) No 377/2014 and Delegated Regulation (EU) No 1159/2013)"
+spdx = "LicenseRef-Copernicus-Sentinel-Data"
+url = "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
+citation = "Contains modified Copernicus Sentinel data 2023-2024 (Sentinel-3A/3B SLSTR SL_2_FRP, ESA processor IPF-SL-2-FRP 01.09), accessed through Microsoft Planetary Computer collection sentinel-3-slstr-frp-l2-netcdf."
+notes = "Same legal notice and evidence chain as the accepted mpc_sentinel3_* recipes (same Planetary Computer sentinel-3 container, e.g. mpc_sentinel3_slstr_lst_flags_cloud_in_test_bitmask_u16 and mpc_sentinel3_olci_wfr_wqsf_flag_word_u64). Notice text: 'the law provides that users shall have a free, full and open access to Copernicus Sentinel Data ... EU law grants free access to Copernicus Sentinel Data and Service Information for the purpose of the following use in so far as it is lawful: (a) reproduction; (b) distribution; (c) communication to the public; (d) adaptation, modification and combination with other data and information; (e) any combination of points (a) to (d).' Required notice when adapted (here: decoded from NetCDF4 and re-serialized): 'Contains modified Copernicus Sentinel data [Year]'. The Planetary Computer STAC license field reads 'proprietary' with no link; it is not relied on as the grant."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Operational EU Copernicus satellite active-fire radiometry (ESA SLSTR Level-2 FRP product mirrored by Microsoft Planetary Computer); no people, personal data, or sensitive content. Fire pixel positions are not emitted."
+usage_notes = "Keep the Copernicus attribution notice."
+
+[[origins]]
+id = "planetary_computer_s3_slstr_frp"
+name = "Microsoft Planetary Computer sentinel-3-slstr-frp-l2-netcdf STAC collection"
+url = "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-3-slstr-frp-l2-netcdf"
+type = "api"
+notes = "STAC items, one per SL_2_FRP SAFE product (one 3-minute granule), one asset per product member; asset frp-in ('Fire Radiative Power (FRP) dataset') is the FRP_in.nc member. Blob access requires an anonymous short-lived SAS from https://planetarycomputer.microsoft.com/api/sas/v1/token/sentinel3euwest/sentinel-3; no account, key, or login."
+
+[[origins]]
+id = "copernicus_legal_notice"
+name = "Legal notice on the use of Copernicus Sentinel Data and Service Information"
+url = "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
+type = "website"
+notes = "European Commission legal notice granting reproduction, distribution, communication to the public and adaptation."
+
+[[resources]]
+id = "s3_sl_2_frp_in_ipf_01_09"
+origin = "planetary_computer_s3_slstr_frp"
+url = "https://sentinel3euwest.blob.core.windows.net/sentinel-3/SLSTR/SL_2_FRP___/"
+type = "file"
+version = "495 exact STAC items S3A_/S3B_SL_2_FRP 2023-07-22 .. 2024-10-04, SAFE products ..._PS1|PS2_O_NT_004.SEN3, member FRP_in.nc; hrefs, file sizes, STAC MD5 and fire counts pinned in granules.tsv (sha256 pinned in download.sh); processing_baseline FRP_NTC.004.08.02, source IPF-SL-2-FRP 01.09 (checked on every granule)"
+access = "Public anonymous HTTPS byte-range GETs with a Planetary Computer SAS appended per run (refreshed every 40 min and on retry, never logged): per granule the first 64 KiB of FRP_in.nc plus the one byte span holding the Day_night and F1_Fire_pixel_radiance chunks."
+size_bytes = 493779695
+sha256 = ""
+local_path = "downloads/mpc_sentinel3_slstr_frp_fire_pixel_f1_radiance_bt_mir_f64/parts/"
+notes = "size_bytes is the summed size of the 495 whole FRP_in.nc files; only about 70-155 KB per granule (about 40 MB in total: 64 KiB header + 1-90 KB chunk span) is fetched. NetCDF4 (netCDF 4.2 writer, HDF5 superblock v2). Root group holds 28 links: per-fire 1-D variables over dimension 'fires' (F1_Fire_pixel_radiance, S7_Fire_pixel_radiance, BT_MIR, BT_window, FRP_MWIR, FRP_uncertainty_MWIR, Radiance_window, transmittance_MWIR, TCWV, IFOV_area, Glint/Satellite/Sun angles, latitude, longitude, time, i, j, n_window, n_water, n_cloud, classification, used_channel, Day_night) plus the 1200x1500 'flags' raster. Each per-fire variable is one chunk of the full fire count with filters shuffle + deflate. F1_Fire_pixel_radiance: H5T IEEE binary64 little-endian, attributes long_name 'Fire pixel radiance computed from F1 brightness Temperature', standard_name toa_radiance, units 'W.m-2.sr-1.um-1'; no _FillValue, scale_factor or add_offset. Processor history inside product baseline 004 (probed 2026-12-25): IPF-SL-2-FRP 01.07 (2022-06), 01.08 (2022-09 .. 2023-07-20), 01.09 (2023-07-20 .. 2024-10-01), 01.10 (2024-10-20 .. 2025-01), 01.11 (2025-06), 01.12 (2025-08 .. 2025-12); 2026 items are product baseline 005. Only 01.09 is kept. Integrity: STAC file:size = HDF5 end-of-file (checked), lookup3 checksums of every walked metadata block, zlib Adler-32 and exact inflated length of both chunks, fire count = discovery count. The STAC whole-file MD5 is recorded but cannot be checked on a partial fetch."
+
+[local_paths]
+downloads = "downloads/mpc_sentinel3_slstr_frp_fire_pixel_f1_radiance_bt_mir_f64/"
+filtered = "filtered/mpc_sentinel3_slstr_frp_fire_pixel_f1_radiance_bt_mir_f64/"
+index = "index/mpc_sentinel3_slstr_frp_fire_pixel_f1_radiance_bt_mir_f64/"
+samples = "samples/mpc_sentinel3_slstr_frp_fire_pixel_f1_radiance_bt_mir_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/mpc_sentinel3_slstr_frp_fire_pixel_f1_radiance_bt_mir_f64/samples.jsonl"
+summary = "Range-fetch, for each of 495 pinned SL_2_FRP granules, the 64 KiB HDF5 header of FRP_in.nc and the byte span of its Day_night and F1_Fire_pixel_radiance chunks; validate processing identity, structure and payload; assemble the parts at their file offsets, walk the HDF5 metadata with a pure-stdlib reader, inflate and unshuffle (8-byte) the single F1 chunk and write the fire vector unchanged as little-endian float64, one sample per granule."
+deterministic_notes = "discover.sh documents the selection that produced granules.tsv on 2026-12-25 (scripts/select_granules.py): per slot one paged STAC search (collection sentinel-3-slstr-frp-l2-netcdf, slot bbox, slot window), client-side NTC, href ending _NT_004.SEN3/FRP_in.nc, file:size >= 550,000, footprint centre (vertex mean of the outer ring) inside the slot bbox, one item per (platform, sensing start); the 150 largest files per slot are probed with a 32 KiB range read (fire count, processing_baseline, source; HDF5 end-of-file must equal file:size). Kept: FRP_NTC.004.08.02 / IPF-SL-2-FRP 01.09 and >= 1,000 fires; greedy by (fire count desc, item id), at most 60 per slot, skipping a granule whose start is within 24 h and footprint centre within 500 km of an already chosen one (same-day overlapping passes). 1,890 probed (13 slots), 594 eligible, 82 near-duplicates skipped, 495 chosen. A 14th slot (Indonesia 2023) was probed and dropped (no granule reached 1,000 fires). Sample order = granules.tsv order (slot, start time). Values are emitted in stored fire order, never sorted. build.sh runs a synthetic self-test first (shuffle round trip, one-leaf v1 chunk B-tree decode, rejection of wrong shuffle size / chunk dims / filter order / filter mask / non-binary64 datatype). verify.sh re-assembles the parts, resolves the variables through the creation-order link index, reads the chunk B-tree with its own code, inflates with a streaming decompressor and compares each sample byte lane with the shuffle planes."
+
+[[series]]
+id = "slstr_frp_f1_fire_pixel_radiance_f64"
+description = "Sentinel-3A/3B SLSTR Level-2 FRP per-detected-fire-pixel F1 (3.7 um fire channel) top-of-atmosphere radiance, native float64, one complete fire vector per 3-minute granule with >= 1,000 detected fires."
+semantic_meaning = "For every active-fire pixel detected by the ESA SLSTR FRP processor in a 3-minute SLSTR granule (about 1,500 km across-track), the F1-channel (3.742 um centre, 1 km) top-of-atmosphere spectral radiance of that pixel in W m-2 sr-1 um-1, 'Fire pixel radiance computed from F1 brightness Temperature' (standard_name toa_radiance). Day fires span about 0.5-55 and night fires about 0.16-15 in the probes; the processor derives it from the F1 brightness temperature (stored on a 0.01 K lattice), so values form a Planck-spaced dictionary of the BT lattice with arithmetic tails (e.g. 1.0076965000000013), essentially none exactly representable in float32. The fire list is in the processor's stored order (not time- or position-sorted), so values jump between fire clusters. Day_night per fire is summarized in the index (n_day_fires / n_night_fires)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "F1_Fire_pixel_radiance is natively an HDF5 IEEE binary64 little-endian variable of the FRP_in.nc product member; the recipe only removes the HDF5 chunking, shuffle and deflate. No unit change, rounding, sorting, filtering of fires, or re-ordering. BT_MIR is not emitted: by day it maps one-to-one onto F1 radiance (Planck sibling) and it is a 0.01 K decimal lattice; S7_Fire_pixel_radiance (Planck image of BT_MIR), FRP_MWIR, uncertainties, TCWV and transmittance are also excluded."
+source_resources = ["s3_sl_2_frp_in_ipf_01_09"]
+source_format = "netcdf4_hdf5_esa_sentinel3_slstr_sl_2_frp_frp_in"
+source_field = "F1_Fire_pixel_radiance"
+filtered_input_path = "filtered/mpc_sentinel3_slstr_frp_fire_pixel_f1_radiance_bt_mir_f64/build_summary.json"
+filtering = "All fires of each kept granule (one granule = one sample). Granules were chosen at discovery to be IPF-SL-2-FRP 01.09 with >= 1,000 detected fires (the fire-count screen keeps each natural record above the 1,000-value median floor and selects fire-rich passes; only about 10-30 % of fire-season granules qualify), at most 60 per fire region x season slot, without same-day overlapping passes. Both day (descending) and night (ascending) passes are kept: 147 descending and 348 ascending granules; the index records per-granule day/night fire counts."
+missing_value_policy = "F1_Fire_pixel_radiance declares no _FillValue, missing_value, scale_factor or add_offset; every stored value must be finite and > 0, otherwise the granule is fatal in download validation, build and verify (none observed). Granules with fewer than 1,000 fires, a different processing_baseline/processor/title/product_name, a fire count different from the pinned count, unexpected datatype/filters/chunking, or metadata outside the fetched header are fatal."
+conversion = "Assemble the fetched 64 KiB header and chunk span at their offsets in a zero-filled image of the pinned file size; parse HDF5 metadata (superblock v2, v2 object headers, dense links in a fractal heap, dense/compact attributes, v1 chunk B-tree); zlib-inflate the single F1 chunk, reverse the HDF5 shuffle filter for 8-byte elements (byte plane k -> byte k of each value) and write the unchanged doubles little-endian in stored fire order. One sample per granule: <item_id>.bin."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous float64 vector, one value per detected fire pixel in stored order"
+sample_geometry = "per_fire_pixel_vector"
+sample_rank = 1
+sample_axes = ["fires"]
+natural_record_kind = "sentinel3_slstr_sl_2_frp_3min_granule_fire_pixel_list"
+sample_count = 495
+total_size_bytes = 10721768
+output_path = "samples/mpc_sentinel3_slstr_frp_fire_pixel_f1_radiance_bt_mir_f64/slstr_frp_f1_fire_pixel_radiance_f64/"
+measurement_type = "active_fire_pixel_radiance"
+instrument_line = "Sentinel-3A/3B SLSTR (Sea and Land Surface Temperature Radiometer), ESA L2 fire processor IPF-SL-2-FRP 01.09 (SL_2_FRP NTC, FRP_NTC.004.08.02), F1 3.7 um fire-channel radiometry"
+archive_collection = "planetarycomputer.microsoft.com/sentinel-3"

@@ -1,0 +1,316 @@
+manifest_version = 1
+dataset_id = "opentargets_platform_variant_gnomad_population_allele_frequency_f64"
+name = "Open Targets Platform 26.12 Variant Index: gnomAD v4.1 Per-Population Allele Frequency (AC/AN, _adj ancestry groups), One Population Stream per Part File (float64)"
+description = "gnomAD v4.1 alternate-allele frequency (a parquet DOUBLE in [0, 1]) of nine of the ten genotype-QC'd (_adj) genetic-ancestry groups (afr_adj omitted: Strict v2 compression-equivalent to an existing corpus family), as integrated into the Open Targets Platform release 26.12 variant index. One sample per (variant-index part file, population): the frequencies of every gnomAD-covered variant of the part in stored chromosome-position order, little-endian float64 bytes copied unchanged. 69 pinned parts (every 3rd chunk of each chromosome group chr1-22 and X; chrMT has no gnomAD v4 frequencies and chrY is a single tiny part), range-fetched (footer + the populationName/alleleFrequency column chunks only)."
+homepage = "https://platform.opentargets.org/downloads"
+
+[license]
+name = "Creative Commons Zero v1.0 Universal (public domain dedication)"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "Open Targets Platform release 26.12 (https://platform.opentargets.org); Buniello A. et al., Open Targets Platform: facilitating therapeutic hypotheses building in drug discovery, Nucleic Acids Research 2025. Allele frequencies: gnomAD v4.1 (Chen S. et al., Nature 2024; https://gnomad.broadinstitute.org)."
+notes = "https://platform-docs.opentargets.org/licence: 'Open Targets Platform is marked with CC0 1.0. This dedicates the data to the public domain, allowing downstream users to consume the data without restriction.' The page's data-source licence table lists 'gnomAD CC0 1.0'. download.sh re-fetches the page and requires the CC0 1.0 / public-domain wording."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Open Targets release directory on the EMBL-EBI FTP server (HTTPS, ftp:// fallback), pinned release 26.12; per-part file size, ETag, footer sha256 and populationName chunk sha256 pinned in parts.tsv. The Google Cloud bucket mirror (billed to the requester) is not used."
+usage_notes = "Population-level summary frequencies (allele count / allele number aggregated over ~450 (ami) to ~590,000 (nfe) individuals per group); no individual-level genotypes or personal data."
+
+[[origins]]
+id = "ebi_ftp_opentargets"
+name = "Open Targets Platform releases on the EMBL-EBI FTP server"
+url = "https://ftp.ebi.ac.uk/pub/databases/opentargets/platform/26.12/output/variant/"
+type = "data_portal"
+notes = "Release 26.12 variant index: 183 Polars 2.0.0 parquet parts (part-<CC>-<KKKKK>.parquet), CC = chromosome group in lexicographic chromosome order (00000 = chr1, 00001..00010 = chr10..19, 00011 = chr2, 00012..00014 = chr20..22, 00015..00021 = chr3..9, 00022 = chrMT, 00023 = chrX, 00024 = chrY), ~50,000 position-sorted variants per part, one row group each."
+
+[[resources]]
+id = "licence_page"
+origin = "ebi_ftp_opentargets"
+url = "https://platform-docs.opentargets.org/licence"
+type = "file"
+version = "fetched at download time"
+access = "Public anonymous HTTPS."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/opentargets_platform_variant_gnomad_population_allele_frequency_f64/licence.html"
+notes = "Not checksummed (dynamic docs page); validated by required wording."
+
+[[resources]]
+id = "variant_index_parts"
+origin = "ebi_ftp_opentargets"
+url = "https://ftp.ebi.ac.uk/pub/databases/opentargets/platform/26.12/output/variant/"
+type = "shard"
+version = "26.12"
+access = "Public anonymous HTTPS range requests (ftp:// same path as fallback). Per part: bytes 0-3, the footer (footer_len+8 bytes) and one span [populationName chunk start, alleleFrequency chunk end); offsets pinned in parts.tsv and re-derived from the sha256-pinned footer."
+size_bytes = 143557904
+sha256 = ""
+local_path = "downloads/opentargets_platform_variant_gnomad_population_allele_frequency_f64/parts/"
+notes = "69 parts listed in parts.tsv with whole-file size (853,987,510 bytes in total, never fetched whole), ETag, footer sha256, rows, chromosome, column chunk offsets/lengths, level count and populationName chunk sha256. size_bytes is the total fetched range bytes. The release's release_data_integrity lists whole-file SHA-1 per part (e.g. ./output/variant/part-00020-00007.parquet) but cannot be applied to range-fetched bytes."
+
+[local_paths]
+downloads = "downloads/opentargets_platform_variant_gnomad_population_allele_frequency_f64/"
+extracted = "extracted/opentargets_platform_variant_gnomad_population_allele_frequency_f64/"
+filtered = "filtered/opentargets_platform_variant_gnomad_population_allele_frequency_f64/"
+index = "index/opentargets_platform_variant_gnomad_population_allele_frequency_f64/"
+samples = "samples/opentargets_platform_variant_gnomad_population_allele_frequency_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/opentargets_platform_variant_gnomad_population_allele_frequency_f64/samples.jsonl"
+summary = "Range-fetch the footer and the populationName + alleleFrequency column chunks of 69 pinned Open Targets 26.12 variant-index parts, decode the nested list<struct> leaves with a pure-stdlib parquet/zstd reader, pair every frequency with its population label, and write one little-endian float64 sample per (part, gnomAD _adj population)."
+deterministic_notes = "Pinned release 26.12 and parts.tsv (selection: KKKKK % 3 == 0 within every chromosome group; groups 00022 chrMT (no gnomAD frequencies) and 00024 chrY (one tiny part) excluded; reproducible with discover.sh). Every range must return HTTP 206 with the exact byte count; Content-Range total and ETag must match the pins. Footer sha256 and populationName chunk sha256 pinned; the alleleFrequency chunk is validated by full decode (pages tile the chunk, ZSTD sizes exact, value counts equal footer num_values, decoded min/max equal footer statistics) and its sha256 is logged. build.sh and verify.sh first run a synthetic self-test of the decoder (nested levels, RLE + bit-packed runs, PLAIN + dictionary pages, ZSTD + uncompressed, label/range rejection). Series emitted = primary [[series]] below, keyed by source_population; afr_adj is decoded and label-validated but not emitted (Strict v2 clone of local binance_ticker_24hr:binance_quote_volume: fdist 0.092, d_bf 0.031, c_top3 0.045), its values are counted as dropped in ingest_stats.json. Samples ordered by part; file names carry the part. Index rows add source_part, chromosome, population, min/max of the stored doubles, distinct_values, zero_fraction and sha256. Floors: median ~45,000 values per sample."
+
+[[series]]
+id = "ami_adj_allele_frequency_f64"
+source_population = "ami_adj"
+description = "gnomAD v4 allele frequency (AC/AN) in the Amish genotype-QC'd group (ami_adj) for every variant of one Open Targets Platform 26.12 variant-index part file, in stored (chromosome-position) order."
+semantic_meaning = "Alternate-allele frequency, dimensionless in [0, 1]: allele count divided by allele number among Amish (ami_adj) samples of the gnomAD v4 joint exome+genome callset as integrated by Open Targets. Values are ratios of integers with a site-varying denominator (the smallest positive value in part-00000-00000 is 1/912), so the stream mixes exact 0.0, exact 1.0 and k/AN rationals."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Upstream stores the value as a parquet DOUBLE (IEEE-754 binary64) inside the nested alleleFrequencies list; the sample bytes are those 8-byte values unchanged. Only the elements whose populationName is ami_adj are kept, so the series is one population's frequency stream (de-interleaved from the per-variant 10-population list)."
+source_resources = ["variant_index_parts"]
+source_format = "apache_parquet_nested_list_struct_double_column"
+source_field = "alleleFrequencies.list.element.alleleFrequency where alleleFrequencies.list.element.populationName == 'ami_adj'"
+filtered_input_path = "downloads/opentargets_platform_variant_gnomad_population_allele_frequency_f64/parts/"
+filtering = "69 part files listed in parts.tsv (every 3rd chunk of each of the 23 chromosome groups chr1-22 and chrX; chrMT and chrY excluded). Within each part, every variant's alleleFrequencies entry labelled ami_adj with a non-null alleleFrequency, in stored order."
+missing_value_policy = "Dropped, not filled: variants with an empty alleleFrequencies list (definition level 1; not in gnomAD) contribute nothing, and a ami_adj entry whose alleleFrequency is null (definition level 3) is skipped. Fatal: null lists/structs combined with labels or values, any population label outside the ten gnomAD _adj groups, a population repeated within one variant, any NaN/inf or value outside [0, 1], decoded counts or min/max disagreeing with the footer, a sample with fewer than 1000 values or a constant sample."
+conversion = "Thrift-compact footer parse; ZSTD-compressed v1 data pages of the populationName (BYTE_ARRAY) and alleleFrequency (DOUBLE) leaves decoded in pure Python (RLE/bit-packed repetition and definition levels, max_rep 1 / max_def 4; PLAIN or dictionary values). The two leaves share repetition levels; values at definition level 4 are paired with their populationName and the 8-byte little-endian doubles of the ami_adj entries are concatenated in stored order into one file per part."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous numeric array"
+sample_geometry = "source_record_measurement"
+sample_rank = 1
+sample_axes = ["variant"]
+natural_record_kind = "one variant-index Parquet part file (~50,000 position-sorted variants of one chromosome)"
+sample_count = 69
+total_size_bytes = 22980328
+output_path = "samples/opentargets_platform_variant_gnomad_population_allele_frequency_f64/ami_adj_allele_frequency_f64/"
+
+[[series]]
+id = "amr_adj_allele_frequency_f64"
+source_population = "amr_adj"
+description = "gnomAD v4 allele frequency (AC/AN) in the Admixed American genotype-QC'd group (amr_adj) for every variant of one Open Targets Platform 26.12 variant-index part file, in stored (chromosome-position) order."
+semantic_meaning = "Alternate-allele frequency, dimensionless in [0, 1]: allele count divided by allele number among Admixed American (amr_adj) samples of the gnomAD v4 joint exome+genome callset as integrated by Open Targets. Values are ratios of integers with a site-varying denominator (the smallest positive value in part-00000-00000 is 1/60036), so the stream mixes exact 0.0, exact 1.0 and k/AN rationals."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Upstream stores the value as a parquet DOUBLE (IEEE-754 binary64) inside the nested alleleFrequencies list; the sample bytes are those 8-byte values unchanged. Only the elements whose populationName is amr_adj are kept, so the series is one population's frequency stream (de-interleaved from the per-variant 10-population list)."
+source_resources = ["variant_index_parts"]
+source_format = "apache_parquet_nested_list_struct_double_column"
+source_field = "alleleFrequencies.list.element.alleleFrequency where alleleFrequencies.list.element.populationName == 'amr_adj'"
+filtered_input_path = "downloads/opentargets_platform_variant_gnomad_population_allele_frequency_f64/parts/"
+filtering = "69 part files listed in parts.tsv (every 3rd chunk of each of the 23 chromosome groups chr1-22 and chrX; chrMT and chrY excluded). Within each part, every variant's alleleFrequencies entry labelled amr_adj with a non-null alleleFrequency, in stored order."
+missing_value_policy = "Dropped, not filled: variants with an empty alleleFrequencies list (definition level 1; not in gnomAD) contribute nothing, and a amr_adj entry whose alleleFrequency is null (definition level 3) is skipped. Fatal: null lists/structs combined with labels or values, any population label outside the ten gnomAD _adj groups, a population repeated within one variant, any NaN/inf or value outside [0, 1], decoded counts or min/max disagreeing with the footer, a sample with fewer than 1000 values or a constant sample."
+conversion = "Thrift-compact footer parse; ZSTD-compressed v1 data pages of the populationName (BYTE_ARRAY) and alleleFrequency (DOUBLE) leaves decoded in pure Python (RLE/bit-packed repetition and definition levels, max_rep 1 / max_def 4; PLAIN or dictionary values). The two leaves share repetition levels; values at definition level 4 are paired with their populationName and the 8-byte little-endian doubles of the amr_adj entries are concatenated in stored order into one file per part."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous numeric array"
+sample_geometry = "source_record_measurement"
+sample_rank = 1
+sample_axes = ["variant"]
+natural_record_kind = "one variant-index Parquet part file (~50,000 position-sorted variants of one chromosome)"
+sample_count = 69
+total_size_bytes = 22981840
+output_path = "samples/opentargets_platform_variant_gnomad_population_allele_frequency_f64/amr_adj_allele_frequency_f64/"
+
+[[series]]
+id = "asj_adj_allele_frequency_f64"
+source_population = "asj_adj"
+description = "gnomAD v4 allele frequency (AC/AN) in the Ashkenazi Jewish genotype-QC'd group (asj_adj) for every variant of one Open Targets Platform 26.12 variant-index part file, in stored (chromosome-position) order."
+semantic_meaning = "Alternate-allele frequency, dimensionless in [0, 1]: allele count divided by allele number among Ashkenazi Jewish (asj_adj) samples of the gnomAD v4 joint exome+genome callset as integrated by Open Targets. Values are ratios of integers with a site-varying denominator (the smallest positive value in part-00000-00000 is 1/29608), so the stream mixes exact 0.0, exact 1.0 and k/AN rationals."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Upstream stores the value as a parquet DOUBLE (IEEE-754 binary64) inside the nested alleleFrequencies list; the sample bytes are those 8-byte values unchanged. Only the elements whose populationName is asj_adj are kept, so the series is one population's frequency stream (de-interleaved from the per-variant 10-population list)."
+source_resources = ["variant_index_parts"]
+source_format = "apache_parquet_nested_list_struct_double_column"
+source_field = "alleleFrequencies.list.element.alleleFrequency where alleleFrequencies.list.element.populationName == 'asj_adj'"
+filtered_input_path = "downloads/opentargets_platform_variant_gnomad_population_allele_frequency_f64/parts/"
+filtering = "69 part files listed in parts.tsv (every 3rd chunk of each of the 23 chromosome groups chr1-22 and chrX; chrMT and chrY excluded). Within each part, every variant's alleleFrequencies entry labelled asj_adj with a non-null alleleFrequency, in stored order."
+missing_value_policy = "Dropped, not filled: variants with an empty alleleFrequencies list (definition level 1; not in gnomAD) contribute nothing, and a asj_adj entry whose alleleFrequency is null (definition level 3) is skipped. Fatal: null lists/structs combined with labels or values, any population label outside the ten gnomAD _adj groups, a population repeated within one variant, any NaN/inf or value outside [0, 1], decoded counts or min/max disagreeing with the footer, a sample with fewer than 1000 values or a constant sample."
+conversion = "Thrift-compact footer parse; ZSTD-compressed v1 data pages of the populationName (BYTE_ARRAY) and alleleFrequency (DOUBLE) leaves decoded in pure Python (RLE/bit-packed repetition and definition levels, max_rep 1 / max_def 4; PLAIN or dictionary values). The two leaves share repetition levels; values at definition level 4 are paired with their populationName and the 8-byte little-endian doubles of the asj_adj entries are concatenated in stored order into one file per part."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous numeric array"
+sample_geometry = "source_record_measurement"
+sample_rank = 1
+sample_axes = ["variant"]
+natural_record_kind = "one variant-index Parquet part file (~50,000 position-sorted variants of one chromosome)"
+sample_count = 69
+total_size_bytes = 22981584
+output_path = "samples/opentargets_platform_variant_gnomad_population_allele_frequency_f64/asj_adj_allele_frequency_f64/"
+
+[[series]]
+id = "eas_adj_allele_frequency_f64"
+source_population = "eas_adj"
+description = "gnomAD v4 allele frequency (AC/AN) in the East Asian genotype-QC'd group (eas_adj) for every variant of one Open Targets Platform 26.12 variant-index part file, in stored (chromosome-position) order."
+semantic_meaning = "Alternate-allele frequency, dimensionless in [0, 1]: allele count divided by allele number among East Asian (eas_adj) samples of the gnomAD v4 joint exome+genome callset as integrated by Open Targets. Values are ratios of integers with a site-varying denominator (the smallest positive value in part-00000-00000 is 1/44904), so the stream mixes exact 0.0, exact 1.0 and k/AN rationals."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Upstream stores the value as a parquet DOUBLE (IEEE-754 binary64) inside the nested alleleFrequencies list; the sample bytes are those 8-byte values unchanged. Only the elements whose populationName is eas_adj are kept, so the series is one population's frequency stream (de-interleaved from the per-variant 10-population list)."
+source_resources = ["variant_index_parts"]
+source_format = "apache_parquet_nested_list_struct_double_column"
+source_field = "alleleFrequencies.list.element.alleleFrequency where alleleFrequencies.list.element.populationName == 'eas_adj'"
+filtered_input_path = "downloads/opentargets_platform_variant_gnomad_population_allele_frequency_f64/parts/"
+filtering = "69 part files listed in parts.tsv (every 3rd chunk of each of the 23 chromosome groups chr1-22 and chrX; chrMT and chrY excluded). Within each part, every variant's alleleFrequencies entry labelled eas_adj with a non-null alleleFrequency, in stored order."
+missing_value_policy = "Dropped, not filled: variants with an empty alleleFrequencies list (definition level 1; not in gnomAD) contribute nothing, and a eas_adj entry whose alleleFrequency is null (definition level 3) is skipped. Fatal: null lists/structs combined with labels or values, any population label outside the ten gnomAD _adj groups, a population repeated within one variant, any NaN/inf or value outside [0, 1], decoded counts or min/max disagreeing with the footer, a sample with fewer than 1000 values or a constant sample."
+conversion = "Thrift-compact footer parse; ZSTD-compressed v1 data pages of the populationName (BYTE_ARRAY) and alleleFrequency (DOUBLE) leaves decoded in pure Python (RLE/bit-packed repetition and definition levels, max_rep 1 / max_def 4; PLAIN or dictionary values). The two leaves share repetition levels; values at definition level 4 are paired with their populationName and the 8-byte little-endian doubles of the eas_adj entries are concatenated in stored order into one file per part."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous numeric array"
+sample_geometry = "source_record_measurement"
+sample_rank = 1
+sample_axes = ["variant"]
+natural_record_kind = "one variant-index Parquet part file (~50,000 position-sorted variants of one chromosome)"
+sample_count = 69
+total_size_bytes = 22981704
+output_path = "samples/opentargets_platform_variant_gnomad_population_allele_frequency_f64/eas_adj_allele_frequency_f64/"
+
+[[series]]
+id = "fin_adj_allele_frequency_f64"
+source_population = "fin_adj"
+description = "gnomAD v4 allele frequency (AC/AN) in the Finnish genotype-QC'd group (fin_adj) for every variant of one Open Targets Platform 26.12 variant-index part file, in stored (chromosome-position) order."
+semantic_meaning = "Alternate-allele frequency, dimensionless in [0, 1]: allele count divided by allele number among Finnish (fin_adj) samples of the gnomAD v4 joint exome+genome callset as integrated by Open Targets. Values are ratios of integers with a site-varying denominator (the smallest positive value in part-00000-00000 is 1/64046), so the stream mixes exact 0.0, exact 1.0 and k/AN rationals."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Upstream stores the value as a parquet DOUBLE (IEEE-754 binary64) inside the nested alleleFrequencies list; the sample bytes are those 8-byte values unchanged. Only the elements whose populationName is fin_adj are kept, so the series is one population's frequency stream (de-interleaved from the per-variant 10-population list)."
+source_resources = ["variant_index_parts"]
+source_format = "apache_parquet_nested_list_struct_double_column"
+source_field = "alleleFrequencies.list.element.alleleFrequency where alleleFrequencies.list.element.populationName == 'fin_adj'"
+filtered_input_path = "downloads/opentargets_platform_variant_gnomad_population_allele_frequency_f64/parts/"
+filtering = "69 part files listed in parts.tsv (every 3rd chunk of each of the 23 chromosome groups chr1-22 and chrX; chrMT and chrY excluded). Within each part, every variant's alleleFrequencies entry labelled fin_adj with a non-null alleleFrequency, in stored order."
+missing_value_policy = "Dropped, not filled: variants with an empty alleleFrequencies list (definition level 1; not in gnomAD) contribute nothing, and a fin_adj entry whose alleleFrequency is null (definition level 3) is skipped. Fatal: null lists/structs combined with labels or values, any population label outside the ten gnomAD _adj groups, a population repeated within one variant, any NaN/inf or value outside [0, 1], decoded counts or min/max disagreeing with the footer, a sample with fewer than 1000 values or a constant sample."
+conversion = "Thrift-compact footer parse; ZSTD-compressed v1 data pages of the populationName (BYTE_ARRAY) and alleleFrequency (DOUBLE) leaves decoded in pure Python (RLE/bit-packed repetition and definition levels, max_rep 1 / max_def 4; PLAIN or dictionary values). The two leaves share repetition levels; values at definition level 4 are paired with their populationName and the 8-byte little-endian doubles of the fin_adj entries are concatenated in stored order into one file per part."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous numeric array"
+sample_geometry = "source_record_measurement"
+sample_rank = 1
+sample_axes = ["variant"]
+natural_record_kind = "one variant-index Parquet part file (~50,000 position-sorted variants of one chromosome)"
+sample_count = 69
+total_size_bytes = 22981616
+output_path = "samples/opentargets_platform_variant_gnomad_population_allele_frequency_f64/fin_adj_allele_frequency_f64/"
+
+[[series]]
+id = "mid_adj_allele_frequency_f64"
+source_population = "mid_adj"
+description = "gnomAD v4 allele frequency (AC/AN) in the Middle Eastern genotype-QC'd group (mid_adj) for every variant of one Open Targets Platform 26.12 variant-index part file, in stored (chromosome-position) order."
+semantic_meaning = "Alternate-allele frequency, dimensionless in [0, 1]: allele count divided by allele number among Middle Eastern (mid_adj) samples of the gnomAD v4 joint exome+genome callset as integrated by Open Targets. Values are ratios of integers with a site-varying denominator (the smallest positive value in part-00000-00000 is 1/6084), so the stream mixes exact 0.0, exact 1.0 and k/AN rationals."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Upstream stores the value as a parquet DOUBLE (IEEE-754 binary64) inside the nested alleleFrequencies list; the sample bytes are those 8-byte values unchanged. Only the elements whose populationName is mid_adj are kept, so the series is one population's frequency stream (de-interleaved from the per-variant 10-population list)."
+source_resources = ["variant_index_parts"]
+source_format = "apache_parquet_nested_list_struct_double_column"
+source_field = "alleleFrequencies.list.element.alleleFrequency where alleleFrequencies.list.element.populationName == 'mid_adj'"
+filtered_input_path = "downloads/opentargets_platform_variant_gnomad_population_allele_frequency_f64/parts/"
+filtering = "69 part files listed in parts.tsv (every 3rd chunk of each of the 23 chromosome groups chr1-22 and chrX; chrMT and chrY excluded). Within each part, every variant's alleleFrequencies entry labelled mid_adj with a non-null alleleFrequency, in stored order."
+missing_value_policy = "Dropped, not filled: variants with an empty alleleFrequencies list (definition level 1; not in gnomAD) contribute nothing, and a mid_adj entry whose alleleFrequency is null (definition level 3) is skipped. Fatal: null lists/structs combined with labels or values, any population label outside the ten gnomAD _adj groups, a population repeated within one variant, any NaN/inf or value outside [0, 1], decoded counts or min/max disagreeing with the footer, a sample with fewer than 1000 values or a constant sample."
+conversion = "Thrift-compact footer parse; ZSTD-compressed v1 data pages of the populationName (BYTE_ARRAY) and alleleFrequency (DOUBLE) leaves decoded in pure Python (RLE/bit-packed repetition and definition levels, max_rep 1 / max_def 4; PLAIN or dictionary values). The two leaves share repetition levels; values at definition level 4 are paired with their populationName and the 8-byte little-endian doubles of the mid_adj entries are concatenated in stored order into one file per part."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous numeric array"
+sample_geometry = "source_record_measurement"
+sample_rank = 1
+sample_axes = ["variant"]
+natural_record_kind = "one variant-index Parquet part file (~50,000 position-sorted variants of one chromosome)"
+sample_count = 69
+total_size_bytes = 22981040
+output_path = "samples/opentargets_platform_variant_gnomad_population_allele_frequency_f64/mid_adj_allele_frequency_f64/"
+
+[[series]]
+id = "nfe_adj_allele_frequency_f64"
+source_population = "nfe_adj"
+description = "gnomAD v4 allele frequency (AC/AN) in the Non-Finnish European genotype-QC'd group (nfe_adj) for every variant of one Open Targets Platform 26.12 variant-index part file, in stored (chromosome-position) order."
+semantic_meaning = "Alternate-allele frequency, dimensionless in [0, 1]: allele count divided by allele number among Non-Finnish European (nfe_adj) samples of the gnomAD v4 joint exome+genome callset as integrated by Open Targets. Values are ratios of integers with a site-varying denominator (the smallest positive value in part-00000-00000 is 1/1180062), so the stream mixes exact 0.0, exact 1.0 and k/AN rationals."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Upstream stores the value as a parquet DOUBLE (IEEE-754 binary64) inside the nested alleleFrequencies list; the sample bytes are those 8-byte values unchanged. Only the elements whose populationName is nfe_adj are kept, so the series is one population's frequency stream (de-interleaved from the per-variant 10-population list)."
+source_resources = ["variant_index_parts"]
+source_format = "apache_parquet_nested_list_struct_double_column"
+source_field = "alleleFrequencies.list.element.alleleFrequency where alleleFrequencies.list.element.populationName == 'nfe_adj'"
+filtered_input_path = "downloads/opentargets_platform_variant_gnomad_population_allele_frequency_f64/parts/"
+filtering = "69 part files listed in parts.tsv (every 3rd chunk of each of the 23 chromosome groups chr1-22 and chrX; chrMT and chrY excluded). Within each part, every variant's alleleFrequencies entry labelled nfe_adj with a non-null alleleFrequency, in stored order."
+missing_value_policy = "Dropped, not filled: variants with an empty alleleFrequencies list (definition level 1; not in gnomAD) contribute nothing, and a nfe_adj entry whose alleleFrequency is null (definition level 3) is skipped. Fatal: null lists/structs combined with labels or values, any population label outside the ten gnomAD _adj groups, a population repeated within one variant, any NaN/inf or value outside [0, 1], decoded counts or min/max disagreeing with the footer, a sample with fewer than 1000 values or a constant sample."
+conversion = "Thrift-compact footer parse; ZSTD-compressed v1 data pages of the populationName (BYTE_ARRAY) and alleleFrequency (DOUBLE) leaves decoded in pure Python (RLE/bit-packed repetition and definition levels, max_rep 1 / max_def 4; PLAIN or dictionary values). The two leaves share repetition levels; values at definition level 4 are paired with their populationName and the 8-byte little-endian doubles of the nfe_adj entries are concatenated in stored order into one file per part."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous numeric array"
+sample_geometry = "source_record_measurement"
+sample_rank = 1
+sample_axes = ["variant"]
+natural_record_kind = "one variant-index Parquet part file (~50,000 position-sorted variants of one chromosome)"
+sample_count = 69
+total_size_bytes = 22981888
+output_path = "samples/opentargets_platform_variant_gnomad_population_allele_frequency_f64/nfe_adj_allele_frequency_f64/"
+
+[[series]]
+id = "remaining_adj_allele_frequency_f64"
+source_population = "remaining_adj"
+description = "gnomAD v4 allele frequency (AC/AN) in the Remaining (unassigned ancestry) genotype-QC'd group (remaining_adj) for every variant of one Open Targets Platform 26.12 variant-index part file, in stored (chromosome-position) order."
+semantic_meaning = "Alternate-allele frequency, dimensionless in [0, 1]: allele count divided by allele number among Remaining (unassigned ancestry) (remaining_adj) samples of the gnomAD v4 joint exome+genome callset as integrated by Open Targets. Values are ratios of integers with a site-varying denominator (the smallest positive value in part-00000-00000 is 1/62512), so the stream mixes exact 0.0, exact 1.0 and k/AN rationals."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Upstream stores the value as a parquet DOUBLE (IEEE-754 binary64) inside the nested alleleFrequencies list; the sample bytes are those 8-byte values unchanged. Only the elements whose populationName is remaining_adj are kept, so the series is one population's frequency stream (de-interleaved from the per-variant 10-population list)."
+source_resources = ["variant_index_parts"]
+source_format = "apache_parquet_nested_list_struct_double_column"
+source_field = "alleleFrequencies.list.element.alleleFrequency where alleleFrequencies.list.element.populationName == 'remaining_adj'"
+filtered_input_path = "downloads/opentargets_platform_variant_gnomad_population_allele_frequency_f64/parts/"
+filtering = "69 part files listed in parts.tsv (every 3rd chunk of each of the 23 chromosome groups chr1-22 and chrX; chrMT and chrY excluded). Within each part, every variant's alleleFrequencies entry labelled remaining_adj with a non-null alleleFrequency, in stored order."
+missing_value_policy = "Dropped, not filled: variants with an empty alleleFrequencies list (definition level 1; not in gnomAD) contribute nothing, and a remaining_adj entry whose alleleFrequency is null (definition level 3) is skipped. Fatal: null lists/structs combined with labels or values, any population label outside the ten gnomAD _adj groups, a population repeated within one variant, any NaN/inf or value outside [0, 1], decoded counts or min/max disagreeing with the footer, a sample with fewer than 1000 values or a constant sample."
+conversion = "Thrift-compact footer parse; ZSTD-compressed v1 data pages of the populationName (BYTE_ARRAY) and alleleFrequency (DOUBLE) leaves decoded in pure Python (RLE/bit-packed repetition and definition levels, max_rep 1 / max_def 4; PLAIN or dictionary values). The two leaves share repetition levels; values at definition level 4 are paired with their populationName and the 8-byte little-endian doubles of the remaining_adj entries are concatenated in stored order into one file per part."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous numeric array"
+sample_geometry = "source_record_measurement"
+sample_rank = 1
+sample_axes = ["variant"]
+natural_record_kind = "one variant-index Parquet part file (~50,000 position-sorted variants of one chromosome)"
+sample_count = 69
+total_size_bytes = 22981720
+output_path = "samples/opentargets_platform_variant_gnomad_population_allele_frequency_f64/remaining_adj_allele_frequency_f64/"
+
+[[series]]
+id = "sas_adj_allele_frequency_f64"
+source_population = "sas_adj"
+description = "gnomAD v4 allele frequency (AC/AN) in the South Asian genotype-QC'd group (sas_adj) for every variant of one Open Targets Platform 26.12 variant-index part file, in stored (chromosome-position) order."
+semantic_meaning = "Alternate-allele frequency, dimensionless in [0, 1]: allele count divided by allele number among South Asian (sas_adj) samples of the gnomAD v4 joint exome+genome callset as integrated by Open Targets. Values are ratios of integers with a site-varying denominator (the smallest positive value in part-00000-00000 is 1/91096), so the stream mixes exact 0.0, exact 1.0 and k/AN rationals."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Upstream stores the value as a parquet DOUBLE (IEEE-754 binary64) inside the nested alleleFrequencies list; the sample bytes are those 8-byte values unchanged. Only the elements whose populationName is sas_adj are kept, so the series is one population's frequency stream (de-interleaved from the per-variant 10-population list)."
+source_resources = ["variant_index_parts"]
+source_format = "apache_parquet_nested_list_struct_double_column"
+source_field = "alleleFrequencies.list.element.alleleFrequency where alleleFrequencies.list.element.populationName == 'sas_adj'"
+filtered_input_path = "downloads/opentargets_platform_variant_gnomad_population_allele_frequency_f64/parts/"
+filtering = "69 part files listed in parts.tsv (every 3rd chunk of each of the 23 chromosome groups chr1-22 and chrX; chrMT and chrY excluded). Within each part, every variant's alleleFrequencies entry labelled sas_adj with a non-null alleleFrequency, in stored order."
+missing_value_policy = "Dropped, not filled: variants with an empty alleleFrequencies list (definition level 1; not in gnomAD) contribute nothing, and a sas_adj entry whose alleleFrequency is null (definition level 3) is skipped. Fatal: null lists/structs combined with labels or values, any population label outside the ten gnomAD _adj groups, a population repeated within one variant, any NaN/inf or value outside [0, 1], decoded counts or min/max disagreeing with the footer, a sample with fewer than 1000 values or a constant sample."
+conversion = "Thrift-compact footer parse; ZSTD-compressed v1 data pages of the populationName (BYTE_ARRAY) and alleleFrequency (DOUBLE) leaves decoded in pure Python (RLE/bit-packed repetition and definition levels, max_rep 1 / max_def 4; PLAIN or dictionary values). The two leaves share repetition levels; values at definition level 4 are paired with their populationName and the 8-byte little-endian doubles of the sas_adj entries are concatenated in stored order into one file per part."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous numeric array"
+sample_geometry = "source_record_measurement"
+sample_rank = 1
+sample_axes = ["variant"]
+natural_record_kind = "one variant-index Parquet part file (~50,000 position-sorted variants of one chromosome)"
+sample_count = 69
+total_size_bytes = 22981664
+output_path = "samples/opentargets_platform_variant_gnomad_population_allele_frequency_f64/sas_adj_allele_frequency_f64/"

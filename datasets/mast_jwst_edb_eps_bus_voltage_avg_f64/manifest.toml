@@ -1,0 +1,105 @@
+manifest_version = 1
+dataset_id = "mast_jwst_edb_eps_bus_voltage_avg_f64"
+name = "JWST Engineering Database: EPS Main Bus Voltage, Average of Three Readings (float64)"
+description = "159 whole UTC days (1st, 11th and 21st of every month, 2022-08-01 to 2026-12-21) of the JWST Electrical Power Subsystem telemetry mnemonic SE_ZBUSVLT, the spacecraft main power-bus voltage in volts as the onboard average of three bus-voltage readings. Fetched from the public MAST JWST Engineering Database (EDB) API and stored as one little-endian float64 stream per day at the native 1.024 s telemetry cadence."
+homepage = "https://mast.stsci.edu/portal/Mashup/Clients/JwstEdb/JwstEdb.html"
+
+[license]
+name = "Public domain (NASA mission data hosted at MAST)"
+spdx = "LicenseRef-MAST-Public-Domain"
+url = "https://archive.stsci.edu/publishing/data-use"
+citation = "James Webb Space Telescope (NASA/ESA/CSA) Engineering Database, telemetry mnemonic SE_ZBUSVLT, Mikulski Archive for Space Telescopes (MAST), Space Telescope Science Institute."
+notes = "The MAST Data Use Policy states: 'Most data hosted at MAST are in the public domain. Per NASA policy, they are licensed under CC0 and therefore do not have restrictions on use.' The page names three restricted subsets: exclusive-access data, community HLSPs (CC BY 4.0) and the DSS / Guide Star Catalogs. JWST EDB engineering telemetry served anonymously by the MAST JWST EDB API is none of these. Rights handling matches the accepted sibling recipes mast_jwst_edb_acs_pointing_quaternion_command_q1_f64 and mast_jwst_edb_acs_fsm_adu_command_angle_x_f64. download.sh fetches the policy page best effort: a transport failure only warns, a changed page (public-domain sentence missing) is fatal. Acknowledge JWST, MAST and STScI."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official MAST JWST EDB API (anonymous HTTPS); spacecraft power-subsystem housekeeping telemetry."
+usage_notes = "Only the euvalue column is emitted. No personal or proposal information is present in the export."
+
+[[origins]]
+id = "mast_jwst_edb_api"
+name = "MAST JWST Engineering Database API (STScI)"
+url = "https://mast.stsci.edu/jwst/api/v0.1/"
+type = "api"
+notes = "Download/file?uri=mast:jwstedb/<MNEMONIC>-<YYYYMMDDTHHMMSS>-<YYYYMMDDTHHMMSS>.csv returns the telemetry rows of one mnemonic over one window as CSV. The endpoint ignores HTTP Range (a ranged GET returns HTTP 200 and the full body), so whole-day transfers cannot be resumed. The mnemonic dictionary is the MAST portal service Mast.JwstEdb.Dictionary at https://mast.stsci.edu/api/v0/invoke."
+
+[[resources]]
+id = "edb_se_zbusvlt_daily_csv"
+origin = "mast_jwst_edb_api"
+url = "https://mast.stsci.edu/jwst/api/v0.1/Download/file?uri=mast:jwstedb/SE_ZBUSVLT-<YYYYMMDD>T000000-<YYYYMMDD>T235959.csv"
+type = "api_query_result"
+version = "159 daily exports; nominal days in days.tsv; source day, kept rows, byte size and SHA-256 recorded per day in downloads/<id>/download_plan.tsv on first download and frozen into days.tsv afterwards"
+access = "Anonymous HTTPS GET, one whole-day window per request, whole-body transfer into a .part file (no Range resume; the endpoint ignores Range), serial with a short pause between days."
+size_bytes = 871748419
+sha256 = ""
+local_path = "downloads/mast_jwst_edb_eps_bus_voltage_avg_f64/days/"
+notes = "size_bytes is the realized total of the 159 pinned day CSVs (5,293,593-5,484,038 bytes each; per-day sizes and SHA-256 frozen in days.tsv). Header must be exactly 'theTime,MJD,euvalue,sqldataType' and every row must have sqldataType 'float' (the EDB SQL double type). After pinning, any size or SHA-256 change is fatal, because the EDB export could be regenerated upstream."
+
+[[resources]]
+id = "edb_dictionary_record"
+origin = "mast_jwst_edb_api"
+url = "https://mast.stsci.edu/api/v0/invoke"
+type = "api_query_result"
+version = "fetched at download time (best effort)"
+access = "Anonymous HTTPS POST request={\"service\":\"Mast.JwstEdb.Dictionary\",\"params\":{\"mnemonic\":\"SE_ZBUSVLT\"},\"format\":\"json\"}"
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/mast_jwst_edb_eps_bus_voltage_avg_f64/evidence/dictionary.json"
+notes = "Semantic evidence only: subsystem EPS, tlmIdentifier 29021, description 'Bus Voltage (average of 1; 2; 3)', sqlDataType float, unit V (probed 2026-12-25). A reachable record with different values is fatal."
+
+[[resources]]
+id = "mast_data_use_policy"
+origin = "mast_jwst_edb_api"
+url = "https://archive.stsci.edu/publishing/data-use"
+type = "file"
+version = "fetched at download time (best effort)"
+access = "Anonymous HTTPS."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/mast_jwst_edb_eps_bus_voltage_avg_f64/evidence/mast_data_use.html"
+notes = "Rights evidence only; not a sample source."
+
+[local_paths]
+downloads = "downloads/mast_jwst_edb_eps_bus_voltage_avg_f64/"
+filtered = "filtered/mast_jwst_edb_eps_bus_voltage_avg_f64/"
+index = "index/mast_jwst_edb_eps_bus_voltage_avg_f64/"
+samples = "samples/mast_jwst_edb_eps_bus_voltage_avg_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/mast_jwst_edb_eps_bus_voltage_avg_f64/samples.jsonl"
+summary = "Fetch 159 whole-day EDB CSV exports of SE_ZBUSVLT, keep the rows dated the requested UTC day, parse euvalue as a double and emit each day as one little-endian float64 sample in source time order."
+deterministic_notes = "Schedule: the 1st, 11th and 21st of every month from 2022-08-01 to 2026-12-21 (159 nominal days, days.tsv), all after the start of science operations. Validation (scripts/edb_day.py, run by download.sh and build.sh): exact header; 4 fields per row; sqldataType == 'float' on every row; theTime parses (fractional seconds optional) and never decreases; |MJD - MJD(theTime)| <= 2e-8 day; euvalue finite. Kept-row rule: keep exactly the rows whose theTime date equals the requested day. The API adds one boundary row before the window start (e.g. '2024-02-29 23:59:59.315'), which is dropped, so adjacent days never overlap. Usability: 50,000..86,000 kept rows (a full 1.024 s day is 84,375); >= 99% of kept-row spacings within 1.000..1.048 s (one sampling regime); >= 3 distinct values; no single value on more than 80% of the day's rows; every value within 30..33 V; every value on the averaged-ADC lattice v = k * 0.0024415552707065 V within 6e-11 V. A malformed export is re-fetched once and then fatal. An unusable day is replaced by the next calendar day, up to 10 days later. This rule is deterministic, and the replacements are listed in download_plan.tsv and rejected_days.tsv. After the first download the chosen source day, kept rows, CSV size and SHA-256 are frozen into days.tsv, and from then on any deviation is fatal. verify.sh (scripts/verify_check.py) does not import the build code. It re-reads each CSV with the csv module and Decimal, applies its own date-prefix rule, its own string-sliced timestamp arithmetic for the cadence check and its own exact-Decimal lattice check, and checks that the sample bytes equal the packed re-derivation. It also checks the distinct-count and mode-fraction guards, the index fields (min/max computed from the stored doubles, distinct count, lattice code range, mode fraction, hashes), no duplicate samples, source days unique and within 10 days of their nominal day, and the manifest totals. scripts/selftest.py exercises both readers on synthetic exports (boundary rows, CRLF, missing fractional seconds, wrong header or type, time disorder, MJD mismatch, NaN, HTML body, out-of-range, off-lattice, short, constant, two-level, >80% held, 256 ms and 4.096 s cadences, interleaved duplicate stream)."
+
+[[series]]
+id = "se_zbusvlt_bus_voltage_avg_f64"
+description = "One UTC day of the JWST EPS main bus voltage, average of three readings (EDB mnemonic SE_ZBUSVLT), volts, float64, native telemetry order and 1.024 s cadence."
+semantic_meaning = "The JWST spacecraft main power-bus voltage reported by the Electrical Power Subsystem as the onboard average of three bus-voltage telemetry readings (EDB dictionary: subsystem EPS, tlmIdentifier 29021, 'Bus Voltage (average of 1; 2; 3)', sqlDataType float, unit V). The regulated bus sits near 31.20 V, and the averaged reading dithers between a handful of adjacent levels. The 159 realized days hold 6-10 distinct levels each (16 overall, 31.1909-31.2495 V; codes 12779-12782 carry 99.5% of values, and the extremes are isolated 1-12-sample excursions kept as recorded), with the single most common level on 43.0-53.9% of rows and 28.7-48.0% adjacent repeats. Rows are kept exactly as recorded, in time order."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The EDB stores SE_ZBUSVLT as SQL float (double precision), and the MAST CSV export prints it as fixed-point decimal text with 10 decimals (12 significant digits). Each value is parsed with Python float() (correctly rounded) and stored as IEEE-754 binary64, with no rounding or re-quantisation. Because the onboard value is the mean of three ADC readings, every value is k * 0.0024415552707065 V, i.e. k/3 times the single-reading step of about 7.3247 mV, with k = 12775..12799 in the realized output and residuals within the 10-decimal print rounding (at most 6e-11 V, checked exactly). The lattice step is non-dyadic, so no value is float32-exact (0 of 13,412,720 realized values). The float64 words are the source representation, not a widening of integers the source publishes. The integer code k is a derived re-expression that this recipe does not emit. Accepted precedents that store ADC-lattice voltages as float64: bsebench_tum_vtc5a_checkup_cell_voltage_lattice_f64 and physionet_cogwear_muse_s_raw_eeg_microvolt_lattice_f64. The time and MJD columns are not emitted (proxies). The three individual bus-voltage readings are not emitted, because this is one representative stream of the bus voltage."
+source_resources = ["edb_se_zbusvlt_daily_csv"]
+source_format = "MAST JWST EDB API CSV export (theTime, MJD, euvalue, sqldataType)"
+source_field = "euvalue of telemetry mnemonic SE_ZBUSVLT (engineering-unit value in V, sqldataType float)"
+filtered_input_path = "filtered/mast_jwst_edb_eps_bus_voltage_avg_f64/build_stats.json"
+filtering = "Only the rows dated the requested UTC day are kept. 159 nominal days (1st, 11th and 21st of each month, 2022-08-01..2026-12-21), each replaced by the next usable calendar day (within 10 days) when it is unusable (other cadence regime, gappy, degenerate, off lattice). The realized source days are listed in days.tsv (pinned after the first download) and the index."
+missing_value_policy = "The export has no sentinel or fill value. Telemetry gaps are simply absent rows and are not filled or interpolated. A day is unusable as a whole, and replaced by the next calendar day under the deterministic rule, if it has any of these: fewer than 50,000 or more than 86,000 kept rows, fewer than 99% of spacings at 1.024 s, fewer than 3 distinct values, one value on more than 80% of rows, any value outside 30..33 V, or any value off the averaged-ADC lattice. These are fatal: a non-float sqldataType, a wrong header, an unparsable row, time disorder, an MJD/time mismatch, a non-finite value, a pin mismatch, or a duplicate sample."
+conversion = "For each source day D: decode the CSV as ASCII and drop rows whose theTime date differs from D (the one pre-window boundary row). Parse euvalue with float() and pack it as '<d' in returned (time) order. Write samples/mast_jwst_edb_eps_bus_voltage_avg_f64/se_zbusvlt_bus_voltage_avg_f64/<YYYYMMDD>.f64, one sample per UTC day. Index min/max are computed from the stored doubles."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 time series"
+sample_geometry = "variable_length_daily_telemetry_stream"
+sample_rank = 1
+sample_axes = ["telemetry_time"]
+natural_record_kind = "jwst_edb_mnemonic_utc_day_telemetry_stream"
+sample_count = 159
+total_size_bytes = 107301760
+output_path = "samples/mast_jwst_edb_eps_bus_voltage_avg_f64/se_zbusvlt_bus_voltage_avg_f64/"
+measurement_type = "spacecraft_bus_voltage"
+instrument_line = "JWST Electrical Power Subsystem (EPS) main power bus voltage monitor, onboard average of three bus-voltage readings (EDB mnemonic SE_ZBUSVLT)"
+archive_collection = "MAST JWST Engineering Database (EDB) API"

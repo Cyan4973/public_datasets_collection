@@ -1,0 +1,97 @@
+manifest_version = 1
+dataset_id = "encode_eclip_rbp_input_normalized_peak_log2_enrichment_f64"
+name = "ENCODE eCLIP RNA-Binding-Protein Peaks: Input-Normalized Per-Peak log2 Fold Enrichment (float64)"
+description = "Per-peak log2 fold enrichment of eCLIP (enhanced crosslinking and immunoprecipitation) reads over a size-matched input library, for every input-normalized CLIPper peak of 446 ENCODE3 per-biological-replicate peak files (223 RBP x cell-line experiments, K562 and HepG2, Gene Yeo lab, GRCh38, Perl input-normalization step eclip-normalization-step-v-1-0), parsed from the at-most-15-significant-digit decimal prints of narrowPeak column 7 to IEEE-754 binary64 in stored row order."
+homepage = "https://www.encodeproject.org/search/?type=Experiment&assay_title=eCLIP"
+
+[license]
+name = "ENCODE Data Use Policy for External Users (no restrictions)"
+spdx = "LicenseRef-ENCODE-Data-Use-Policy"
+url = "https://www.encodeproject.org/help/citing-encode/"
+citation = "ENCODE Project Consortium, Nature 583, 699-710 (2020); Van Nostrand et al., A large-scale binding and functional map of human RNA-binding proteins, Nature 583, 711-719 (2020); Van Nostrand et al., Robust transcriptome-wide discovery of RNA-binding protein binding sites with enhanced CLIP (eCLIP), Nat Methods 13, 508-514 (2016). Cite the file accessions in sources.tsv."
+notes = "The citing-encode page states: 'External data users may freely download, analyze and publish results based on any ENCODE data without restrictions.' download.sh re-fetches the page JSON and fails if this sentence is absent. This is a policy statement, not a CC licence; the same policy backs the accepted encode_atac_fold_change_signal_f32, encode_methylation_pct_u8 and encode_rsem_total_rnaseq_transcript_expected_count_f64 recipes."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Released, open-access ENCODE processed peak files for the immortalized K562 and HepG2 cell lines only (the 2 adrenal-gland tissue experiments are excluded). Peak files hold genomic intervals and enrichment statistics, no reads, sequences or genotypes, and no donor or personal data."
+usage_notes = "Only the float64 log2 fold-enrichment column is emitted; coordinates, strand, names and the -log10 p column are validated but not emitted."
+
+[[origins]]
+id = "encode_portal"
+name = "ENCODE Portal search API"
+url = "https://www.encodeproject.org/search/?type=File&file_format=bed&assay_title=eCLIP&assembly=GRCh38&status=released"
+type = "api"
+notes = "Used once by discover.sh (2026-12-24) to resolve and freeze sources.tsv: 756 GRCh38 eCLIP bed records -> 446 per-replicate ENCODE3 input-normalized narrowPeak files (K562 240 + HepG2 206). The 54 files of encode4-eclip-normalization-step-v-1-0 were removed from the frozen sources.tsv at repair (different implementation, print format and stored-order regime); the portal was not re-queried."
+
+[[origins]]
+id = "encode_public_s3"
+name = "ENCODE public S3 bucket (AWS Open Data)"
+url = "https://encode-public.s3.amazonaws.com/"
+type = "bucket"
+notes = "Anonymous HTTPS; each file's cloud_metadata.url from the ENCODE file object."
+
+[[resources]]
+id = "eclip_peak_bed_gz"
+origin = "encode_public_s3"
+url = "https://encode-public.s3.amazonaws.com/"
+type = "file"
+version = "446 ENCFF accessions (ENCODE3 step eclip-normalization-step-v-1-0) pinned in sources.tsv (file_size + md5sum frozen 2026-12-24)"
+access = "Direct public download of each of the 446 whole .bed.gz files (32,782 - 6,866,326 bytes, 695,922,189 in total)."
+size_bytes = 695922189
+sha256 = ""
+local_path = "downloads/encode_eclip_rbp_input_normalized_peak_log2_enrichment_f64/files/"
+notes = "Each file must match its ENCODE file_size and md5sum (pinned in sources.tsv) and parse completely (10 columns, columns 9/10 = -1, integer coordinates with end > start, strand +/-, finite log2FC, finite non-negative -log10 p, >= 100 rows, non-constant log2FC, log2FC tokens of at most 15 significant digits, -log10 p non-increasing within each (chrom, strand) block) before it is kept."
+
+[[resources]]
+id = "encode_citing_policy"
+origin = "encode_portal"
+url = "https://www.encodeproject.org/help/citing-encode/?format=json"
+type = "file"
+version = "fetched at download time"
+access = "Public page JSON."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/encode_eclip_rbp_input_normalized_peak_log2_enrichment_f64/citing-encode.json"
+notes = "License evidence; download.sh fails if the data-use sentence is missing."
+
+[local_paths]
+downloads = "downloads/encode_eclip_rbp_input_normalized_peak_log2_enrichment_f64/"
+filtered = "filtered/encode_eclip_rbp_input_normalized_peak_log2_enrichment_f64/"
+index = "index/encode_eclip_rbp_input_normalized_peak_log2_enrichment_f64/"
+samples = "samples/encode_eclip_rbp_input_normalized_peak_log2_enrichment_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/encode_eclip_rbp_input_normalized_peak_log2_enrichment_f64/samples.jsonl"
+summary = "Download 446 pinned ENCODE3 eCLIP per-replicate input-normalized narrowPeak .bed.gz files, parse column 7 (log2 fold enrichment over size-matched input) of every row with float(), and emit one little-endian float64 vector per file in stored row order."
+deterministic_notes = "Selection (scripts/select_files.py, frozen in sources.tsv): released GRCh38 eCLIP bed narrowPeak 'peaks' files of lab 'Gene Yeo, UCSD' from analysis step eclip-normalization-step-v-1-0 only (ENCODE3 Perl input normalization, 446 files). The 54 encode4-eclip-normalization-step-v-1-0 files are excluded as a different regime: Python reimplementation, 17-digit reprs, coordinate-sorted rows (log2FC in near-random order; xz about 7x for stored and shuffled order alike vs 10-47x for stored ENCODE3). biological_replicates exactly [1] or [2] ([1,2] merged/IDR subsets excluded); biosample K562 or HepG2; exactly two replicate files per experiment; sorted by (experiment, replicate). No value-based selection. Row order is the stored file order: each file consists of 48-59 contiguous (chrom, strand) blocks, and within each block rows are sorted by -log10 p descending (not by coordinate), so log2FC is non-increasing at about 68-99% (median about 94%) of adjacent pairs. verify.sh enforces the analysis step, <= 15 significant digits per log2FC token and non-increasing -log10 p within every block. Negative log2FC rows are kept; the 110 files uploaded in 2018 contain only positive log2FC peaks as published (the 336 files uploaded in 2016 include negatives), and they are kept unchanged. The -log10 p column is not emitted: a second float64 series would bring the output to about 935 MB, close to the 1 GB cap, it is capped at 400 with many exact 0.0, and its stored order is the sort key of the log2FC series (a likely sibling); log2FC is the primary enrichment quantity. verify.sh re-derives every sample with an independent zlib/bytes parser, re-checks md5, compares bytes, and recomputes sha256, counts, min/max, negative count, distinct count and top-value fraction; samples with < 20 distinct values or one value >= 80% are rejected."
+
+[[series]]
+id = "eclip_peak_log2_fold_enrichment_f64"
+description = "ENCODE eCLIP per-peak log2 fold enrichment over size-matched input (narrowPeak signalValue)."
+semantic_meaning = "log2 of the ratio of normalized eCLIP read counts to normalized size-matched-input read counts within one CLIPper peak of one RNA-binding protein in one cell line and biological replicate (dimensionless, signed; realized range -12.54 to +13.99, median per-file extremes about -6.7 and +8.5). Because it is computed from integer read counts and a per-library depth ratio, values recur on a log2(k) + constant lattice."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The ENCODE3 Yeo-lab (Perl) input-normalization script prints each value with at most 15 significant digits (%.15g style, e.g. 1.93183011181204); float(token) gives the nearest binary64 to that decimal, which is stored unchanged."
+source_resources = ["eclip_peak_bed_gz"]
+source_format = "ENCODE bed narrowPeak (bed6+4), gzip-compressed text"
+source_field = "column 7 signalValue (log2 fold enrichment over size-matched input)"
+filtered_input_path = "filtered/encode_eclip_rbp_input_normalized_peak_log2_enrichment_f64/ingest_stats.json"
+filtering = "All rows of each of the 446 pinned files are kept; no thresholding on enrichment or p-value."
+missing_value_policy = "The source has no missing-value sentinel. Any non-finite or non-numeric column 7/8 token, negative -log10 p, wrong column count, columns 9/10 not -1, bad strand or end <= start is fatal in download.sh, build.sh and verify.sh; nothing is dropped or imputed."
+conversion = "gzip-decompress, split each line on tabs, float(column 7) -> IEEE-754 binary64, pack little-endian '<d' in stored row order; one sample file per peak file named <ENCSR>.rep<N>.<ENCFF>.bin."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "per_peak_vector"
+sample_rank = 1
+sample_axes = ["peak"]
+natural_record_kind = "encode_eclip_replicate_input_normalized_peak_file"
+sample_count = 446
+total_size_bytes = 467766480
+output_path = "samples/encode_eclip_rbp_input_normalized_peak_log2_enrichment_f64/eclip_peak_log2_fold_enrichment_f64/"

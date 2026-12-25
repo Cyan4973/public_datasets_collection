@@ -1,0 +1,98 @@
+manifest_version = 1
+dataset_id = "aws_airborne_object_tracking_sky_camera_frames_u8"
+name = "Amazon Prime Air Airborne Object Tracking (AOT): Native 8-bit Grayscale Sense-and-Avoid Camera Frames (2448x2048 PNG), One Middle Frame from Each of 72 Evenly Spaced Flight Sequences, UInt8"
+description = "72 full 2448x2048 8-bit grayscale frames from the forward-looking detect-and-avoid camera of the Amazon Prime Air Airborne Object Tracking (AOT) training set on AWS Open Data: the middle frame (by key order) of each of 72 flight sequences chosen at even spacing across the 4,154 sequence directories of part1-3, decoded from PNG and written as one raw uint8 row-major raster per sample."
+homepage = "https://registry.opendata.aws/airborne-object-tracking/"
+
+[license]
+name = "Community Data License Agreement - Permissive, Version 1.0"
+spdx = "CDLA-Permissive-1.0"
+url = "https://cdla.dev/permissive-1-0/"
+citation = "Airborne Object Tracking Dataset, Amazon Prime Air, AWS Open Data Registry (https://registry.opendata.aws/airborne-object-tracking/), s3://airborne-obj-detection-challenge-training."
+notes = "The AWS Open Data registry entry (awslabs/open-data-registry datasets/airborne-object-tracking.yaml), which names this exact bucket (arn:aws:s3:::airborne-obj-detection-challenge-training), states: 'License: Community Data License Agreement \u2013 Permissive, Version 1.0 https://cdla.dev/permissive-1-0/'. CDLA-Permissive-1.0 grants a worldwide, non-exclusive, irrevocable right to use and publish the data; recipients of published data must receive the agreement text (or a link). download.sh fetches the YAML on every run and scripts/aot.py check-license fails unless the licence line, the dataset name, the bucket ARN and the '8-bit grayscale ... PNG' description are all present; build.sh and verify.sh repeat the check on the local copy."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Amazon-managed public S3 bucket listed in the AWS Open Data registry; anonymous HTTPS GET, no requester-pays, no credentials. Frames are sky/cloud/horizon views from an aircraft-mounted camera at altitude; airborne objects are distant aircraft, helicopters, birds."
+usage_notes = "Only pixel values are emitted; ground-truth annotations (ImageSets/groundtruth.json) are not downloaded. Keep the CDLA-Permissive-1.0 notice when redistributing."
+
+[[origins]]
+id = "aws_registry"
+name = "Registry of Open Data on AWS: Airborne Object Tracking Dataset"
+url = "https://registry.opendata.aws/airborne-object-tracking/"
+type = "data_portal"
+notes = "Registry entry with description, licence and bucket ARN; source YAML in github.com/awslabs/open-data-registry."
+
+[[origins]]
+id = "aot_bucket"
+name = "s3://airborne-obj-detection-challenge-training (us-east-1)"
+url = "https://airborne-obj-detection-challenge-training.s3.amazonaws.com/"
+type = "bucket"
+notes = "Public bucket, ListObjectsV2 allowed anonymously. Layout part{1,2,3}/Images/<32-hex sequence id>/<19-digit capture timestamp ns><sequence id>.png; 1,311 + 1,312 + 1,531 = 4,154 sequence directories (listed 2026-12-25), about 1,197-1,199 frames each. Objects last modified 2021-04; registry says 'UpdateFrequency: Not updated'."
+
+[[resources]]
+id = "registry_yaml"
+origin = "aws_registry"
+url = "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/airborne-object-tracking.yaml"
+type = "file"
+version = "fetched on each download run"
+access = "Anonymous HTTPS GET (about 2 KB)."
+size_bytes = 1877
+sha256 = ""
+local_path = "downloads/aws_airborne_object_tracking_sky_camera_frames_u8/registry/airborne-object-tracking.yaml"
+notes = "Licence evidence only; checked textually (licence line, name, ARN, format sentence) rather than by checksum because registry YAMLs get cosmetic edits."
+
+[[resources]]
+id = "aot_frames"
+origin = "aot_bucket"
+url = "https://airborne-obj-detection-challenge-training.s3.amazonaws.com/<key from selection.tsv>"
+type = "file"
+version = "S3 objects as of listing 2026-12-25 (LastModified 2021-04); every key pinned by size and ETag in selection.tsv"
+access = "Anonymous HTTPS GET per object, resumable with curl -C -."
+size_bytes = 178872313
+sha256 = ""
+local_path = "downloads/aws_airborne_object_tracking_sky_camera_frames_u8/frames/<part>/<file name>"
+notes = "72 PNG objects (1,740,469-2,942,040 bytes each, 178,872,313 bytes total). The ETags are single-part MD5 digests (32 hex, no '-N' suffix); download.sh, build and verify check every file's size and MD5 against selection.tsv. Selection resolved by discover.sh (documented, not run by download.sh)."
+
+[local_paths]
+downloads = "downloads/aws_airborne_object_tracking_sky_camera_frames_u8/"
+index = "index/aws_airborne_object_tracking_sky_camera_frames_u8/"
+samples = "samples/aws_airborne_object_tracking_sky_camera_frames_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/aws_airborne_object_tracking_sky_camera_frames_u8/samples.jsonl"
+summary = "Fetch the registry YAML (licence check) and the 72 PNG frames pinned in selection.tsv, check size/MD5/IHDR, decode each 2448x2048 8-bit grayscale PNG with a strict pure-stdlib decoder, and emit the raster as one raw uint8 sample per frame."
+deterministic_notes = "Selection (discover.sh, pinned in selection.tsv): the 4,154 sequence prefixes of part1/Images, part2/Images, part3/Images (ListObjectsV2, delimiter '/', continuation tokens) sorted bytewise; global indices ((2i+1)*4154)//144 for i = 0..71 (the centre of each of 72 equal blocks: 23 sequences from part1, 22 from part2, 27 from part3); within each selected sequence the *.png keys sorted bytewise (capture-time order) and the middle key, index n//2, taken. One frame per sequence avoids near-duplicate consecutive 10 Hz frames. Checks in download, build and verify: pinned size and MD5 (= ETag) per file; PNG signature, chunk CRCs, IHDR first, consecutive IDAT run concatenated, no PLTE/tRNS or unknown critical chunk, IEND at end of file, IHDR exactly 2448x2048 / bit depth 8 / colour type 0 / compression 0 / filter 0 / interlace 0 (any other PNG is fatal, never converted), inflated stream exactly 2048*(2448+1) bytes, filters 0-4 undone at 1 byte per pixel. Fatal in build and verify alike: constant frame, fewer than 32 distinct values, modal value above 50 % of pixels, more than 50 % zeros (all-black) or more than 50 % at 255 (saturated), duplicate pixel payload. scripts/selftest.py (run first by build.sh and verify.sh) round-trips 57 synthetic greyscale PNGs (filters 0-4 fixed and mixed per row, split IDAT, ancillary chunks, one full 2448x2048 frame) through both decoders and checks 18 malformed/non-matching rejections. verify.sh re-derives every sample with independent code (separate chunk walker, flat-buffer per-byte unfilter), byte-compares, recomputes every index field and statistic, checks the sample directory against the index and the manifest counts, and checks an aggregate SHA-256 over '<sample name>\\t<sample sha256>' lines (pinned after the first verified build, 04b5cd66e871f8ea1fd16d18ba2ec19e2154d8e3c24b50c14bf4815535064213)."
+
+[[series]]
+id = "sky_camera_grey_level_u8"
+description = "Full 2448x2048 8-bit grayscale frames from the AOT aircraft-mounted forward-looking detect-and-avoid camera; one middle frame per flight sequence, 72 sequences."
+semantic_meaning = "Each value is the stored 8-bit grey level (0 = black, 255 = white) of one pixel of a single camera frame. Scenes are dominated by sky and cloud with horizon/terrain in parts of the frame and occasional distant aircraft; exposure varies with weather and sun angle across sequences."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The published PNGs are single-channel 8-bit greyscale (colour type 0); the decoded raster is written unchanged. No rescaling, cropping, tiling, resampling, windowing or channel conversion."
+source_resources = ["aot_frames"]
+source_format = "PNG (2448x2048, 8-bit greyscale colour type 0, non-interlaced) objects part{1,2,3}/Images/<sequence>/<timestamp><sequence>.png"
+source_field = "PNG IDAT image data of each selected frame, decoded to its 2048 x 2448 greyscale pixel raster"
+filtering = "Only the 72 frames pinned in selection.tsv (middle frame of 72 evenly spaced sequences); all other frames, ImageSets annotations and encounter tables are not used. Nothing is cropped."
+missing_value_policy = "No missing-value sentinels: every pixel is a stored grey level; 0 and 255 are data and their fractions are reported per sample (zero_fraction, saturated_fraction, modal_fraction). Malformed or non-matching PNGs and constant, near-constant, all-black, saturated or duplicate frames are fatal in both build and verify; no frame is dropped silently and no value is imputed."
+conversion = "Strict PNG chunk walk, zlib inflate of the concatenated IDAT stream, scanline filters 0-4 undone at 1 byte per pixel, raster written row-major top row first as one raw uint8 sample per frame (sample_shape [2048, 2448], 5,013,504 bytes). 8-bit values need no byte-order change."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw homogeneous uint8 grayscale camera frame"
+sample_geometry = "fixed_2448x2048_camera_frame"
+sample_rank = 2
+sample_axes = ["image_row_y", "image_column_x"]
+sample_shape = [2048, 2448]
+natural_record_kind = "aot_flight_sequence_camera_frame_png"
+sample_count = 72
+total_size_bytes = 360972288
+output_path = "samples/aws_airborne_object_tracking_sky_camera_frames_u8/sky_camera_grey_level_u8/"
+measurement_type = "airborne_sense_and_avoid_camera_frame"
+instrument_line = "Amazon Prime Air AOT aircraft-mounted detect-and-avoid grayscale camera (2448x2048, 8-bit, 10 Hz)"
+archive_collection = "aws_open_data_airborne_object_tracking"

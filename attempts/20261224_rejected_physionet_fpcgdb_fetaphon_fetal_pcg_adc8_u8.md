@@ -1,0 +1,21 @@
+# physionet_fpcgdb_fetaphon_fetal_pcg_adc8_u8
+
+- Date: 2026-12-24
+- Status: rejected
+- Candidate dataset: PhysioNet Fetal PCG Database 1.0.0 (fpcgdb). It has 26 abdominal fetal phonocardiograms recorded with the Pentavox Fetaphon at 333 Hz on an 8-bit ADC, about 20 minutes each. The candidate would emit the native ADC codes as uint8, one sample per WFDB record.
+- Source: https://physionet-open.s3.amazonaws.com/fpcgdb/1.0.0/ (mirror of https://physionet.org/content/fpcgdb/1.0.0/), ODC-By 1.0, DOI 10.13026/C2PD5B.
+- Why it looked promising: it is an open-license, native 8-bit physiological acoustic waveform from a clinical device and modality not yet in the corpus, and it is small and fully pinnable.
+- Failure class: redundant (Strict v2 clone, verdict WEAK).
+- What happened:
+  - The author phase pinned all 26 .hea/.dat files by size, SHA-256, nsamp, initval and checksum.
+  - The download (20,909,128 B) succeeded.
+  - build.sh produced 26 samples and 10,422,007 uint8 values. Each record passed the length, initval, WFDB checksum and 0..255 checks, with no remap.
+  - verify.sh and gate.py passed.
+  - `tools/autocollect/strict_v2.py gate` classified the only primary series as a clone of tr_ood:nasa_pds_themis_ir_mosaic_u8 (fdist 0.1361 < 0.15, d_bf 0.0026 < 0.05, c_top3 0.0051 < 0.10, gap -1.76% vs -0.17%, both at parity). The verdict was WEAK.
+  - No legitimate repair exists. The series is single-component and native. Emitting the int16 container would be a width-only artifact, and recentring to i8 would be a local remap.
+- Evidence:
+  - Strict v2 report: /tmp/autocollect/physionet_fpcgdb_fetaphon_fetal_pcg_adc8_u8/sv2.json. Next-nearest families were not clones: nist_mds2_4282 etd_se_grey_r_u8 at fdist 0.195 and magellan_fmidr_sar_backscatter_u8 at 0.200.
+  - Precedent: aigid_yamagata_mms_lidar_intensity_u8 was rejected for being WEAK against the same family.
+- Logs: .data/pipeline/logs/physionet_fpcgdb_fetaphon_fetal_pcg_adc8_u8/download.20261224_191339.log, plus the build, verify and latest logs under .data/logs/physionet_fpcgdb_fetaphon_fetal_pcg_adc8_u8/
+- Decision: reject. The recipe works, but its bytes are compression- and feature-redundant with an existing 8-bit family.
+- Retry conditions: revisit only if the Strict v2 library or thresholds change and the series is no longer classified as a clone, for example if nasa_pds_themis_ir_mosaic_u8 is removed from the reference pool or the production gap of this series moves below -2%. The recipe in staging is complete and can be reused as is.

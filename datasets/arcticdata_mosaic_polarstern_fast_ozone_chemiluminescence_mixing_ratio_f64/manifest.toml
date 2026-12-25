@@ -1,0 +1,90 @@
+manifest_version = 1
+dataset_id = "arcticdata_mosaic_polarstern_fast_ozone_chemiluminescence_mixing_ratio_f64"
+name = "MOSAiC RV Polarstern 10 Hz Fast-Response Ozone Mixing Ratio per Hour (Float64)"
+description = "Hour-long 10 Hz records of the dry-air ozone mole fraction o3 (ppb, native float64) from the NOAA PSL / CIRES custom fast-response nitric-oxide/ozone chemiluminescence analyzer sampling the bow-tower inlet of RV Polarstern during the MOSAiC drift (Oct 2019 - Sep 2020); 479 pinned hourly merged files (480 selected evenly spaced among probed-valid hours; the one hour under 90% valid, 2020_09_30_16, was dropped from the pin list after the first build), fill dropped."
+homepage = "https://arcticdata.io/catalog/view/doi:10.18739/A2NC5SD71"
+
+[license]
+name = "Creative Commons Zero 1.0 Universal (public domain dedication)"
+spdx = "CC0-1.0"
+url = "https://creativecommons.org/publicdomain/zero/1.0/"
+citation = "Blomquist, B., et al. (2022). Trace gas and wind velocities at 10 Hertz from Research Vessel Polarstern bow tower during the MOSAiC Arctic drift campaign, 2019-2020. Arctic Data Center. doi:10.18739/A2NC5SD71"
+notes = "EML intellectualRights: 'This work is dedicated to the public domain under the Creative Commons Universal 1.0 Public Domain Dedication. To view a copy of this dedication, visit https://creativecommons.org/publicdomain/zero/1.0/.' download.sh pins the EML (35,408 bytes, SHA-256 188889f1..., equal to the DataONE system-metadata checksum; current version, no obsoletedBy) and re-checks this sentence, the package title and the 'ozone (ppb)' abstract wording."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NSF Arctic Data Center package doi:10.18739/A2NC5SD71 (files last modified 2022-09-13, product_version 2.0); only byte ranges of the hourly netCDF files are fetched from the package's public HTTP data directory."
+usage_notes = "Atmospheric trace-gas measurements from a research vessel; no people or personal information."
+
+[[origins]]
+id = "arcticdata"
+name = "NSF Arctic Data Center"
+url = "https://arcticdata.io/data/10.18739/A2NC5SD71/merged_10Hz_turb_ship/"
+type = "data_portal"
+notes = "Anonymous Apache directory of the package's 7,168 hourly merged files; honours explicit single and multi HTTP Range requests (206). The package EML is served by the metacat DataONE API."
+
+[[resources]]
+id = "package_eml"
+origin = "arcticdata"
+url = "https://arcticdata.io/metacat/d1/mn/v2/object/doi%3A10.18739%2FA2NC5SD71"
+type = "file"
+version = "doi:10.18739/A2NC5SD71 EML 2.2.0, uploaded 2022-10-14 (current; obsoletes urn:uuid:82880f91-...)"
+access = "Direct public download."
+size_bytes = 35408
+sha256 = "188889f1d46e2d2d00383fef3a0acd396c36c12a3d2d230ea537fe104aa868e3"
+local_path = "downloads/arcticdata_mosaic_polarstern_fast_ozone_chemiluminescence_mixing_ratio_f64/metadata/eml_doi_10.18739_A2NC5SD71.xml"
+notes = "License evidence and variable description (abstract: merged 10 Hz wind components and dry-air mole fractions of CO2, CH4, ozone (ppb) and DMS, gas time series lag-corrected to the winds)."
+
+[[resources]]
+id = "hourly_o3_ranges"
+origin = "arcticdata"
+url = "https://arcticdata.io/data/10.18739/A2NC5SD71/merged_10Hz_turb_ship/<YYYY_MM_DD_HH>_MOSAiC_10Hz_winds_gases_ship.nc"
+type = "other"
+version = "479 hourly netCDF classic (CDF-1) files pinned in hours.tsv (file size, header length, o3 begin offset and o3 block SHA-256, all enforced by download.sh and verify.sh)"
+access = "Two explicit HTTP range GETs per file: bytes 0-8191 (header) and o3_begin..o3_begin+287999 (the contiguous big-endian float64 o3 block). HTTP 206 with exact Content-Range and byte count required; Content-Range total must equal the pinned file size."
+size_bytes = 141875968
+sha256 = ""
+local_path = "downloads/arcticdata_mosaic_polarstern_fast_ozone_chemiluminescence_mixing_ratio_f64/hours/"
+notes = "Whole files are ~4.3 MB each (4325400 bytes for 2020_03_07_13); only the 296,192 bytes per hour that hold the header and o3 are fetched (479 x 296,192 = 141,875,968 bytes). Observed o3-block SHA-256s are written to downloads/<id>/download_manifest.tsv."
+
+[local_paths]
+downloads = "downloads/arcticdata_mosaic_polarstern_fast_ozone_chemiluminescence_mixing_ratio_f64/"
+filtered = "filtered/arcticdata_mosaic_polarstern_fast_ozone_chemiluminescence_mixing_ratio_f64/"
+index = "index/arcticdata_mosaic_polarstern_fast_ozone_chemiluminescence_mixing_ratio_f64/"
+samples = "samples/arcticdata_mosaic_polarstern_fast_ozone_chemiluminescence_mixing_ratio_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/arcticdata_mosaic_polarstern_fast_ozone_chemiluminescence_mixing_ratio_f64/samples.jsonl"
+summary = "Range-GET the netCDF classic header and the contiguous o3 block of 479 pinned hourly merged 10 Hz files, decode big-endian float64, drop -99999 fill and NaN, skip hours under 90% valid, and write one little-endian float64 sample per hour."
+deterministic_notes = "Selection (discover.sh, documented, not run by download.sh): list the 7,168 hourly files (2019-10-26..2020-09-30); candidates = union of the evenly spaced sets of size 1000 and 1400 (2,204 files); per candidate an 8 KiB header GET plus one multi-range GET of 10 windows x 64 o3 values; 890 candidates had >= 560 of 640 probed values valid (about 40% of hours are entirely -99999, and nearly every valid hour starts with >= 64 inlet-lag fill values); 480 were taken evenly spaced in time order; after the first build the single hour under 90% valid (2020_09_30_16, 87.7% valid) was removed and the observed o3-block SHA-256 of the remaining 479 pinned in hours.tsv. Header checks per file (scripts/o3_header.py over the pure-stdlib parser scripts/ncclassic.py, self-tested on a synthetic CDF-1 file at every run): CDF-1, single dim time=36000, product_version 2.0, title, time_coverage_start matching the file name (hour-00 files carry the publisher quirk 'DD-Mon-YYYY.0 UTC', which makes their header 8 bytes shorter: header_len 5392 / o3 begin 3749392 instead of 5400 / 3749400), o3 dims (time), type double, vsize 288000, units ppb, long_name mole_fraction_of_ozone_in_dry_air, instrument 'custom fabricated nitric oxide-ozone chemiliminescence analyzer', missing_value '-99999'; header_len and o3 begin must equal the pinned values. Build decodes with struct; verify re-decodes with array('d') + byteswap, compares sample bytes, recomputes all index statistics, and enforces >= 50 distinct values and std > 0.003 ppb per hour, <= 1% of values outside -5..150 ppb, unique sample digests, <= 5% float32-exact values overall, >= 10 campaign months, the floors and the manifest totals."
+
+[[series]]
+id = "o3_10hz_f64"
+description = "One hour of 10 Hz fast-response ozone dry-air mole fraction (ppb) from the Polarstern bow-tower inlet, one sample per hourly merged file."
+semantic_meaning = "Dry-air ozone mole fraction in ppb measured at 10 Hz by a custom nitric-oxide/ozone chemiluminescence analyzer (NOAA PSL / CIRES, Blomquist) drawing air from an inlet at the top of the RV Polarstern bow meteorological tower (~20 m), dried to < -20 C dewpoint, time-shifted by the publisher to remove the inlet lag relative to the sonic winds. Background Arctic hours sit near 25-41 ppb; spring ozone-depletion-event hours fall to about 1-3 ppb. Short dips from ship-exhaust NO titration are real data and are kept."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Values are the stored source float64 doubles, bit-exact (big-endian to little-endian byte swap only). Within each hour they lie exactly on an affine count lattice offset + k * step (verified on 12 probe hours with zero residual), where the step is a per-calibration constant that drifts between calibrations (observed 0.0041-0.0066 ppb on the probe hours; typically ~0.0047-0.0049). 0 of ~420,000 probed values are float32-exact, so float64 is the native stored width, not a widening. One instrument, one inlet, one unit and one processing pipeline: a single family despite the per-calibration step drift."
+source_resources = ["hourly_o3_ranges"]
+source_format = "netCDF classic (CDF-1) hourly merged 10 Hz file, fixed-size variable, contiguous big-endian float64 block"
+source_field = "o3(time), double, units ppb, long_name mole_fraction_of_ozone_in_dry_air, missing_value -99999"
+filtered_input_path = "filtered/arcticdata_mosaic_polarstern_fast_ozone_chemiluminescence_mixing_ratio_f64/build_stats.json"
+filtering = "Only o3 of the pinned hourly files. The co2 and ch4 columns (Picarro; decimal-rounded, float32-representable), dms (APIMS; mostly fill), the sonic wind components urel/vrel/wrel and Tson (overlap with the accepted MOSAiC ASFS sonic family) and the time/calendar helper columns are excluded. Hours with fewer than 32,400 valid values (90%) are skipped by build and verify."
+missing_value_policy = "Exactly the source missing value -99999.0 and NaN are dropped; all other values, including exhaust-titration dips, are kept in stored time order. Per-sample fill_count and nan_count are recorded in samples.jsonl. An hour with < 90% valid values is skipped (not emitted); infinities are fatal."
+conversion = "struct.unpack('>36000d') of the o3 block, filter fill/NaN, struct.pack('<Nd') of the remaining values; one raw little-endian IEEE-754 binary64 array per hour."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian IEEE-754 float64 array"
+sample_geometry = "time_series_10hz"
+sample_rank = 1
+sample_axes = ["time"]
+natural_record_kind = "mosaic_polarstern_hourly_merged_10hz_file_o3_series"
+sample_count = 479
+total_size_bytes = 135724920
+output_path = "samples/arcticdata_mosaic_polarstern_fast_ozone_chemiluminescence_mixing_ratio_f64/o3_10hz_f64/"

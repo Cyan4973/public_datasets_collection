@@ -1,0 +1,106 @@
+manifest_version = 1
+dataset_id = "aemo_nem_dispatchis_generic_constraint_rhs_lhs_mw_f64"
+name = "AEMO NEM NEMDE 5-Minute Dispatch Generic-Constraint Solution (DISPATCHIS DISPATCH.CONSTRAINT v5): Right-Hand-Side Limit RHS and Solved Left-Hand-Side LHS (MW) of Every Generic Constraint, One Trading-Day Report Archive per Sample, Float64"
+description = "RHS (the MW limit NEMDE enforces) and LHS (the solved constraint activity) of every network / FCAS / system-strength generic constraint invoked in AEMO's 5-minute dispatch runs, taken from the DISPATCH.CONSTRAINT table of the public DispatchIS reports: every INTERVENTION = 0 row of the 288 five-minute reports of a trading-day archive, interval time order then published constraint order, one sample per trading day per series. 100 trading days (every 3rd day 2026-03-01 .. 2026-12-23), decimal text parsed to little-endian float64."
+homepage = "https://nemweb.com.au/Reports/ARCHIVE/DispatchIS_Reports/"
+
+[license]
+name = "AEMO Copyright Permissions (general permission for any purpose with attribution)"
+spdx = "LicenseRef-AEMO-Copyright-Permissions"
+url = "https://www.aemo.com.au/privacy-and-legal-notices/copyright-permissions"
+citation = "Australian Energy Market Operator (AEMO), NEMweb Reports ARCHIVE/DispatchIS_Reports, report DISPATCHIS (table DISPATCH.CONSTRAINT v5). https://nemweb.com.au/"
+notes = "AEMO page text (same evidence as the accepted aemo_nem_dispatch_regional_rrp_f64, aemo_nem_dispatchload_unit_totalcleared_mw_f32, aemo_nem_fpp_bess_4s_measured_mw_f32 and aemo_nem_next_day_offer_sparse_maxavail_mw_u16 recipes): 'In addition to the uses permitted under copyright laws, AEMO confirms its general permission for anyone to use AEMO Material for any purpose, but only with accurate and appropriate attribution of the relevant AEMO Material and AEMO as its author. You do not need to obtain specific permission to use AEMO Material in this way.' Attribute AEMO as author of the dispatch constraint data."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official AEMO public market reports on nemweb.com.au; anonymous HTTPS downloads of the published daily archives, no mirrors."
+usage_notes = "Public market-engine output published under the National Electricity Rules (generic constraint limits and solved values); no personal data. Constraint IDs, marginal values and violation degrees are not collected."
+
+[[origins]]
+id = "aemo_nemweb_dispatchis_archive"
+name = "AEMO NEMweb Reports ARCHIVE/DispatchIS_Reports"
+url = "https://nemweb.com.au/Reports/ARCHIVE/DispatchIS_Reports/"
+type = "data_portal"
+notes = "Rolling archive of daily PUBLIC_DISPATCHIS_<YYYYMMDD>.zip files (375 days, 2025-12-14 .. 2026-12-23, 4.9-6.4 MB each, listed on 2026-12-24). Each daily zip nests 288 PUBLIC_DISPATCHIS_<YYYYMMDDHHMM>_<seq>.zip 5-minute reports (interval ending day 00:05 .. day+1 00:00), each holding one AEMO MMS CSV. Days are pinned from 2026-03 onward so they do not age out before download; the permanent MMSDM monthly DISPATCHCONSTRAINT archive (~195 MB per month) is the documented fallback if a rebuild happens after these days roll off."
+
+[[resources]]
+id = "dispatchis_daily_archives"
+origin = "aemo_nemweb_dispatchis_archive"
+url = "https://nemweb.com.au/Reports/ARCHIVE/DispatchIS_Reports/"
+type = "archive"
+version = "100 daily archives PUBLIC_DISPATCHIS_{20260301,20260304,...,20261223}.zip (every 3rd day) as listed on 2026-12-24; names and byte sizes pinned in scripts/days.tsv"
+access = "Direct public HTTPS download per day (curl -C - resumable, retry, stall-based speed limit)."
+size_bytes = 578156413
+sha256 = ""
+local_path = "downloads/aemo_nem_dispatchis_generic_constraint_rhs_lhs_mw_f64/"
+notes = "nemweb publishes no checksums. Each archive is pinned by its listed byte size; a 404 (day rolled off) or size mismatch is fatal, with no substitution. download.sh fully decodes each archive (all nested CRC32s, DISPATCH.CONSTRAINT v5 header in every report, END OF REPORT line counts, interval stamps inside the trading day, unique CONSTRAINTID per interval, numeric RHS/LHS: plain decimal or E-notation such as 5E-05) before keeping it, then writes SHA256SUMS that verify.sh re-checks."
+
+[local_paths]
+downloads = "downloads/aemo_nem_dispatchis_generic_constraint_rhs_lhs_mw_f64/"
+extracted = "extracted/aemo_nem_dispatchis_generic_constraint_rhs_lhs_mw_f64/"
+filtered = "filtered/aemo_nem_dispatchis_generic_constraint_rhs_lhs_mw_f64/"
+index = "index/aemo_nem_dispatchis_generic_constraint_rhs_lhs_mw_f64/"
+samples = "samples/aemo_nem_dispatchis_generic_constraint_rhs_lhs_mw_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/aemo_nem_dispatchis_generic_constraint_rhs_lhs_mw_f64/samples.jsonl"
+summary = "Download 100 pinned daily DispatchIS archives, read the 288 nested 5-minute zips from memory, keep D,DISPATCH,CONSTRAINT (v5) rows with INTERVENTION = 0, and write their RHS and LHS in interval time order then published constraint order as one little-endian float64 sample per trading day per series."
+deterministic_notes = "Pinned day list and sizes in scripts/days.tsv (2026-12-24 listing). Columns are mapped from the I,DISPATCH,CONSTRAINT,5 header (version 5 required in every report and row). Nested reports are ordered by their interval stamp; rows keep published order; (interval, CONSTRAINTID) must be unique. Intervals missing from an archive are recorded per day in filtered/.../ingest_stats.json and in the index (interval_reports), never padded. No clipping: placeholder limits such as +/-10000 are kept; realized RHS range -30,050.00041 .. 55,285.02123 MW. Index min/max/distinct are computed from the stored float64. verify.sh re-derives every sample with a separate decoder (zipfile testzip + csv.reader, intervals ordered by parsed SETTLEMENTDATE), byte-compares, re-checks SHA256SUMS, index fields, >= 50,000 values, >= 10,000 distinct values and <= 25 % single-value share per sample, and the manifest totals."
+
+[[series]]
+id = "rhs_mw_f64"
+description = "RHS of every INTERVENTION = 0 DISPATCH.CONSTRAINT row of one trading day's 288 five-minute DispatchIS reports, interval time order then published constraint order."
+semantic_meaning = "DISPATCH.CONSTRAINT.RHS: the right-hand-side limit (MW) of a NEMDE generic constraint in one 5-minute dispatch run. Static constraints carry exact integer or one-decimal limits (150, -19.8, 10000 placeholder); dynamic constraints carry a limit recomputed every interval from SCADA terms, published on a 1e-5 lattice with 8-10 significant digits. 887-1,427 constraints per interval in the realized build, the same IDs recurring each interval."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Published as decimal text with at most 5 decimals (AEMO writes magnitudes below 1e-4 in E-notation, e.g. 5E-05); parsed with float() to the nearest IEEE-754 binary64 (exact round trip of the published decimal). Only 16.8 % of values are float32-exact (measured over 20 built days), so float64 is the faithful width. Large placeholder / dynamic limits (+/-10000, -20050, -30050, 50000; realized range -30,050.00041 .. 55,285.02123) are kept unclipped."
+source_resources = ["dispatchis_daily_archives"]
+source_format = "AEMO MMS CSV (C/I/D rows), report DISPATCHIS, nested 5-minute zip inside a daily zip"
+source_field = "DISPATCH.CONSTRAINT (version 5) column RHS, rows with INTERVENTION = 0"
+filtered_input_path = "filtered/aemo_nem_dispatchis_generic_constraint_rhs_lhs_mw_f64/ingest_stats.json"
+filtering = "D,DISPATCH,CONSTRAINT rows with INTERVENTION = 0 (intervention re-run rows, INTERVENTION = 1, are dropped and counted; none in any of the 100 pinned days). All other DISPATCHIS tables (CASE_SOLUTION, PRICE, REGIONSUM, INTERCONNECTORRES, ...) are ignored. MARGINALVALUE and VIOLATIONDEGREE are not collected (>= 98.8 % and 100 % zero in the probe day)."
+missing_value_policy = "None tolerated: an empty, non-numeric or non-finite RHS (decimal text, with AEMO's E-notation for magnitudes below 1e-4 such as 5E-05 accepted and parsed by float()), a row field count different from the header, a version other than 5, a row SETTLEMENTDATE different from its report interval, an INTERVENTION other than 0/1, or a repeated (interval, CONSTRAINTID) is fatal in download validation, build and verify. Missing interval reports are not padded; their count is recorded per day."
+conversion = "float(RHS text) packed as '<d' in interval time order (nested reports sorted by interval stamp) then published row order; one file per trading day named <YYYYMMDD>.bin. No reordering, deduplication or clipping."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "interval_major_constraint_sequence_in_published_order"
+sample_rank = 1
+sample_axes = ["dispatch_interval_x_generic_constraint"]
+natural_record_kind = "aemo_dispatchis_trading_day_report_archive"
+sample_count = 100
+total_size_bytes = 230229496
+output_path = "samples/aemo_nem_dispatchis_generic_constraint_rhs_lhs_mw_f64/rhs_mw_f64/"
+
+[[series]]
+id = "lhs_mw_f64"
+description = "LHS of every INTERVENTION = 0 DISPATCH.CONSTRAINT row of one trading day's 288 five-minute DispatchIS reports, aligned element-for-element with rhs_mw_f64."
+semantic_meaning = "DISPATCH.CONSTRAINT.LHS: the solved left-hand-side value (MW) of a NEMDE generic constraint in one 5-minute dispatch run, i.e. the sum of constraint factors times the dispatch targets / flows chosen by the solver. Same 1e-5 decimal lattice as RHS but a different distribution: many exact zeros and small integers (unconstrained or idle terms) mixed with solved continuous values; realized range -5,874.06675 .. 6,749.63494 MW."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Decimal text with at most 5 decimals (E-notation such as 5E-05 below 1e-4), parsed with float() to IEEE-754 binary64. Only 18.6 % of values are float32-exact (measured over 20 built days), so float64 is kept. The Strict v2 run on the full build found LHS not redundant (nearest fdist 0.357) and not a sibling clone of RHS."
+source_resources = ["dispatchis_daily_archives"]
+source_format = "AEMO MMS CSV (C/I/D rows), report DISPATCHIS, nested 5-minute zip inside a daily zip"
+source_field = "DISPATCH.CONSTRAINT (version 5) column LHS, rows with INTERVENTION = 0"
+filtered_input_path = "filtered/aemo_nem_dispatchis_generic_constraint_rhs_lhs_mw_f64/ingest_stats.json"
+filtering = "Same rows as rhs_mw_f64 (INTERVENTION = 0 D,DISPATCH,CONSTRAINT rows)."
+missing_value_policy = "Same as rhs_mw_f64: an empty, non-numeric or non-finite LHS is fatal (E-notation such as 5E-05 is accepted and parsed by float()); no fill, no sentinels; missing intervals recorded, not padded."
+conversion = "float(LHS text) packed as '<d' in the same row order as rhs_mw_f64; one file per trading day named <YYYYMMDD>.bin."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous little-endian float64 array"
+sample_geometry = "interval_major_constraint_sequence_in_published_order"
+sample_rank = 1
+sample_axes = ["dispatch_interval_x_generic_constraint"]
+natural_record_kind = "aemo_dispatchis_trading_day_report_archive"
+sample_count = 100
+total_size_bytes = 230229496
+output_path = "samples/aemo_nem_dispatchis_generic_constraint_rhs_lhs_mw_f64/lhs_mw_f64/"

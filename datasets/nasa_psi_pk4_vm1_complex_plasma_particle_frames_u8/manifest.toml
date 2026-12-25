@@ -1,0 +1,104 @@
+manifest_version = 1
+dataset_id = "nasa_psi_pk4_vm1_complex_plasma_particle_frames_u8"
+name = "PK-4 (Plasmakristall-4, ISS Columbus) VM1 Particle-Observation Camera, 1600x480 ROI Frames (Top-Row Acquisition Record Cropped, 1600x479) with an Illuminated Microparticle Cloud, Campaigns C03-C08 (NASA PSI s3://nasa-psi), Native UInt8 Grey Codes"
+description = "Native 8-bit frames of the VM1 particle-observation camera of the PK-4 complex-plasma facility on the ISS (laser-sheet-illuminated micrometre plastic microparticles levitated in a DC neon/argon discharge in microgravity), range-fetched through the OpenDML AVI index from all 171 on-board VM1 recordings in the 1600x480 ROI mode (14 ms/frame, campaigns C03-C08, 2016-2019). The 24-byte in-band acquisition record at the start of the top image row (stored row 479) is cropped, leaving stored rows 0-478. Eight evenly spaced frames are probed per recording; a probe is kept when it shows a resolved, illuminated particle cloud (>= 1,000 pixels >= grey 40, no 4-connected region of pixels >= 128 larger than 1,000 pixels, i.e. no glare/reflection blob, and >= 30 separate regions of >= 3 pixels >= 40), at most two per recording (the first and last passing probe). One 766,400-byte uint8 sample (1600x479) per frame, rows as stored (bottom-up DIB)."
+homepage = "https://registry.opendata.aws/nasa-psi/"
+
+[license]
+name = "NASA Physical Sciences Informatics (PSI) open data: 'There are no restrictions on the use of this data.'"
+spdx = "LicenseRef-NASA-PSI-No-Restrictions"
+url = "https://github.com/awslabs/open-data-registry/blob/main/datasets/nasa-psi.yaml"
+citation = "NASA Physical Sciences Informatics (PSI) system, s3://nasa-psi (AWS Open Data Registry), PK-4 (Plasmakristall-4) experiment data, campaigns C03-C08. PK-4 is a joint ESA / Roscosmos facility (DLR Institute of Materials Physics in Space, Germany, and JIHT RAS, Russia) operated in the ISS Columbus module; see Pustylnik et al., Rev. Sci. Instrum. 87, 093505 (2016)."
+notes = "AWS Open Data Registry entry nasa-psi.yaml (raw: https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/nasa-psi.yaml, fetched 2026-12-25), License field verbatim: 'There are no restrictions on the use of this data.' ManagedBy: NASA. The registry describes PSI as the open repository for physical-science experiments on the ISS including those of international partners ('collaborations with several of the ISS international partners - Europe, Russia, ...'; 'The PSI system is accessible and open to the public ... PSI is an Open Data initiative'). Caveat: the registry's single Resources description names only the DSI and OASIS data, while the pk4/ prefix sits in the same bucket arn:aws:s3:::nasa-psi; there is no per-object or per-prefix licence file. PK-4 itself is an ESA/Roscosmos experiment whose data NASA PSI distributes under the bucket-wide statement above. Preserve the citation."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official NASA PSI AWS Open Data bucket nasa-psi (us-west-2), anonymous HTTPS range GETs; every request carries If-Match with the S3 ETag pinned from the 2026-12-25 listing (scripts/selection.tsv), so a changed object fails with HTTP 412."
+usage_notes = "Scientific camera images of microparticle clouds inside the PK-4 plasma chamber; no people, no personal data."
+
+[[origins]]
+id = "aws_nasa_psi"
+name = "NASA Physical Sciences Informatics, s3://nasa-psi/pk4/ (AWS Open Data)"
+url = "https://nasa-psi.s3.us-west-2.amazonaws.com/?list-type=2&prefix=pk4/"
+type = "bucket"
+notes = "61,592 keys under pk4/ (2026-12-25, 62 ListObjectsV2 pages). On-board recordings live under pk4/pk4_cNN_*/CNN_RN_BRD_L0/Disk1/{Video,video}/. 434 VM1 .avi files match; geometry census from 2 KB header range GETs: 1600x1200 @28 ms 228 (mostly C00-C02), 1600x480 @14 ms 171 (C03-C08), 1600x600 @16 ms 30, 1600x267 @10 ms 4, 1 file with an all-zero header. Resolution procedure: scripts/discover.sh."
+
+[[resources]]
+id = "vm1_avi_headers"
+origin = "aws_nasa_psi"
+url = "https://nasa-psi.s3.us-west-2.amazonaws.com/<key from scripts/selection.tsv> (Range: bytes=0-65535)"
+type = "other"
+version = "171 S3 objects pinned by key, size and ETag (scripts/selection.tsv, listing of 2026-12-25; objects last modified 2023-06/2023-10)"
+access = "Anonymous HTTPS range GET with If-Match: <ETag>."
+size_bytes = 11206656
+sha256 = ""
+local_path = "downloads/nasa_psi_pk4_vm1_complex_plasma_particle_frames_u8/<clip_id>/hdr.bin"
+notes = "RIFF 'AVI ' + LIST hdrl (avih, strl: strh 'vids'/'DIB ', strf BITMAPINFOHEADER 40/1600/+480/1/8/BI_RGB/256 colours + identity grey palette, indx super-index of '00db' ix00 chunks; LIST odml dmlh). 65,536 bytes per clip."
+
+[[resources]]
+id = "vm1_avi_ix00_chunks"
+origin = "aws_nasa_psi"
+url = "https://nasa-psi.s3.us-west-2.amazonaws.com/<key> (Range: qwOffset .. qwOffset+dwSize+7 of each needed super-index entry)"
+type = "other"
+version = "Same pinned objects."
+access = "Anonymous HTTPS range GET with If-Match: <ETag>."
+size_bytes = 25069128
+sha256 = ""
+local_path = "downloads/nasa_psi_pk4_vm1_complex_plasma_particle_frames_u8/<clip_id>/ix/ix_NNN.bin"
+notes = "OpenDML standard index chunks (AVI_INDEX_OF_CHUNKS, '00db', qwBaseOffset + (dwOffset, dwSize) per frame), about 32 KB each, only for the RIFF/AVIX segments that contain a probe position (1-8 per clip). Realized 2026-12-25: 777 index chunks, 25,069,128 bytes."
+
+[[resources]]
+id = "vm1_avi_probe_frames"
+origin = "aws_nasa_psi"
+url = "https://nasa-psi.s3.us-west-2.amazonaws.com/<key> (Range: qwBaseOffset+dwOffset-8 .. +768,007 per probe frame)"
+type = "other"
+version = "Same pinned objects."
+access = "Anonymous HTTPS range GET with If-Match: <ETag>."
+size_bytes = 1050634944
+sha256 = ""
+local_path = "downloads/nasa_psi_pk4_vm1_complex_plasma_particle_frames_u8/<clip_id>/fr/fNNNNNNN.chunk"
+notes = "8 probe frames x 171 clips = 1,368 complete '00db' chunks of 768,008 bytes (8-byte chunk header + 1600x480 uint8 pixels). Whole clips (0.38-151 GB, 4.26 TB together) are never downloaded."
+
+[local_paths]
+downloads = "downloads/nasa_psi_pk4_vm1_complex_plasma_particle_frames_u8/"
+filtered = "filtered/nasa_psi_pk4_vm1_complex_plasma_particle_frames_u8/"
+index = "index/nasa_psi_pk4_vm1_complex_plasma_particle_frames_u8/"
+samples = "samples/nasa_psi_pk4_vm1_complex_plasma_particle_frames_u8/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nasa_psi_pk4_vm1_complex_plasma_particle_frames_u8/samples.jsonl"
+summary = "For each of the 171 pinned VM1 1600x480 recordings, range-fetch the AVI header, the needed OpenDML ix00 index chunks and 8 evenly spaced probe frames; crop the 24-byte in-band acquisition record (stored row 479 is dropped, rows 0-478 kept); keep probes showing a resolved illuminated particle cloud (screen (a)-(c) on the 766,400 cropped pixels), at most the first and last passing probe per recording; emit each kept frame's cropped pixels unchanged as one raw uint8 sample."
+deterministic_notes = "Selection: scripts/selection.tsv (171 rows ordered by key; resolved by scripts/discover.sh) pins key, size and ETag; every range GET uses If-Match. Probe positions: frame (2p+1)*N//16 for p = 0..7, N = sum of super-index dwDuration (must equal dmlh total frames); an entry whose dwSize != 768,000 or whose dwOffset repeats the previous entry (dropped frame), or that was already chosen, is skipped forward to the next entry. download.sh rejects any header that is not 1600x(+480) 8 bpp BI_RGB with a 256-entry identity grey palette, one 'vids' stream and a '00db' super-index, any ix00 that is not a 2-long '00db' chunk index with the super-index frame count, and any probe chunk that is not '00db' + 768,000 bytes or is constant. Screen and cap are fixed constants (LEVEL 40, MIN_BRIGHT 1,000, GLARE_LEVEL 128, MAX_BLOB 1,000, MIN_PARTICLES 30 regions of >= 3 pixels, MAX_PER_CLIP 2) in scripts/build_frames.py and scripts/verify_frames.py; filtered/screen.tsv records every probe's bright-pixel count, distinct-code count, largest >=128 region, >=40 particle-region count, per-rule pass flags and keep flag. build.sh fails on an acquisition-record word0 outside [1.49e9, 1.50e9], a constant frame, fewer than 32 distinct codes, a duplicate frame (sha256), two kept frames with mean absolute difference < 0.45 grey levels on every 97th pixel, or fewer than 50 kept frames. verify.sh re-derives everything with its own RIFF/index parser, histogram screen and flood-fill region search (build uses row-run union-find), checks word0 of every probe's record, compares bytes, index fields and manifest totals, and repeats the near-duplicate check."
+
+[[series]]
+id = "vm1_grey_u8"
+description = "One PK-4 VM1 particle-observation camera frame showing the laser-sheet-illuminated microparticle cloud, 1600x479 (stored rows 0-478; the top row carrying the in-band acquisition record is dropped), native 8-bit grey codes, rows in stored (bottom-up) order."
+semantic_meaning = "Per-pixel 8-bit grey level of the PK-4 Video Module 1 camera: laser-sheet light scattered by micrometre-sized plastic (typically melamine-formaldehyde) microparticles levitated and drifting in the DC discharge plasma of the PK-4 glass tube in microgravity. The background is a two-level dark-noise floor (the single most common code covers 19-88% of the pixels of a kept particle frame, median 77%, and >99% of an idle frame); particles appear as bright dots and horizontal streaks (particle drift during the exposure) up to saturation at 255."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Values are the stored BI_RGB 8-bit pixel indices; the 256-entry palette is checked to be the identity grey ramp (entry i == (i,i,i)), so index == grey level. Bytes are copied unchanged from the '00db' chunk payload. Row stride is 1600 bytes (multiple of 4, no padding). biHeight is +480 (bottom-up DIB): the first stored row is the bottom image row; the recipe keeps the stored order and does not flip. In-band metadata removed: the first 24 bytes of the last stored row (stored row 479 = top image row, payload bytes 766,400-766,423) are not pixels but a per-frame acquisition record of three little-endian uint64 words written by the acquisition software (word0 a timer frequency 1,496,270,000 / 1,496,280,000 / 1,496,290,000; word1 a performance counter advancing ~21.37M per frame; word2 a counter advancing ~1,785,821 per frame). That whole row is dropped (same precedent as the EMPAD recipe dropping its metadata rows 128-129), so each sample is stored rows 0-478 = 1600x479 = 766,400 genuine pixel values."
+source_resources = ["vm1_avi_headers", "vm1_avi_ix00_chunks", "vm1_avi_probe_frames"]
+source_format = "OpenDML (AVI 2.0) RIFF 'AVI '/'AVIX' video, uncompressed DIB, 8 bpp BI_RGB with identity grey palette, ix00 standard indexes"
+source_field = "VM1 video stream 0 frame chunk '00db' pixel payload (1600x480 grey codes), stored rows 0-478 (row 479 begins with the 24-byte acquisition record and is dropped)"
+filtered_input_path = "filtered/nasa_psi_pk4_vm1_complex_plasma_particle_frames_u8/screen.tsv"
+filtering = "VM1 only (VM2, the sibling particle camera, and VM3, the plasma-glow camera, are excluded), on-board recordings only (no Ground_DATA downlink extracts, BadFiles or .avi.md5 side files), 1600x480 ROI mode only (the 1600x1200, 1600x600 and 1600x267 modes are excluded). Within a recording: 8 evenly spaced probe frames; every statistic is computed on the 766,400 cropped pixels; a probe passes only if (a) >= 1,000 pixels have grey >= 40 (idle frames show only the dark floor and have essentially none once the acquisition record is excluded), (b) the largest 4-connected region of pixels >= 128 has <= 1,000 pixels (rejects frames dominated by a saturated reflection/glare blob at x~1250-1550; such frames have 1,546-10,495-pixel regions, kept particle frames <= 437), and (c) there are >= 30 4-connected regions of pixels >= 40 with >= 3 pixels each (a resolved particle population; rejects two diffuse unsaturated glare frames with 2 and 4 such regions, kept frames have >= 78); at most 2 per recording, the first and the last passing probe in time order, so kept frames are never adjacent video frames. This is a fixed content screen that removes idle/dark recording time; it does not rank or tune by compressibility."
+missing_value_policy = "The source has no missing-value sentinel. All 256 codes are genuine camera readings and are preserved (255 is saturation). The systematic zeros seen before this crop came from the in-band acquisition record in stored row 479, which is now removed; within the kept rows a few isolated 0 values remain (2-21 pixels in 32 of the frames), part of the camera's dark-noise scatter. Zero-size, non-768,000-byte or repeated (dropped-frame) index entries are skipped forward when choosing a probe. A header, index or chunk mismatch, a constant frame, a frame with fewer than 32 distinct codes or a duplicated frame is fatal (no silent skipping)."
+conversion = "Range-GET the complete '00db' chunk at qwBaseOffset + dwOffset - 8, check the chunk id and size field, strip the 8-byte chunk header, check that word0 of the 24-byte acquisition record at payload offset 766,400 lies in [1.49e9, 1.50e9], drop stored row 479 (which starts with that record) and write payload[0:766400] (stored rows 0-478) unchanged (uint8 needs no byte-order conversion). One sample per frame; frames are neither concatenated nor tiled."
+numeric_kind = "uint"
+bit_width = 8
+endianness = "little"
+sample_format = "raw uint8 image"
+sample_geometry = "2d_image"
+sample_rank = 2
+sample_axes = ["y_bottom_up_stored_rows_0_478", "x"]
+natural_record_kind = "vm1_camera_video_frame"
+measurement_type = "complex_plasma_microparticle_image"
+instrument_line = "PK-4 Video Module VM1 particle-observation camera, ISS Columbus"
+archive_collection = "nasa_psi_aws_open_data"
+sample_count = 189
+total_size_bytes = 144849600
+output_path = "samples/nasa_psi_pk4_vm1_complex_plasma_particle_frames_u8/vm1_grey_u8/"

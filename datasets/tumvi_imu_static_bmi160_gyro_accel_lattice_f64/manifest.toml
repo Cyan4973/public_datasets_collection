@@ -1,0 +1,151 @@
+manifest_version = 1
+dataset_id = "tumvi_imu_static_bmi160_gyro_accel_lattice_f64"
+name = "TUM VI imu-static: 111-hour motionless MEMS IMU recording, gyroscope X rate and accelerometer Z specific force (float64 ADC lattices)"
+description = "The TUM VI benchmark's imu-static recording. The sensor rig's MEMS IMU (Bosch BMI160 per Schubert et al. 2018) stood still for 111 hours and logged at 200 Hz, for Allan-variance noise and bias-random-walk calibration. Two single-component primary series come from the leading 15,000,000 rows (about 20.9 h) of the single published dataset-calib-imu-static2.npy: gyroscope X angular rate (rad/s, k x radians(500/32768)) and accelerometer Z specific force (m/s^2, gravity axis, k x 9.81/8192). They are the publisher's float64 values, byte-identical and in stored order. The timestamp column is emitted as an auxiliary series."
+homepage = "https://cvg.cit.tum.de/data/datasets/visual-inertial-dataset"
+
+[license]
+name = "Creative Commons Attribution 4.0 International"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "D. Schubert, T. Goll, N. Demmel, V. Usenko, J. Stueckler, D. Cremers. The TUM VI Benchmark for Evaluating Visual-Inertial Odometry. IEEE/RSJ IROS 2018. https://cvg.cit.tum.de/data/datasets/visual-inertial-dataset"
+notes = "The dataset page (section 'License') states: 'All data in the Visual Inertial Dataset is licensed under a Creative Commons 4.0 Attribution License (CC BY 4.0) and the accompanying source code is licensed under a BSD-2-Clause License.' The same page lists imu-static as one of the dataset's calibration sequences. It is the license basis of the accepted tumvi_euroc_1024_cam_frames_u16. Attribution required."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official TUM CVG CDN. https://cdn3.vision.in.tum.de/tumvi/imu_static/ 302-redirects to cdn2.vision.in.tum.de, and curl follows the redirect. Only a leading byte range of the .npy is fetched. No mirrors."
+usage_notes = "Inertial sensor noise from a motionless lab rig. No people and no personal data."
+
+[[origins]]
+id = "tum_cvg_cdn"
+name = "TUM Computer Vision Group, TUM VI dataset CDN"
+url = "https://cdn3.vision.in.tum.de/tumvi/imu_static/"
+type = "website"
+notes = "The directory listing holds dataset-calib-imu-static2.bag (28G), dataset-calib-imu-static2.npy (5,117,720,464 bytes, last-modified 2018-04-03) and their .md5 files. The dataset page documents the .npy row layout: 'timestamp, gyro_x, gyro_y, gyro_z, accel_x, accel_y, accel_z, temperature'."
+
+[[resources]]
+id = "imu_static_npy_prefix"
+origin = "tum_cvg_cdn"
+url = "https://cdn3.vision.in.tum.de/tumvi/imu_static/dataset-calib-imu-static2.npy"
+type = "file"
+version = "2018-04-03 (full-file md5 a1c62269c620a77b7c4b902887a26f54, 5,117,720,464 bytes)"
+access = "Direct public download. HTTP Range request for bytes 0-960000079 only."
+size_bytes = 960000080
+sha256 = ""
+local_path = "downloads/tumvi_imu_static_bmi160_gyro_accel_lattice_f64/dataset-calib-imu-static2.npy.prefix_rows15000000"
+notes = "This is the 80-byte .npy v1.0 header plus the first 15,000,000 rows of 8 little-endian float64 values (64 bytes per row). The published .md5 covers only the full file, so download.sh checks it as a version pin, together with the HEAD content-length. The prefix is pinned by the exact header bytes (sha256 746652fc...acb39) and by six sha256 windows taken from author-phase range GETs: 64 KiB at offsets 0, 240000080, 480000080, 720000080 and 959934544, plus 8,000,000 bytes at 384000080. The full-prefix sha256 is 82cabcdf0b8ccce59e46d90eec05791618034c369388d48de5f26cd2c2b222dc (pinned from the first download in scripts/imu_common.py PREFIX_SHA256 and enforced by check_prefix.py and verify.py)."
+
+[[resources]]
+id = "imu_static_npy_md5"
+origin = "tum_cvg_cdn"
+url = "https://cdn3.vision.in.tum.de/tumvi/imu_static/dataset-calib-imu-static2.npy.md5"
+type = "file"
+version = "2018-04-10"
+access = "Direct public download. Checked in memory and not stored."
+size_bytes = 64
+sha256 = ""
+local_path = ""
+notes = "Content must be exactly 'a1c62269c620a77b7c4b902887a26f54  dataset-calib-imu-static2.npy'."
+
+[local_paths]
+downloads = "downloads/tumvi_imu_static_bmi160_gyro_accel_lattice_f64/"
+extracted = "extracted/tumvi_imu_static_bmi160_gyro_accel_lattice_f64/"
+filtered = "filtered/tumvi_imu_static_bmi160_gyro_accel_lattice_f64/"
+index = "index/tumvi_imu_static_bmi160_gyro_accel_lattice_f64/"
+samples = "samples/tumvi_imu_static_bmi160_gyro_accel_lattice_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/tumvi_imu_static_bmi160_gyro_accel_lattice_f64/samples.jsonl"
+summary = "Range-download the leading 15,000,000 rows of the TUM VI imu-static .npy. Slice column 1 (gyro_x) and column 6 (accel_z) out of the rows and write each as one raw little-endian float64 sample, unchanged. Column 0 (timestamp) is written as an auxiliary sample."
+deterministic_notes = "The prefix is fixed at bytes 0-960000079: the 80-byte header (exactly \"{'descr': '<f8', 'fortran_order': False, 'shape': (79964381, 8), }\") plus rows 0-14,999,999. Rows are kept in stored order with no resampling, filtering, rounding or unit change. The sample bytes are the source doubles, never rebuilt from k*step. Missing-value policy, identical in check_prefix.py, build.py and verify.py: any non-finite value, any gyro_x or accel_z value farther than 1e-9 (1e-8 in verify) of an integer multiple k of its step (|k| <= 32768), or any non-increasing timestamp is fatal. scripts/selftest.py runs before build and verify. It runs a synthetic check_prefix/build/verify round trip (including a negative zero and a ragged last chunk), a tampered-sample rejection, and 8 malformed-input rejections. verify.py re-decodes with struct.iter_unpack('<8d') and requires byte identity with the samples. It also requires the exact index (sha256, sizes, counts, stored-dtype min/max, distinct counts, float32-exact share), these manifest totals, at least 20 distinct values, a lattice spread of at least 10 steps, and a float32-exact share of at most 0.10."
+
+[[series]]
+id = "gyro_x"
+description = "Gyroscope X-axis angular rate of the motionless TUM VI IMU, 200 Hz, rad/s, for the leading 15,000,000 rows of the imu-static recording."
+semantic_meaning = "Angular rate about the IMU X axis while the rig stands still. The signal is sensor white noise plus a slowly wandering bias of about +0.03 rad/s (the published Kalibr gyro_bias X is 0.0283). That bias drifts with temperature (31.0-37 degC in the probed windows). Every value is an integer multiple k of radians(500/32768) = 2.6631610900792384e-4 rad/s, which is the BMI160 +-500 deg/s int16 code scaled to rad/s, uncalibrated."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The publisher stores the rad/s value as a float64 in the .npy, and the recipe emits those 8 bytes unchanged. No integer code is published. In author-phase probes the values were 0% float32-exact (the step has a full 53-bit mantissa), and 100% of them satisfied round(x/step)*step == x in float64. They are low-cardinality: 21-29 distinct levels per 1,024-4,096 rows and 42 levels per 125k rows. Sibling axes: gyro_y and gyro_z use the same lattice and process. The Strict v2 probe flagged gyro_z as a sibling clone of gyro_x (fdist 0.018, d_bf 0.039), so only gyro_x is emitted."
+source_resources = ["imu_static_npy_prefix"]
+source_format = "NumPy .npy v1.0, '<f8', C order, shape (79964381, 8)"
+source_field = "column 1 'gyro_x' of each row [timestamp, gyro_x, gyro_y, gyro_z, accel_x, accel_y, accel_z, temperature] (TUM VI dataset page)"
+filtered_input_path = "filtered/tumvi_imu_static_bmi160_gyro_accel_lattice_f64/build_stats.json"
+filtering = "Rows 0-14,999,999 (the leading ~20.9 h of 111 h), every row, stored order. Not emitted: gyro_y and gyro_z (symmetric sibling axes) and temperature (float32-exact on a 1/512 degC lattice). accel_x and accel_y are siblings of accel_z."
+missing_value_policy = "No missing values exist in the source. A non-finite value, an off-lattice value (|x/step - round(x/step)| >= 1e-9 or |k| > 32768) or a non-increasing timestamp is fatal. Nothing is filled or dropped."
+conversion = "array('d').frombytes on chunks of whole 64-byte rows (byteswapped on big-endian hosts), then slice [1::8]. The slice is written back as little-endian float64, so the bytes are identical to the source. Output: samples/<id>/gyro_x/dataset-calib-imu-static2_rows00000000-14999999.bin."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous float64 array"
+sample_geometry = "time_series"
+sample_rank = 1
+sample_axes = ["imu_sample_200hz"]
+natural_record_kind = "imu_static_allan_variance_recording"
+measurement_type = "imu_rate_gyroscope_angular_rate"
+instrument_line = "TUM VI sensor rig MEMS IMU (Bosch BMI160), 200 Hz, +-500 deg/s range"
+archive_collection = "tum_cvg_tumvi"
+sample_count = 1
+total_size_bytes = 120000000
+output_path = "samples/tumvi_imu_static_bmi160_gyro_accel_lattice_f64/gyro_x/"
+
+[[series]]
+id = "accel_z"
+description = "Accelerometer Z-axis specific force of the motionless TUM VI IMU, 200 Hz, m/s^2 (the gravity axis), for the leading 15,000,000 rows of the imu-static recording."
+semantic_meaning = "Specific force along the IMU Z axis, which is nearly vertical: about +10.46 m/s^2 of uncalibrated gravity reading (the published Kalibr accel_scale Z is 0.970) plus white noise and a slow bias drift. Every value is an integer multiple k of 9.81/8192 = 0.001197509765625 m/s^2, which is the BMI160 +-4 g int16 code with g = 9.81. k is about 8,650-8,830."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "The publisher stores the m/s^2 value as a float64 in the .npy, and the recipe emits those 8 bytes unchanged. The step is the float64 9.81 scaled by 2^-13, so it carries the full 53-bit mantissa of 9.81 and is not float32-representable. In probes, 3-5% of values were float32-exact (only k whose multiple happens to be short) and 100% satisfied round(x/step)*step == x. There are about 90-136 distinct levels per window. accel_z is a different physical regime from accel_x and accel_y: it carries the +1 g gravity offset, while the horizontal axes sit near -1.4 and -0.4 m/s^2 of tilt. Only the gravity axis is emitted, as the representative accelerometer series."
+source_resources = ["imu_static_npy_prefix"]
+source_format = "NumPy .npy v1.0, '<f8', C order, shape (79964381, 8)"
+source_field = "column 6 'accel_z' of each row [timestamp, gyro_x, gyro_y, gyro_z, accel_x, accel_y, accel_z, temperature] (TUM VI dataset page)"
+filtered_input_path = "filtered/tumvi_imu_static_bmi160_gyro_accel_lattice_f64/build_stats.json"
+filtering = "Rows 0-14,999,999, every row, stored order. Not emitted: accel_x and accel_y (sibling axes)."
+missing_value_policy = "No missing values exist in the source. A non-finite value, an off-lattice value (|x/step - round(x/step)| >= 1e-9 or |k| > 32768) or a non-increasing timestamp is fatal. Nothing is filled or dropped."
+conversion = "array('d').frombytes on chunks of whole 64-byte rows, then slice [6::8]. The slice is written back as little-endian float64, so the bytes are identical to the source. Output: samples/<id>/accel_z/dataset-calib-imu-static2_rows00000000-14999999.bin."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous float64 array"
+sample_geometry = "time_series"
+sample_rank = 1
+sample_axes = ["imu_sample_200hz"]
+natural_record_kind = "imu_static_allan_variance_recording"
+measurement_type = "imu_accelerometer_specific_force"
+instrument_line = "TUM VI sensor rig MEMS IMU (Bosch BMI160), 200 Hz, +-4 g range"
+archive_collection = "tum_cvg_tumvi"
+sample_count = 1
+total_size_bytes = 120000000
+output_path = "samples/tumvi_imu_static_bmi160_gyro_accel_lattice_f64/accel_z/"
+
+[[series]]
+id = "timestamp"
+description = "Auxiliary time axis: the .npy timestamp column, in seconds from the start of the recording."
+semantic_meaning = "Seconds since the first IMU sample, about 5.016 ms apart. Kept for alignment only."
+role = "auxiliary"
+representation_class = "native_numeric"
+representation_notes = "Auxiliary. It does not count toward acceptance floors."
+source_resources = ["imu_static_npy_prefix"]
+source_format = "NumPy .npy v1.0, '<f8', C order, shape (79964381, 8)"
+source_field = "column 0 'timestamp'"
+filtered_input_path = "filtered/tumvi_imu_static_bmi160_gyro_accel_lattice_f64/build_stats.json"
+filtering = "Rows 0-14,999,999, stored order."
+missing_value_policy = "A non-finite or non-increasing timestamp is fatal."
+conversion = "Slice [0::8] of the same row chunks, written unchanged as little-endian float64."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous float64 array"
+sample_geometry = "time_series"
+sample_rank = 1
+sample_axes = ["imu_sample_200hz"]
+natural_record_kind = "imu_static_allan_variance_recording"
+sample_count = 1
+total_size_bytes = 120000000
+output_path = "samples/tumvi_imu_static_bmi160_gyro_accel_lattice_f64/timestamp/"

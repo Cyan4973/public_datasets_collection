@@ -1,0 +1,168 @@
+manifest_version = 1
+dataset_id = "nrel_dsgrid_tempo_ldv_l1l2_charging_load_f64"
+name = "NREL dsgrid TEMPO v2022 Light-Duty EV Charging Profiles: Hourly L1/L2 Charging Electricity (MWh) per County x Household-and-Vehicle Segment, Reference Scenario 2024, 25 States (float64)"
+description = "Modelled hourly electricity drawn at Level-1/Level-2 chargers by light-duty plug-in vehicles (dsgrid `value`, MWh per EST hour of weather year 2012), for every county x household-and-vehicle-type segment with vehicles, from NREL's TEMPO County-level Light-duty Passenger EV Charging Profiles v2022 published through dsgrid on the AWS Open Data bucket nrel-pds-dsgrid (CC BY 4.0). Scope: scenario=reference, tempo_project_model_years=2024, the 25 smallest single-file state partitions (DC ND DE WY SD RI WV NH MT ME LA MS NV VT NE AR OK NM ID AL AZ CT SC KS UT), not CONUS. One little-endian float64 sample per state partition: the publisher's Parquet DOUBLE values of the non-null rows with end_use = electricity_ev_l1l2, copied bit-for-bit and ordered by the table key (county, household_and_vehicle_type, time_est): one 8,784-hour EST profile per segment, segment-major."
+homepage = "https://data.openei.org/submissions/5958"
+
+[license]
+name = "Creative Commons Attribution 4.0 (registry text: 'Creative Commons Attribution 4.0 United States License')"
+spdx = "CC-BY-4.0"
+url = "https://creativecommons.org/licenses/by/4.0/"
+citation = "Yip, A., Hoehne, C., Jadun, P., Ledna, C., Hale, E., Muratori, M. (2023). Highly Resolved Projections of Passenger Electric Vehicle Charging Loads for the Contiguous United States. NREL/TP-5400-83916. https://www.nrel.gov/docs/fy23osti/83916.pdf. Data: TEMPO County-level Light-duty Passenger Electric Vehicle Charging Profiles v2022, OEDI submission 5958, s3://nrel-pds-dsgrid/tempo/tempo-2022/v1.0.0/."
+notes = "The AWS Open Data registry entry for the bucket (awslabs/open-data-registry datasets/nrel-pds-dsgrid.yaml; fetched and checked by download.sh) states 'License: Creative Commons Attribution 4.0 United States License' and lists 'Transportation Energy & Mobility Pathway Options (TEMPO) Model Datasets (https://data.openei.org/submissions/5958)' with ARN arn:aws:s3:::nrel-pds-dsgrid/tempo/ as one of its resources. The registry text names the 'United States' CC BY 4.0 variant; there is no ported US version of CC BY 4.0, so this is read as CC BY 4.0. Attribute NREL / the TEMPO authors and cite the technical report."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official publisher bucket nrel-pds-dsgrid (AWS Open Data, anonymous HTTPS, us-west-2), dsgrid output tempo/tempo-2022/v1.0.0/full_dataset written by Spark 3.5.0 / parquet-mr 1.13.1. Objects pinned by key, size and ETag from the ListObjectsV2 listing (states.tsv); every range request carries If-Match with the pinned ETag. Model output aggregated to county x household-bin x vehicle-type segments; no individual or household-level data."
+usage_notes = "Simulation output (TEMPO model + dsgrid time mapping), not metered data. TEMPO's native time dimension is one representative week per month (hourly); dsgrid tiles it onto the 8,784 EST hours of 2012 (day of week, county time zone, DST), so each segment's 8,784-hour profile repeats largely week over week: within a segment the value 168 hours earlier is identical for most hours (lag-168 equality fraction measured per state, recorded in ingest_stats.json, the index and the README; build fails below 0.5). Values are the published hourly table, not de-tiled. See README."
+
+[[origins]]
+id = "nrel_pds_dsgrid"
+name = "AWS Open Data: Demand-Side Grid (dsgrid) Toolkit, bucket nrel-pds-dsgrid"
+url = "https://nrel-pds-dsgrid.s3.amazonaws.com/"
+type = "bucket"
+notes = "Public anonymous bucket; TEMPO data under tempo/tempo-2022/v1.0.0/ (OEDI submission 5958)."
+
+[[origins]]
+id = "open_data_registry"
+name = "awslabs/open-data-registry"
+url = "https://github.com/awslabs/open-data-registry/blob/main/datasets/nrel-pds-dsgrid.yaml"
+type = "repository"
+notes = "License statement for the bucket and its TEMPO resource."
+
+[[origins]]
+id = "dsgrid_docs"
+name = "dsgrid-project-StandardScenarios tempo_project documentation"
+url = "https://github.com/dsgrid/dsgrid-project-StandardScenarios/tree/main/tempo_project"
+type = "repository"
+notes = "Dataset documentation (dimensions, units, time mapping), pinned at commit 647afc9975f37fb8552c2fbde6e00a509672f942."
+
+[[resources]]
+id = "listing_reference_2024"
+origin = "nrel_pds_dsgrid"
+url = "https://nrel-pds-dsgrid.s3.amazonaws.com/?list-type=2&prefix=tempo/tempo-2022/v1.0.0/full_dataset/table.parquet/scenario=reference/tempo_project_model_years=2024/"
+type = "api_query_result"
+version = "live listing (68 objects on 2026-12-24)"
+access = "Public S3 ListObjectsV2."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/nrel_dsgrid_tempo_ldv_l1l2_charging_load_f64/listing_reference_2024.xml"
+notes = "Validated by field: each of the 25 pinned keys must be listed with its pinned size and ETag and be the only file of its state partition."
+
+[[resources]]
+id = "state_footers"
+origin = "nrel_pds_dsgrid"
+url = "https://nrel-pds-dsgrid.s3.amazonaws.com/tempo/tempo-2022/v1.0.0/full_dataset/table.parquet/scenario=reference/tempo_project_model_years=2024/state=XX/part-NNNNN-d668d769-0c35-46e0-94bc-3fa450b31efc.c000.snappy.parquet"
+type = "other"
+version = "TEMPO v1.0.0 full_dataset; per-state key, size, ETag, footer length and footer sha256 in states.tsv"
+access = "HTTP range request for the last footer_bytes bytes of each pinned object, If-Match pinned ETag."
+size_bytes = 45138
+sha256 = ""
+local_path = "downloads/nrel_dsgrid_tempo_ldv_l1l2_charging_load_f64/XX.footer.bin"
+notes = "25 Parquet FileMetaData blocks (1,784-1,822 bytes), each sha256-pinned. created_by 'parquet-mr version 1.13.1', org.apache.spark.version 3.5.0; schema time_est INT96, end_use, household_and_vehicle_type, transportation, weather_2012, county BYTE_ARRAY (string), value DOUBLE, all OPTIONAL; one row group per file; SNAPPY."
+
+[[resources]]
+id = "state_column_chunks"
+origin = "nrel_pds_dsgrid"
+url = "https://nrel-pds-dsgrid.s3.amazonaws.com/tempo/tempo-2022/v1.0.0/full_dataset/table.parquet/scenario=reference/tempo_project_model_years=2024/"
+type = "other"
+version = "TEMPO v1.0.0 full_dataset; offsets/lengths in chunks.tsv"
+access = "HTTP range requests, one per planned extent, If-Match pinned ETag; resumable, stall-bounded."
+size_bytes = 492967795
+sha256 = ""
+local_path = "downloads/nrel_dsgrid_tempo_ldv_l1l2_charging_load_f64/"
+notes = "125 extents: per state the full time_est, end_use, household_and_vehicle_type, county and value column chunks (492,967,795 bytes, about 99% of the 496,936,068 bytes of the 25 files). Only the small transportation and weather_2012 columns are not fetched. No per-chunk hash is published; integrity rests on the ETag-conditioned requests, the sha256-pinned footers, exact lengths, and a full decode that must reproduce each chunk's footer total_uncompressed_size, value count, null count and value min/max statistics."
+
+[[resources]]
+id = "bucket_readme"
+origin = "nrel_pds_dsgrid"
+url = "https://nrel-pds-dsgrid.s3.amazonaws.com/tempo/tempo-2022/v1.0.0/README.txt"
+type = "file"
+version = "2024-06-12"
+access = "Public."
+size_bytes = 114
+sha256 = "c6a3eb27e10d0342d5a3e11f25426f2bc151e32c711b975d2beb02f1dc44de95"
+local_path = "downloads/nrel_dsgrid_tempo_ldv_l1l2_charging_load_f64/README.txt"
+notes = "Points to the dsgrid tempo_project documentation."
+
+[[resources]]
+id = "full_dataset_metadata"
+origin = "nrel_pds_dsgrid"
+url = "https://nrel-pds-dsgrid.s3.amazonaws.com/tempo/tempo-2022/v1.0.0/full_dataset/metadata.json"
+type = "file"
+version = "v1.0.0"
+access = "Public."
+size_bytes = 1329
+sha256 = "ec6652b3c3c7637c0ee32a8c88e69903c0e30b277306d7722b129c0e3f022909"
+local_path = "downloads/nrel_dsgrid_tempo_ldv_l1l2_charging_load_f64/full_dataset_metadata.json"
+notes = "Table format 'unpivoted', value_column 'value'; dimension columns."
+
+[[resources]]
+id = "registry_entry"
+origin = "open_data_registry"
+url = "https://raw.githubusercontent.com/awslabs/open-data-registry/main/datasets/nrel-pds-dsgrid.yaml"
+type = "file"
+version = "live (main branch)"
+access = "Public."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/nrel_dsgrid_tempo_ldv_l1l2_charging_load_f64/open-data-registry_nrel-pds-dsgrid.yaml"
+notes = "Not hash-pinned (live). Validated by field: License line CC BY 4.0, TEMPO ARN, OEDI submission 5958."
+
+[[resources]]
+id = "tempo_project_readme"
+origin = "dsgrid_docs"
+url = "https://raw.githubusercontent.com/dsgrid/dsgrid-project-StandardScenarios/647afc9975f37fb8552c2fbde6e00a509672f942/tempo_project/README.md"
+type = "file"
+version = "commit 647afc9975f37fb8552c2fbde6e00a509672f942"
+access = "Public."
+size_bytes = 38992
+sha256 = "93d9682d8ef0d37926673be55120fd238b18c3d62981706f126ffde200d770ca"
+local_path = "downloads/nrel_dsgrid_tempo_ldv_l1l2_charging_load_f64/tempo_project_README_647afc9975f37fb8552c2fbde6e00a509672f942.md"
+notes = "Documents units (MWh after dsgrid's kWh->MWh conversion), the representative-week-per-month time dimension and its mapping to 8,784 EST hours, and the scenarios."
+
+[local_paths]
+downloads = "downloads/nrel_dsgrid_tempo_ldv_l1l2_charging_load_f64/"
+filtered = "filtered/nrel_dsgrid_tempo_ldv_l1l2_charging_load_f64/"
+index = "index/nrel_dsgrid_tempo_ldv_l1l2_charging_load_f64/"
+samples = "samples/nrel_dsgrid_tempo_ldv_l1l2_charging_load_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/nrel_dsgrid_tempo_ldv_l1l2_charging_load_f64/samples.jsonl"
+summary = "Range-fetch, for 25 pinned state partitions of TEMPO v2022 full_dataset (reference, model year 2024), the sha256-pinned Parquet footer and the time_est, end_use, household_and_vehicle_type, county and value column chunks; decode them with a pure-stdlib Parquet reader (Thrift compact footer, pure-Python snappy, PLAIN dictionary pages, PLAIN_DICTIONARY v1 data pages with RLE/bit-packed definition levels and indices, PLAIN fallback pages once the value dictionary spills; INT96 and string columns as dictionary codes); align all columns row by row through the definition levels; keep the non-null rows with end_use = electricity_ev_l1l2; place each at (segment rank, EST hour index), segments ranked by (county label, household_and_vehicle_type label); write little-endian float64, one sample per state."
+deterministic_notes = "Pinned keys, sizes, ETags, footer sha256s, row counts and null counts (states.tsv) and chunk extents (chunks.tsv, compared with each footer on every download/build/verify). Selection rule: single-file state partitions of reference/2024 sorted by object size, the 25 smallest; every row of each. Null `value` rows (with null time_est; footer null counts must agree) are dsgrid pad rows of segments without data and are dropped; it is fatal if any segment that has data has a null row, if any data segment lacks exactly 8,784 rows for each of the two end uses, or if the L1/L2 and DCFC segment sets differ. The time_est dictionary must be exactly the 8,784 hourly timestamps 2012-01-01T05:00Z (00:00 EST) onward, and time_est must be null exactly on the null-value rows. Every data segment must contain each of the 8,784 hour indices exactly once for L1/L2 and for DCFC. Values must be finite, in [0, 1000] MWh, and the decoded min/max of all present values must equal the footer statistics. Output order: segments ascending by (county label bytes, household_and_vehicle_type label bytes), each contributing its 8,784 values in ascending time_est; the Parquet stored order (a Spark shuffle order) is not used. Samples with < 1,000 distinct values, max <= min, >= 95% zeros or a within-segment lag-168 equality fraction < 0.5 (a sign of a wrong time mapping) are fatal. verify.sh re-decodes everything (time_est as INT96 objects, hours recomputed in integer nanoseconds), re-derives each sample by sorting packed (county rank, hvt rank, hour, position) keys instead of direct placement, and compares sample bytes, every index field (min/max/distinct/zero fraction/lag-1 and lag-168 equality fractions from the stored doubles, sha256) and the manifest counts. The reader is self-tested on synthetic SNAPPY chunks (scripts/selftest_pq.py)."
+measurement_type = "ev_charging_load_profile"
+instrument_line = "NREL TEMPO transportation demand model (EVI-Pro-style charging profiles) mapped to hourly 2012 EST by the dsgrid toolkit"
+archive_collection = "nrel-pds-dsgrid (AWS Open Data; OEDI submission 5958)"
+
+[[series]]
+id = "ev_l1l2_charging_energy_mwh_f64"
+description = "Hourly L1/L2 EV charging electricity of every county x household-and-vehicle-type segment of one state, TEMPO reference scenario, model year 2024, ordered by (county, household_and_vehicle_type, time_est); one 8,784-hour EST profile per segment, segment-major."
+semantic_meaning = "dsgrid `value` for end_use = electricity_ev_l1l2: modelled electricity (MWh) delivered by Level-1/Level-2 chargers to the light-duty plug-in vehicles of one county x household bin x vehicle type (60 household bins x 12 BEV/PHEV vehicle types; only segments with vehicles appear) during one period-beginning EST hour of 2012. TEMPO computes one representative week of hourly charging per month (kWh); dsgrid converts to MWh and maps it onto the 8,784 hours of 2012 accounting for day of week, county time zone and DST. About 71-74% of values are exactly 0 (no charging in that hour)."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Publisher Parquet DOUBLE values copied bit-for-bit; no rescaling, rounding, de-tiling or de-duplication. Rows are reordered from the Parquet stored order (a Spark shuffle order without temporal or segment structure) into the table's own key order (county, household_and_vehicle_type, time_est), so each segment's 8,784 hourly values form a contiguous EST-2012 profile. Width: the stored type is DOUBLE. About 85-87% of nonzero values are exactly float32(kWh)/1000 evaluated in double (the kWh->MWh conversion of a float32 model output), the rest are not; only ~0.6-0.9% of nonzero values are float32-exact, so narrowing to float32 would change ~99% of them. This is the publisher's native float64 lattice, not a local widening."
+source_resources = ["state_footers", "state_column_chunks"]
+source_format = "Apache Parquet (Spark 3.5.0 / parquet-mr 1.13.1, SNAPPY, one row group, PLAIN dictionary page + PLAIN_DICTIONARY v1 data pages, PLAIN fallback pages), dsgrid unpivoted table, one file per state partition"
+source_field = "value (DOUBLE, OPTIONAL) column of scenario=reference/tempo_project_model_years=2024/state=XX/part-*.snappy.parquet, rows with end_use (BYTE_ARRAY) == 'electricity_ev_l1l2'"
+filtered_input_path = "filtered/nrel_dsgrid_tempo_ldv_l1l2_charging_load_f64/ingest_stats.json"
+filtering = "25 states (DC ND DE WY SD RI WV NH MT ME LA MS NV VT NE AR OK NM ID AL AZ CT SC KS UT), all rows of each file; keep rows with end_use = electricity_ev_l1l2 and non-null value. Dropped: end_use = electricity_ev_dcfc (DC fast charging, a different charging regime and ~99.9% zeros) and null pad rows. Other scenarios (efs_high_ldv, ldv_sales_evs_2035) and model years are not used. Kept rows are ordered by (county, household_and_vehicle_type, time_est)."
+missing_value_policy = "Null value rows occur only as dsgrid pad rows (null time_est and null value) of county x segment combinations without any data; they are dropped. A null row inside a segment that has data, a segment with other than 8,784 rows per end use, NaN, infinity, negative values or values above 1000 MWh are fatal. build.sh and verify.sh apply the same policy."
+conversion = "Decode time_est (INT96), end_use, household_and_vehicle_type and county to dictionary codes and value to DOUBLEs with definition levels; map each time_est code to its hour index (unix_seconds - 1325394000) / 3600 in 0..8783; walk the rows, pairing each defined row with the next present value and time code; keep rows with end_use electricity_ev_l1l2; rank segments by (county label bytes, household_and_vehicle_type label bytes) and write value v of segment rank s at hour t to position s * 8784 + t; emit as raw little-endian IEEE 754 float64 (state_XX.bin). One sample per state partition file."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous float64 array"
+sample_geometry = "segment_major_hourly_profiles"
+sample_rank = 2
+sample_axes = ["segment", "hour_est"]
+natural_record_kind = "dsgrid_state_partition_file"
+sample_count = 25
+value_count = 95394240
+total_size_bytes = 763153920
+output_path = "samples/nrel_dsgrid_tempo_ldv_l1l2_charging_load_f64/ev_l1l2_charging_energy_mwh_f64/"

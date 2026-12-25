@@ -1,0 +1,91 @@
+manifest_version = 1
+dataset_id = "overture_transportation_segment_connector_lr_at_f64"
+name = "Overture Maps Transportation Theme (release 2026-12-16.0): Per-Connector Linear-Reference Position connectors[].at Along Road/Rail/Water Segments (float64)"
+description = "Linear-referencing position of every GERS network connector along its Overture transportation segment, as the fraction (0..1) of segment length at which the connector sits: the `at` member of the `connectors` list column of the transportation/type=segment collection, release 2026-12-16.0, read from the native parquet DOUBLE values (little-endian IEEE-754 binary64, bytes unchanged). One sample per spatially sorted partition file: the 64 files part-00000, part-00002, ..., part-00126 (every 2nd of 128), each bounded to its first 12 of 128 row groups (~250-275k segments, 0.55-0.90M values per sample; 42,641,931 values in total). Exact 0.0 / 1.0 segment endpoints alternate in a 0,1,0,1 motif and dominate; interior junction positions lie on a 1e-9 decimal lattice."
+homepage = "https://docs.overturemaps.org/guides/transportation/"
+
+[license]
+name = "Open Database License 1.0"
+spdx = "ODbL-1.0"
+url = "https://opendatacommons.org/licenses/odbl/1-0/"
+citation = "© OpenStreetMap contributors; Data from TomTom; Overture Maps Foundation, Overture Maps release 2026-12-16.0, transportation theme (https://overturemaps.org, https://docs.overturemaps.org/attribution/)."
+notes = "https://docs.overturemaps.org/attribution/ (fetched 2026-12-24, re-checked by download.sh): 'Transportation — License for theme: ODbL © OpenStreetMap contributors. Available under the Open Database License. Data from TomTom.' The AWS Open Data Registry entry (github.com/awslabs/open-data-registry datasets/overture.yaml) lists the bucket as public. ODbL permits use, redistribution and derived databases with attribution and share-alike for derived databases; this repository redistributes no payload (recipe only) and the produced samples must keep the attribution above."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official Overture Maps Foundation release on the AWS Open Data bucket overturemaps-us-west-2 (anonymous). Only each pinned file's parquet footer and the connectors.list.element.at column chunks of its first 12 row groups are fetched with HTTP range requests."
+usage_notes = "Road/rail/water network topology positions (fractions of segment length). No personal data; connector IDs, names and geometry are not collected."
+
+[[origins]]
+id = "overture_s3"
+name = "Overture Maps Foundation releases on AWS Open Data (overturemaps-us-west-2)"
+url = "https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com/?list-type=2&prefix=release/2026-12-16.0/theme=transportation/type=segment/"
+type = "bucket"
+notes = "128 GeoParquet files (ZSTD, parquet-cpp-arrow 17.0.0, Overture schema 2.1.0) totalling 73,083,198,232 bytes for type=segment of release 2026-12-16.0; each ~2.77M segments in 128 row groups, spatially sorted. Overture keeps roughly two monthly releases (on 2026-12-24 the bucket lists 2026-11-18.0 and 2026-12-16.0). Recovery mirror: https://overturemapswestus2.blob.core.windows.net/release/2026-12-16.0/theme=transportation/type=segment/ (same keys and sizes, HEAD-checked 2026-12-24)."
+
+[[resources]]
+id = "attribution_page"
+origin = "overture_s3"
+url = "https://docs.overturemaps.org/attribution/"
+type = "file"
+version = "fetched at download time"
+access = "Public web page; download.sh requires the transportation theme license sentence."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/overture_transportation_segment_connector_lr_at_f64/attribution.html"
+notes = "Not checksummed (living documentation page); validated by content."
+
+[[resources]]
+id = "segment_partition_files"
+origin = "overture_s3"
+url = "https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com/release/2026-12-16.0/theme=transportation/type=segment/"
+type = "shard"
+version = "2026-12-16.0"
+access = "Public anonymous S3, HTTP range requests only. One ListObjectsV2 call checks every pinned key, size and multipart ETag (files.tsv); per file: last 8 bytes, footer range (~2 MB), then the 12 column-chunk ranges of connectors.list.element.at for row groups 0-11 (offsets parsed from the footer, ~15-150 KB each)."
+size_bytes = 35913156079
+sha256 = ""
+local_path = "downloads/overture_transportation_segment_connector_lr_at_f64/part-NNNNN/"
+notes = "files.tsv pins the 64 keys (part-00000 ... part-00126, even parts), their whole-file sizes (sum 35,913,156,079 bytes) and S3 multipart ETags (MD5-of-parts, not content sha256; the whole files are never downloaded). Expected range transfer ~170 MB (footers ~128 MB, column chunks ~37 MB). Probe of part-00000: 2,769,815 rows, 128 row groups, footer 2,003,302 bytes; rows 0-11 hold 556,521 at-values in 581,454 compressed bytes."
+
+[local_paths]
+downloads = "downloads/overture_transportation_segment_connector_lr_at_f64/"
+extracted = "extracted/overture_transportation_segment_connector_lr_at_f64/"
+filtered = "filtered/overture_transportation_segment_connector_lr_at_f64/"
+index = "index/overture_transportation_segment_connector_lr_at_f64/"
+samples = "samples/overture_transportation_segment_connector_lr_at_f64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/overture_transportation_segment_connector_lr_at_f64/samples.jsonl"
+summary = "Range-fetch the footer and the leading-12-row-group connectors.list.element.at column chunks of 64 pinned Overture transportation segment partition files, decode them with a pure-stdlib parquet reader (Thrift compact, RLE/bit-packed hybrid levels, dictionary + RLE_DICTIONARY / PLAIN pages, ZSTD), keep values at definition level 4 in stored order, and write one little-endian float64 sample per file."
+deterministic_notes = "Release 2026-12-16.0, keys/sizes/ETags pinned in files.tsv and checked against one S3 listing; download.sh stops with an explicit retired-release message naming the Azure mirror (OVERTURE_BASE_URL override) and re-pinning as recovery. Sample rule: every 2nd partition file (parts 0,2,...,126), row groups 0-11 of each (fixed leading count), concatenated in row-group then stored segment/list order. Column ranges come from the parsed footer; each range must return HTTP 206 with the exact length; pages must tile the chunk and match the footer value count; decoded rows must equal the row group's num_rows. build.sh and verify.sh first run a synthetic decoder self-test (thrift, hybrid widths 0-19, zstd stdlib + CLI, dictionary -> PLAIN fallback mid-chunk, multiple pages, v1 and v2 pages, def levels 0-4). Index rows add sha256, min/max computed from the stored float64, distinct count, zero/one/interior shares, negative-zero count, float32-exact interior count, segment count and definition-level histogram. verify.sh re-decodes every sample and checks bytes, index fields, finiteness, [0,1] range, fill (< 80% for any single value), >= 100 distinct values, no duplicate samples, floors and manifest totals."
+
+[[series]]
+id = "connector_at_f64"
+description = "Linear-reference position (fraction of segment length, 0..1) of each connector of each transportation segment, in stored order, for the first 12 row groups of one Overture partition file."
+semantic_meaning = "For each segment (road, rail or water centreline between network nodes), Overture lists the GERS connectors that lie on it with `at`, the position along the segment geometry as a fraction of its length. The first and last connectors sit at the endpoints (exactly 0.0 and 1.0), interior connectors (junctions mid-segment) at fractions rounded to at most 9 decimals. One unit (dimensionless fraction), one generation process (Overture connector placement on segment geometry), one release/theme/type."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "Upstream physical type is parquet DOUBLE (IEEE-754 binary64); bytes are copied unchanged (dictionary indices mapped back to the dictionary's PLAIN 8-byte values). Exact 0.0/1.0 endpoints are genuine stored values and are kept. Interior values are 9-decimal fractions that are not float32-exact (25 of 9,186,413 interior values in the realized output). The sibling `between` linear-reference ranges (road_flags, speed_limits, level_rules, names.rules, ...), connector_id and geometry are not collected."
+source_resources = ["segment_partition_files"]
+source_format = "apache_geoparquet_list_struct_double_column"
+source_field = "connectors[].at (parquet leaf connectors.list.element.at; max definition level 4, max repetition level 1)"
+filtered_input_path = "downloads/overture_transportation_segment_connector_lr_at_f64/"
+filtering = "Release 2026-12-16.0 transportation/type=segment only; partition files part-00000, part-00002, ..., part-00126 (64 of 128, evenly spaced); row groups 0-11 of each (12 of 128). All segments of those row groups are kept, all subtypes (road, rail, water) together, since `at` has identical semantics for all."
+missing_value_policy = "A value is emitted only where the definition level equals 4 (connector present with non-null at). Null connector lists (def 0), empty lists (def 1), null elements (def 2) and null at (def 3) emit nothing and are counted per sample in the index (def_level_counts); none were seen in the probes. Any decoded value that is NaN, infinite or outside [0, 1] is fatal, as is any page/value-count/row-count mismatch. verify.sh re-applies the same rule."
+conversion = "Thrift-compact footer parse; per row group, the column chunk's pages are decoded in pure Python: ZSTD page bodies (stdlib compression.zstd, else zstd -dc), RLE repetition levels (bit width 1) and definition levels (bit width 3), PLAIN dictionary page, RLE_DICTIONARY / PLAIN_DICTIONARY indices, PLAIN fallback pages and DATA_PAGE_V2 also supported. Values with def == 4 are concatenated over row groups 0-11 in stored order and written as one raw little-endian float64 file per partition file."
+numeric_kind = "float"
+bit_width = 64
+float_format = "ieee754"
+endianness = "little"
+sample_format = "raw homogeneous numeric array"
+sample_geometry = "source_record_measurement"
+sample_rank = 1
+sample_axes = ["segment_connector"]
+natural_record_kind = "spatial_partition_file_leading_row_groups"
+sample_count = 64
+total_size_bytes = 341135448
+output_path = "samples/overture_transportation_segment_connector_lr_at_f64/connector_at_f64/"

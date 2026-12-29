@@ -2013,15 +2013,21 @@ def cmd_unpause(args) -> int:  # noqa: ARG001
 
 
 def proxy_identity() -> str:
-    """The forward proxy's view of this process: the X-FB-IP-Type header."""
+    """The forward proxy's view of this process: the X-FB-IP-Type header (plus META_AGENT_ROLE)."""
     probe = subprocess.run(
         ["curl", "-sv", "-o", "/dev/null", "-r", "0-0", "--max-time", "20", IDENTITY_PROBE_URL],
         text=True, capture_output=True, env=child_env(),
     )
+    header = ""
     for line in probe.stderr.splitlines():
-        if "X-FB-IP-Type:" in line:
-            return line.split("X-FB-IP-Type:", 1)[1].strip()
-    return ""
+        if "x-fb-ip-type:" in line.lower():
+            idx = line.lower().index("x-fb-ip-type:")
+            header = line[idx + len("x-fb-ip-type:"):].strip()
+            break
+    role = os.environ.get("META_AGENT_ROLE", "").strip()
+    if role and role in ("internet_no_user_data", "internet_without_user_data") and header:
+        return f'{header} {{"agent_role":"{role}"}}'
+    return header
 
 
 def cmd_run(args) -> int:

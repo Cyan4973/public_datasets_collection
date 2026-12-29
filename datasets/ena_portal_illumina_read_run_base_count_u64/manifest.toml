@@ -1,0 +1,89 @@
+manifest_version = 1
+dataset_id = "ena_portal_illumina_read_run_base_count_u64"
+name = "ENA Illumina Read Runs: Per-Run Sequencing Base Yield (base_count) UInt64"
+description = "Native uint64 sequencing output yield (total bases called and deposited) of every public Illumina read run in the European Nucleotide Archive, one sample per first_public calendar month (the first month of each quarter, 2014-01 to 2026-10, 52 months), runs in natural run_accession order."
+homepage = "https://www.ebi.ac.uk/ena/portal/api/"
+
+[license]
+name = "INSDC open data policy (no use restrictions)"
+spdx = "LicenseRef-INSDC-no-restrictions"
+url = "https://www.insdc.org/policy"
+citation = "European Nucleotide Archive (EMBL-EBI), read_run records via the ENA Portal API; INSDC (DDBJ/ENA/GenBank)."
+notes = "INSDC policy: 'Specifically, no use restrictions or licensing requirements will be included in any sequence data records, and no restrictions or licensing fees will be placed on the redistribution or use of the database by any party.' The same policy is the license basis of the accepted ena_prjeb2065_454_sff_flowgrams_u16 recipe. Only public runs are returned by the anonymous API."
+
+[safety]
+contains_sensitive_data = false
+contains_personal_data = false
+provenance_notes = "Official ENA Portal API (www.ebi.ac.uk/ena/portal/api), anonymous GET requests, no API key. Only run_accession (used for ordering, not stored) and base_count are fetched. No sample, donor, submitter or sequence content is retrieved."
+usage_notes = "Only the base_count integers are emitted. Controlled-access (EGA/dbGaP) runs are not in the public read_run table."
+
+[[origins]]
+id = "ena_portal_api"
+name = "ENA Portal API (EMBL-EBI)"
+url = "https://www.ebi.ac.uk/ena/portal/api/"
+type = "api"
+notes = "search and count endpoints, result=read_run. The read_run table is live: runs become public late or are suppressed, so counts drift over time."
+
+[[resources]]
+id = "monthly_count"
+origin = "ena_portal_api"
+url = "https://www.ebi.ac.uk/ena/portal/api/count?result=read_run&query=instrument_platform%3D%22ILLUMINA%22%20AND%20first_public%3E%3D<first_day>%20AND%20first_public%3C%3D<last_day>"
+type = "api_query_result"
+version = "live; authoring probe 2026-12-25 (probe_count column of months.tsv)"
+access = "Public anonymous GET; fetched and stored before each month's search."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/ena_portal_illumina_read_run_base_count_u64/count_<YYYY-MM>.txt"
+notes = "Response 'count\\n<N>'. One per month (two count files plus a summed one when a month falls back to half-month fetching). 2026-12-25 probe total over the 52 months: 13,653,205 runs, of which 616,547 (4.5%) have base_count=0."
+
+[[resources]]
+id = "monthly_base_count_tsv"
+origin = "ena_portal_api"
+url = "https://www.ebi.ac.uk/ena/portal/api/search?result=read_run&query=instrument_platform%3D%22ILLUMINA%22%20AND%20first_public%3E%3D<first_day>%20AND%20first_public%3C%3D<last_day>&fields=base_count&limit=0&format=tsv"
+type = "api_query_result"
+version = "live; authoring probe 2026-12-25"
+access = "Public anonymous GET; curl --retry 10 --speed-limit 1024 --speed-time 120, no --max-time."
+size_bytes = 0
+sha256 = ""
+local_path = "downloads/ena_portal_illumina_read_run_base_count_u64/read_run_illumina_base_count_<YYYY-MM>.tsv"
+notes = "52 TSVs, header exactly 'run_accession<TAB>base_count'; row order unspecified by the API. Row counts and SHA-256 of each fetched TSV are written to downloads/<id>/download_inventory.tsv and copied into README.md after the build. Estimated total ~320 MB. A re-download may differ from the pinned values because of late-public and suppressed runs."
+
+[local_paths]
+downloads = "downloads/ena_portal_illumina_read_run_base_count_u64/"
+filtered = "filtered/ena_portal_illumina_read_run_base_count_u64/"
+index = "index/ena_portal_illumina_read_run_base_count_u64/"
+samples = "samples/ena_portal_illumina_read_run_base_count_u64/"
+
+[processing]
+download_script = "download.sh"
+build_script = "build.sh"
+verify_script = "verify.sh"
+sample_index_path = "index/ena_portal_illumina_read_run_base_count_u64/samples.jsonl"
+summary = "For each of 52 quarter-start first_public months, fetch the stored count, then the Illumina read_run base_count TSV; check header, row format and row count == count; drop empty base_count and the ENA sentinel -1, keep zeros, sort by natural run_accession order and pack as little-endian uint64, one sample per month."
+deterministic_notes = "Month list, query bounds and authoring counts are pinned in months.tsv. download.sh validates header, accession syntax, digit-only base_count < 2^64, unique accessions and row count == count response; it retries a month once on mismatch, then falls back to two half-months (1-15, 16-end) with their own count checks, then fails. A month differing from the 2026-12-25 probe count by more than 2x is fatal. build.sh sorts by (accession prefix DRR/ERR/SRR, integer serial) because the API order is unspecified. verify.sh re-parses every TSV with an independent csv-based reader, re-packs with array('Q') and requires byte equality, plus sha256, min/max from stored values, distinct >= 500, no value >= 80% of a sample, >= 1000 values per sample, some values >= 2^32, and manifest totals == realized output. The source drifts, so a later re-download may produce different counts and checksums."
+
+[[series]]
+id = "base_count_u64"
+description = "Per-run sequencing base yield of public Illumina read runs, one sample per first_public month."
+semantic_meaning = "base_count of an ENA read run: the total number of bases (nucleotide calls) delivered by one Illumina sequencing-by-synthesis run as deposited, i.e. the instrument's output yield. For untrimmed fixed-cycle runs it equals read_count x bases per spot (e.g. 2x150 = 300, 2x151 = 302), so the values carry a reads x cycles lattice; trimmed/variable-length runs break it. Range ~1e5 to ~1e12 bases, ~12% above 2^32."
+role = "primary"
+representation_class = "native_numeric"
+representation_notes = "ENA stores base_count as an exact integer (decimal in the TSV). It is emitted unchanged as uint64; only the decimal text becomes binary little-endian. Values above 2^32 are common, so 64 bits is the native width."
+source_resources = ["monthly_count", "monthly_base_count_tsv"]
+source_format = "ENA Portal API read_run search result, TSV"
+source_field = "base_count"
+filtered_input_path = "filtered/ena_portal_illumina_read_run_base_count_u64/build_stats.json"
+filtering = "Runs with instrument_platform = ILLUMINA and first_public in the month (first day to last day, inclusive), for the 52 months listed in months.tsv. All other platforms (454, Ion Torrent, PacBio, ONT, BGI/DNBSEQ, Element, ...) are excluded by the query. No other columns (read_count, lengths, instrument_model, dates) are collected."
+missing_value_policy = "Rows with an empty base_count are dropped and counted (dropped_empty in the index). The literal value -1 is ENA's 'not computed' sentinel (read_count is -1 on the same rows; 359 Illumina runs on 2026-12-25, the only negative value present); those rows are dropped as missing and counted (dropped_sentinel), and verify fails if they exceed 1% of a month. base_count = 0 is kept verbatim: it is ENA's stored value (mostly runs whose statistics were never computed, ~4.5% overall, up to ~42% in 2014-07) and the share of zeros per month is reported. Non-digit values, values >= 2^64, malformed rows, duplicate accessions, a wrong header or a row count different from the count response are fatal."
+conversion = "Split TSV lines on TAB, int() each base_count that is neither empty nor the sentinel -1, sort rows by (run_accession prefix, integer serial), pack values with struct '<Q'. One sample per first_public month: samples/<id>/base_count_u64/illumina_read_runs_first_public_<YYYY-MM>.bin."
+numeric_kind = "uint"
+bit_width = 64
+endianness = "little"
+sample_format = "raw homogeneous little-endian uint64 vector"
+sample_geometry = "run_sequence"
+sample_rank = 1
+sample_axes = ["run"]
+natural_record_kind = "first_public_month_illumina_read_run_yields"
+sample_count = 52
+total_size_bytes = 109225128
+output_path = "samples/ena_portal_illumina_read_run_base_count_u64/base_count_u64/"
